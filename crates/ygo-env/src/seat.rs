@@ -278,7 +278,61 @@ fn cards_of(response: &[u8], candidates: usize) -> Option<Vec<usize>> {
 
 #[cfg(test)]
 mod tests {
-    use super::cards_of;
+    use super::*;
+    use ygo_policies::model::{DecisionKind, Hint, Member};
+
+    #[test]
+    fn a_selection_with_no_legal_answer_is_refused_by_name() {
+        // Two cards asked of one, and no cancelling: nothing the engine would
+        // take is there, and the seat says so by the name an episode ends such
+        // a duel on.
+        let only = Member {
+            at: CardRef { controller: 0, location: Location::MonsterZone, sequence: 0 },
+            code: Some(1),
+            value: 1,
+            required: false,
+        };
+        let selection = Sequential {
+            kind: DecisionKind::SelectCards,
+            hint: Hint::Tribute,
+            candidates: vec![only],
+            required: Vec::new(),
+            minimum: 2,
+            maximum: 2,
+            cancelable: false,
+            sum: None,
+            tribute: None,
+        };
+        let decision = Decision {
+            kind: DecisionKind::SelectCards,
+            hint: Hint::Tribute,
+            minimum: 2,
+            maximum: 2,
+            selected: Vec::new(),
+            subject: None,
+            choices: Vec::new(),
+        };
+        let prompt = decision::Prompt { decision, responses: Vec::new(), sequential: Some(selection) };
+        let observation = Observation {
+            me: 0,
+            turn: 1,
+            turn_player: Some(0),
+            phase: None,
+            life_points: [8000, 8000],
+            cards: Vec::new(),
+            pile_sizes: Vec::new(),
+            chain: Vec::new(),
+            battle_attacker: None,
+            battle_target: None,
+            event_cards: Vec::new(),
+            summon_used: false,
+            chain_known: true,
+            can_attack_known: true,
+            coin_toss: None,
+        };
+        let Err(refused) = Asked::new(observation, prompt) else { panic!("an answer was offered") };
+        assert_eq!(refused.to_string(), NO_LEGAL_ANSWER);
+    }
 
     #[test]
     fn a_selection_is_read_in_every_form_the_engine_reads() {
