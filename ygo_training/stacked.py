@@ -26,6 +26,7 @@ import torch
 import torch.nn.functional as F
 from torch.func import functional_call, stack_module_state, vmap
 
+from . import apart
 from .graphs import Graphs, counts
 
 
@@ -109,7 +110,18 @@ class Stacked:
 
     def answer(self, arrays: dict[str, np.ndarray], decks: np.ndarray) -> torch.Tensor:
         """The logits of each decision of ``arrays`` by the network of its
-        deck (``decks``, one for each), in their order."""
+        deck (``decks``, one for each), in their order.  A batch that holds
+        decisions far wider than the others is answered apart (`apart`)."""
+        split = apart.parts(arrays)
+        if split is not None:
+            count, width = arrays["action_mask"].shape
+            logits = None
+            for some, part in split:
+                found = self.answer(part, decks[some])
+                if logits is None:
+                    logits = found.new_full((count, width), float("-inf"))
+                logits[torch.from_numpy(some).to(found.device), : found.shape[1]] = found
+            return logits
         rows = {deck: np.flatnonzero(decks == deck) for deck in sorted(set(decks.tolist()))}
         missing = [deck for deck in rows if deck not in self.place]
         if missing:

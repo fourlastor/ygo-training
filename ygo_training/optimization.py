@@ -11,6 +11,7 @@ from typing import Any, NamedTuple
 
 import torch
 
+from . import apart
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .config import GAE_UNIT, TrainerConfig
 from .ppo import (
@@ -129,6 +130,10 @@ class PpoOptimizer:
         # The model's input for decisions kept elsewhere (``pool.DuelPool``),
         # by their rows: what a step's ``row`` is read with.
         self.kept: Callable[[list[int]], dict[str, torch.Tensor]] | None = None
+        # How many answers the decision of each of those rows offers: one far
+        # wider than the others (a card to name) is a minibatch of its own,
+        # since a batch pads every decision to its widest (``apart``).
+        self.widths: Callable[[list[int]], Any] | None = None
         # During a pass over such decisions: the minibatches another thread
         # is building or has built, by their rows, and that thread.
         self._ahead: dict[tuple[int, ...], Future] = {}
@@ -367,8 +372,8 @@ class PpoOptimizer:
             return 0
         self.model.eval()
         with torch.no_grad():
-            for start in range(0, len(steps), self.config.minibatch):
-                chunk = steps[start : start + self.config.minibatch]
+            for places in self._minibatches(steps):
+                chunk = [steps[place] for place in places]
                 logits, values = self.forward_steps(self.model, chunk)
                 chosen = torch.tensor(
                     [int(step["chosen"]) for step in chunk],
@@ -404,8 +409,8 @@ class PpoOptimizer:
         matches = 0
         self.model.eval()
         with torch.no_grad():
-            for start in range(0, len(labeled), self.config.minibatch):
-                chunk = labeled[start : start + self.config.minibatch]
+            for places in self._minibatches(labeled):
+                chunk = [labeled[place] for place in places]
                 logits, _ = self.forward_steps(self.model, chunk)
                 teacher = torch.tensor(
                     [int(step["teacher_chosen"]) for step in chunk], device=self.device
@@ -664,15 +669,15 @@ class PpoOptimizer:
         # pilot's.
         recorded = any("pilot_chosen" in step for step in samples)
         departures = departures_followed = departures_refused = 0
-        predicted_values: list[float] = []
+        predicted_values: list[float] = [0.0] * len(samples)
         # How far the model's answers are from the teacher's, a decision,
         # and how far the teacher is from sure of its own.
         divergences: list[float] = []
         entropies: list[float] = []
         with torch.no_grad():
-            for start in range(0, len(samples), self.config.minibatch):
-                chunk = samples[start : start + self.config.minibatch]
-                logits, values, taught = forward(chunk, list(range(start, start + len(chunk))))
+            for places in self._minibatches(samples):
+                chunk = [samples[place] for place in places]
+                logits, values, taught = forward(chunk, places)
                 if taught is not None:
                     own = self._teacher_cross_entropy(taught, taught)
                     entropies.extend(own.tolist())
@@ -685,7 +690,8 @@ class PpoOptimizer:
                         departures += 1
                         departures_followed += int(predicted) == played
                         departures_refused += int(predicted) == pilot
-                predicted_values.extend(values.tolist())
+                for place, value in zip(places, values.tolist(), strict=True):
+                    predicted_values[place] = value
         self.model.train()
         losses: list[float] = []
         value_losses: list[float] = []
@@ -1054,6 +1060,30 @@ class PpoOptimizer:
         grouped.index_add_(0, ids, losses)
         return grouped.mean()
 
+    def _broad(self, steps: list[dict[str, Any]]) -> set[int]:
+        """The places among ``steps`` of decisions far wider than the others
+        (``apart.WIDE`` answers, a card to name), where the pool tells."""
+        if self.widths is None:
+            return set()
+        placed = [(place, int(step["row"])) for place, step in enumerate(steps) if "row" in step]
+        if not placed:
+            return set()
+        widths = self.widths([row for _, row in placed])
+        return {
+            place for (place, _), broad in zip(placed, apart.wide(widths), strict=True) if broad
+        }
+
+    def _minibatches(self, steps: list[dict[str, Any]]) -> list[list[int]]:
+        """The places of ``steps`` in minibatches of the configured size, in
+        their order, the decisions far wider than the others each in a
+        minibatch of its own after them: a batch pads every decision to its
+        widest. Without such decisions, the minibatches are as ever."""
+        broad = self._broad(steps)
+        size = self.config.minibatch
+        ordinary = [place for place in range(len(steps)) if place not in broad]
+        chunks = [ordinary[start : start + size] for start in range(0, len(ordinary), size)]
+        return chunks + [[place] for place in sorted(broad)]
+
     def _chunks(
         self, samples: list[PreparedSample], indices: list[int], size: int
     ) -> list[list[int]]:
@@ -1061,6 +1091,13 @@ class PpoOptimizer:
         for index in indices:
             key = samples[index].step.get("_transaction_key", ("sample", index))
             units.setdefault(key, []).append(index)
+        # A transaction with a decision far wider than the others is a
+        # minibatch of its own, after the others: its decisions are one action
+        # to the optimizer and stay together, and a batch pads every decision
+        # to its widest.
+        broad = {
+            indices[place] for place in self._broad([samples[index].step for index in indices])
+        }
         unit_values = list(units.values())
         generator = torch.Generator(device="cpu")
         shuffle_seed = (
@@ -1073,15 +1110,19 @@ class PpoOptimizer:
         order = torch.randperm(len(unit_values), generator=generator).tolist()
         shuffled = [unit_values[position] for position in order]
         chunks: list[list[int]] = []
+        apart_: list[list[int]] = []
         current: list[int] = []
         for unit in shuffled:
+            if broad and any(index in broad for index in unit):
+                apart_.append(unit)
+                continue
             if current and len(current) + len(unit) > size:
                 chunks.append(current)
                 current = []
             current.extend(unit)
         if current:
             chunks.append(current)
-        return chunks
+        return chunks + apart_
 
     @staticmethod
     def _normalize_advantages(values: torch.Tensor) -> torch.Tensor:

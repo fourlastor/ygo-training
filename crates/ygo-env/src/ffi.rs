@@ -537,6 +537,28 @@ pub unsafe extern "C" fn ygo_pool_forget_rows(pool: *mut Pool, rows: *const u64,
     })
 }
 
+/// How many answers each decision a pool keeps under `rows` offers, written
+/// to `widths` in that order ([`Pool::widths`]): 0, or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`]; `rows` and `widths` hold `count`
+/// numbers each.
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_widths(pool: *const Pool, rows: *const u64, count: usize, widths: *mut u32) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_ref().ok_or("pool is null")?;
+        if count == 0 {
+            return Ok(0);
+        }
+        if rows.is_null() || widths.is_null() {
+            return Err("rows or widths is null".into());
+        }
+        let found = pool.widths(std::slice::from_raw_parts(rows, count))?;
+        std::slice::from_raw_parts_mut(widths, count).copy_from_slice(&found);
+        Ok(0)
+    })
+}
+
 /// Give a round back.
 ///
 /// # Safety

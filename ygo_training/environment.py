@@ -125,6 +125,13 @@ def _load(path: str) -> ctypes.CDLL:
         ctypes.c_size_t,
     ]
     lib.ygo_pool_forget_rows.restype = ctypes.c_int32
+    lib.ygo_pool_widths.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_uint64),
+        ctypes.c_size_t,
+        ctypes.POINTER(ctypes.c_uint32),
+    ]
+    lib.ygo_pool_widths.restype = ctypes.c_int32
     lib.ygo_pool_step.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t]
     lib.ygo_pool_step.restype = ctypes.c_void_p
     lib.ygo_pool_begin.argtypes = [

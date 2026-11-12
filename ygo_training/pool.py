@@ -32,6 +32,7 @@ from typing import Any, Self
 
 import numpy as np
 
+from . import apart
 from .environment import (
     CARD_SCRIPTS,
     CARDS_DATABASE,
@@ -232,6 +233,24 @@ class DuelPool:
         finally:
             self._lib.ygo_env_batch_free(batch)
 
+    def widths(self, rows: Any) -> np.ndarray:
+        """How many answers the kept decision of each of ``rows`` offers, in
+        that order: a batch pads every decision to its widest, and a decision
+        far wider than the others is batched apart (``apart``)."""
+        wanted = np.ascontiguousarray(rows, dtype=np.uint64)
+        found = np.zeros(len(wanted), dtype=np.uint32)
+        if (
+            self._lib.ygo_pool_widths(
+                self._handle,
+                wanted.ctypes.data_as(ctypes.POINTER(ctypes.c_uint64)),
+                len(wanted),
+                found.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)),
+            )
+            != 0
+        ):
+            raise self._error("cannot tell how wide those decisions are")
+        return found.astype(np.int64)
+
     @property
     def kept(self) -> int:
         """How many decisions are kept."""
@@ -406,9 +425,10 @@ def _first_choices(
 
     if network is None:
         raise DuelError("a duel has a checkpoint in the other seat, and none is held")
-    tensor = {name: torch.from_numpy(array[rows]).to(device) for name, array in arrays.items()}
     with torch.no_grad():
-        logits, _ = network(tensor)
+        logits, _ = apart.answered(
+            network, {name: array[rows] for name, array in arrays.items()}, device
+        )
     return logits.argmax(-1).cpu().numpy()
 
 
@@ -606,8 +626,7 @@ def sampled_games(
         made = None if graphs is None else graphs.answer(given)
         with torch.no_grad():
             if made is None:
-                tensor = {name: torch.from_numpy(array).to(device) for name, array in given.items()}
-                logits, values = model(tensor)
+                logits, values = apart.answered(model, given, device)
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, temperature)
@@ -924,11 +943,7 @@ class Stream:
         made = None if self.graphs is None else self.graphs.answer(round_.arrays)
         with torch.no_grad():
             if made is None:
-                tensor = {
-                    name: torch.from_numpy(array).to(self.device)
-                    for name, array in round_.arrays.items()
-                }
-                logits, values = model(tensor)
+                logits, values = apart.answered(model, round_.arrays, self.device)
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, self.temperature)
@@ -1129,11 +1144,8 @@ def taught_games(
                 # answer is read before the next call, which is written over it.
                 made = graphs[deck].answer(given) if deck in graphs else None
                 if made is None:
-                    tensor = {
-                        name: torch.from_numpy(array).to(device) for name, array in given.items()
-                    }
                     with torch.no_grad():
-                        made = teachers[deck](tensor)
+                        made = apart.answered(teachers[deck], given, device)
                 else:
                     asked["pool_graph_batches"] += 1
                 chosen[rows] = made[0].argmax(-1).cpu().numpy()
@@ -1262,12 +1274,12 @@ def evaluate_games(
                 if len(mine) == count
                 else {name: array[mine] for name, array in round_.arrays.items()}
             )
-            tensor = {name: torch.from_numpy(array).to(device) for name, array in given.items()}
             with torch.no_grad():
-                logits, _ = model(tensor)
+                logits, _ = apart.answered(model, given, device)
                 if forbid is not None:
                     first_choices = logits.argmax(-1)
-                    logits = _barred(logits, tensor["action_mask"], forbid(round_, mine))
+                    offered = torch.from_numpy(given["action_mask"]).to(logits.device)
+                    logits = _barred(logits, offered, forbid(round_, mine))
                     changed = (logits.argmax(-1) != first_choices).cpu().numpy()
                     for place, row in enumerate(mine.tolist()):
                         games[places[row]]["barred"] += int(changed[place])

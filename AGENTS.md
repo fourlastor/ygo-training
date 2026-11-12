@@ -51,7 +51,7 @@ Current representation invariants:
 
 - OCGCore still supplies the complete set of legal answers. Do not filter
   losing battle targets, or anything else, to give the network the tactical
-  answer. Five things only are kept from it: hand shuffling and the
+  answer. Six things only are kept from it: hand shuffling and the
   cancelling of a selection are never offered, which prevents no-progress
   loops; nor, for the same reason, is a command of the Main or the Battle
   Phase, or an activation at a chain window, that the seat gave at the same
@@ -65,7 +65,11 @@ Current representation invariants:
   on 2026-10-22: Destructotron under Fiendish Chain, its cost paid each
   time by a Psychic Counter, looped where no position came back); the zone
   a card goes to is its pilot's choice; a decision with a single answer
-  takes it. Passing a chain window, answering no and finishing a selection
+  takes it; and a card is named only from the pool's cards, the policies'
+  `data/wc2011.lflist.conf` in the order of their codes
+  (`announce::nameable`, decided on 2026-11-12): no deck of the pool holds
+  another, and the database's some 14,500 names are too many for a
+  network's answers. Passing a chain window, answering no and finishing a selection
   remain answers.
 - The network's input is built only from what a pilot is given at the same
   decision: the `Observation` and `Decision` of a ygo-policies seat, through

@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any
 
 import torch
 
+from . import apart
+
 if TYPE_CHECKING:
     from .environment import Environment
 
@@ -54,8 +56,5 @@ def scored(
     """What ``model`` makes of decisions it is shown outside the pool (at a
     table of EDOPro, in a duel read again): the scores of their answers and
     their values, the views packed into one batch by the library."""
-    batch = {
-        name: torch.from_numpy(array).to(device) for name, array in environment.batch(views).items()
-    }
     with torch.no_grad():
-        return model(batch)
+        return apart.answered(model, environment.batch(views), device)

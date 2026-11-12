@@ -691,6 +691,24 @@ impl Pool {
             })
     }
 
+    /// How many answers the kept decision of each of `rows` offers, in that
+    /// order: a batch pads every decision to its widest, so a decision far
+    /// wider than the others (a card to name) is batched apart from them.
+    pub fn widths(&self, rows: &[u64]) -> Result<Vec<u32>> {
+        rows.iter()
+            .map(|row| {
+                let place = self.place(*row)?;
+                let packed = self.kept[place].as_ref().expect("a kept place holds its decision");
+                packed
+                    .arrays
+                    .iter()
+                    .find(|(name, _)| name == "action_kind")
+                    .map(|(_, answers)| answers.shape[0] as u32)
+                    .ok_or_else(|| format!("the decision of row {row} has no answers"))
+            })
+            .collect()
+    }
+
     /// The kept decisions of `rows` as one batch, in that order.
     pub fn batch(&self, rows: &[u64]) -> Result<Batch> {
         let mut decisions = Vec::with_capacity(rows.len());

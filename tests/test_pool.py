@@ -273,6 +273,23 @@ def test_a_round_is_the_decisions_of_the_duels_in_flight():
         assert pool.submit([{"seed": 70, **setup}]) == 6
 
 
+def test_the_pool_tells_how_many_answers_each_kept_decision_offers():
+    setup = {
+        "decks": ["blackwing", "monarch"],
+        "seats": [{"control": "caller"}, {"control": "pilot"}],
+    }
+    with DuelPool(ROOT, threads=2, slots=2) as pool:
+        pool.submit([{"seed": seed, **setup} for seed in range(60, 64)], keep=True)
+        rows = []
+        round_ = pool.step()
+        for _ in range(6):
+            rows.extend(round_.row.tolist())
+            round_ = pool.step(round_.label)
+        offered = pool.batch(rows)["action_mask"].sum(axis=1)
+        assert pool.widths(rows).tolist() == offered.tolist()
+        assert pool.widths([]).tolist() == []
+
+
 def test_a_decision_is_kept_with_nothing_hidden_beside_the_view_the_network_is_given():
     """What a critic that sees the hidden cards reads in training: beside each
     of the network's decisions, the same decision with every card the duel

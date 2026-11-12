@@ -280,6 +280,7 @@ class PpoTrainer(Trainer):
         # its decisions are kept.
         self._kept_seconds = 0.0
         self.policy_optimizer.kept = self._kept
+        self.policy_optimizer.widths = lambda rows: self._pool().widths(rows)
         self.policy_optimizer.teachers = self.teachers
         self.policy_optimizer.reference = self.reference
         self.policy_optimizer.second_reference = self.second_reference
