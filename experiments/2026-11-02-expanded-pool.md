@@ -2054,9 +2054,11 @@ loops of the rules (White Night Dragon's cost sending the Snatch Steal that took
 twice, and Fire Princess's gains of Life Points set off by each other). The tests of the
 engine, the policies and this repository pass at the new pins.
 
-When the pins move, a champion's recording that plays otherwise is made again before a
-copy from recordings, and the decisions that name a card are shown on the CUDA machine's
-card before a run seats the lists that hold them.
+Played again at the new pins, a chunk of each kind, the recordings of 69 of the
+seventy-one champions are the games recorded. `arcana`'s and `fish`'s stop at a decision
+their recorded answer no longer fits, where a card worth two tributes now pays alone:
+they are made again before a copy from recordings. The decisions that name a card are
+shown on the CUDA machine's card before a run seats the lists that hold them.
 
 **Current next step:** the seventy-one's copy twice as wide (above,
 `experiments/commands/seventy-one-wide.sh`) runs on the CUDA machine since 2026-11-14
