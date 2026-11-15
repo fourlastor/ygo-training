@@ -569,6 +569,19 @@ An error that is not the engine's, in the messages read, still stops it.
 
 - **A card's script that fails is mended in the policies** where the fault
   is the script's: see the section on moving the pin.
+- **A duel has 1 GB of the engine's memory** since the fixes held for the
+  expanded pool's end, where it had 256 MB. The engine never gives back
+  what its own code takes, and a fusion's search for its materials can hold
+  close to a gigabyte of groups it let go (Chimeratech Overdragon's,
+  through Overload Fusion, in the Cyber Dragon lists with DNA Surgery). A
+  thread keeps its last duel's block for its next only where that duel used
+  256 MB or less, so a thread holds no more than that between duels.
+- **A script function called again while a call of it waits goes on** since
+  the same fixes: the engine keeps a function's coroutines in a stack, where
+  it refused the second call as a recursive event trigger and began the
+  first again with no player (Rivalry of Warlords and Gozen Match, whose
+  adjustment an effect resolving at its own send calls again). A loop of the
+  rules then ends at the full arena.
 - **To look for them**, `tools/fuzz_duels.py` plays every pair of the
   pool's decks with seats that answer at random among the legal answers,
   against the deck's pilot or both seats so, and keeps each duel the engine
@@ -576,10 +589,11 @@ An error that is not the engine's, in the messages read, still stops it.
   alone, for two builds' games side by side). On 2026-10-21, 1,008,200
   duels in 68 minutes here (four processes of five threads): no card's
   script failed. The engine stopped two. One was a loop of the rules, which
-  the engine guards against (`recursive event trigger detected.`): a
+  the engine guarded against (`recursive event trigger detected.`): a
   Wave-Motion Cannon's damage turned into a gain of Life Points, and gains
   setting off gains (Fire Princess), 500 at a time; EDOPro stops it the
-  same way. The other was a loop of the engine: Malefic Cyber End Dragon,
+  same way, and the engine here, which no longer refuses such a call, at
+  the full arena. The other was a loop of the engine: Malefic Cyber End Dragon,
   which destroys itself with no face-up Field Spell, with Machina Gearframe
   equipped, destroyed in its place. The destruction of Gearframe asked the
   Dragon to destroy itself again before Gearframe had gone, and Gearframe
