@@ -111,7 +111,10 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   of the pool's cards. Fixed on
   2026-11-14, on the copy's width and rate: the seventy-one's copy made again twice as
   wide, with a third of the rate from halfway, and PPO from it only where it is stronger
-  head to head than `seventy-one-champions`' copy. The fixes held for the experiment's
+  head to head than `seventy-one-champions`' copy. Read on 2026-11-16: not decided,
+  51.3% ± 0.2% of the deals against that copy, 0.05 points short of the mark, so the
+  route from scratch is dropped; it plays its teachers 1.6 ± 0.1 points better, for a
+  fifth more time an update. The fixes held for the experiment's
   end, agreed on 2026-11-14 and 2026-11-15, move the pins after that copy: tributes paid
   by their values, the battle forced in another's course, names from the pool's cards,
   34 scripts mended, the Trap Monster given back, a script function called again while

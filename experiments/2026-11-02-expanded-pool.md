@@ -8,7 +8,10 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-15 (the fixes held for the experiment's end made, to move the
+**Last updated:** 2026-11-16 (the seventy-one's copy twice as wide read: not decided,
+51.3% ± 0.2% of the deals head to head against `taught`, so the route from scratch is
+dropped as agreed, the copy playing its teachers 1.6 points better; on 2026-11-15, the
+fixes held for the experiment's end made, to move the
 pins after the seventy-one's copy twice as wide: 5,020 of the 5,041 duels the logs lost
 play on with them; on 2026-11-14, batch seven read: the old decks hold, the new decks learn
 +2.8 points from 50.1%, the mirrors not decided at −1.5 points against
@@ -2060,10 +2063,37 @@ their recorded answer no longer fits, where a card worth two tributes now pays a
 they are made again before a copy from recordings. The decisions that name a card are
 shown on the CUDA machine's card before a run seats the lists that hold them.
 
-**Current next step:** the seventy-one's copy twice as wide (above,
-`experiments/commands/seventy-one-wide.sh`) runs on the CUDA machine since 2026-11-14
-22:57 at `77765b6d`. Its first 37 updates imitated the very decisions, deck by deck, that
-`taught`'s did, at 3e-4 and 192 and 384 wide, 13.0 seconds an update against `taught`'s
-10.8 on the same updates and 3.9 GB of the card's memory at its peak: some 42 hours, to
-the evening of 2026-11-16 with its measure. The fixes (above) move the pins when it ends.
-What follows the batches is to be decided on batch seven's results and the wide copy's.
+## The seventy-one's copy twice as wide: results (read on 2026-11-16)
+
+The copy ran on the CUDA machine from 2026-11-14 22:57 at `77765b6d`: 11,360 updates in
+42.6 hours, 13.5 seconds an update against `taught`'s 11.2 (35.3 hours), its rate falling
+to 1e-4 at its 5,680th update as designed, on the same games. Its measure ended at 18:41
+on 2026-11-16 (`analysis/seventy-one-wide/report.txt` on the CUDA machine).
+
+1. *The wide copy*: **not decided**. `wide` wins 51.3% ± 0.2% of the 20,164 deals head to
+   head against `taught` (51.29% ± 0.17%): over even by some eight standard errors, but
+   0.05 points short of the mark of 51% by two.
+
+Told beside it:
+
+- The checks, deal by deal against `taught`'s: against each teacher in its mirror,
+  `wide` 48.2% and `taught` 47.1%, +1.1 ± 0.3 points; against `all71` on the checks'
+  pairings, 47.4% and 45.7%, +1.7 ± 0.3.
+- Against each teacher in its mirror on every deal of its suite, 145,408 deals: `wide`
+  48.5% ± 0.1%, `taught` 46.9% ± 0.1%, +1.6 ± 0.1 points deal by deal.
+- The teachers' answers, update by update against `taught`'s on the same games: over the
+  first half, where only the width differs, 95.78% against 95.24% (+0.54 points); over
+  the second, after the rate fell, 97.16% against 96.22% (+0.94); over the last twenty
+  updates a deck, 97.25% against 96.30% (+0.94). Both gains last to the copy's end; with
+  no copy of the width alone over the second half, what each change adds there is not
+  told apart.
+
+By what was agreed on 2026-11-14, PPO goes on from `wide` only where it is stronger: the
+route from scratch is dropped. Twice the width and a third of the rate from halfway make
+a copy of the seventy-one that plays its teachers 1.6 points better and `taught` 1.3, for
+a fifth more time an update.
+
+**Current next step:** the fixes (above) move the pins: the branch `fixes` brought onto
+`main` and the CUDA machine to the new pins; then `arcana`'s and `fish`'s recordings made
+again. What follows the batches is to be decided, the nine lists kept out until the fixes
+among it.
