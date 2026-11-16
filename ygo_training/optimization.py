@@ -234,6 +234,9 @@ class PpoOptimizer:
         metrics["ppo_value_targets"] = float(
             len(starts) if value_carrying is None else len(value_carrying)
         )
+        # The decisions far wider than the others, a card to name, each
+        # batched apart (``apart``).
+        metrics["wide_decisions"] = float(len(self._broad([sample.step for sample in samples])))
         observed: dict[str, list[float]] = defaultdict(list)
         imitation_samples = 0
         distill_divergence = 0.0
