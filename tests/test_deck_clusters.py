@@ -1,0 +1,167 @@
+"""`tools/deck_clusters.py`: the decks clustered by their matchups, a champion's
+weights and measure, and the report's readings, on numbers whose answers are known."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+spec = importlib.util.spec_from_file_location("deck_clusters", ROOT / "tools/deck_clusters.py")
+tool = importlib.util.module_from_spec(spec)
+assert spec.loader is not None
+spec.loader.exec_module(tool)
+
+
+def measure_file(path: Path, cases: dict[str, dict[str, tuple[int, int, int]]]) -> Path:
+    """An `evaluate-suite` file of cases LEARNER-vs-..., each opponent's wins,
+    losses and games."""
+    suite = {
+        name: {
+            "by_opponent": {
+                opponent: {"wins": w, "losses": l, "games": g}
+                for opponent, (w, l, g) in told.items()
+            }
+        }
+        for name, told in cases.items()
+    }
+    path.write_text(json.dumps({"records": [{"evaluation_suite": suite}]}))
+    return path
+
+
+def test_counts_add_up_the_cases_of_each_learner(tmp_path: Path) -> None:
+    one = measure_file(tmp_path / "a.json", {"x-vs-each-checkpoint": {"y": (3, 4, 8)}})
+    two = measure_file(tmp_path / "b.json", {"x-vs-each-checkpoint": {"y": (1, 1, 2)}})
+    assert tool.counts([one, two]) == {"x": {"y": [4, 5, 10]}}
+
+
+def strengths_only(learners: int = 12, opponents: int = 10) -> dict:
+    """Results that are the two decks' strengths alone: no deck beats another more
+    than their strengths say."""
+    table = {}
+    for i in range(learners):
+        for j in range(opponents):
+            logit = 0.3 * i - 0.2 * j
+            p = 1.0 / (1.0 + np.exp(-logit))
+            games = 1000
+            wins = round(p * (games + 1) - 0.5)
+            table.setdefault(f"d{i:02d}", {})[f"o{j:02d}"] = [wins, games - wins, games]
+    return table
+
+
+def test_what_is_left_of_strengths_alone_is_nothing() -> None:
+    learners, opponents, left, strength = tool.residuals(strengths_only())
+    assert len(learners) == 12 and len(opponents) == 10
+    assert np.abs(left).max() < 0.01
+    # The strongest learner wins most.
+    assert strength.argmax() == 11
+
+
+def test_two_kinds_of_deck_are_told_apart() -> None:
+    # Half the learners beat the first half of the opponents and lose to the
+    # other half; the other learners the other way about.
+    generator = np.random.default_rng(1)
+    table = {}
+    for i in range(40):
+        for j in range(30):
+            good = (i < 20) == (j < 15)
+            p = 0.7 if good else 0.3
+            wins = int(generator.binomial(64, p))
+            table.setdefault(f"d{i:02d}", {})[f"o{j:02d}"] = [wins, 64 - wins, 64]
+    _, _, left, _ = tool.residuals(table)
+    labels = tool.kmeans(tool.embedded(left, 4), 2, seed=3)
+    first = set(labels[:20].tolist())
+    assert len(first) == 1 and set(labels[20:].tolist()) == {1 - first.pop()}
+
+
+def found_clusters() -> dict:
+    return {
+        "clusters": {"a": 0, "b": 0, "c": 0, "d": 1, "e": 2, "f": 2},
+        "held": ["c"],
+        "test": ["a"],
+    }
+
+
+def test_a_champion_meets_each_cluster_alike_and_no_deck_held_out() -> None:
+    weights = tool.weights(found_clusters(), "a", "clusters")
+    assert "a>c" not in weights
+    assert sum(weights.values()) == pytest.approx(1.0)
+    # Three clusters a third each; the first two decks of the first share theirs.
+    assert weights["a>a"] == pytest.approx(1 / 6) and weights["a>b"] == pytest.approx(1 / 6)
+    assert weights["a>d"] == pytest.approx(1 / 3)
+    assert weights["a>e"] == pytest.approx(1 / 6)
+
+
+def test_the_uniform_arm_meets_each_deck_alike() -> None:
+    weights = tool.weights(found_clusters(), "a", "uniform")
+    assert set(weights) == {"a>a", "a>b", "a>d", "a>e", "a>f"}
+    assert all(w == pytest.approx(0.2) for w in weights.values())
+
+
+def test_the_measure_plays_the_decks_met_and_more_games_against_those_held_out() -> None:
+    cases = tool.suite(found_clusters(), "a", 16, 64)["cases"]
+    assert cases[0]["opponent"] == "a,b,d,e,f" and cases[0]["games"] == 16
+    assert cases[1]["opponent"] == "c" and cases[1]["games"] == 64
+    assert all(case["opponent_policy"] == "checkpoint" for case in cases)
+
+
+def test_a_gain_each_cluster_alike_or_each_deck_alike() -> None:
+    clusters = {"a": 0, "b": 0, "c": 1}
+    ours = {"a": (0.6, 16), "b": (0.6, 16), "c": (0.3, 16)}
+    theirs = {"a": (0.5, 16), "b": (0.5, 16), "c": (0.5, 16)}
+    by_cluster, _ = tool.gain(ours, theirs, clusters, ["a", "b", "c"], True)
+    by_deck, _ = tool.gain(ours, theirs, clusters, ["a", "b", "c"], False)
+    assert by_cluster == pytest.approx((0.1 - 0.2) / 2)
+    assert by_deck == pytest.approx((0.1 + 0.1 - 0.2) / 3)
+
+
+@pytest.mark.parametrize(
+    ("value", "error", "reading"),
+    [(0.05, 0.01, "gains"), (0.04, 0.01, "not told apart"), (0.0, 0.004, "does not")],
+)
+def test_the_first_reading(value: float, error: float, reading: str) -> None:
+    assert tool.gains_reading(value, error) == reading
+
+
+@pytest.mark.parametrize(
+    ("held", "met", "error", "reading"),
+    [
+        (0.05, 0.05, 0.01, "holds"),
+        (0.0, 0.08, 0.005, "does not hold"),
+        (0.025, 0.06, 0.01, "not told apart"),
+    ],
+)
+def test_the_second_reading(held: float, met: float, error: float, reading: str) -> None:
+    assert tool.holds_reading(held, met, error) == reading
+
+
+def test_the_report_reads_a_measure(tmp_path: Path) -> None:
+    found = found_clusters()
+    deck = tmp_path / "a"
+    deck.mkdir()
+    opponents = ["a", "b", "d", "e", "f"]
+
+    def file(name: str, rate: float, held_rate: float) -> None:
+        cases = {
+            "a-vs-met-checkpoint": {
+                o: (round(16 * rate), 16 - round(16 * rate), 16) for o in opponents
+            },
+            "a-vs-held-checkpoint": {"c": (round(64 * held_rate), 64 - round(64 * held_rate), 64)},
+        }
+        measure_file(deck / f"{name}.json", cases)
+
+    file("start", 0.5, 0.5)
+    for arm in tool.ARMS:
+        for point in (480, 960):
+            file(f"{arm}-{point}", 0.75 if arm == "clusters" else 0.625, 0.75)
+    result = tool.report(found, tmp_path, [480, 960])
+    assert result["reading 1"][1] == pytest.approx(0.25)
+    assert result["reading 3"][1] == pytest.approx(0.125)
+    shown = tool.shown(result, [480, 960])
+    assert "1. A champion plays its deck better against the pool: " in shown

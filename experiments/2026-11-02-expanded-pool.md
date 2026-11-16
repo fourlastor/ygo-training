@@ -8,7 +8,8 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-16 (the pins moved to the fixes, `arcana`'s and `fish`'s
+**Last updated:** 2026-11-16 (champions against the pool's clusters, a first test, fixed
+before the run; the pins moved to the fixes, `arcana`'s and `fish`'s
 recordings made again, and the lists that name a card left out for good, the network
 seating them four times slower; before it the same day, the seventy-one's copy twice as
 wide read: not decided,
@@ -2127,6 +2128,60 @@ CUDA machine runs at it since 19:08 on 2026-11-16.
   names from the pool's cards and gives the decision to the network apart stays, so a
   duel that holds one is played right.
 
-**Current next step:** what follows the batches, to be decided: `game-0233` and
-`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
-trained on holds).
+## Champions against the pool's clusters: a first test (design and readings fixed on 2026-11-16, before the run)
+
+Whether the pool's network can be made stronger deck by deck by champions, as the
+seventy-one's were made, but of a deck against the whole pool: agreed on 2026-11-16 to
+try a few on the CUDA machine overnight and decide on their results whether to make them
+for the pool. A champion's opponents are drawn by cluster, each cluster of decks alike
+and a deck of it at random, so that it meets every way of playing the pool holds rather
+than the pool's own mix, where the game Decks are seven in eight.
+
+- **The clusters** (`tools/deck_clusters.py`, `data/deck-clusters/batch-seven.json`):
+  batch seven's measured pairings at its end, every deck of the 546 against each of the
+  433 old ones, as logits of their win rates less each deck's mean and each opponent's,
+  what is left being who beats whom; their first eight main directions, and sixteen
+  clusters of them (k-means on the cosine, 20 starts, seed 2012), of 21 to 53 decks.
+  Measured on games kept apart from those they were made from, a cluster's other decks
+  tell a deck's results against a learner at a correlation of 0.27, as well as that
+  pairing's own games from the other seat (0.25), where clusters by the decks' cards
+  tell 0.05 to 0.08 and by their cards' texts 0.06 to 0.12 (`analysis/deck-clusters/`).
+- **Test decks**: from each of the three largest clusters, its game Deck nearest the
+  cluster's mean strength: `game-0213` (a deck's mean win rate 0.74), `game-0482` (0.48)
+  and `game-0086` (0.26). **Held out**: two decks of each cluster drawn at random, 32,
+  never a champion's opponent (four of them of the seventy-one: `exodia`,
+  `fortune-lady`, `nordic`, `toon`).
+- **Two arms a deck**, PPO from batch seven's network (its mean at 3,840 updates) at
+  1e-4 for 960 updates of 520 duels, each the test deck against a deck of the pool, the
+  network in both seats, at the batches' settings, a checkpoint every 60: `clusters`,
+  each cluster alike and each deck of a cluster alike; `uniform`, each deck alike. Three
+  at a time through MPS (`experiments/commands/cluster-champions.sh`).
+- **Measured**: the test deck against every deck of the pool, the other seat played by
+  batch seven's network at its first choice: 16 games against each deck met, 64 against
+  each held out, from both seats, the same deals for every network; by batch seven's
+  network itself and by each arm's mean of its last six checkpoints at 480 and 960
+  updates. A gain is the network's share of the games won less the start's, over the
+  opponents named, its standard error from their spread.
+
+Readings, fixed before the run:
+
+1. *A champion plays its deck better against the pool*: the `clusters` arm at 960
+   updates against the start, over the decks met, each cluster alike, the three test
+   decks pooled: **gains** at 3 points or more by two standard errors, **does not** at 1
+   point or less by two, otherwise not told apart.
+2. *The clusters hold for decks held out*, read where the first gains: the gain against
+   the decks held out, both arms and the three decks pooled, is at least half the gain
+   against the decks met of the same clusters by two standard errors: **holds**; a
+   quarter of it or less by two: **does not hold**; otherwise not told apart.
+3. *Drawing a champion's opponents by cluster pays*: the `clusters` arm against the
+   `uniform` arm at 960 updates, over the decks met, each cluster alike, the three decks
+   pooled: **pays** at 1 point or more by two standard errors, **costs** at −1 or less by
+   two, otherwise not told apart.
+
+Told beside them: each deck, each arm at 480 updates, the gains each deck alike, and the
+hours a champion takes.
+
+**Current next step:** the champions against the clusters run on the CUDA machine, some
+nine hours with their measure; what follows the batches is decided on them. `game-0233`
+and `game-0379`, kept out until the fixes, are the lists left to take (three cards no
+list trained on holds).
