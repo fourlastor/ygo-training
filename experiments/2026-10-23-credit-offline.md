@@ -9,10 +9,12 @@ as it trains nothing and touches nothing of that one; beside
 **Activated:** 2026-10-23
 
 **Last updated:** 2026-11-16 (a third measurement, pairs played on at the
-network's first choice, fixed before anything was built; on 2026-10-23 the
-design and readings were fixed before anything was built, and both
-measurements built, run and read on the development machine that day:
-neither remedy's reading met)
+network's first choice, fixed before anything was built, then built, run
+and read on the development machine that day: a greedy pair follows what
+two answers are worth better than a sampled pair, 0.75 against 0.56 where
+the policy hesitates; on 2026-10-23 the design and readings were fixed
+before anything was built, and both measurements built, run and read on
+the development machine that day: neither remedy's reading met)
 
 On 2026-10-23, while the run of duels in flight went, other ideas for the
 noise in the learning signal were sought. What was known of it:
@@ -285,3 +287,57 @@ in every checkpoint) ranking two answers better than the value head; the
 step's signal per duel with such credit against the head's at equal play,
 as [The signal of an update](2026-10-22-update-signal.md) measured it;
 then an arm at the pool's scale.
+
+## Results of greedy futures (read on 2026-11-16)
+
+On the development machine from 16:06 to 16:36 (`tools/decision_pairing.py
+play --futures sampled` and `--futures greedy`, then `compare`;
+`analysis/credit-offline/greedy-futures/`): both plays drew the 2,000
+decisions of 2026-10-23 and every play came to its decision. The sampled
+plays gave every figure of 2026-10-23 again to the last digit, so today's
+revisions play these duels as they were played then. The two greedy pairs
+of each decision were the same play at all 2,000. **The reading is met: a
+greedy pair follows better.**
+
+1. Where the policy hesitates (658 decisions), one greedy pair's
+   difference follows what the two answers are worth at 0.75 ± 0.06, one
+   sampled pair's at 0.56 ± 0.05: +0.19 ± 0.07.
+
+Told beside it (each correlation against the worth as the four sampled
+pairs measure it, their own noise allowed for):
+
+| Decisions | Count | A greedy pair | A sampled pair | Greedy beyond | The head | A greedy pair's plays end apart |
+| --- | --- | --- | --- | --- | --- | --- |
+| All | 2,000 | 0.76 ± 0.03 | 0.53 ± 0.02 | +0.22 ± 0.04 | 0.16 ± 0.03 | 9.4% |
+| The answer taken at a chance under 0.9 | 658 | 0.75 ± 0.06 | 0.56 ± 0.05 | +0.19 ± 0.07 | 0.01 ± 0.06 | 5.0% |
+| 0.9 to 0.99 | 268 | 0.66 ± 0.36 | 0.37 ± 0.10 | +0.28 ± 0.40 | 0.17 ± 0.14 | 8.2% |
+| Over 0.99 | 1,074 | 0.78 ± 0.04 | 0.55 ± 0.03 | +0.23 ± 0.05 | 0.19 ± 0.04 | 12.5% |
+| Against itself | 995 | 0.75 ± 0.05 | 0.49 ± 0.03 | +0.26 ± 0.06 | 0.20 ± 0.05 | 10.5% |
+| Against the pilots | 1,005 | 0.77 ± 0.05 | 0.58 ± 0.03 | +0.18 ± 0.05 | 0.13 ± 0.05 | 8.5% |
+| Turn one | 91 | 0.76 ± 0.21 | 0.40 ± 0.11 | +0.36 ± 0.25 | −0.34 ± 0.19 | 11.0% |
+| Turn two | 273 | 0.95 ± 0.17 | 0.43 ± 0.07 | +0.51 ± 0.21 | 0.23 ± 0.10 | 12.1% |
+| Turns three to six | 812 | 0.79 ± 0.04 | 0.58 ± 0.03 | +0.21 ± 0.05 | 0.26 ± 0.06 | 10.3% |
+| Turns seven on | 824 | 0.62 ± 0.07 | 0.54 ± 0.04 | +0.08 ± 0.08 | 0.07 ± 0.06 | 7.5% |
+
+A greedy play takes as many of the network's decisions after its decision
+as a sampled one (65 against 66), and the head's difference follows a
+greedy pair's at 0.08 (0.07 where the policy hesitates).
+
+What it says:
+
+- **Played on at the first choice, a pair holds what two answers are worth
+  in their deal better than a pair played on as training plays, at the
+  same cost.** Where the policy hesitates it follows that worth at 0.75
+  against 0.56: in squares, the share of the worth one pair holds, 0.56
+  against 0.31. The gain is largest in the first turns (+0.36 and +0.51
+  at turns one and two, +0.08 from turn seven on), where the head's
+  difference follows nothing (−0.34 ± 0.19 at turn one).
+- **Most greedy pairs end alike.** One answer in place of another changes
+  the result at 9.4% of the decisions, 5.0% where the policy hesitates;
+  the others credit the two answers with nothing, which is what they are
+  worth in that deal as the first choice plays it on.
+- **What it does not tell.** Both plays had the deal as it was: how the
+  worth varies from one deal to another for a seat that sees only its
+  view, and whether such credit gives a training step more signal per
+  duel than the head's, are the next measures', their marks fixed before
+  they are made.
