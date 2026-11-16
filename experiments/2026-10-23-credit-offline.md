@@ -8,11 +8,13 @@ as it trains nothing and touches nothing of that one; beside
 
 **Activated:** 2026-10-23
 
-**Last updated:** 2026-11-16 (a third measurement, pairs played on at the
-network's first choice, fixed before anything was built, then built, run
-and read on the development machine that day: a greedy pair follows what
-two answers are worth better than a sampled pair, 0.75 against 0.56 where
-the policy hesitates; on 2026-10-23 the design and readings were fixed
+**Last updated:** 2026-11-16 (a fourth measurement, the step's signal with
+credit from branches played on greedily against the head's, fixed before
+anything was built; a third, pairs played on at the network's first
+choice, fixed before anything was built, then built, run and read on the
+development machine that day: a greedy pair follows what two answers are
+worth better than a sampled pair, 0.75 against 0.56 where the policy
+hesitates; on 2026-10-23 the design and readings were fixed
 before anything was built, and both measurements built, run and read on
 the development machine that day: neither remedy's reading met)
 
@@ -341,3 +343,60 @@ What it says:
   view, and whether such credit gives a training step more signal per
   duel than the head's, are the next measures', their marks fixed before
   they are made.
+
+## The step's signal with branch credit (fixed on 2026-11-16, before anything was built)
+
+Agreed on 2026-11-16, once greedy futures were read, to measure next
+whether credit taken from greedy branches gives a training step more
+signal than the head's credit for the same play, by the measure of [The
+signal of an update](2026-10-22-update-signal.md), on the development
+machine, beside the expanded pool and the wide copy.
+
+### Design
+
+- `all71`'s `model-27599.pt` and the games of its run's next 32 updates,
+  as that record's follow-up measured the step at λ = 0.95: each update's
+  duels in 8 groups of 65, the groups of 2 updates kept as a block (16
+  blocks), the same duels in the same groups for both credits.
+- **The head's credit**: the duels played as the run's update plays them,
+  the network's answers drawn; the policy term of the update's objective
+  at its start, with GAE at λ = 0.95 from the head, a group's gradient its
+  mean over the group's transactions, as measured on 2026-10-22.
+- **Branch credit**: each duel played at the network's first choice for
+  both seats, the trunk. Among the transactions the network's seats begin
+  in it with at least two answers, eight a duel are drawn with replacement,
+  each at a chance in proportion to what its first choice leaves the other
+  answers (1 − π(a*)); at each, an answer drawn from the policy's chances
+  without the first choice is given and the duel played on from it at the
+  first choice, a branch. A branch's credit is its result less the
+  trunk's, for the seat that decided (a result +1, −1, or 0 for a draw or a
+  duel the limit stops). A duel's gradient is the sum over its branches of
+  the credit times the gradient of the answer's log-chance, times the
+  duel's total of 1 − π(a*) over eight: so that it estimates, over every
+  transaction the network begins, the sum over the other answers of π(b)
+  (Q(b) − Q(a*)) ∇ log π(b), Q the result as the first choice plays on. A
+  group's gradient is its duels' mean.
+- **Play** is counted in the network's decisions: for the head's credit,
+  the decisions of the duels played; for branch credit, the trunk's and
+  each branch's after its decision. In training a branch would come to its
+  decision by the trunk's answers with no network (a recorded duel played
+  again); here it is played again by the network, which is not counted.
+- **Signal per decision played**, each credit its own: the squared length
+  two groups' gradients share, over the noise of a decision's play (the
+  groups' own beyond the shared, times the decisions a group played),
+  with its error by leaving a block out at a time; the gap between the
+  two the same way, on the same blocks.
+
+### Reading (fixed on 2026-11-16, before anything was built)
+
+1. *Branch credit gives the step more signal*: its signal per decision
+   played is at least twice the head's, the gap more than two standard
+   errors (a block left out at a time). *Less signal* at half or less by
+   two standard errors; otherwise not told apart.
+
+Told beside it, without a mark: the head's figure in duels against the
+2026-10-22 follow-up's (5.0e-5 ± 1.6e-5 a duel, which these games should
+give again); each credit's noise scale, in duels of its play; how far the
+two credits' steps point the same way (what their groups share across the
+two, over both); how many branches end apart from their trunk, by the
+turn; and a duel's play under branch credit, its trunk and its branches.
