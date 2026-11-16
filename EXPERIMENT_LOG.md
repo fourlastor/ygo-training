@@ -119,7 +119,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   by their values, the battle forced in another's course, names from the pool's cards,
   34 scripts mended, the Trap Monster given back, a script function called again while
   it waits, and 1 GB of the engine's memory a duel. Played again from their records,
-  5,020 of the 5,041 duels the experiment's logs lost play on.
+  5,020 of the 5,041 duels the experiment's logs lost play on. The pins moved to them
+  on 2026-11-16, `arcana`'s and `fish`'s recordings made again; seated on the CUDA
+  machine's card, the lists that hold a card that names a card play, their decisions
+  given to the network apart, but four times slower an update, and the seven of them,
+  some 15 cards, are left out for good.
 
   Beside
   the batches, what an unseen card's random key costs at play, read on 2026-11-03:

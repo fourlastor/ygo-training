@@ -8,7 +8,10 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-16 (the seventy-one's copy twice as wide read: not decided,
+**Last updated:** 2026-11-16 (the pins moved to the fixes, `arcana`'s and `fish`'s
+recordings made again, and the lists that name a card left out for good, the network
+seating them four times slower; before it the same day, the seventy-one's copy twice as
+wide read: not decided,
 51.3% ± 0.2% of the deals head to head against `taught`, so the route from scratch is
 dropped as agreed, the copy playing its teachers 1.6 points better; on 2026-11-15, the
 fixes held for the experiment's end made, to move the
@@ -2093,7 +2096,37 @@ route from scratch is dropped. Twice the width and a third of the rate from half
 a copy of the seventy-one that plays its teachers 1.6 points better and `taught` 1.3, for
 a fifth more time an update.
 
-**Current next step:** the fixes (above) move the pins: the branch `fixes` brought onto
-`main` and the CUDA machine to the new pins; then `arcana`'s and `fish`'s recordings made
-again. What follows the batches is to be decided, the nine lists kept out until the fixes
-among it.
+## The pins moved to the fixes (2026-11-16)
+
+The branch `fixes`, brought onto `main` once the wide copy was read (`c483db99`), puts
+the policies at `716a042` and the engine at `3de4f9d`; its tests pass there (869). The
+CUDA machine runs at it since 19:08 on 2026-11-16.
+
+- **The recordings of `arcana` and `fish`** were made again there, by the same
+  champions (their weights' fingerprints the same) and the same deals, 96,000 games each
+  in 43 and 10 minutes; those of the old pins are kept beside them on the CUDA machine.
+  The other sixty-nine play again as recorded (above).
+- **The lists that hold a card that names a card**, seated on the CUDA machine's card
+  before any run (`experiments/commands/named-cards-check.sh`: sixteen updates of a batch
+  from batch seven's network, the nine lists kept out until the fixes its new decks, at
+  batch seven's settings): 1,975 decisions that name a card, 77 to 156 an update, each
+  given to the network apart (`wide_decisions` in a run's metrics), no duel lost, the
+  card's memory at 1.33 GB at most. But an update took 44 seconds where batch seven's
+  took 11: the duels' arrays copied out of the pool in 17.4 seconds against 0.6, and
+  answered in 15.0 against 1.7, the pool padding every decision of a round to the widest
+  before it is copied, as much as 4,000 answers; the training pass itself 6.6 seconds
+  against 5.5.
+- Agreed on 2026-11-16: **the seven lists that hold such a card are left out for good**
+  (`game-0037`, `game-0065`, `game-0093`, `game-0167`, `game-0171`, `game-0335` and
+  `game-0397`). The pool's lists hold five such cards (Archfiend's Oath in three, Mind
+  Crush in two, Cloak and Dagger, D.D. Designator and Great Phantom Thief in one each; of
+  the pool's eight, Dark Designator, Prohibition and Question are in none), and the seven
+  lists bring 15 cards no list trained on holds, some 0.4% of the pool. A name chosen from
+  some four thousand is worth next to nothing without knowing the other player's Deck,
+  and the network would see a few such decisions an update over five cards. The fix that
+  names from the pool's cards and gives the decision to the network apart stays, so a
+  duel that holds one is played right.
+
+**Current next step:** what follows the batches, to be decided: `game-0233` and
+`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
+trained on holds).
