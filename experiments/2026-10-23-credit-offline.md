@@ -10,7 +10,9 @@ as it trains nothing and touches nothing of that one; beside
 
 **Last updated:** 2026-11-16 (a fourth measurement, the step's signal with
 credit from branches played on greedily against the head's, fixed before
-anything was built; a third, pairs played on at the network's first
+anything was built, then built, run and read on the development machine
+that day: less signal, branch credit's step not told from none where the
+head's has some twenty times as much for the same play; a third, pairs played on at the network's first
 choice, fixed before anything was built, then built, run and read on the
 development machine that day: a greedy pair follows what two answers are
 worth better than a sampled pair, 0.75 against 0.56 where the policy
@@ -400,3 +402,48 @@ give again); each credit's noise scale, in duels of its play; how far the
 two credits' steps point the same way (what their groups share across the
 two, over both); how many branches end apart from their trunk, by the
 turn; and a duel's play under branch credit, its trunk and its branches.
+
+## Results of the step's signal with branch credit (read on 2026-11-16)
+
+On the development machine (`tools/branch_credit.py measure` and `report`;
+`analysis/credit-offline/branch-credit/`). A first run stopped at its third
+update: a branch played again to its decision at the network's first
+choice came elsewhere, two answers of nearly the same score changing
+places from one batch to another, once in some 12,000 branches; a branch
+now comes to its decision by its trunk's recorded answers. Run again from
+17:45 to 20:56: 32 updates, 256 groups of 65 duels, 133,112 branches, every
+one coming to its decision. **Less signal.**
+
+1. A decision played gives the step 1.5e-8 ± 2.9e-8 of signal with branch
+   credit and 3.3e-7 ± 1.3e-7 with the head's: −3.2e-7 ± 1.2e-7.
+
+Told beside it:
+
+- The head's credit in duels, as the update's signal was measured on
+  2026-10-22: 4.2e-5 ± 1.6e-5 a duel, a noise scale of 23,910 ± 10,096
+  duels (then 5.0e-5 ± 1.6e-5 and 20,018 ± 6,347: within the error, not
+  to the digit).
+- In duels of play (126 of the network's decisions a duel as training
+  plays): branch credit 1.9e-6 a duel, the head's 4.2e-5; their noise
+  scales some 527,000 and 23,910 duels of play. What two groups share is
+  0.5 standard errors from none with branch credit, 2.5 with the head's.
+- The two steps point the same way at 0.32, its error not measured (left
+  out a block at a time, branch credit's shared part falls to nothing).
+- A branch ends apart from its trunk at 4.9% of them: 8.4% at turn one,
+  7.1% at turn two, 5.5% at turns three to six, 3.1% from turn seven.
+- A trunk is 127 of the network's decisions, a branch 62 after its own: a
+  group of branch credit plays 40,562 decisions where training plays 8,210,
+  4.9 times as many.
+
+What it says:
+
+- **Branch credit gives a step far less for its play than the head's.**
+  A greedy pair holds what two answers are worth in their deal (above),
+  but one branch in twenty ends apart from its trunk, and a step of eight
+  branches a duel is not told from none over 256 groups where the head's
+  credit, which reaches every decision, has some twenty times its signal
+  for the same play.
+- **The route closes here.** Taken as the step's credit, branches cost
+  more play than they give; a head taught on greedy pairs, to credit every
+  decision from them, would learn from labels as sparse (one in twenty not
+  nothing) and is not proposed.
