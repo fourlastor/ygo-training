@@ -2154,8 +2154,10 @@ than the pool's own mix, where the game Decks are seven in eight.
 - **Two arms a deck**, PPO from batch seven's network (its mean at 3,840 updates) at
   1e-4 for 960 updates of 520 duels, each the test deck against a deck of the pool, the
   network in both seats, at the batches' settings, a checkpoint every 60: `clusters`,
-  each cluster alike and each deck of a cluster alike; `uniform`, each deck alike. Three
-  at a time through MPS (`experiments/commands/cluster-champions.sh`).
+  each cluster alike and each deck of a cluster alike; `uniform`, each deck alike. Two
+  at a time through MPS (`experiments/commands/cluster-champions.sh`): three at a time
+  ran out of the card's memory, one run holding 6.5 GB, and went on from their last
+  checkpoints at two.
 - **Measured**: the test deck against every deck of the pool, the other seat played by
   batch seven's network at its first choice: 16 games against each deck met, 64 against
   each held out, from both seats, the same deals for every network; by batch seven's
