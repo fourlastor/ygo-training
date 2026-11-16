@@ -8,9 +8,11 @@ as it trains nothing and touches nothing of that one; beside
 
 **Activated:** 2026-10-23
 
-**Last updated:** 2026-10-23 (design and readings fixed before anything was
-built; built, run and read on the development machine that day: neither
-remedy's reading met)
+**Last updated:** 2026-11-16 (a third measurement, pairs played on at the
+network's first choice, fixed before anything was built; on 2026-10-23 the
+design and readings were fixed before anything was built, and both
+measurements built, run and read on the development machine that day:
+neither remedy's reading met)
 
 On 2026-10-23, while the run of duels in flight went, other ideas for the
 noise in the learning signal were sought. What was known of it:
@@ -204,3 +206,82 @@ against 0.398), the head explains about as much of a result as its data
 and what a seat sees allow, and the noise of the credit is the luck of what
 follows, which neither more results nor a pair played on from the decision
 takes out (above).
+
+## Greedy futures (fixed on 2026-11-16, before anything was built)
+
+On 2026-11-16 the credit of single transactions was taken up again as what
+holds the network's strength back: at λ = 0.95 the first of a seat's
+transactions gets some 3% of a result, at λ = 1 it gets the result with
+all its luck, and no head, whatever it sees, tells two answers apart where
+the policy hesitates (0.01 ± 0.06 above). The pairs above part as soon as
+their answers do: the network's draws after the decision are seeded by
+their place among the duel's decisions, so the k-th play of *a* and of *b*
+draw alike only while they decide alike. Played on at the network's first
+choice for both seats nothing is drawn, and two answers' futures differ
+only where their positions do. If such a pair holds what the answers are
+worth, training could take it as the credit of the transaction it is
+played from: a deal played at the first choice throughout, a few of its
+transactions played again with an answer drawn from the policy and on at
+the first choice, the difference of the two results the answer's credit
+in that deal, a turn-one decision's as whole as the last one's, with no
+head and no λ; and a head taught on such pairs could credit the rest.
+Agreed on 2026-11-16 to measure first whether a pair played on that way
+holds the answers' worth, on the development machine, beside the expanded
+pool and the seventy-one's copy twice as wide, touching neither.
+
+### Design
+
+- The pairing above again, at today's revisions of the engine, the
+  scripts and the pilots: `all71`'s `model-27599.pt`, 2,000 duels of its
+  run's games 20,000 updates on, one decision drawn in each as before (*a*
+  the answer taken, *b* another drawn from the policy's chances without
+  *a*), played on twice:
+  - **sampled**, as on 2026-10-23: four pairs, each pair's draws its own
+    from 40,000 updates on;
+  - **greedy**: from the decision on, the network answers both seats at
+    its first choice, as a measure plays it. The duel's own random stream
+    goes on from the decision as in every play of it, and the pilots, in a
+    duel against them, draw as they did; so two plays of an answer are
+    the same play, and two pairs are played only to check that they are.
+- Both plays draw the same decisions; a decision a play does not come to,
+  in either, is left out of both.
+- A pair played on greedily is the two answers' worth in that deal as the
+  first choice plays it on: it has no noise of its own to stray by. What
+  it is measured against is what the sampled pairs say the two answers
+  are worth, the mean of four, their own noise allowed for: the reference
+  the pairs above had, and the worth a policy's step is after. What
+  neither play can see is the luck from one deal to another (other hands,
+  other orders of the Decks, another random stream), the same for both;
+  a head taught on such pairs meets it, and that is the next measure's.
+
+### Reading (fixed on 2026-11-16, before anything was built)
+
+1. *A greedy pair follows the answers' worth*: where the policy hesitates
+   (the answer taken at a chance under 0.9), one greedy pair's difference
+   follows what the two answers are worth, as the four sampled pairs
+   measure it, at a higher correlation than one sampled pair's difference
+   does (against the mean of the other three, so that it shares no play
+   with it; the head's correlation above is measured the same way), by
+   two standard errors, the decisions drawn again with the same draws for
+   both. It does not where its correlation is lower by two standard
+   errors; otherwise not told apart.
+
+A first wording of this reading, that a greedy pair strays from its own
+pairs' mean by at most half what a sampled pair strays from theirs, was
+dropped the same day before anything was built: greedy pairs of one deal
+are the same play, so it could not have failed.
+
+Told beside it, without a mark: the sampled plays' measures as above, by
+the chance of the answer taken and against itself or the pilots, and the
+reading's correlations the same way; how often a greedy pair's two plays
+end differently, by the turn of the decision (one, two, three to six,
+seven on); the head's difference against the greedy pair; how many of the
+network's decisions a greedy play takes after its decision; and whether
+the greedy pairs of a decision were the same play.
+
+What follows, only if the reading is met, each with its marks fixed before
+it is made: a head taught on greedy pairs of other duels (the lead head,
+in every checkpoint) ranking two answers better than the value head; the
+step's signal per duel with such credit against the head's at equal play,
+as [The signal of an update](2026-10-22-update-signal.md) measured it;
+then an arm at the pool's scale.
