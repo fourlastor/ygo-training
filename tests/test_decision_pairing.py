@@ -130,3 +130,108 @@ def test_the_report_leaves_out_decisions_a_play_did_not_come_to() -> None:
     shown = tool.shown(result)
     assert "1. A shared future cancels the luck: " in shown
     assert "chance 0.99-1" in shown and "against the pilots" in shown
+
+
+# Greedy futures beside sampled ones (the record's third measurement).
+
+
+def test_how_closely_one_pair_follows_the_answers_worth() -> None:
+    # What the answers are worth apart: a variance of 2; one pair's own
+    # noise: 1 + 1 = 2. One pair follows the worth at sqrt(2 / 4).
+    a, b, _ = known(decisions=8000)
+    assert tool.pair_correlation(a, b) == pytest.approx(np.sqrt(0.5), abs=0.02)
+
+
+def test_how_closely_a_greedy_pair_follows_the_answers_worth() -> None:
+    # A greedy pair that is the worth itself follows it at 1; with an error
+    # of variance 2 beside the worth's 2, at sqrt(2 / 4); one of other
+    # answers' worth not at all.
+    generator = np.random.default_rng(3)
+    a, b, _ = known(decisions=8000)
+    generator_known = np.random.default_rng(1)
+    worth_a = generator_known.normal(0.0, 1.0, (8000, 1))
+    worth_b = generator_known.normal(0.0, 1.0, (8000, 1))
+    worth = (worth_a - worth_b)[:, 0]
+    assert tool.greedy_correlation(a, b, worth) == pytest.approx(1.0, abs=0.03)
+    noisy = worth + generator.normal(0.0, np.sqrt(2.0), 8000)
+    assert tool.greedy_correlation(a, b, noisy) == pytest.approx(np.sqrt(0.5), abs=0.03)
+    other = generator.normal(0.0, np.sqrt(2.0), 8000)
+    assert tool.greedy_correlation(a, b, other) == pytest.approx(0.0, abs=0.03)
+
+
+@pytest.mark.parametrize(
+    ("gap", "error", "reading"),
+    [
+        (0.10, 0.04, "a greedy pair follows better"),
+        (0.05, 0.04, "not told apart"),
+        (-0.05, 0.04, "not told apart"),
+        (-0.10, 0.04, "a greedy pair does not follow better"),
+    ],
+)
+def test_the_greedy_reading(gap: float, error: float, reading: str) -> None:
+    assert tool.following_reading(gap, error) == reading
+
+
+def decision_found(number: int, results: list[float], pairs: int, **told) -> dict:
+    return {
+        "duel": number,
+        "step": 10 + number,
+        "seat": number % 2,
+        "a": 0,
+        "b": 1,
+        "came": [True] * (2 * pairs),
+        "results": results,
+        "after": [0.0] * (2 * pairs),
+        "later": [40] * (2 * pairs),
+        "decisions": 100,
+        "chance_a": 0.5 if number % 2 else 0.995,
+        "against": "itself" if number % 3 else "the pilots",
+        "turn": 1 + number % 9,
+        **told,
+    }
+
+
+def test_the_comparison_keeps_the_decisions_both_plays_came_to() -> None:
+    a, b, _ = known(decisions=300)
+    sampled, greedy = [], []
+    for number in range(300):
+        results = [value for pair in range(4) for value in (a[number, pair], b[number, pair])]
+        came = [number % 50 != 0] + [True] * 7
+        sampled.append(decision_found(number, results, 4, came=came))
+        if number % 60 == 1:
+            continue
+        same = float(number % 4 == 0)
+        greedy.append(decision_found(number, [same, 0.0, same, 0.0], 2))
+    result = tool.compare(
+        {"pairs": 4, "decisions": sampled}, {"pairs": 2, "decisions": greedy}, draws=50
+    )
+    # Six decisions a sampled play did not come to, five the greedy plays
+    # did not draw: 289 played on both ways.
+    assert result["drawn"] == (300, 295)
+    assert result["matched"] == 289
+    assert result["all"]["same_play"] == 1.0
+    # Of the 75 decisions whose greedy plays end apart (every fourth), 0, 100
+    # and 200 are left out.
+    assert result["all"]["ends_apart"] == pytest.approx(72 / 289)
+    assert result["reading"] in (
+        "a greedy pair follows better",
+        "a greedy pair does not follow better",
+        "not told apart",
+    )
+    shown = tool.shown_futures(result)
+    assert "1. A greedy pair follows the answers' worth: " in shown
+    assert "turn 1 (" in shown and "turns 7 on (" in shown and "against the pilots" in shown
+
+
+def test_greedy_pairs_that_are_not_the_same_play_are_told() -> None:
+    a, b, _ = known(decisions=40)
+    sampled, greedy = [], []
+    for number in range(40):
+        results = [value for pair in range(4) for value in (a[number, pair], b[number, pair])]
+        sampled.append(decision_found(number, results, 4))
+        second = -1.0 if number < 10 else 1.0
+        greedy.append(decision_found(number, [1.0, 0.0, second, 0.0], 2))
+    result = tool.compare(
+        {"pairs": 4, "decisions": sampled}, {"pairs": 2, "decisions": greedy}, draws=20
+    )
+    assert result["all"]["same_play"] == pytest.approx(0.75)

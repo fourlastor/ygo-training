@@ -39,6 +39,26 @@ anything was built:
    standard errors.
 
 The errors by drawing the decisions again (`update_signal.drawn_again`).
+
+Greedy futures, the record's third measurement (fixed on 2026-11-16):
+
+    .venv/bin/python tools/decision_pairing.py play CHECKPOINT --run-json RUN.json --futures greedy --pairs 2 --output GREEDY.json
+    .venv/bin/python tools/decision_pairing.py compare SAMPLED.json GREEDY.json
+
+`play --futures greedy` plays the same decisions on with the network at its
+first choice for both seats from the decision on, as a measure plays it:
+nothing is drawn after the decision, so two pairs of a decision are the
+same play (played only to check it). `compare` takes the reading as it was
+fixed, before anything was built:
+
+1. A greedy pair follows the answers' worth: where the policy hesitates
+   (the answer taken at a chance under 0.9), one greedy pair's difference
+   follows what the two answers are worth, as the sampled pairs measure
+   it, at a higher correlation than one sampled pair's difference does
+   (against the mean of the other pairs, as the head's correlation is
+   measured), by two standard errors, the decisions drawn again with the
+   same draws for both; lower by two standard errors, it does not;
+   otherwise not told apart.
 """
 
 from __future__ import annotations
@@ -127,7 +147,29 @@ def head_correlation(a: np.ndarray, b: np.ndarray, head: np.ndarray) -> float:
     return covariance / float(np.sqrt(spread)) if spread > 0.0 else 0.0
 
 
+def pair_correlation(a: np.ndarray, b: np.ndarray) -> float:
+    """How closely one pair's difference follows what the two answers are
+    worth: each pair against the mean of the others, as the head is."""
+    return head_correlation(a, b, a - b)
+
+
+def greedy_correlation(a: np.ndarray, b: np.ndarray, greedy: np.ndarray) -> float:
+    """How closely a greedy pair's difference (one a decision) follows what
+    the two answers are worth, as the sampled pairs ``a`` and ``b`` measure
+    it: none of their plays is the greedy pair's, so their own noise is
+    allowed for as the head's is."""
+    return head_correlation(a, b, np.broadcast_to(greedy.reshape(-1, 1), a.shape))
+
+
 # The readings.
+
+
+def following_reading(gap: float, error: float) -> str:
+    if gap - ERRORS * error > 0.0:
+        return "a greedy pair follows better"
+    if gap + ERRORS * error < 0.0:
+        return "a greedy pair does not follow better"
+    return "not told apart"
 
 
 def pairing_reading(share: float, error: float) -> str:
@@ -166,11 +208,13 @@ def played(
     """``plays`` played to their end, each a game (`game`, `rollout_seed`)
     and, where it is played on from a decision, that decision's place among
     the network's (`branch`), the answer given there (`forced`), the view it
-    must come to (`expected`), the seat (`seat`) and the seed of the draws
-    after it (`pair_seed`). What each found: for a first play, its decisions
-    that begin a transaction of the network's seats; for a play from a
-    decision, whether it came there, the head's estimate at the seat's next
-    decision, and the network's decisions after it; for both, the duel's end."""
+    must come to (`expected`), the seat (`seat`), the seed of the draws
+    after it (`pair_seed`) and whether the network answers at its first
+    choice after it instead (`greedy`). What each found: for a first play,
+    its decisions that begin a transaction of the network's seats; for a
+    play from a decision, whether it came there, the head's estimate at the
+    seat's next decision, and the network's decisions after it; for both,
+    the duel's end."""
     import torch
 
     from ygo_training.inference import _sample_with_seeds
@@ -215,6 +259,7 @@ def played(
                 seeds.append(duel_sample_seed(drawn_with, int(play["game"]["episode_index"]), step))
             temperature = config.rollout_temperature
             chosen = _sample_with_seeds(logits, seeds, temperature).tolist()
+            firsts = logits.argmax(-1).tolist()
             chances = torch.softmax(logits / temperature, dim=-1).numpy()
             for row, place in enumerate(places):
                 play, told = plays[place], found[place]
@@ -234,6 +279,7 @@ def played(
                                 "chances": chances[row][:count].astype(float).tolist(),
                                 "value": float(values[row]),
                                 "view": digest(round_.views[row]),
+                                "turn": int(round_.views[row].get("turn", -1)),
                             }
                         )
                 elif step == play["branch"]:
@@ -241,6 +287,8 @@ def played(
                     chosen[row] = play["forced"]
                 elif step > play["branch"]:
                     told["later"] += 1
+                    if play.get("greedy"):
+                        chosen[row] = firsts[row]
                     if told["after"] is None and player == play["seat"]:
                         told["after"] = float(values[row])
                 told["decisions"] = step + 1
@@ -298,6 +346,7 @@ def play(args: argparse.Namespace) -> dict[str, Any]:
                 "b": b,
                 "chance_a": float(chances[a]),
                 "chance_b": float(chances[b]),
+                "turn": start["turn"],
                 "value": start["value"],
                 "result": result_for(told["over"], seat),
                 "decisions": told["decisions"],
@@ -313,6 +362,7 @@ def play(args: argparse.Namespace) -> dict[str, Any]:
                         "expected": start["view"],
                         "seat": seat,
                         "pair_seed": pair_seeds[pair],
+                        "greedy": args.futures == "greedy",
                     }
                 )
     print(f"{len(decisions)} decisions, {len(branches)} plays from them", flush=True)
@@ -333,6 +383,7 @@ def play(args: argparse.Namespace) -> dict[str, Any]:
         "measured_from": trainer.measured_from,
         "away": args.away,
         "pairs": args.pairs,
+        "futures": args.futures,
         "duels": len(games),
         "seconds": time.perf_counter() - started,
         # Each decision's plays in pairs: a, b, a, b, ...
@@ -468,6 +519,165 @@ def shown(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# Greedy futures beside sampled ones.
+
+# The turns a decision is told by, beside the reading.
+TURNS = ((1, 1), (2, 2), (3, 6), (7, 10_000))
+
+
+def key(decision: dict[str, Any]) -> tuple[int, ...]:
+    return tuple(int(decision[name]) for name in ("duel", "step", "seat", "a", "b"))
+
+
+def matched(sampled: dict[str, Any], greedy: dict[str, Any]) -> dict[str, Any]:
+    """The decisions both plays drew whose plays all came to them in both:
+    the sampled plays' arrays, and beside them the first greedy pair's
+    difference and the head's, whether the greedy pairs were the same play,
+    the decision's turn, and how many decisions a greedy play took after
+    it."""
+    greedy_pairs = int(greedy["pairs"])
+    found = {key(decision): decision for decision in greedy["decisions"]}
+    kept: list[dict[str, Any]] = []
+    others: list[dict[str, Any]] = []
+    for decision in sampled["decisions"]:
+        other = found.get(key(decision))
+        if other is None or not all(decision["came"]) or not all(other["came"]):
+            continue
+        kept.append(decision)
+        others.append(other)
+    told = arrays(kept, int(sampled["pairs"]))
+    results = np.array([other["results"] for other in others], dtype=float).reshape(
+        -1, greedy_pairs, 2
+    )
+    after = np.array([other["after"] for other in others], dtype=float).reshape(-1, greedy_pairs, 2)
+    later = np.array([other["later"] for other in others], dtype=float).reshape(-1, greedy_pairs, 2)
+    told.update(
+        {
+            "greedy": results[:, 0, 0] - results[:, 0, 1],
+            "greedy_head": after[:, 0, 0] - after[:, 0, 1],
+            "same": (
+                (results == results[:, :1]).all(axis=(1, 2))
+                & (later == later[:, :1]).all(axis=(1, 2))
+            ),
+            "turn": np.array([decision.get("turn", -1) for decision in kept], dtype=int),
+            "greedy_later": later.mean(axis=(1, 2)),
+        }
+    )
+    told["drawn"] = (len(sampled["decisions"]), len(greedy["decisions"]))
+    return told
+
+
+def correlation(x: np.ndarray, y: np.ndarray) -> float:
+    if x.std() == 0.0 or y.std() == 0.0:
+        return 0.0
+    return float(np.corrcoef(x, y)[0, 1])
+
+
+def measured_futures(found: dict[str, Any], chosen: np.ndarray, draws: int) -> dict[str, Any]:
+    a, b, head = found["a"][chosen], found["b"][chosen], found["head"][chosen]
+    greedy = found["greedy"][chosen]
+    count = len(chosen)
+
+    def picked(measure: Any) -> tuple[float, float]:
+        return drawn_again(
+            lambda drawn: measure(a[drawn], b[drawn], head[drawn], greedy[drawn]),
+            count,
+            draws=draws,
+        )
+
+    follows, follows_error = picked(lambda x, y, _, g: greedy_correlation(x, y, g))
+    pair, pair_error = picked(lambda x, y, _, __: pair_correlation(x, y))
+    gap, gap_error = picked(lambda x, y, _, g: greedy_correlation(x, y, g) - pair_correlation(x, y))
+    head_follows, head_follows_error = picked(lambda x, y, h, _: head_correlation(x, y, h))
+    return {
+        "decisions": count,
+        "greedy_follows": follows,
+        "greedy_follows_error": follows_error,
+        "pair_follows": pair,
+        "pair_follows_error": pair_error,
+        "gap": gap,
+        "gap_error": gap_error,
+        "head_follows": head_follows,
+        "head_follows_error": head_follows_error,
+        "ends_apart": float((greedy != 0.0).mean()),
+        "head_against_greedy": correlation(found["greedy_head"][chosen], greedy),
+        "same_play": float(found["same"][chosen].mean()),
+        "greedy_later": float(found["greedy_later"][chosen].mean()),
+        "later": float(found["later"][chosen].mean()),
+    }
+
+
+def compare(sampled: dict[str, Any], greedy: dict[str, Any], draws: int = 1000) -> dict[str, Any]:
+    told = matched(sampled, greedy)
+    count = len(told["a"])
+    result: dict[str, Any] = {
+        "drawn": told["drawn"],
+        "matched": count,
+        "all": measured_futures(told, np.arange(count), draws),
+    }
+    for low, high in BANDS:
+        inside = np.flatnonzero((told["chance"] >= low) & (told["chance"] < high))
+        if len(inside) > 2:
+            result[f"chance {low:g}-{min(high, 1):g}"] = measured_futures(told, inside, draws)
+    hesitant = result.get("chance 0-0.9")
+    result["reading"] = (
+        following_reading(hesitant["gap"], hesitant["gap_error"]) if hesitant else "not told apart"
+    )
+    for kind, inside in (
+        ("against itself", told["itself"]),
+        ("against the pilots", ~told["itself"]),
+    ):
+        listed = np.flatnonzero(inside)
+        if len(listed) > 2:
+            result[kind] = measured_futures(told, listed, draws)
+    for low, high in TURNS:
+        listed = np.flatnonzero((told["turn"] >= low) & (told["turn"] <= high))
+        if low == high:
+            name = f"turn {low}"
+        elif high < TURNS[-1][1]:
+            name = f"turns {low}-{high}"
+        else:
+            name = f"turns {low} on"
+        if len(listed) > 2:
+            result[name] = measured_futures(told, listed, draws)
+    return result
+
+
+def shown_futures(result: dict[str, Any]) -> str:
+    every = result["all"]
+    hesitant = result.get("chance 0-0.9", every)
+    sampled_drawn, greedy_drawn = result["drawn"]
+    lines = [
+        (
+            f"{result['matched']:,} decisions played on both ways ({sampled_drawn:,} drawn by the "
+            f"sampled plays, {greedy_drawn:,} by the greedy; the rest left out); the greedy pairs "
+            f"of a decision the same play at {every['same_play']:.1%}"
+        ),
+        (
+            f"1. A greedy pair follows the answers' worth: {result['reading']}. Where the policy "
+            f"hesitates ({hesitant['decisions']:,}), a greedy pair follows it at "
+            f"{hesitant['greedy_follows']:.2f} ± {hesitant['greedy_follows_error']:.2f}, a sampled "
+            f"pair at {hesitant['pair_follows']:.2f} ± {hesitant['pair_follows_error']:.2f}: "
+            f"{hesitant['gap']:+.2f} ± {hesitant['gap_error']:.2f}."
+        ),
+        "Beside it:",
+    ]
+    for name, told in result.items():
+        if not isinstance(told, dict):
+            continue
+        lines.append(
+            f"  {name} ({told['decisions']:,}): a greedy pair follows the worth at "
+            f"{told['greedy_follows']:.2f} ± {told['greedy_follows_error']:.2f}, a sampled pair "
+            f"at {told['pair_follows']:.2f} ± {told['pair_follows_error']:.2f} ({told['gap']:+.2f} "
+            f"± {told['gap_error']:.2f}), the head at {told['head_follows']:.2f} ± "
+            f"{told['head_follows_error']:.2f}; a greedy pair's plays end apart at "
+            f"{told['ends_apart']:.1%}, the head's difference against it "
+            f"{told['head_against_greedy']:.2f}; decisions after the decision, a greedy play "
+            f"{told['greedy_later']:.0f}, a sampled {told['later']:.0f}"
+        )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -488,6 +698,13 @@ def main() -> None:
     playing.add_argument("--slots", type=int, default=24)
     playing.add_argument("--torch-threads", type=int, default=8)
     playing.add_argument(
+        "--futures",
+        choices=("sampled", "greedy"),
+        default="sampled",
+        help="after the decision, the network's answers drawn (each pair its own draws) or its "
+        "first choice for both seats",
+    )
+    playing.add_argument(
         "--scratch-run",
         type=Path,
         default=ROOT / "runs" / "decision-pairing",
@@ -496,10 +713,20 @@ def main() -> None:
     reported = commands.add_parser("report")
     reported.add_argument("found", type=Path)
     reported.add_argument("--draws", type=int, default=1000)
+    compared = commands.add_parser("compare")
+    compared.add_argument("sampled", type=Path)
+    compared.add_argument("greedy", type=Path)
+    compared.add_argument("--draws", type=int, default=1000)
     args = parser.parse_args()
     if args.command == "report":
         result = report(json.loads(args.found.read_text()), args.draws)
         print(shown(result))
+        return
+    if args.command == "compare":
+        result = compare(
+            json.loads(args.sampled.read_text()), json.loads(args.greedy.read_text()), args.draws
+        )
+        print(shown_futures(result))
         return
     found = play(args)
     args.output.write_text(json.dumps(found))
