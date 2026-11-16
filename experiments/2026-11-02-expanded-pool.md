@@ -2163,7 +2163,7 @@ than the pool's own mix, where the game Decks are seven in eight.
   updates. A gain is the network's share of the games won less the start's, over the
   opponents named, its standard error from their spread.
 
-Readings, fixed before the run:
+Readings, fixed before the run and confirmed with the design on 2026-11-16, while it ran:
 
 1. *A champion plays its deck better against the pool*: the `clusters` arm at 960
    updates against the start, over the decks met, each cluster alike, the three test
