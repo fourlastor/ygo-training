@@ -169,14 +169,18 @@ def agreement(found: dict[str, Any], kept: np.ndarray) -> float:
 def greedy_plays(trainer: Any, pool: Any, plays: list[dict[str, Any]], keep: bool) -> list[dict]:
     """``plays`` played to their end with the network at its first choice
     for both seats, each a game (`game`) and, for a branch, the network's
-    decisions before the one it is played again to (`branch`), the answer
-    given there (`forced`) and the view it must come to (`expected`). What
-    each found: for a trunk, the rows its decisions are kept under (with
-    ``keep``) and its candidates, the decisions that begin a transaction of
-    the network's seats with at least two answers (their place, seat, row,
-    chances, first choice, turn and view); for a branch, whether it came to
-    its decision and the network's decisions after it; for both, the
-    network's decisions and the duel's end."""
+    decisions before the one it is played again to (`branch`), the trunk's
+    answers to them (`record`), the answer given there (`forced`) and the
+    view it must come to (`expected`). A branch comes to its decision by the
+    trunk's answers, not by the network's first choice again: two answers
+    of nearly the same score can change places from one batch to another.
+    What each found: for a trunk, its answers, the rows its decisions are
+    kept under (with ``keep``) and its candidates, the decisions that begin
+    a transaction of the network's seats with at least two answers (their
+    place, seat, row, chances, first choice, turn and view); for a branch,
+    whether it came to its decision (where it does not, it is played on at
+    the first choice and left out) and the network's decisions after it;
+    for both, the network's decisions and the duel's end."""
     import torch
 
     from ygo_training.pool import _setups
@@ -188,7 +192,15 @@ def greedy_plays(trainer: Any, pool: Any, plays: list[dict[str, Any]], keep: boo
         for play in plays
     ]
     found: list[dict[str, Any]] = [
-        {"decisions": 0, "candidates": [], "rows": [], "keys": set(), "came": None, "later": 0}
+        {
+            "decisions": 0,
+            "answers": [],
+            "candidates": [],
+            "rows": [],
+            "keys": set(),
+            "came": None,
+            "later": 0,
+        }
         for _ in plays
     ]
     first = pool.submit(setups, keep=keep, show=True)
@@ -236,11 +248,15 @@ def greedy_plays(trainer: Any, pool: Any, plays: list[dict[str, Any]], keep: boo
                             "view": digest(view),
                         }
                     )
+            elif step < play["branch"]:
+                chosen[row] = play["record"][step]
             elif step == play["branch"]:
                 told["came"] = digest(round_.views[row]) == play["expected"]
-                chosen[row] = play["forced"]
-            elif step > play["branch"]:
+                if told["came"]:
+                    chosen[row] = play["forced"]
+            else:
                 told["later"] += 1
+            told["answers"].append(int(chosen[row]))
             told["decisions"] = step + 1
         answers = np.array(chosen, dtype=np.uint32)
     for told in found:
@@ -293,6 +309,7 @@ def branched(
                     {
                         "game": game,
                         "branch": candidate["step"],
+                        "record": trunk["answers"][: candidate["step"]],
                         "forced": answer,
                         "expected": candidate["view"],
                     }
