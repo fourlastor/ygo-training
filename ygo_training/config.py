@@ -147,6 +147,13 @@ class TrainerConfig:
     # seventy-one-champions while the other old decks are held to the start).
     distill_second_reference: str | None = None
     distill_second_decks: list[str] | None = None
+    # Teachers a decision is held to by the deck of its seat
+    # (experiments/2026-11-17-champions-distilled.md): at each decision of a
+    # seat playing one of `distill_teacher_decks[k]`, in a duel the run
+    # distils, the divergence is from `distill_teachers[k]`'s answers instead
+    # of the reference's, at the same weight.
+    distill_teachers: list[str] | None = None
+    distill_teacher_decks: list[list[str]] | None = None
     # The deck the learner plays, and the decks it meets: every other deck of
     # the pool when none is named.
     learner_deck: str = "blackwing"
@@ -399,6 +406,18 @@ class TrainerConfig:
             self.distill_decks or []
         ):
             raise ValueError("distill_second_decks are among the distill_decks")
+        if len(self.distill_teachers or []) != len(self.distill_teacher_decks or []):
+            raise ValueError("distill_teachers and distill_teacher_decks go together")
+        if self.distill_teachers:
+            if not self.distill_reference:
+                raise ValueError("distill_teachers hold decisions of duels the run distils")
+            if self.distill_second_reference:
+                raise ValueError("distill_teachers and distill_second_reference do not go together")
+            taught = [deck for decks in self.distill_teacher_decks or [] for deck in decks]
+            if len(taught) != len(set(taught)):
+                raise ValueError("a deck is taught by one teacher at most")
+            if not set(taught) <= set(self.distill_decks or []):
+                raise ValueError("distill_teacher_decks are among the distill_decks")
         if self.rollout_temperature <= 0.0:
             raise ValueError("rollout_temperature must be positive")
         if not self.learner_deck:

@@ -213,6 +213,17 @@ class PpoTrainer(Trainer):
                     **described,
                     "decks": list(config.distill_second_decks or []),
                 }
+        # Teachers held to seat by seat, by the deck the seat plays.
+        self.distill_teachers: list[PolicyValueNet] = []
+        if config.distill_teachers:
+            assert self.reference_description is not None
+            self.reference_description["teachers"] = []
+            for named, decks in zip(
+                config.distill_teachers, config.distill_teacher_decks or [], strict=True
+            ):
+                network, described = self._frozen(named)
+                self.distill_teachers.append(network)
+                self.reference_description["teachers"].append({**described, "decks": list(decks)})
         self.optimizer = torch.optim.Adam(
             parameter_groups(self.model, config.learning_rate, config.identity_learning_rate_scale),
             lr=config.learning_rate,
@@ -284,6 +295,7 @@ class PpoTrainer(Trainer):
         self.policy_optimizer.teachers = self.teachers
         self.policy_optimizer.reference = self.reference
         self.policy_optimizer.second_reference = self.second_reference
+        self.policy_optimizer.distill_teachers = self.distill_teachers
         # The critic that sees the hidden cards, where the run has one: made
         # once the model is as the run begins (`begin_critic`).
         self.critic: SightedCritic | None = None

@@ -50,6 +50,9 @@ class ObjectiveBatch(NamedTuple):
     distill_divergences: torch.Tensor | None = None
     # Of those, the decisions held to the second network, where there is one.
     distill_second_divergences: torch.Tensor | None = None
+    # Each frozen network's own decisions' divergences, by its index: the
+    # reference 0, the second 1, the teachers held to seat by seat from 2.
+    distill_by_network: dict[int, torch.Tensor] | None = None
 
 
 # The parameters of the three heads: all others are read by every one of them.
@@ -148,6 +151,9 @@ class PpoOptimizer:
         # one for a narrower set of them (`distill_second_reference`).
         self.reference: torch.nn.Module | None = None
         self.second_reference: torch.nn.Module | None = None
+        # Teachers a decision is held to by the deck of its seat, instead of
+        # the reference (`TrainerConfig.distill_teachers`).
+        self.distill_teachers: list[torch.nn.Module] = []
         # The head that learns how cards work (`card_head.py`), its own
         # optimizer, and the weight of the gradient it gives the network
         # beside PPO's: where there is one, a minibatch's decisions come with
@@ -183,6 +189,25 @@ class PpoOptimizer:
         if narrower and self.second_reference is not None and all(s in narrower for s in seats):
             return 1
         return 0 if all(seat in decks for seat in seats) else None
+
+    def _taught_seats(self, trajectory: dict[str, Any]) -> dict[int, int]:
+        """The seats of a duel held to a teacher by the deck they play
+        (`distill_teacher_decks`), each with its teacher's index among the
+        frozen networks: from 2, after the reference and the second."""
+        decks = self.config.distill_teacher_decks
+        if not decks or not self.distill_teachers:
+            return {}
+        learner = int(trajectory.get("learner_player", 0))
+        seats = {
+            learner: str(trajectory.get("learner_deck", self.config.learner_deck)),
+            1 - learner: str(trajectory.get("opponent_deck", "")),
+        }
+        return {
+            seat: 2 + index
+            for seat, deck in seats.items()
+            for index, taught in enumerate(decks)
+            if deck in taught
+        }
 
     def begin_update(self, step: int) -> None:
         """Reset deterministic minibatch shuffling for one global update."""
@@ -244,6 +269,9 @@ class PpoOptimizer:
         # Of those, the decisions held to the second network.
         second_divergence = 0.0
         second_decisions = 0
+        # And for each frozen network by its index, where the run has teachers.
+        network_divergence: dict[int, float] = defaultdict(float)
+        network_decisions: dict[int, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
         # the rollout policy is measured before its step; the update ends
         # before stepping once it exceeds 1.5 x the target.
@@ -301,6 +329,9 @@ class PpoOptimizer:
                             second = objective.distill_second_divergences
                             second_divergence += float(second.sum())
                             second_decisions += len(second)
+                        for index, part in (objective.distill_by_network or {}).items():
+                            network_divergence[index] += float(part.sum())
+                            network_decisions[index] += len(part)
                     if objective.imitation_loss is not None:
                         total_loss = (
                             total_loss + teacher_imitation_weight * objective.imitation_loss
@@ -361,6 +392,19 @@ class PpoOptimizer:
                 # Of those, the decisions held to the second network.
                 metrics["distill_second_divergence"] = second_divergence / max(1, second_decisions)
                 metrics["distill_second_decisions"] = float(second_decisions)
+            if self.distill_teachers:
+                # The divergence from the reference and from each teacher, a
+                # decision, each at its own decisions.
+                metrics["distill_reference_divergence"] = network_divergence[0] / max(
+                    1, network_decisions[0]
+                )
+                metrics["distill_reference_decisions"] = float(network_decisions[0])
+                for index in range(len(self.distill_teachers)):
+                    held = network_decisions[2 + index]
+                    metrics[f"distill_teacher_{index}_divergence"] = network_divergence[
+                        2 + index
+                    ] / max(1, held)
+                    metrics[f"distill_teacher_{index}_decisions"] = float(held)
         return metrics
 
     def recompute_rollout_estimates(self, trajectories: list[dict[str, Any]]) -> int:
@@ -454,9 +498,11 @@ class PpoOptimizer:
                 step["_transaction_key"] = self._transaction_key(trajectory_index, step_index, step)
             held_to = self._held_to(trajectory)
             if held_to is not None:
+                # A seat playing a teacher's deck is held to its teacher.
+                taught = self._taught_seats(trajectory)
                 for step in steps:
                     step["_distilled"] = True
-                    step["_held_to"] = held_to
+                    step["_held_to"] = taught.get(int(step.get("player", -1)), held_to)
             grouped: dict[object, int] = defaultdict(int)
             for step in steps:
                 grouped[step["_transaction_key"]] += 1
@@ -911,6 +957,7 @@ class PpoOptimizer:
             teacher_steps = [chunk[int(position)] for position in positions]
             imitation_loss = self._joint_imitation_loss(logits[positions], targets, teacher_steps)
         distill_loss = divergences = second = None
+        by_network: dict[int, torch.Tensor] | None = None
         if distilled and self.reference is not None:
             # The model's answers against a frozen network's at those decisions:
             # each one's divergence, summed, over the minibatch's transactions,
@@ -918,7 +965,12 @@ class PpoOptimizer:
             # its duel is held to (`_held_to`).
             crossed_parts: list[torch.Tensor] = []
             divergence_parts: list[torch.Tensor] = []
-            for held_to, network in ((0, self.reference), (1, self.second_reference)):
+            networks = [(0, self.reference), (1, self.second_reference)]
+            networks += [
+                (2 + index, teacher) for index, teacher in enumerate(self.distill_teachers)
+            ]
+            by_network = {}
+            for held_to, network in networks:
                 held = [place for place in distilled if chunk[place].get("_held_to", 0) == held_to]
                 if not held or network is None:
                     continue
@@ -936,6 +988,7 @@ class PpoOptimizer:
                 crossed = self._teacher_cross_entropy(logits[places], taught)
                 crossed_parts.append(crossed)
                 divergence_parts.append((crossed - own).detach())
+                by_network[held_to] = divergence_parts[-1]
                 if held_to == 1:
                     second = divergence_parts[-1]
             if crossed_parts:
@@ -954,6 +1007,7 @@ class PpoOptimizer:
             distill_loss,
             divergences,
             second,
+            distill_by_network=by_network,
         )
 
     def forward_steps(

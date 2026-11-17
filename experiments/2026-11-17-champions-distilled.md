@@ -112,6 +112,14 @@ unchanged, and widened before the sixteen if the fraction kept rises by 0.15 or 
 Cost on the CUDA machine: about half a day of the card once the champions exist, the
 merge about two hours of measure.
 
-**Current next step:** built and tried on the development machine's processor, then
-queued on the CUDA machine after [Champions of a cluster's decks](2026-11-17-champions-of-clusters.md),
-whose champions are its teachers.
+Built on 2026-11-17 (`experiments/commands/champions-distilled.sh`: the trainer's
+divergence chosen seat by seat among several frozen networks, `train
+--distill-teachers`; `tools/merge_checkpoints.py`; `tools/deck_clusters.py`'s
+`distill-weights`, `distill-teachers`, `others`, `merge-keeps` and `distilled-report`)
+and tried on the development machine's processor at the run's sizes for 4 updates,
+the start standing in for the champions. The run refuses to begin unless the champions
+of a cluster's decks read that they gain, the design's condition for them to teach.
+
+**Current next step:** queued on the CUDA machine after
+[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md), whose champions
+are its teachers.

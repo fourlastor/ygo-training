@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import copy
+import json
 
 import pytest
 
@@ -257,3 +258,112 @@ def test_the_command_line_names_the_second_network():
     )
     made = trainer_config(args)
     assert (made.distill_second_reference, made.distill_second_decks) == ("champions.pt", ["old"])
+
+
+# Champions distilled on-policy (experiments/2026-11-17-champions-distilled.md): a
+# decision held to a teacher by the deck its seat plays, every other one to the
+# reference.
+
+
+def taught(model, reference, teachers, **changed) -> PpoOptimizer:
+    made = optimizer(
+        model,
+        reference,
+        distill_decks=DECKS,
+        distill_teachers=[f"teacher-{index}.pt" for index in range(len(teachers))],
+        distill_teacher_decks=[["old"], ["older"]][: len(teachers)],
+        **changed,
+    )
+    made.distill_teachers = list(teachers)
+    return made
+
+
+def test_a_seat_playing_a_teachers_deck_is_held_to_that_teacher(model):
+    held = taught(model, copy.deepcopy(model), [copy.deepcopy(model), copy.deepcopy(model)])
+    assert held._taught_seats(duel("old", "fresh")) == {0: 2}
+    assert held._taught_seats(duel("fresh", "older")) == {1: 3}
+    assert held._taught_seats(duel("old", "older")) == {0: 2, 1: 3}
+    assert held._taught_seats(duel("fresh", "fresh")) == {}
+    # Without teachers, nothing is held seat by seat.
+    assert optimizer(model, copy.deepcopy(model))._taught_seats(duel("old", "older")) == {}
+
+
+def test_each_seat_is_asked_of_its_own_teacher(model):
+    # The reference answers as the model does and the first teacher does not:
+    # only the decisions of the seat playing the first teacher's deck diverge.
+    held = taught(model, copy.deepcopy(model), [shaken(model), copy.deepcopy(model)])
+    metrics = held.update([duel("old", "fresh")])
+    assert metrics["distill_teacher_0_decisions"] == 3.0
+    assert metrics["distill_teacher_0_divergence"] > 0.0
+    assert metrics["distill_reference_decisions"] == 3.0
+    assert metrics["distill_reference_divergence"] == pytest.approx(0.0, abs=1e-6)
+    assert metrics["distill_teacher_1_decisions"] == 0.0
+    assert metrics["distill_decisions"] == 6.0
+
+
+def test_the_teacher_pulls_its_seat_towards_its_answers(model):
+    teacher = shaken(model)
+    held = taught(
+        model,
+        copy.deepcopy(model),
+        [teacher],
+        lr=0.01,
+        distill_weight=10.0,
+        entropy_coefficient=0.0,
+    )
+    first = held.update([duel("old", "fresh")])["distill_teacher_0_divergence"]
+    for _ in range(30):
+        last = held.update([duel("old", "fresh")])["distill_teacher_0_divergence"]
+    assert first > 0.0 and last < first / 2
+
+
+def test_the_teachers_settings_go_together():
+    with pytest.raises(ValueError, match="go together"):
+        config(distill_teachers=["a.pt"])
+    with pytest.raises(ValueError, match="one teacher at most"):
+        config(
+            distill_decks=DECKS,
+            distill_teachers=["a.pt", "b.pt"],
+            distill_teacher_decks=[["old"], ["old"]],
+        )
+    with pytest.raises(ValueError, match="among the distill_decks"):
+        config(distill_teachers=["a.pt"], distill_teacher_decks=[["fresh"]])
+    with pytest.raises(ValueError, match="do not go together"):
+        config(
+            distill_teachers=["a.pt"],
+            distill_teacher_decks=[["old"]],
+            distill_second_reference="champions.pt",
+            distill_second_decks=["old"],
+        )
+
+
+def test_the_command_line_reads_the_teachers(tmp_path):
+    teachers = tmp_path / "teachers.json"
+    teachers.write_text(
+        json.dumps(
+            [
+                {"checkpoint": "one.pt", "decks": ["old"]},
+                {"checkpoint": "two.pt", "decks": ["older"]},
+            ]
+        )
+    )
+    args = parser().parse_args(
+        [
+            "train",
+            "--learner",
+            "fresh,old,older",
+            "--opponents",
+            "burn",
+            "--distill-reference",
+            "frozen.pt",
+            "--distill-weight",
+            "1",
+            "--distill-decks",
+            "fresh,old,older",
+            "--distill-teachers",
+            str(teachers),
+        ]
+    )
+    made = trainer_config(args)
+    assert made.distill_teachers == ["one.pt", "two.pt"]
+    assert made.distill_teacher_decks == [["old"], ["older"]]

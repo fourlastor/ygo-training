@@ -269,6 +269,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help="the decks held to the second network, comma-separated, among the --distill-decks",
     )
     parser.add_argument(
+        "--distill-teachers",
+        type=Path,
+        help=(
+            'a JSON list of teachers, each {"checkpoint": PATH, "decks": [DECK, ...]}: '
+            "a decision of a seat playing one of a teacher's decks, in a duel the run "
+            "distils, is held to that teacher's answers instead of the "
+            "--distill-reference's"
+        ),
+    )
+    parser.add_argument(
         "--eval-every",
         type=int,
         default=GOLDEN_TRAINING_PROTOCOL.eval_every,

@@ -159,6 +159,17 @@ def _deck_list(identifiers: str | None) -> list[str] | None:
     return [name.strip() for name in identifiers.split(",") if name.strip()]
 
 
+def _distill_teachers(path: Path | None) -> tuple[list[str] | None, list[list[str]] | None]:
+    """`--distill-teachers`: each teacher's checkpoint and the decks it teaches."""
+    if path is None:
+        return None, None
+    teachers = json.loads(Path(path).read_text(encoding="utf8"))
+    return (
+        [str(teacher["checkpoint"]) for teacher in teachers],
+        [[str(deck) for deck in teacher["decks"]] for teacher in teachers],
+    )
+
+
 def measured_as_ever(args: argparse.Namespace) -> dict[str, int]:
     """How a measuring command asks its model, whatever a run takes on a
     card: every duel together and every call as it is, unless it names
@@ -267,6 +278,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
             str(args.distill_second_reference) if args.distill_second_reference else None
         ),
         distill_second_decks=_deck_list(args.distill_second_decks),
+        distill_teachers=_distill_teachers(args.distill_teachers)[0],
+        distill_teacher_decks=_distill_teachers(args.distill_teachers)[1],
         seed=args.seed if args.training_seed is None else args.training_seed,
         device=args.device,
         learner_deck=learners[0],

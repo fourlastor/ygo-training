@@ -252,3 +252,78 @@ def test_the_champions_report_reads_a_measure(tmp_path: Path) -> None:
     shown = tool.champions_shown(result, [2, 4])
     assert "1. A champion of a cluster plays its decks better: gains" in shown
     assert "2. As much as a deck's own champion: keeps it." in shown
+
+
+# Champions distilled on-policy.
+
+
+def test_the_student_plays_every_deck_the_taught_ones_more_and_none_held_out() -> None:
+    weights = tool.distill_weights(found_clusters(), [0], 4.0)
+    assert sum(weights.values()) == pytest.approx(1.0)
+    assert not any("c" in pair.split(">") for pair in weights)
+    seat: dict[str, float] = {}
+    for pair, weight in weights.items():
+        seat[pair.split(">")[0]] = seat.get(pair.split(">")[0], 0.0) + weight
+    # a and b of the taught cluster at four times d's, e's and f's share.
+    assert seat["a"] == pytest.approx(4 * seat["d"]) and seat["b"] == pytest.approx(seat["a"])
+    assert seat["e"] == pytest.approx(seat["d"])
+    # The other seat by cluster: d alone is its cluster's.
+    assert weights["a>d"] == pytest.approx(2 * weights["a>e"])
+
+
+def test_each_taught_cluster_has_its_champion_and_the_decks_it_trained() -> None:
+    teachers = tool.distill_teachers(found_clusters(), [0, 2], ["one.pt", "two.pt"])
+    assert teachers == [
+        {"checkpoint": "one.pt", "decks": ["a", "b"]},
+        {"checkpoint": "two.pt", "decks": ["e", "f"]},
+    ]
+    with pytest.raises(SystemExit, match="one champion"):
+        tool.distill_teachers(found_clusters(), [0], ["one.pt", "two.pt"])
+
+
+def test_the_rest_of_the_pool_is_a_deck_of_each_other_cluster() -> None:
+    drawn = tool.others(found_clusters(), [0], seed=2012)
+    assert drawn[0] == "d" and drawn[1] in {"e", "f"} and len(drawn) == 2
+    assert drawn == tool.others(found_clusters(), [0], seed=2012)
+
+
+@pytest.mark.parametrize(
+    ("value", "error", "reading"),
+    [(0.0, 0.002, "holds"), (-0.02, 0.004, "slides"), (-0.004, 0.002, "not told apart")],
+)
+def test_the_rest_holds_or_slides(value: float, error: float, reading: str) -> None:
+    assert tool.slides_reading(value, error) == reading
+
+
+def test_the_distilled_report_reads_a_measure(tmp_path: Path) -> None:
+    found = found_clusters()
+    opponents = ["a", "b", "d", "e", "f"]
+
+    def file(path: Path, rate: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        won = round(64 * rate)
+        cases = {"x-vs-met-checkpoint": {o: (won, 64 - won, 64) for o in opponents}}
+        measure_file(path, cases)
+
+    before, out = tmp_path / "before" / "cluster-0", tmp_path / "out"
+    # The taught deck a: its champion gains 0.2, the student 0.175 at its end, the
+    # merge 0.05; the held-out deck c gains 0.05; the other deck d holds.
+    for deck in ("a", "c"):
+        file(before / deck / "start.json", 0.5)
+    file(before / "a" / "cluster-1920.json", 0.7)
+    file(out / "cluster-0" / "a" / "student-4.json", 0.675)
+    file(out / "cluster-0" / "a" / "student-2.json", 0.6)
+    file(out / "cluster-0" / "a" / "merge.json", 0.55)
+    file(out / "cluster-0" / "c" / "student-4.json", 0.55)
+    file(out / "others" / "d" / "start.json", 0.5)
+    file(out / "others" / "d" / "student-4.json", 0.5)
+    names = ["student-2", "student-4", "merge"]
+    result = tool.distilled_report(found, out, tmp_path / "before", [0], names)
+    end = result["names"]["student-4"]
+    assert end["keeps"][0] == pytest.approx(0.175 - 0.75 * 0.2, abs=0.01)
+    assert end["reading 1"] == "keeps it" and end["reading 2"] == "holds"
+    assert end["held"][0] == pytest.approx(0.05, abs=0.01)
+    assert result["names"]["merge"]["reading 1"] == "does not"
+    shown = tool.distilled_shown(result, names, "student-4")
+    assert "1. The student keeps a champion's gain: keeps it." in shown
+    assert "2. The rest of the pool holds: holds" in shown
