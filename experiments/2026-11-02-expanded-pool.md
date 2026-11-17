@@ -9,7 +9,9 @@
 and closed. Its design and readings are to be fixed before anything is built.
 
 **Last updated:** 2026-11-17 (a champion of its mirror measured against the pool's
-network, fixed before anything was built; before it the same day, the champions against
+network read: it lacks the same against the decks it never met as against `all71`,
++0.3 ± 0.6 points, so the figures of 2026-10-24 stand; before it the same day, the
+champions against
 the pool's clusters read: a
 champion gains, +5.4 points against the start at 960 updates; the gain holds against
 decks held out; drawing its opponents by cluster not told apart from each deck alike;
@@ -2339,8 +2341,33 @@ What follows: shows more, the figures of 2026-10-24 understate what a champion n
 the decks it meets, and champions are measured against the strongest network there is;
 the same, they stand.
 
-**Current next step:** the bigger updates run on the CUDA machine and the champions of a
-mirror are measured against the pool's network on the development machine; what follows
-the batches is decided on the bigger updates' result and the champions'. `game-0233` and
-`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
-trained on holds).
+## Outside the mirror against the pool's network: results (read on 2026-11-17)
+
+Played on the development machine's processor from 12:08 to 13:55 at f75f67d2's pins
+(`analysis/outside-the-mirror-pool/`, its report in `report.txt`).
+
+1. **The pool's network shows more of what a champion of its mirror lacks: the same.**
+   The lack against the pool's network less the lack against `all71`, the two champions
+   pooled: +0.3 ± 0.6 points.
+
+| Champion | Lack against `all71` | Against the pool's network | Difference |
+| --- | --- | --- | --- |
+| Blackwing alone (58 decks) | −7.4 ± 0.5 | −6.9 ± 0.5 | +0.5 ± 0.8 |
+| `cyber-old` (57 decks) | −5.0 ± 0.6 | −4.9 ± 0.6 | +0.1 ± 0.8 |
+
+The pool's network is the harder opponent: `all71` playing Blackwing wins 60.8% of its
+games against `all71` and 55.8% against it, playing Cyber 43.3% and 37.8%. It also plays
+the champions' decks better than `all71` does, 64.7% playing Blackwing against `all71`
+and 49.3% playing Cyber, so outside its mirror each champion is some 11 points under it
+(Blackwing alone −11.3 ± 0.5 against `all71` and −10.4 ± 0.5 against the pool's network;
+`cyber-old` −11.1 ± 0.6 and −11.0 ± 0.6). The lacks against `all71` are those of
+2026-10-24 at today's pins (then −7.0 ± 0.8 and −5.1 ± 0.8).
+
+What it says: a champion of its mirror lacks as much against the decks it never met when
+the opponent is five points harder to beat. The figures of 2026-10-24 stand, and between
+these two networks the one a champion is measured against does not change what it is
+shown to lack.
+
+**Current next step:** the bigger updates run on the CUDA machine; what follows the
+batches is decided on their result and the champions'. `game-0233` and `game-0379`, kept
+out until the fixes, are the lists left to take (three cards no list trained on holds).

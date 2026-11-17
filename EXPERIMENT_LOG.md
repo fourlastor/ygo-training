@@ -129,6 +129,12 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   the start; the gain holds against decks it never met (+5.0 ± 0.5, against +5.3 ± 0.2
   against those of the same clusters it met); drawing by cluster not told apart from each
   deck alike (−0.02 ± 0.26). A champion takes some 1.7 hours of the CUDA machine's card.
+  Looked at after the readings, part of the gain is play against the kinds of decks a
+  champion meets, which carries to those kinds' decks it never met. Measured again the
+  same day against the pool's network, five points harder to beat than `all71`, the
+  champions of one deck made in their mirror lack as much against the decks they never
+  met (+0.3 ± 0.6 points against their lack against `all71`): the figures of 2026-10-24,
+  5 to 7 points under `all71` playing their deck, stand.
 
   Beside
   the batches, what an unseen card's random key costs at play, read on 2026-11-03:
