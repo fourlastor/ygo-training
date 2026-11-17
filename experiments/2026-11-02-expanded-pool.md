@@ -8,8 +8,9 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-16 (champions against the pool's clusters, a first test, fixed
-before the run; the pins moved to the fixes, `arcana`'s and `fish`'s
+**Last updated:** 2026-11-17 (bigger updates, a test of whether an update of twice the
+duels learns as much for the duels played, fixed before anything was built; on
+2026-11-16, champions against the pool's clusters, a first test, fixed before the run; the pins moved to the fixes, `arcana`'s and `fish`'s
 recordings made again, and the lists that name a card left out for good, the network
 seating them four times slower; before it the same day, the seventy-one's copy twice as
 wide read: not decided,
@@ -2183,7 +2184,47 @@ Readings, fixed before the run and confirmed with the design on 2026-11-16, whil
 Told beside them: each deck, each arm at 480 updates, the gains each deck alike, and the
 hours a champion takes.
 
-**Current next step:** the champions against the clusters run on the CUDA machine, some
-nine hours with their measure; what follows the batches is decided on them. `game-0233`
-and `game-0379`, kept out until the fixes, are the lists left to take (three cards no
-list trained on holds).
+## Bigger updates (design and readings fixed on 2026-11-17, before anything was built)
+
+Whether one run can be shared by several machines: each playing part of an update's duels
+with the network as it stands, one of them taking the update from all of them. That pays
+only where an update of more duels learns as much for the duels it plays, which the
+measured noise of a step says it should (an update of 520 duels is some 2.5% signal, its
+noise scale some 20,000 duels: [The signal of an update](2026-10-22-update-signal.md)), as
+long as the answers played by a network a few more steps behind do not cost it. Agreed on
+2026-11-16 to try it on the CUDA machine alone before any card is bought or anything of the
+kind is built, and the design and readings confirmed before anything was built.
+
+- **Two arms**, the first half of batch seven again at today's pins, from batch six's
+  `pooled` mean at 7,680 updates, with batch seven's 113 new decks, old decks, distillation
+  and settings (`experiments/commands/pool-batch-seven.sh`):
+  - `520`: 1,920 updates of 520 duels, as batch seven ran them, a checkpoint every 60;
+  - `1040`: 960 updates of 1,040 duels, the same duels played, in minibatches of 512 as
+    `520`'s, so as many steps of the optimizer; twice the duels in flight; a checkpoint
+    every 30.
+  Both at once through MPS (`experiments/commands/bigger-updates.sh`), a run stopped by the
+  card's memory going on from its last checkpoint.
+- **Measured** by each arm's mean of its last six checkpoints, at its end and at its half
+  (the same duels played for both, 156,000 duels each mean), and by the start: each new deck
+  against the start at each of the 433 old decks, 4 games a pairing from both seats, some
+  196,000 games, the same deals for every network.
+
+Reading, fixed before anything was built:
+
+1. *A bigger update learns as much for the duels it plays*: `1040` at its end against
+   `520` at its end, game by game on the same deals: **equivalent** when `1040` is no more
+   than 0.5 points under by two standard errors (batch seven's new decks had gained 2.17
+   points there: `1040` keeping three quarters of it or more); **worse** when 0.5 points or
+   more under by two; otherwise not told apart.
+
+Told beside it: the same at half; each arm against the start; the seconds an update of each
+on the CUDA machine; the clip fraction and the policy's divergence in an update, how far its
+later minibatches are from the network that played them.
+
+What follows: equivalent, a second machine is worth a card and the build of actors and a
+learner; worse, more cards serve more runs at once and not a long one.
+
+**Current next step:** the champions against the clusters run on the CUDA machine, and the
+bigger updates after them; what follows the batches is decided on them. `game-0233` and
+`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
+trained on holds).
