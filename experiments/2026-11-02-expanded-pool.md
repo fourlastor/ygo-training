@@ -2227,6 +2227,14 @@ later minibatches are from the network that played them.
 What follows: equivalent, a second machine is worth a card and the build of actors and a
 learner; worse, more cards serve more runs at once and not a long one.
 
+Started on the CUDA machine on 2026-11-17 at 8ad67d0f, `520` ran alone: the trainer took
+at most 1,024 duels an update, the run of duel seeds each update owned, and refused
+`1040` at once. From f75f67d2 an update of more than 1,024 duels owns the power of two
+that holds them, 2,048 seeds for 1,040, and one of 1,024 or fewer is dealt exactly as
+before. Stopped at `520`'s update 98 and started again the same morning with both arms at
+once, `520` going on from its checkpoint: its seconds an update are of 98 updates alone
+and the rest beside `1040`.
+
 ## Champions against the pool's clusters: results (read on 2026-11-17)
 
 Run on the CUDA machine from 2026-11-16 to 2026-11-17, two runs at a time, `game-0213`'s
