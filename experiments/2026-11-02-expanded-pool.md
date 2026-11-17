@@ -8,7 +8,9 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-17 (the champions against the pool's clusters read: a
+**Last updated:** 2026-11-17 (a champion of its mirror measured against the pool's
+network, fixed before anything was built; before it the same day, the champions against
+the pool's clusters read: a
 champion gains, +5.4 points against the start at 960 updates; the gain holds against
 decks held out; drawing its opponents by cluster not told apart from each deck alike;
 before it the same day, bigger updates, a test of whether an update of twice the
@@ -2298,6 +2300,47 @@ At the pool's 546 decks, champions at 1.7 hours of the card each are some 900 ho
 960 updates and 450 at 480, before the copy that would make one network of them. Whether
 to make them, and how, is decided with the bigger updates' result.
 
-**Current next step:** the bigger updates run on the CUDA machine; what follows the
-batches is decided on its result and the champions'. `game-0233` and `game-0379`, kept
-out until the fixes, are the lists left to take (three cards no list trained on holds).
+## Outside the mirror against the pool's network (design and reading fixed on 2026-11-17, before anything was built)
+
+Whether the network a champion is measured against hides some of what it lacks against
+decks it never met: the single-deck champions of 2026-10-24, made in their mirror and
+against the thirteen decks' pilots, were 7.0 ± 0.8 (Blackwing alone) and 5.1 ± 0.8
+(`cyber-old`) points under `all71` playing their deck against `all71` playing each deck
+outside the thirteen ([Two decks](2026-10-24-two-decks.md)), where `all71` is far weaker
+than the pool's network. Agreed on 2026-11-17, the design and reading confirmed before
+anything was built.
+
+- **Playing the deck**: Blackwing alone and `cyber-old` at their last three checkpoints
+  (480, 600 and 720 updates of PPO), as on 2026-10-24; `all71` playing the same deck, the
+  network that played every pairing of the seventy-one against itself; and beside them
+  the pool's network, batch seven's mean at 3,840 updates.
+- **Against**: each deck outside the thirteen, 58 for Blackwing and 57 for Cyber, played
+  at its first choice by `all71`, again at today's pins, and by the pool's network, which
+  trained on every one of them. 128 games a deck from both seats, twice 2026-10-24's, the
+  same deals for every network and both opponents; on the development machine's
+  processor (`experiments/commands/outside-the-mirror-pool.sh`).
+- **A champion's lack** against an opponent: its share of the games won less `all71`'s
+  playing the same deck in the same games, the three checkpoints' games of a deal
+  together, its standard error from the games' gaps.
+
+Reading, fixed before anything was built:
+
+1. *The pool's network shows more of what a champion of its mirror lacks*: the lack
+   against the pool's network less the lack against `all71`, the two champions pooled:
+   **shows more** at −2 points or less by two standard errors; **shows less** at +2 or
+   more by two; **the same** when within 2 points of it either way by two; otherwise not
+   told apart.
+
+Told beside it: each champion's lack against each opponent; how much harder the pool's
+network is to beat than `all71`, by `all71`'s own share against each; and each champion
+against the pool's network playing its deck.
+
+What follows: shows more, the figures of 2026-10-24 understate what a champion needs of
+the decks it meets, and champions are measured against the strongest network there is;
+the same, they stand.
+
+**Current next step:** the bigger updates run on the CUDA machine and the champions of a
+mirror are measured against the pool's network on the development machine; what follows
+the batches is decided on the bigger updates' result and the champions'. `game-0233` and
+`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
+trained on holds).
