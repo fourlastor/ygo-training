@@ -1,6 +1,5 @@
 """The pool's decks clustered by their matchups, and champions trained against the
-clusters (experiments/2026-11-02-expanded-pool.md, the champions against the pool's
-clusters).
+clusters (experiments/2026-11-16-champions-against-clusters.md).
 
     .venv/bin/python tools/deck_clusters.py counts OLD.json PAIRINGS.json --output COUNTS.json
     .venv/bin/python tools/deck_clusters.py clusters COUNTS.json --output CLUSTERS.json
@@ -39,7 +38,7 @@ training, HELD_GAMES against each held out.
 `report` reads the measure in DIR (DECK/start.json, DECK/ARM-POINT.json) and takes
 the readings fixed before anything was built.
 
-Champions of a cluster's decks (the same record, fixed on 2026-11-17): `cluster-weights`
+Champions of a cluster's decks (experiments/2026-11-17-champions-of-clusters.md): `cluster-weights`
 gives a champion of CLUSTER its duels against itself, a deck of the cluster in the
 learner's seat, each alike, and a deck of the pool in the other, each cluster alike and
 each deck of a cluster alike, none held out in either; `measured` names the decks it is

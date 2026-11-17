@@ -1,5 +1,5 @@
-"""A champion of its mirror against the pool's network (experiments/2026-11-02-expanded-pool.md,
-"Outside the mirror against the pool's network"): the reading fixed on 2026-11-17, before
+"""A champion of its mirror against the pool's network (the follow-up in
+experiments/2026-11-16-champions-against-clusters.md): the reading fixed on 2026-11-17, before
 anything was built.
 
     uv run python tools/outside_the_mirror_pool_report.py analysis/outside-the-mirror-pool \\

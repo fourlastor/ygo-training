@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The copy's width and rate at seventy-one decks, beside its readings
-# (experiments/2026-11-02-expanded-pool.md, its section beside the batches): each copy's
+# (experiments/2026-11-12-copy-width-rate.md, made beside the batches): each copy's
 # last checkpoint, as experiments/commands/copy-width-rate.sh leaves them in RUNS, head to
 # head against the teacher of each of the fourteen decks in its mirror, every deal of the
 # deck's suite (SUITES/DECK-against-checkpoint.json) at SEED from both seats: into

@@ -1,5 +1,5 @@
 """The checks with no training of the screen's second session
-(experiments/2026-11-02-expanded-pool.md, its second session).
+(experiments/2026-11-09-network-screen.md, its second session).
 
     uv run python tools/network_screen_checks.py analysis/network-screen/checks
 

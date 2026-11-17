@@ -1,6 +1,6 @@
 """A network trained with its board pooled, given the board as its cards from
-where it stands (experiments/2026-11-02-expanded-pool.md, the second session
-of the screen of the network under PPO).
+where it stands (experiments/2026-11-09-network-screen.md, its second
+session).
 
     uv run python tools/switch_board.py \\
         runs/network-screen/cyber/checkpoints/model-00959.pt \\

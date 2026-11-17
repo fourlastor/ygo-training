@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Champions against the pool's clusters (experiments/2026-11-02-expanded-pool.md): a
+# Champions against the pool's clusters (experiments/2026-11-16-champions-against-clusters.md): a
 # first test of whether a deck's champion, trained against the decks of the pool with
 # each cluster of them alike, plays its deck better than the pool's network, whether
 # what it learns holds against decks of its clusters it never met, and whether drawing

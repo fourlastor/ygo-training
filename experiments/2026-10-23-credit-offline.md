@@ -1,14 +1,14 @@
 # The credit offline: a value head with more results, and pairing at the decision
 
-**Status:** ACTIVE (made beside [Duels in flight](2026-10-23-duels-in-flight.md),
-as it trains nothing and touches nothing of that one; beside
-[Overlap](2026-10-23-overlap.md) since that one was closed)
+**Status:** COMPLETED (closed on 2026-11-17, its four measurements read; made beside
+[Duels in flight](2026-10-23-duels-in-flight.md), as it trained nothing, and left
+active beside the experiments after it until then)
 
 **Proposed:** 2026-10-23
 
 **Activated:** 2026-10-23
 
-**Last updated:** 2026-11-16 (a fourth measurement, the step's signal with
+**Last updated:** 2026-11-17 (closed; on 2026-11-16, a fourth measurement, the step's signal with
 credit from branches played on greedily against the head's, fixed before
 anything was built, then built, run and read on the development machine
 that day: less signal, branch credit's step not told from none where the
@@ -447,3 +447,14 @@ What it says:
   more play than they give; a head taught on greedy pairs, to credit every
   decision from them, would learn from labels as sparse (one in twenty not
   nothing) and is not proposed.
+
+## Closed (2026-11-17)
+
+Its four measurements were read. A value phase over more results did not make the head
+explain more of a result (−0.004 ± 0.002); two answers played on one future did not
+cancel enough of their difference to pay (0.136 ± 0.025); greedy futures met, a greedy
+pair following what two answers are worth at 0.75 ± 0.06 where a sampled pair does at
+0.56 ± 0.05, where the policy hesitates; and branch credit gave a step some twenty times
+less signal than the head's for the same play, which closed that route. Left marked
+active beside the experiments after it, it was closed on 2026-11-17, when the records
+were set straight.

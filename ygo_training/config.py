@@ -130,7 +130,7 @@ class TrainerConfig:
     # The cards' identity tables learn at this many times the learning rate,
     # in a group of the optimizer of their own where it is not 1: a row moves
     # only in the updates whose games show its card
-    # (experiments/2026-11-02-expanded-pool.md, the card identities).
+    # (experiments/2026-11-03-card-identities.md).
     identity_learning_rate_scale: float = 1.0
     # A frozen network whose answers the old decks keep: at each decision of a
     # seat of one of `distill_decks` in a duel between two of them, the

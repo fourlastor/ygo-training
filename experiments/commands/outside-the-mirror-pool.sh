@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# A champion of its mirror against the pool's network (experiments/2026-11-02-expanded-pool.md,
-# "Outside the mirror against the pool's network"): whether the network a champion is
+# A champion of its mirror against the pool's network (the follow-up in
+# experiments/2026-11-16-champions-against-clusters.md): whether the network a champion is
 # measured against hides some of what it lacks against decks it never met. Run from the
 # repository root, on any device: a processor plays the card's games.
 #

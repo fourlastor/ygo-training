@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bigger updates (experiments/2026-11-02-expanded-pool.md): whether an update of PPO of
+# Bigger updates (experiments/2026-11-17-bigger-updates.md): whether an update of PPO of
 # twice the duels learns as much for the duels it plays, so that several machines could
 # share one run. Run from the repository root on the CUDA machine. PARTS names what is
 # made, in its order:

@@ -1,15 +1,15 @@
 # The staged search against the network
 
-**Status:** ACTIVE (made beside [Duels in flight](2026-10-23-duels-in-flight.md),
-as it trains nothing and touches nothing of that one; beside
-[Overlap](2026-10-23-overlap.md) since that one was closed)
+**Status:** COMPLETED (read on 2026-10-23; made beside
+[Duels in flight](2026-10-23-duels-in-flight.md), as it trained nothing, and left
+active beside the experiments after it until it was closed on 2026-11-17)
 
 **Proposed:** 2026-10-23
 
 **Activated:** 2026-10-23
 
-**Last updated:** 2026-10-23 (design and reading fixed before anything was
-built)
+**Last updated:** 2026-11-17 (closed; on 2026-10-23, design and reading fixed
+before anything was built, then both arms played and read)
 
 Proposed on 2026-10-23, while the run of duels in flight went and
 [the credit offline](2026-10-23-credit-offline.md) was being measured: to
@@ -146,3 +146,10 @@ game where the network takes milliseconds: as a teacher, the specialist's
 search would teach about `all71`'s strength, not more. Stronger pilots would
 raise it, as the pilots improved on the policies' branch
 ([The improved pilots](2026-10-23-improved-pilots.md)) may.
+
+## Closed (2026-11-17)
+
+Read on 2026-10-23: the network is stronger than the staged search with the generic
+pilot (54.8% ± 0.8% of the games) and not told apart from it with each deck's
+specialist (48.7% ± 0.8%). Left marked active beside the experiments after it, it was
+closed on 2026-11-17, when the records were set straight.

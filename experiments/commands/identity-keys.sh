@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What a card the network never trained on costs at play (experiments/2026-11-02-expanded-pool.md,
-# the card identities beside the batches): NETWORK with its identity rows no update moved
+# What a card the network never trained on costs at play (experiments/2026-11-03-card-identities.md,
+# made beside the batches): NETWORK with its identity rows no update moved
 # rewritten (tools/identity_keys.py), blank, the mean of the trained rows, and drawn afresh on
 # two seeds, against NETWORK as it is. Into OUT: as-is/, the network against itself; plays/ARM/,
 # the arm at each of DECKS against the network as it is at each old deck; faces/ARM/, the network

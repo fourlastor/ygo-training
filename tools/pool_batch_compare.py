@@ -1,5 +1,5 @@
 """Two runs of a batch of the expanded pool read against each other at one point
-(experiments/2026-11-02-expanded-pool.md, the card identities): the batch with its
+(experiments/2026-11-03-card-identities.md): the batch with its
 identity tables at ten times the learning rate against the batch as it ran.
 
     uv run python tools/pool_batch_compare.py analysis/expanded-pool/batch-one-fast \\

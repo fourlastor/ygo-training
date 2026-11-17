@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The board as its cards from scratch, at fourteen decks
-# (experiments/2026-11-02-expanded-pool.md, its section beside the batches): two
+# (experiments/2026-11-12-fourteen-tokens.md, made beside the batches): two
 # networks of the fourteen decks of experiments/2026-10-26-fourteen-decks.md from
 # scratch at SEED, pooled and tokens, the same in everything but the board, which
 # tokens takes as its cards at both stages (--board-representation

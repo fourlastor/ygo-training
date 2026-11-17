@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The first batch's fast arm (experiments/2026-11-02-expanded-pool.md, the card identities,
+# The first batch's fast arm (experiments/2026-11-03-card-identities.md,
 # step 2): the first batch again, from the same network on the same decks, weights and seed,
 # with the cards' identity tables at SCALE times the learning rate, to HALF updates, and read
 # against the first batch there (tools/pool_batch_compare.py). Run after the first batch is

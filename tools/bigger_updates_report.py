@@ -1,4 +1,4 @@
-"""Bigger updates' report (experiments/2026-11-02-expanded-pool.md): the reading fixed on
+"""Bigger updates' report (experiments/2026-11-17-bigger-updates.md): the reading fixed on
 2026-11-17, before anything was built.
 
     .venv/bin/python tools/bigger_updates_report.py analysis/bigger-updates \\

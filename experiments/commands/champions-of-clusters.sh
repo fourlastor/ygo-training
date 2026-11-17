@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Champions of a cluster's decks (experiments/2026-11-02-expanded-pool.md): whether one
+# Champions of a cluster's decks (experiments/2026-11-17-champions-of-clusters.md): whether one
 # network trained with every deck of a cluster in the learner's seat plays them better
 # against the pool, and keeps for a deck what a champion of that deck alone gains. Run
 # from the repository root on the CUDA machine. PARTS names what is made, in its order:

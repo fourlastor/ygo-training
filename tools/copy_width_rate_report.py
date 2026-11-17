@@ -1,5 +1,5 @@
-"""The copy's width and rate at seventy-one decks (experiments/2026-11-02-expanded-pool.md,
-its section beside the batches).
+"""The copy's width and rate at seventy-one decks (experiments/2026-11-12-copy-width-rate.md,
+made beside the batches).
 
     uv run python tools/copy_width_rate_report.py analysis/copy-width-rate \\
         --window 711,1420 --decks "$DECKS" \\

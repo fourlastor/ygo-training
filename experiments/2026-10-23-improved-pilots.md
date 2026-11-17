@@ -1,13 +1,14 @@
 # The improved pilots on all71's yardstick
 
-**Status:** ACTIVE (made beside [Overlap](2026-10-23-overlap.md), as it
-trains nothing and touches nothing of that one)
+**Status:** HISTORICAL (the operation stopped on 2026-10-25 at `cbc71f0`; made
+beside [Overlap](2026-10-23-overlap.md), as it trained nothing, and left active until
+it was closed on 2026-11-17)
 
 **Proposed:** 2026-10-23
 
 **Activated:** 2026-10-23
 
-**Last updated:** 2026-10-25 (Fish, Dragunity, Gladiator and Lightsworn
+**Last updated:** 2026-11-17 (closed; on 2026-10-25, Fish, Dragunity, Gladiator and Lightsworn
 measured, and the operation stopped at `cbc71f0`)
 
 Work in the policies brings their pilots up towards `all71`: a census of
@@ -283,3 +284,9 @@ Malefic). The trainer's pin is still `eebace8`. A move to the branch
 changes every run's opponents and the pilots copied, and every reading
 against the pilots: against Dragunity's and Gladiator's improved pilots
 the other decks win 2.8 and 4.1 points less.
+
+## Closed (2026-11-17)
+
+The operation stopped on 2026-10-25, eleven pilots improved on the policies' branch at
+`cbc71f0`; nothing of it was measured after. Left marked active, it was made historical
+on 2026-11-17, when the records were set straight.

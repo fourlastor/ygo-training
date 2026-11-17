@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The copy's width and rate at seventy-one decks (experiments/2026-11-02-expanded-pool.md,
-# its section beside the batches): four copies of the decks of LIST from their recordings,
+# The copy's width and rate at seventy-one decks (experiments/2026-11-12-copy-width-rate.md,
+# made beside the batches): four copies of the decks of LIST from their recordings,
 # each made as seventy-one-champions' copy was (experiments/commands/seventy-one-champions.sh,
 # its copy), at once on a card through MPS (experiments/commands/at-once.sh):
 #

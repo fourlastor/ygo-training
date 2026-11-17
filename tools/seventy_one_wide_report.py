@@ -1,5 +1,5 @@
-"""The seventy-one's copy twice as wide (experiments/2026-11-02-expanded-pool.md, its
-section beside the batches).
+"""The seventy-one's copy twice as wide (experiments/2026-11-14-seventy-one-wide.md, made
+beside the batches).
 
     uv run python tools/seventy_one_wide_report.py analysis/seventy-one-wide \\
         --reference analysis/seventy-one-champions --decks "$DECKS" --half 5680 --copy 11360

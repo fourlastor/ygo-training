@@ -1,6 +1,7 @@
 # The expanded pool: from seventy-one decks to the cards around them
 
-**Status:** ACTIVE
+**Status:** COMPLETED (closed on 2026-11-17: its batches took the games' usable lists
+but two, and the experiments made beside it were given records of their own)
 
 **Proposed:** 2026-11-01
 
@@ -8,57 +9,8 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-17 (champions of a cluster's decks fixed before anything was
-built; before it the same day, a champion of its mirror measured against the pool's
-network read: it lacks the same against the decks it never met as against `all71`,
-+0.3 ± 0.6 points, so the figures of 2026-10-24 stand; before it the same day, the
-champions against
-the pool's clusters read: a
-champion gains, +5.4 points against the start at 960 updates; the gain holds against
-decks held out; drawing its opponents by cluster not told apart from each deck alike;
-before it the same day, bigger updates, a test of whether an update of twice the
-duels learns as much for the duels played, fixed before anything was built; on
-2026-11-16, champions against the pool's clusters, a first test, fixed before the run; the pins moved to the fixes, `arcana`'s and `fish`'s
-recordings made again, and the lists that name a card left out for good, the network
-seating them four times slower; before it the same day, the seventy-one's copy twice as
-wide read: not decided,
-51.3% ± 0.2% of the deals head to head against `taught`, so the route from scratch is
-dropped as agreed, the copy playing its teachers 1.6 points better; on 2026-11-15, the
-fixes held for the experiment's end made, to move the
-pins after the seventy-one's copy twice as wide: 5,020 of the 5,041 duels the logs lost
-play on with them; on 2026-11-14, batch seven read: the old decks hold, the new decks learn
-+2.8 points from 50.1%, the mirrors not decided at −1.5 points against
-`seventy-one-champions`, and the games' usable lists all taken but the nine kept out
-until the fixes; before it the same day, the seventy-one's copy twice as wide, with a
-third of the
-rate from halfway, fixed: PPO from it only where it is stronger head to head than
-`seventy-one-champions`' copy; before it the same day, the board as its cards made from
-scratch at fourteen decks
-read: not decided, `tokens` winning 49.85% of the deals against `pooled`, so the
-seventy-one are not made from scratch with it; on 2026-11-13, batch seven fixed, from
-`pooled`: the 113 usable lists not
-yet taken at half batch six's length, none held out, the new decks' mark at 2 points;
-before it the same day, batch six's `switched` read and the two arms head to head:
-the switch not shown, `switched` winning 50.0% of the deals against `pooled`, a fifth of
-a point behind it on the new decks and 6% slower an update, the old decks holding, the
-new decks learning and the mirrors not decided in both; before that, on 2026-11-12, the
-copy's width and rate read at seventy-one decks: twice
-as wide and a third of the rate from halfway each fit the teachers' answers better, half
-as wide worse, and head to head against the teachers twice as wide wins 2.3 points more
-of its deals and half as wide 3.4 fewer; the board as its cards from
-scratch at fourteen decks fixed,
-a pair of networks made by the fourteen decks' recipe to tell whether the seventy-one are
-made so; on 2026-11-11 batch six's `pooled` read, the old decks holding, the new decks
-learning +3.7 points and the mirrors not decided, and `switched` stopped on a selection
-with no answer and gone on; before that, on 2026-11-10, batch six fixed: a hundred new decks in two arms, the pool's
-network as it is and given the board as its cards, read head to head; two measurements of
-a review of the learning recorded beside the batches; batch five read: the mirrors kept
-and the old decks hold, the new decks not decided at +4.6 points; the screen's second
-session read: the board as
-its cards ahead by 3.7 points for Blackwing and 2.5 for Cyber after twice the training,
-neither a large lever, and the switch of a trained network not shown; before them, the
-screen of the network under PPO read: for Cyber the board as its cards is stronger,
-58.4% head to head, and the history is not shown to be needed)
+**Last updated:** 2026-11-17 (closed; the experiments made beside it moved word for word
+to records of their own, a pointer left where each began)
 
 The goal since 2026-10-24 has been a champion of all seventy-one decks and then the
 pool around them. The first is released as
@@ -299,88 +251,10 @@ If the mirrors do not come back, the batch is played again from
 `seventy-one-champions` with all sixty-two Decks and the same share in the mirrors,
 some 26 hours.
 
-## Card identities, beside the batches (fixed on 2026-11-03, before anything was played)
+## Beside the batches: card identities (2026-11-03 and 2026-11-04)
 
-What a deck learns in a batch is bound to its cards' identity keys, read by the trunk,
-more than written into them. On a probe of the first batch test's twelve Decks against
-twelve old decks, 1,152 games an arm, putting the 318 new cards' identity rows back to
-their untrained values cost 0.4 ± 1.0 of a 10.1-point gain, and drawing them afresh 6.3
-± 1.3 and 6.7 ± 1.3 points on two draws; training moved a row by about 1.1 against a key
-of about 6.9. A card the network never trained on keeps its random key. Two steps beside
-the batches, each read on its own:
-
-1. *What an unseen card's key costs at play*, on this machine's CPU, with no training.
-   The test's network (`runs/expanded-pool/first-batch-mean/4320.pt`, the first batch's
-   start), its identity rows that no update moved rewritten (`tools/identity_keys.py`):
-   blank, the mean of the rows training moved, or drawn afresh on two seeds; a row
-   training moved, and row 0, the code of a card the seat cannot see, is never touched.
-   In the twelve Decks the first batch holds out, 58% of the copies have such a low row
-   and 26% both halves. Each arm plays those Decks against the network as it is at each of
-   the 83 old decks, 8 deals from both seats from deal 60,000, 15,936 games, and the
-   network as it is plays them against each arm (`experiments/commands/identity-keys.sh`).
-   A random key is read as the mean of three draws, the network itself and the two drawn
-   afresh, the deals paired.
-   1. *Blank keys, playing unseen cards*: blank less the random keys, at the held-out
-      Decks: **help** when at least +1.0 point by two standard errors, **hurt** when at
-      most −1.0 point by two standard errors, otherwise **not decided**.
-   2. *Blank keys, facing unseen cards*: the same, the arm at the old decks against the
-      held-out Decks.
-
-   Told beside them, without a mark: the mean keys by the same rule, the three random
-   draws, what a key's luck is worth, and the held-out Decks one by one. If blank keys
-   help, a new card starts from a blank key in step 2, and a network seated against decks
-   it never met plays with blank keys; if they hurt, random keys stay.
-2. *Identity rows that learn faster* (design and readings fixed on 2026-11-03, before
-   anything was built). The first batch as it runs is the control. The fast arm is the same
-   batch, from the same network on the same decks, weights and seed, with the two identity
-   tables at ten times the learning rate in an optimizer group of their own
-   (`--identity-learning-rate-scale 10`), queued after the first batch on the CUDA machine
-   and played to 4,020 updates, some 40,000 games a new deck and some 10 hours
-   (`experiments/commands/pool-batch-one-fast.sh`). Both are read at 4,020 updates against
-   the same frozen start on the same games, deals paired (`tools/pool_batch_compare.py`).
-   Each is one run, and what a run's own luck is worth is not in the errors.
-   1. *It learns faster*: the fast arm's gain less the first batch's: **faster** when at
-      least +1.0 point by two standard errors, **not faster** when at most +0.3 points by
-      two standard errors, otherwise **not decided**.
-   2. *The old decks are no worse*: the fast arm's head-to-head share on the old decks'
-      pairings less the first batch's: **no worse** when at least −1.0 point by two
-      standard errors, **worse** when at most −1.0 point by two standard errors, otherwise
-      **not decided**.
-
-   Told beside them, without a mark: both arms' mirrors against their champions at 4,020
-   updates, the first batch's measured there for this, the held-out Decks, and where what is
-   learnt lives. If it learns faster and the old decks are no worse, the fast arm goes on to
-   8,040 updates as the first batch's network and the batches after take the faster tables;
-   otherwise it stops at 4,020 and the second batch starts from the first.
-
-## Card identities, step 1: results (read on 2026-11-03)
-
-The arms played 15,936 games each on this machine's processor, 1 hour 52 minutes in all
-(`analysis/identity-keys/report.txt`). With random keys the held-out Decks win 13.4%
-against the old decks.
-
-1. *Blank keys, playing unseen cards*: **not decided**, +0.8 ± 0.2 points against the
-   random keys: more than nothing, not shown to reach a point.
-2. *Blank keys, facing unseen cards*: **not decided**, +0.4 ± 0.1 points: under a point
-   by two standard errors, though the reading has no verdict for that.
-
-Beside them:
-
-- The mean keys: +0.5 ± 0.2 playing, +0.3 ± 0.1 facing, both not decided.
-- What a key's luck is worth: playing, the three random draws win 14.0% (the network's
-  own keys), 13.2% and 13.0%, up to 1.0 point apart, some 0.5 points a draw beyond what
-  their games tell; facing, 86.0%, 86.0% and 85.9%, nothing. With that luck in the
-  error, blank keys playing are +0.8 ± 0.4. Against the keys the network has, blank
-  keys are +0.2 ± 0.2 playing and +0.4 ± 0.2 facing.
-- Deck by deck, a key's luck is worth several points. `game-0072` wins 9.8% with the
-  network's own keys, 9.6% blank and 9.9% with the mean, but 5.4% and 5.6% with the two
-  drawn afresh; `game-0076` wins 34.2% with its own keys, 28.7% and 31.8% drawn afresh
-  and 28.2% blank. Blank keys gain most at `game-0066`, +4.1, and lose most at
-  `game-0076`, −3.4.
-
-Blank keys do not help by either reading, so nothing changes: a new card starts from a
-random key in step 2, as in the first batch, and a network seated against decks it
-never met plays with the keys it has.
+In a record of its own since 2026-11-17: [Card identities beside the
+batches](2026-11-03-card-identities.md).
 
 ## The first batch: results (read on 2026-11-04)
 
@@ -487,45 +361,6 @@ the run; the hours.
 If `distilled` keeps the mirrors and holds the old decks, the batches after take its
 term and its share. If only `quarter` does, the quarter stays. If neither does, the
 mirrors need more, designed then. The fast arm stops at 4,020 whatever it reads.
-
-## Card identities, step 2: results (read on 2026-11-04)
-
-The fast arm took 10.1 hours to 4,020 updates on the CUDA machine
-(`analysis/expanded-pool/batch-one-fast/compare.txt`), and the first batch was measured
-at the same point for it (`analysis/expanded-pool/batch-one-4020/`). Its measure stopped
-once, four measures at once running out of the card's memory; the one that failed was
-played again alone, as the batch script now does (`db4f9130`).
-
-1. *It learns faster*: **not decided**, +0.6 ± 0.1 points: +8.0 against +7.4 over the
-   frozen network.
-2. *The old decks are no worse*: **not decided**, −0.8 ± 0.2 points head to head: 48.4%
-   against 49.2%.
-
-Beside them:
-
-- The mirrors against their champions: 42.4% against the first batch's 44.9% at 4,020
-  updates, twenty-two decks under 45% by two standard errors against ten.
-- The twelve held out, trained on nothing: +0.8 ± 0.2 points more than the first
-  batch's, +1.1 against +0.3 from 13.5%.
-- The new decks against the thirteen decks' pilots: 28.7% against 27.9%.
-- Where what is learnt lives, on this machine's processor: each network at the fifty new
-  decks against the start at each old deck, 8,300 games an arm, the deals paired
-  (`experiments/commands/identity-rows.sh`, `analysis/identity-rows/report.txt`). The
-  batch met first 715 rows of the low table and 268 of the high, rows the start had
-  untrained. The first batch moved them 1.0 against keys of 6.9: putting them back to
-  their untrained values costs 0.9 ± 0.3 points of its +6.1 ± 0.4 there, 15%, and
-  drawing them afresh 3.9 ± 0.4, 64%. The fast arm moved them 5.4 and 5.0: putting them
-  back costs 3.7 ± 0.4 of its +7.6 ± 0.4, 48%, and drawing them afresh 5.1 ± 0.4, 67%.
-  The rows of the cards trained before the batch moved 0.65 in the first batch and 4.1
-  to 4.2 in the fast arm, against keys of 7.0 to 7.5; the rest of the network moved as
-  far in both, 62 and 60 against 639.
-
-Neither reading is met, so the fast arm stops at 4,020 and the identity tables keep the
-network's learning rate; the two arms of the batch again take them so, as
-`pool-replay.sh` read at `quarter`'s start. At the network's rate most of what a batch
-learns of its new cards lies outside their rows, bound to their random keys; at ten
-times it half lies in them, and the old cards' keys move six times as far, which the
-mirrors' fall fits but does not show.
 
 ## The batch again: `quarter`'s results (read on 2026-11-05)
 
@@ -1041,199 +876,10 @@ along the run; the hours.
 If all three are met, the batches go on the same way. If the mirrors or the old decks
 are not kept, what changes is designed then.
 
-## The network under PPO, a screen beside the batches (design and readings fixed on 2026-11-09, before anything was built)
+## Beside the batches: the network under PPO, a screen (2026-11-09 and 2026-11-10)
 
-Every result under PPO since format 13 is of one network: the board read as the mean of
-its cards, each answer scored alone, and the seat's own last 32 answers read by an LSTM
-that holds 254,976 of its 738,410 weights. Two other shapes are built, and were read on
-copies only: the board as its cards, each answer attending to them
-(`--board-representation individual-tokens`, +1.1 ± 0.4 points on a copy of the Blackwing
-pilot, [The learner itself](2026-10-08-value-head-and-board.md)), and the network without
-its history (`--leave-out history`, a copy of the Blackwing pilot without it equivalent
-outside training, +0.5 ± 0.8, and not decided on the decks of training, −0.3 ± 0.9,
-[Without the deck lists](2026-10-15-without-deck-lists.md)). Neither has been through
-PPO. A review of the project proposed it on 2026-11-09, and it was agreed the same day to
-run beside the batches on a rented card, asking nothing of the CUDA machine. The question
-is narrow: whether the shape changes what PPO makes of one deck, not what one network
-holds of hundreds of decks.
-
-- **The fair start.** A board of tokens cannot begin from weights trained on the pooled
-  board, so every arm is made from scratch by the champions' recipe
-  (`experiments/commands/champions.sh`) at one code, pins and seed (2012). The three
-  shapes own the same parameters and begin as the same network. The control is today's
-  shape made again the same way, not a champion there is.
-- **The arms**, all of Cyber: `cyber`, the control; `cyber-tokens`; `cyber-no-history`.
-  Each is the deck's pilot imitated from scratch for 240 updates of 520 duels against the
-  thirteen decks' pilots, then 720 updates of PPO at 1e-4, 260 of an update's duels the
-  mirror against itself, with fast's settings; a shape is given at both stages. Cyber's
-  mirror has moved most from network to network.
-- **Measured** by each run's last three checkpoints (480, 600 and 720 updates of PPO):
-  each variant head to head against the control, checkpoint for checkpoint, on Cyber's
-  mirror suite (2,048 deals, each from both seats, 12,288 games), a deal's games together;
-  each run against `all71` in the mirror, as a champion is read.
-
-What one pair can find: two runs of the recipe on the same pilot were 1.9 ± 0.4 points
-apart head to head ([Four decks](2026-10-24-four-decks.md)), so a difference between two
-runs is taken to have a standard deviation of 1.9 to 2.4 points beside the deals' 0.4. By
-simulation, a mark at 54% by two standard errors of the deals is passed by a true effect
-of 4 points 34% to 37% of the time, of 6 points 69% to 73%, of 8 points 91% to 95%, and by
-none 1% to 2%. The screen finds a large lever and nothing finer; two points would take
-some ten pairs an arm.
-
-Readings, at 720 updates, each arm by what it would decide:
-
-1. *The board as its cards*: `cyber-tokens` against the control: **stronger** when it
-   wins at least 54% by two standard errors of the deals, **weaker** when at most 46% by
-   two, otherwise **not a large lever for one deck**.
-2. *The history*: `cyber-no-history` against the control: the history is **needed** when
-   it wins at most 46% by two standard errors of the deals, otherwise **not shown to be
-   needed**, which frees nothing: one pair can show that the history cannot go, not that
-   it can.
-
-Told beside them, without a mark: each run against `all71` in the mirror, and the
-seconds an update and the hours of each.
-
-If the board as its cards is stronger, cards that attend to each other are worth a build
-and a new format, which is every seat's too: the web client's and the 3D game's. If it is
-not a large lever, the shape of the board is not what limits one deck, and whether one
-network holds hundreds of decks as well as it could stays open. The history stays unless
-a larger test, ten pairs, shows that it can go.
-
-**Where it runs**: on a pod rented for it, the three runs at once, the card and its price
-agreed before the pod is created; some three to four hours. Nothing of it runs on the CUDA
-machine.
-
-## The network under PPO: the screen's results (read on 2026-11-10)
-
-Run at `359322b7` (`experiments/commands/network-screen.sh`) on a pod rented for it, an
-RTX 4090 of Runpod's Secure Cloud at $0.89 an hour with 36 threads. The three runs went at
-once through MPS from 2026-11-09 22:24, were measured on the same card, and were read at
-01:43 on 2026-11-10.
-
-- Each run trained in its own shape at both stages, as its checkpoints and metrics carry
-  it, all three with the same 7,243,755 parameters.
-- Their PPO played the designed mix: some 258 of an update's 520 duels were the mirror
-  against itself, and no duel failed.
-- A run took 2.7 hours, copy and PPO. An update of PPO took 10.9 seconds for the control
-  and 11.1 for each variant, the three sharing the card. The pod ran 3.5 hours, about
-  $3.10.
-
-1. *The board as its cards*: **stronger**. `cyber-tokens` wins 58.4% ± 0.4% against the
-   control over their last three checkpoints (2,048 deals, each from both seats, 12,288
-   games). It is over 54% at each of them: 59.4%, 58.2% and 57.6% at 480, 600 and 720
-   updates of PPO, ± 0.7 each.
-2. *The history*: **not shown to be needed**. `cyber-no-history` wins 45.5% ± 0.5%: under
-   46%, but not by two standard errors. By checkpoint it wins 42.3%, 46.0% and 48.0%, the
-   gap closing as PPO goes on.
-
-Told beside, without a mark:
-
-- **Against `all71` in the mirror:**
-  - the control 74.7% ± 0.5%, where the two arms of
-    [Cyber champion](2026-10-23-cyber-champion.md) stood at 74.4% and 76.4%;
-  - `cyber-tokens` 75.5% ± 0.4%, +0.8 ± 0.6 points over the control, the deals paired;
-  - `cyber-no-history` 72.5% ± 0.5%, −2.2 ± 0.6.
-
-  Head to head, the board as its cards is eight points over the control. Against the
-  older network it is under one point over it.
-- **The copies end alike:** the imitation loss over their last 20 updates is 0.155 for the
-  control, 0.154 for the board as its cards and 0.163 without the history.
-
-The design took the board as its cards, if stronger, for a build and a new format. The
-shape tested needs neither:
-
-- Both shapes own the same four matrices of the attention (`board_query`, `board_key`,
-  `board_value`, `board_fusion`); the pooled board does not read them.
-- The shape is in a checkpoint's metadata, the format stays 15, and no array of the input
-  changes.
-- `tools/export_checkpoint.py` already names the four matrices for a forward pass written
-  elsewhere.
-
-What a seat needs is that one step in its own forward pass, held to the trainer by
-`outputs.json`: each answer attends to the cards in the monster zones and the spell and
-trap zones, and adds what it reads through `board_fusion`. Whether the web client's and
-the 3D game's seats have the step is not checked here. With `board_fusion` at zero, the
-step leaves the network as it was. The history stays. The screen does not tell whether
-the lever holds for other decks, or for one network of hundreds of decks, which is the
-pool's question.
-
-## The network under PPO, a second session (design and readings fixed on 2026-11-10, before anything was built)
-
-The screen found the board as its cards stronger for Cyber: 58.4% head to head against
-the control, under a point over it against `all71`. Three questions follow from it. They
-were agreed on 2026-11-10 to run in one session on a rented card before batch five is
-read, so that their answers stand beside batch five's when the next batch is designed:
-
-- whether the edge holds for a second deck;
-- whether it holds after twice the training, or the control closes it;
-- whether a network trained on the pooled board takes the attention from where it
-  stands. The pool's network cannot be made again cheaply, so this would be its route.
-  The attention is only added to each answer (`action + board_fusion(context)`): with
-  `board_fusion` at zero, the switched network answers as the one it came from.
-
-- **The arms**, five runs at once:
-  - `blackwing` and `blackwing-tokens`: Blackwing from scratch by the champions' recipe at
-    seed 2012, as the screen's Cyber arms were made: 240 updates of copy, then 720 of PPO.
-  - `cyber` and `cyber-tokens` go on: the screen's two runs continue from 720 to 1,440
-    updates of PPO, everything else as it was.
-  - `cyber-switched`: `cyber` at 720 updates of PPO, given the board as its cards from
-    there on with `board_fusion` set to zero (`tools/switch_board.py`), then 720 updates of
-    PPO as the control's continuation: from the same checkpoint, with its optimizer's
-    state and the same rate.
-- **Measured** as the screen was, each run by its last three checkpoints (Blackwing's at
-  480, 600 and 720 updates of PPO, Cyber's at 1,200, 1,320 and 1,440): head to head against
-  its control, checkpoint for checkpoint, on the deck's mirror suite (2,048 deals, each
-  from both seats), a deal's games together; each run against `all71` in the mirror.
-
-Readings, with the screen's marks:
-
-1. *A second deck*: `blackwing-tokens` against `blackwing`: **stronger** when it wins at
-   least 54% by two standard errors of the deals, **weaker** when at most 46% by two,
-   otherwise **not a large lever for Blackwing**.
-2. *Twice the training*: `cyber-tokens` against `cyber` at 1,200 to 1,440 updates: the edge
-   **holds** when it is stronger by the same mark; otherwise it is **not shown to hold**,
-   its share told beside the screen's 58.4%.
-3. *The switch*: `cyber-switched` against `cyber` at the same checkpoints: the switch
-   **pays** when it wins at least 54% by two standard errors, **harms** when at most 46%
-   by two, otherwise it is **not shown**. A gain smaller than the screen's eight points
-   would often be missed: a true four points passes about a third of the time.
-
-Told beside them, without a mark: each run against `all71`, the seconds an update and the
-hours.
-
-**Checks with no training**, on the development machine while the session is prepared,
-read by the same paired deals on Cyber's mirror suite:
-
-- the two copies' last checkpoints (240 updates) head to head: whether the edge was there
-  before PPO, told without a mark;
-- `cyber-tokens` and `cyber` at 720 updates of PPO, each against `cyber-old` at 720, the
-  arm of [Cyber champion](2026-10-23-cyber-champion.md) made by the same recipe at the
-  same seed: the edge **carries to a third network** when `cyber-tokens` wins more against
-  it than the control does, by two standard errors of the deals paired; otherwise it is
-  **not shown to carry**, and the edge head to head may be one network's over its sibling.
-
-What follows from the readings is decided beside batch five's results.
-
-**Where it runs**: a pod rented for it, an RTX 4090 or an RTX 3090 of Runpod's Secure
-Cloud, whichever is available (agreed on 2026-11-10), the five runs at once; some five
-hours. The checks run on the development machine. Nothing of it runs on the CUDA machine.
-
-## The second session: the checks with no training (read on 2026-11-10)
-
-Played on the development machine's processor with the code of `a13bf9fd`
-(`experiments/commands/network-screen-checks.sh`), read by
-`tools/network_screen_checks.py`, each on Cyber's mirror suite (2,048 deals, each from
-both seats).
-
-- *The edge against a third network*: it **carries to a third network**. Against
-  `cyber-old` at 720 updates, `cyber-tokens` wins 54.8% ± 0.7% and the control 46.2% ±
-  0.7%: +8.5 ± 1.0 points, the deals paired. The edge head to head is found again against
-  a third network of the same recipe, so it is strength in the mirror, not one network's
-  over its sibling.
-- Told without a mark, the copies head to head: the board as its cards wins 51.6% ± 0.6%
-  against the control's copy. Most of the edge came under PPO.
-- Beside them: the control itself wins 46.2% against `cyber-old`, two runs of one recipe
-  3.8 points apart, where two runs on the same pilot were 1.9 ± 0.4 apart.
+In a record of its own since 2026-11-17: [The network under PPO: a screen beside the
+batches](2026-11-09-network-screen.md).
 
 ## Batch five's results (read on 2026-11-10)
 
@@ -1301,79 +947,10 @@ more, to about 80%: the next fifty some 96, the next hundred some 146. The third
 is not decided, so by the design the batches do not go on the same way by themselves:
 batch six is designed with the second session's readings beside these.
 
-## The second session's results (read on 2026-11-10)
+## Beside the batches: two measurements of a review of the learning (2026-11-10)
 
-Run at `a13bf9fd` (`experiments/commands/network-screen-two.sh`) on a pod rented for it,
-an RTX 4090 of Runpod's Secure Cloud at $0.89 an hour with 32 threads. The five runs went
-at once through MPS from 2026-11-10 12:00 to 15:41, and the two decks were measured at
-once on the same card after them.
-
-- Each run trained in its own shape, as its checkpoints and metrics carry it;
-  `cyber-switched` in the board as its cards from its first update.
-- No duel failed.
-- An update of PPO took 15.1 seconds for `blackwing` and 13.1 for `blackwing-tokens`,
-  17.6, 17.9 and 18.1 for `cyber`, `cyber-tokens` and `cyber-switched`, the five
-  sharing the card; an update of Blackwing's copies 9.7 and 10.6. The pod ran 4.6 hours,
-  about $4.10.
-
-1. *A second deck*: **not a large lever for Blackwing**. `blackwing-tokens` wins 53.7% ±
-   0.4% against `blackwing` over their last three checkpoints (2,048 deals, each from both
-   seats): 53.1%, 55.5% and 52.6% at 480, 600 and 720 updates of PPO, ± 0.6 or 0.7 each.
-2. *Twice the training*: **not shown to hold**. `cyber-tokens` wins 52.5% ± 0.5% against
-   `cyber` at 1,200 to 1,440 updates: 52.5%, 51.8% and 53.1%, ± 0.7 each, where the
-   screen found 58.4% at 480 to 720.
-3. *The switch*: **not shown**. `cyber-switched` wins 50.0% ± 0.4% against `cyber` at the
-   same checkpoints: 49.7%, 49.8% and 50.5%, ± 0.7 each. By two standard errors it is
-   within 0.8 points of the control.
-
-Told beside, each against `all71` in the mirror, the deals paired against the control:
-
-- `blackwing` 64.9% ± 0.5%; `blackwing-tokens` 66.4% ± 0.5%, +1.5 ± 0.5 points.
-- `cyber` 78.5% ± 0.4%, from 74.7% at 480 to 720; `cyber-tokens` 78.8% ± 0.4%, +0.3 ±
-  0.5, from 75.5%; `cyber-switched` 78.2% ± 0.4%, −0.3 ± 0.5.
-
-The board as its cards, in a run made in that shape from the start, stays ahead of the
-pooled board for both decks, by less than the screen's mark: Blackwing's by 3.7 points
-head to head, Cyber's by 2.5 after twice the training, where the screen's checkpoints
-had 8.4. Both are over 50% by more than five standard errors. Against `all71` it adds
-1.5 points for Blackwing and 0.3 for Cyber. Cyber's control closed most of the gap as PPO
-went on, both runs rising some four points against `all71`. A network trained on the
-pooled board and given the attention at 720 updates gains nothing measured in the 720
-that follow: within 0.8 points of its control by two standard errors, where the run made
-in that shape from the start keeps 2.5. The pool's network could take the attention by
-that route alone, or be made again from the start.
-
-## Beside the batches: two measurements of a review of the learning (recorded on 2026-11-10)
-
-A review of what could improve the learning, made on 2026-11-09 beside batch five,
-measured two things on the development machine, each in a worktree of its own whose code
-is not committed. Neither trains anything.
-
-- **What a seat has seen and is not shown.** Over all71's four held updates (264,111
-  decisions), a seat is not shown a card it has seen at 23.2% ± 0.7% of its decisions:
-  - at 18.0% a card in the other player's hand, 0.25 of its 2.43 unseen hand cards at
-    a decision;
-  - at 7.0% a card face-down on the field;
-  - at none in the first turn and at 27.9% from the eleventh.
-
-  The count is an upper bound: every card seen counts, whether or not a person could
-  still tell which it is. What showing them would be worth is not measured. The count
-  needs a mark kept on each card through the policies' projection, a patch of that
-  repository's which is not taken.
-- **An attending reader for the critic that sees the hidden cards**
-  ([Privileged critic](2026-10-22-privileged-critic.md)): two readings, fixed before
-  the fit, of a critic whose cards attend to each other, hands and face-down cards
-  among them, against the policy's head. Fitted warm on the same games, 200 updates
-  from all71's last checkpoint, read on 2,080 held duels. Neither is met.
-  - Over every held decision the head explains 0.404 of a result, the attending
-    critic 0.002 ± 0.005 more (the mark: 0.10 more by two standard errors), and the
-    critic of that record fitted again 0.012 ± 0.006 more. At 400 updates the same:
-    0.004 ± 0.009 and 0.011 ± 0.009.
-  - Ranking two answers played on from one position (2,000 decisions, four pairs
-    each), the head follows their worth at 0.163 ± 0.035 and the attending critic at
-    0.189 ± 0.036: 0.026 ± 0.013 more, where the mark was twice the head's.
-
-  Nothing follows for the CUDA machine.
+In a record of its own since 2026-11-17: [Two measurements of a review of the
+learning](2026-11-10-learning-review.md).
 
 ## Batch six, in two arms (design and readings fixed on 2026-11-10, before anything was built)
 
@@ -1543,206 +1120,15 @@ seventy-one's divergence from it rose again. The new decks start higher and gain
 45.4% and +4.6 points in batch five, 51.8% and +3.7 here, ending at 55.5% against the
 start. `switched`'s readings and the head to head were read on 2026-11-13 (below).
 
-## The board as its cards from scratch, at fourteen decks (design and readings fixed on 2026-11-12, before anything was built)
+## Beside the batches: the board as its cards from scratch, at fourteen decks (2026-11-12 to 2026-11-14)
 
-Made from scratch, the board as its cards was ahead for single decks: 53.7% head to head
-for Blackwing and 52.5% for Cyber after twice the training, each about a point over its
-control against `all71`. Switched into a trained network it was not shown (50.0%), and
-batch six's `switched` arm asks the same of the pool's network. What remains open is a
-network of many decks made from scratch with the board as its cards. Made for the
-seventy-one by `seventy-one-champions`' recipe, that takes some five days of the CUDA
-machine. It was agreed on 2026-11-12 to ask it first of the fourteen decks of
-[A network of fourteen decks](2026-10-26-fourteen-decks.md), in a day and a half, and to
-make the seventy-one only where the board as its cards is stronger there.
+In a record of its own since 2026-11-17: [The board as its cards from scratch, at
+fourteen decks](2026-11-12-fourteen-tokens.md).
 
-- **The arms**, `pooled` and `tokens`: two networks of the fourteen decks from scratch,
-  seed 2012, the same in everything but the board, which `tokens` takes as its cards at
-  both stages (`--board-representation individual-tokens`). The two are trained at once,
-  as that record's `quarter` and `half` were.
-- **The copy**: each deck's games are its champion's recorded games, played again with its
-  answers and imitated. The recordings are those of the seventy-one, whose teachers for
-  these fourteen decks are the fourteen decks' network's own. 2,240 updates of 520 duels,
-  160 a deck: 260 in the mirrors, both seats imitated, and 260 against the thirteen decks'
-  pilots. At 3e-4, in minibatches of 256 with no duels in flight, every game seen once and
-  its result at four of its positions; a checkpoint every 80 updates. Each deck's copy
-  takes 41,600 of its 44,000 recorded mirror games and 3,200 of the 4,000 against each
-  pilot, as `seventy-one-champions`' copy did.
-- **PPO**: from each copy's last checkpoint, as that record's `quarter` arm: 4,320
-  updates of 520 duels at 1e-4 with `fast`'s settings, every duel against itself and none
-  against a pilot, a quarter of them in the mirrors (each mirror weighed 13, each other
-  ordered pairing 3). A checkpoint every 240 updates of the trainer's count, which goes on
-  from the copy's 2,240. Each deck has some 320,900 games, as many as
-  `seventy-one-champions`' PPO gave each of its decks.
-- **Measured** on the 196 ordered pairings of the fourteen decks, 64 games each
-  (`eval_suites/fourteen-decks-pairings-quick-checkpoint.json`, seed 2012):
-  - `tokens` head to head against `pooled` at their last three checkpoints (after 4,000,
-    4,240 and 4,320 updates of PPO), checkpoint for checkpoint. Each game is played once
-    with each arm in the learner's seat, and a deal's games at the three checkpoints are
-    read together, as the screens read theirs: 12,544 deals of six games.
-  - The same for the two copies' last checkpoints and after 1,360 and 2,800 updates of
-    PPO.
-  - Each arm's last three checkpoints against `all71`, on the same deals as that record's
-    `quarter` arm.
+## Beside the batches: the copy's width and rate, at seventy-one decks (2026-11-12)
 
-Reading, with the marks of batch six's head to head, so that the switch and the network
-made from scratch read alike:
-
-1. *The board as its cards from scratch*: `tokens` against `pooled` at the last three
-   checkpoints is **stronger** when it wins at least 51% of the deals by two standard
-   errors and **weaker** when at most 49% by two; otherwise it is **not decided**.
-
-What follows was agreed on 2026-11-12. The seventy-one are made from scratch with the
-board as its cards only when the reading is **stronger**, after the fixes held for the
-experiment's end and against `seventy-one-champions`. Otherwise the route from scratch is
-dropped.
-
-Told beside it, without a mark:
-
-- the head to head of the copies and after 1,360 and 2,800 updates of PPO: whether an edge
-  comes from the copy or from PPO, and whether it grows or closes as Cyber's did;
-- each arm against `all71`, and the two deal by deal;
-- `pooled` against that record's `quarter` arm against `all71` on the same deals: whether
-  a copy from recordings, at today's pins, lands where the copy that asked its champions
-  did;
-- the copies' imitation losses, the seconds an update and the hours.
-
-**Where and when**: on the CUDA machine's queue at high priority, after batch six's head
-to head. By reckoning some 10 hours for the two copies, 14 for PPO and 2 to measure. That
-record's copy, which asked its champions, took 13.4 hours; its two arms of PPO took 12.6
-and 12.8 hours at once; `seventy-one-champions`' copy from recordings took 11.2 seconds an
-update. A copy from recordings stops at the first game that plays again with another
-digest, so the test runs before the pins move. The fixes held for the experiment's end
-reach the fourteen decks only through four scripts that failed a few times in all the
-batches (Compulsory Evacuation Device, Enemy Controller, Fire Princess and Mei-Kou,
-Master of Barriers), so its answer stands after them.
-
-## The copy's width and rate, at seventy-one decks (design and readings fixed on 2026-11-12, before anything was built)
-
-`seventy-one-champions`' copy fitted each of the fourteen decks less well than the
-fourteen decks' copy did, on the same teachers at the same updates a deck: 46.4% head to
-head against them where the other had 48.4%. Its record left open what limits it, the
-network's size or a rate held at 3e-4 through five times the steps. Counted over the
-fourteen decks' decisions, each deck alike as that record counts, the two copies' share of
-the teachers' answers is level to ten updates a deck, the seventy-one's copy ahead at
-first. It falls behind after that: 94.70% against 95.20% at 10 to 20 updates a deck,
-95.38% against 96.14% at 20 to 40, and the gap goes on widening. The seventy-one's copy
-stands at 94.80% over all its decks at 10 to 20.
-
-The network has never been a variable but for its board, and its width is not yet an
-option. It becomes one with this test (`train --embedding-dim --hidden-dim`): a
-checkpoint of other widths says so, and whatever plays one builds the network it says. A
-checkpoint of today's widths is described as before.
-
-- **The arms**, four at once on a rented card. Each copies the seventy-one from their
-  recordings from scratch as `seventy-one-champions`' copy did: seed 2012, the same
-  recorded games in the same order, 520 duels an update, 260 in the mirrors with both
-  seats imitated and 260 against the thirteen decks' pilots, minibatches of 256 with no
-  duels in flight, every game seen once and its result at four of its positions; a
-  checkpoint every 142 updates.
-  - `control`: as that copy, at 3e-4. It also shows whether the card plays that copy's
-    updates again.
-  - `wide`: twice as wide: a card's identity 192 wide and a decision 384
-    (today 96 and 192).
-  - `narrow`: half as wide: 48 and 96.
-  - `slow`: `control` from its checkpoint after ten updates a deck (710 updates), on at
-    1e-4, a third of the rate, from the same state and on the same games after it.
-- **Length**: twenty updates a deck, 1,420 updates; `slow` the last 710 of them.
-- **Measured** from each run's own metrics, with no game played for it: the share of the
-  teachers' answers the network picks at the decisions it imitates, each deck alike, over
-  ten to twenty updates a deck (updates 711 to 1,420). Each arm is read against `control`
-  update by update, the two imitating the same games, by the mean difference and two
-  standard errors of its means over the window's ten stretches of 71 updates.
-
-Readings, the same for each of `wide`, `narrow` and `slow` against `control`. The mark is
-half of the gap between the two copies over that window:
-
-1. it **fits better** when it picks the teachers' answers at least 0.25 points more often
-   by two standard errors, and **fits worse** when at least 0.25 points less by two;
-   otherwise it is **not a lever at this length**.
-
-Read together: `wide` fitting better says the width holds the copy back at seventy-one
-decks, and more so for the pool's hundreds. `narrow` not fitting worse says today's width
-has room to spare. `slow` fitting better says a rate lowered as the copy goes fits each
-deck better. What follows is decided on the results, beside those of the fourteen decks
-made from scratch.
-
-Agreed on 2026-11-12 while the copies ran, before any reading: where any of the three is
-not a lever at this length, the four copies go on to forty updates a deck (2,840
-updates) on the same card, each from where it stands, and are read again by the same rule
-over twenty to forty updates a deck (updates 1,421 to 2,840). The mark is then half the
-gap between the two copies there, 0.38 points (95.38% against 96.14%), and the readings at
-twenty updates a deck are told beside. Otherwise the card is stopped once what it made is
-here.
-
-Told beside them, without a mark:
-
-- on the fourteen decks alone, each arm and `control` beside the fourteen decks' copy over
-  the same window: how much of the gap a change closes;
-- `control` against `seventy-one-champions`' copy update by update, whether the rented
-  card plays its updates again;
-- where an arm fits better or worse, its last checkpoint head to head against the teachers
-  in the fourteen decks' mirrors, on the CUDA machine afterwards;
-- the seconds an update and the hours.
-
-**Where**: an RTX 4090 of Runpod's Secure Cloud, $0.89 an hour on 2026-11-12, with 32
-threads or more, the four at once. By reckoning some 8 to 10 hours: on the CUDA machine
-an update of that copy took 12.5 seconds, 6.9 of them training on its card. The copies
-use the seventy-one's recordings, which play only at today's pins, so it runs before the
-fixes move them. Nothing of it runs on the CUDA machine but the head to head beside.
-
-## The copy's width and rate: results (read on 2026-11-12)
-
-The four copies ran at once on a rented RTX 4090 with 16 threads (none with 32 was free),
-18.4 to 18.8 seconds an update each, some 7.3 hours a copy and 7.6 hours of the card
-(`experiments/commands/copy-width-rate.sh`). Over ten to twenty updates a deck (updates
-711 to 1,420), each deck alike, update by update against `control` on the same games,
-two standard errors from the means of ten stretches of 71 updates:
-
-1. `wide` **fits better**: 95.43% of the teachers' answers against `control`'s 94.82%,
-   +0.61 ± 0.01 points.
-2. `narrow` **fits worse**: 93.67%, −1.15 ± 0.01 points.
-3. `slow` **fits better**: 95.27%, +0.45 ± 0.02 points.
-
-Each was decided at twenty updates a deck, so the copies did not go on to forty, and the
-card was stopped once what it made was here: the metrics and the report in
-`analysis/copy-width-rate/`, each copy's last checkpoint in `runs/copy-width-rate/`.
-
-Beside them, without a mark:
-
-- On the fourteen decks alone, over the same window: `control` 94.72%, `wide` 95.30%,
-  `narrow` 93.58%, `slow` 95.22%, and the fourteen decks' copy 95.20% at the same updates
-  a deck. Twice the width closes the gap between the two copies and goes 0.10 points past
-  it; a third of the rate from halfway closes it.
-- `control` less `seventy-one-champions`' copy, update by update over all 1,420 updates:
-  +0.02 ± 0.00 points. The rented card plays that copy's updates again but for that, not
-  bit for bit.
-- Twice the width cost the card no time with four copies on it: 18.8 seconds an update
-  against `control`'s 18.5. Its checkpoint is 182 MB against 85 MB.
-- Each copy's last checkpoint (update 1,420) head to head against the teachers in the
-  fourteen decks' mirrors, each deck's suite of 2,048 deals at seed 2012 from both
-  seats, 229,376 games with none failed. Played on the development machine's processor,
-  whose suites play the CUDA machine's games (measured on 2026-10-10) and where the
-  teachers are too, instead of waiting for the CUDA machine
-  (`experiments/commands/copy-width-rate-heads.sh`). `control` 42.6% ± 0.2%, `wide`
-  44.9%, `narrow` 39.3%, `slow` 43.2%. Less `control`, deal by deal:
-  - `wide` +2.32 ± 0.19 points, ahead on thirteen of the fourteen decks, from −0.3
-    (Heroes) to +4.2 (Gladiator);
-  - `narrow` −3.37 ± 0.20 points, behind on all fourteen, from −0.3 (Crystal) to −7.3
-    (Heroes);
-  - `slow` +0.55 ± 0.17 points, from −1.0 (Monarch) to +1.9 (Dragunity).
-
-  At twenty updates a deck, an eighth of a copy: `seventy-one-champions`' copy had 46.4%
-  against the same teachers after 160.
-
-As the design reads them: the width holds the copy back at seventy-one decks, and by
-that reading more so at the pool's hundreds; today's width has no room to spare; and a
-rate lowered as the copy goes fits each deck better. All three are the share of the
-teachers' answers in the games imitated, and the head to head goes the same way: the
-closer fit plays the teachers better, by 2.3 points twice as wide and 0.6 at the lower
-rate, and half as wide plays them 3.4 points worse. Whether the gains last to a copy's
-end, and whether the two add up (`wide` was not tried at another rate), is not measured.
-What follows is decided on these results beside those of the fourteen decks made from
-scratch.
+In a record of its own since 2026-11-17: [The copy's width and rate, at seventy-one
+decks](2026-11-12-copy-width-rate.md).
 
 ## Batch six: `switched`'s results and the head to head (read on 2026-11-13)
 
@@ -1813,7 +1199,7 @@ The two arms are not told apart. Head to head the switch is not shown, and on th
 measures they share `switched` is behind by a fifth of a point on the new decks alone,
 at 6% more time an update. Switched into the pool's trained network, as into Cyber's,
 the board as its cards is not shown to pay. Whether it pays made from scratch is asked of
-the fourteen decks (above).
+the fourteen decks ([The board as its cards from scratch](2026-11-12-fourteen-tokens.md)).
 
 ## Batch seven (design and readings fixed on 2026-11-13, before anything was built)
 
@@ -1874,96 +1260,10 @@ The batch's 546 decks hold 3,269 of the pool's 4,065 cards (80.4%), counted as b
 The nine lists kept out hold 19 more that no other list holds. What follows the batch is
 decided on its results and the fourteen decks'.
 
-## The board as its cards from scratch, at fourteen decks: results (read on 2026-11-14)
+## Beside the batches: the seventy-one's copy twice as wide (2026-11-14 to 2026-11-16)
 
-The two arms ran at once on the CUDA machine from 2026-11-13 02:56 at `9f0f8c9c` to
-2026-11-14 00:11, 21.3 hours against the 30 reckoned
-(`experiments/commands/fourteen-tokens.sh`, `analysis/fourteen-tokens/report.txt`). No
-duel failed in the copies or in PPO, and every game of the measures played, 225,792 in
-all with 16 drawn.
-
-1. *The board as its cards from scratch*: **not decided**. `tokens` wins 49.85% ± 0.14%
-   of the 12,544 deals head to head against `pooled` at 4,000, 4,240 and 4,320 updates
-   of PPO, within half a point of even by two standard errors.
-
-Beside it:
-
-- The head to head along the way: 50.1% ± 0.2% at the copies' last checkpoints, 50.1% ±
-  0.2% after 1,360 updates of PPO and 50.5% ± 0.2% after 2,800. No edge comes from the
-  copy, and along PPO the two stay within a point of even.
-- Against `all71` at the last three checkpoints: `pooled` 56.1% ± 0.4%, `tokens` 56.0% ±
-  0.4%; `tokens` less `pooled`, deal by deal, −0.1 ± 0.3 points.
-- `pooled` less the fourteen decks' `quarter` arm against `all71` on the same deals
-  (56.2% ± 0.4%): −0.1 ± 0.3 points. A copy from recordings, at today's pins, lands
-  where the copy that asked its champions did.
-- The copies over their last 80 updates: `pooled`'s imitation loss 0.113 and 97.6% of
-  the teachers' answers, `tokens`' 0.117 and 97.4%. Each took 12.0 seconds an update and
-  7.5 hours, the two at once, where that record's one copy, which asked its champions,
-  took 13.4 hours.
-- PPO: `pooled` 10.4 seconds an update and 12.4 hours, `tokens` 10.6 and 12.8, the two
-  at once. The board as its cards costs 3% an update here, 6% in batch six's
-  `switched`.
-
-Made from scratch at fourteen decks, as switched into a trained network, the board as its
-cards is not shown to pay; it was ahead only for single decks. As agreed on 2026-11-12,
-the seventy-one are not made from scratch with the board as its cards. Whether they are
-made from scratch at all, with today's board and the copy's width or rate changed
-(above), is decided on these results and the copy's.
-
-## The seventy-one's copy twice as wide (design and readings fixed on 2026-11-14, before anything was built)
-
-The board as its cards is not made from scratch (above), but the copy's width and rate
-(above) leave another reason to make the seventy-one so. At twenty updates a deck, twice
-the width and a third of the rate from halfway each fitted the teachers' answers better
-and played the teachers better; whether the gains last to a copy's end, and whether the
-two add up, was not measured. It was agreed on 2026-11-14 to make the seventy-one's copy
-with both, in full, and to go on to PPO only where it is stronger than
-`seventy-one-champions`' copy (`taught`). The fourteen decks would not tell: there
-today's width fits each deck as well as twice the width does at seventy-one, 95.20% of
-the teachers' answers at ten to twenty updates a deck against 95.30%.
-
-- **The copy**, `wide`: one network of the seventy-one decks from scratch, made from
-  their recordings as `taught` was: seed 2012, the same recorded games in the same
-  order, 11,360 updates of 520 duels, 160 a deck, 260 in the mirrors with both seats
-  imitated and 260 against the thirteen decks' pilots, in minibatches of 256 with no
-  duels in flight, every game seen once and its result at four of its positions; a
-  checkpoint every 142 updates. Two changes, the copy's width and rate:
-  - twice as wide, a card's identity 192 wide and a decision 384;
-  - at 3e-4 to its 5,680th update, halfway, and at 1e-4 after it, from the same state
-    and on the same games.
-- **Where and when**: on the CUDA machine's queue at high priority after batch seven,
-  before the pins move, since a copy from recordings stops at the first game that plays
-  again with another digest. `taught` took 35.3 hours there, 11.2 seconds an update, 6.4
-  of them learning. The width's cost alone on that card is not known: by reckoning some
-  36 to 44 hours, and the measure some 2.
-- **Measured** at its last checkpoint, after 11,360 updates:
-  - head to head against `taught`'s last checkpoint on the pairings of
-    `seventy-one-champions`' checks (every ordered pairing of the seventy-one, 4 games
-    each), each game played once with each copy in the learner's seat: 20,164 deals;
-  - each copy as those checks measured `taught` before PPO: head to head against each
-    teacher in its mirror on 128 deals from both seats, and against `all71` on the
-    checks' pairings, the two copies played now on the same deals;
-  - head to head against each teacher in its mirror on every deal of its suite, 2,048
-    from both seats, beside `taught`'s on the same deals (measured on 2026-10-30, 46.9%);
-  - the share of the teachers' answers at the decisions imitated, each deck alike, update
-    by update against `taught`'s on the same games: over the first half, where only the
-    width differs, over the second, and over the last twenty updates a deck.
-
-Reading, with the marks of batch six's head to head and of the fourteen decks made from
-scratch:
-
-1. *The wide copy*: `wide` against `taught` head to head is **stronger** when it wins at
-   least 51% of the deals by two standard errors, **weaker** when at most 49% by two,
-   otherwise **not decided**.
-
-What follows was agreed on 2026-11-14. PPO goes on from `wide` only where it is
-**stronger**, after the fixes held for the experiment's end, its design fixed when the
-copy is read. Otherwise the route from scratch is dropped.
-
-Told beside it, without a mark: the checks against `taught`'s deal by deal, the mirrors
-and the pairings against `all71`; the teachers head to head, deal by deal against
-`taught`'s; the fit over each half and at the end, whether each change's gain lasts; the
-seconds an update and the hours.
+In a record of its own since 2026-11-17: [The seventy-one's copy twice as
+wide](2026-11-14-seventy-one-wide.md).
 
 ## Batch seven's results (read on 2026-11-14)
 
@@ -2076,36 +1376,6 @@ their recorded answer no longer fits, where a card worth two tributes now pays a
 they are made again before a copy from recordings. The decisions that name a card are
 shown on the CUDA machine's card before a run seats the lists that hold them.
 
-## The seventy-one's copy twice as wide: results (read on 2026-11-16)
-
-The copy ran on the CUDA machine from 2026-11-14 22:57 at `77765b6d`: 11,360 updates in
-42.6 hours, 13.5 seconds an update against `taught`'s 11.2 (35.3 hours), its rate falling
-to 1e-4 at its 5,680th update as designed, on the same games. Its measure ended at 18:41
-on 2026-11-16 (`analysis/seventy-one-wide/report.txt` on the CUDA machine).
-
-1. *The wide copy*: **not decided**. `wide` wins 51.3% ± 0.2% of the 20,164 deals head to
-   head against `taught` (51.29% ± 0.17%): over even by some eight standard errors, but
-   0.05 points short of the mark of 51% by two.
-
-Told beside it:
-
-- The checks, deal by deal against `taught`'s: against each teacher in its mirror,
-  `wide` 48.2% and `taught` 47.1%, +1.1 ± 0.3 points; against `all71` on the checks'
-  pairings, 47.4% and 45.7%, +1.7 ± 0.3.
-- Against each teacher in its mirror on every deal of its suite, 145,408 deals: `wide`
-  48.5% ± 0.1%, `taught` 46.9% ± 0.1%, +1.6 ± 0.1 points deal by deal.
-- The teachers' answers, update by update against `taught`'s on the same games: over the
-  first half, where only the width differs, 95.78% against 95.24% (+0.54 points); over
-  the second, after the rate fell, 97.16% against 96.22% (+0.94); over the last twenty
-  updates a deck, 97.25% against 96.30% (+0.94). Both gains last to the copy's end; with
-  no copy of the width alone over the second half, what each change adds there is not
-  told apart.
-
-By what was agreed on 2026-11-14, PPO goes on from `wide` only where it is stronger: the
-route from scratch is dropped. Twice the width and a third of the rate from halfway make
-a copy of the seventy-one that plays its teachers 1.6 points better and `taught` 1.3, for
-a fifth more time an update.
-
 ## The pins moved to the fixes (2026-11-16)
 
 The branch `fixes`, brought onto `main` once the wide copy was read (`c483db99`), puts
@@ -2137,291 +1407,44 @@ CUDA machine runs at it since 19:08 on 2026-11-16.
   names from the pool's cards and gives the decision to the network apart stays, so a
   duel that holds one is played right.
 
-## Champions against the pool's clusters: a first test (design and readings fixed on 2026-11-16, before the run)
+## After the batches: champions against the pool's clusters (2026-11-16 and 2026-11-17)
 
-Whether the pool's network can be made stronger deck by deck by champions, as the
-seventy-one's were made, but of a deck against the whole pool: agreed on 2026-11-16 to
-try a few on the CUDA machine overnight and decide on their results whether to make them
-for the pool. A champion's opponents are drawn by cluster, each cluster of decks alike
-and a deck of it at random, so that it meets every way of playing the pool holds rather
-than the pool's own mix, where the game Decks are seven in eight.
+In a record of its own since 2026-11-17: [Champions against the pool's
+clusters](2026-11-16-champions-against-clusters.md).
 
-- **The clusters** (`tools/deck_clusters.py`, `data/deck-clusters/batch-seven.json`):
-  batch seven's measured pairings at its end, every deck of the 546 against each of the
-  433 old ones, as logits of their win rates less each deck's mean and each opponent's,
-  what is left being who beats whom; their first eight main directions, and sixteen
-  clusters of them (k-means on the cosine, 20 starts, seed 2012), of 21 to 53 decks.
-  Measured on games kept apart from those they were made from, a cluster's other decks
-  tell a deck's results against a learner at a correlation of 0.27, as well as that
-  pairing's own games from the other seat (0.25), where clusters by the decks' cards
-  tell 0.05 to 0.08 and by their cards' texts 0.06 to 0.12 (`analysis/deck-clusters/`).
-- **Test decks**: from each of the three largest clusters, its game Deck nearest the
-  cluster's mean strength: `game-0213` (a deck's mean win rate 0.74), `game-0482` (0.48)
-  and `game-0086` (0.26). **Held out**: two decks of each cluster drawn at random, 32,
-  never a champion's opponent (four of them of the seventy-one: `exodia`,
-  `fortune-lady`, `nordic`, `toon`).
-- **Two arms a deck**, PPO from batch seven's network (its mean at 3,840 updates) at
-  1e-4 for 960 updates of 520 duels, each the test deck against a deck of the pool, the
-  network in both seats, at the batches' settings, a checkpoint every 60: `clusters`,
-  each cluster alike and each deck of a cluster alike; `uniform`, each deck alike. Two
-  at a time through MPS (`experiments/commands/cluster-champions.sh`): three at a time
-  ran out of the card's memory, one run holding 6.5 GB, and went on from their last
-  checkpoints at two.
-- **Measured**: the test deck against every deck of the pool, the other seat played by
-  batch seven's network at its first choice: 16 games against each deck met, 64 against
-  each held out, from both seats, the same deals for every network; by batch seven's
-  network itself and by each arm's mean of its last six checkpoints at 480 and 960
-  updates. A gain is the network's share of the games won less the start's, over the
-  opponents named, its standard error from their spread.
+## After the batches: bigger updates (from 2026-11-17)
 
-Readings, fixed before the run and confirmed with the design on 2026-11-16, while it ran:
+In a record of its own since 2026-11-17: [Bigger updates: twice the duels an
+update](2026-11-17-bigger-updates.md).
 
-1. *A champion plays its deck better against the pool*: the `clusters` arm at 960
-   updates against the start, over the decks met, each cluster alike, the three test
-   decks pooled: **gains** at 3 points or more by two standard errors, **does not** at 1
-   point or less by two, otherwise not told apart.
-2. *The clusters hold for decks held out*, read where the first gains: the gain against
-   the decks held out, both arms and the three decks pooled, is at least half the gain
-   against the decks met of the same clusters by two standard errors: **holds**; a
-   quarter of it or less by two: **does not hold**; otherwise not told apart.
-3. *Drawing a champion's opponents by cluster pays*: the `clusters` arm against the
-   `uniform` arm at 960 updates, over the decks met, each cluster alike, the three decks
-   pooled: **pays** at 1 point or more by two standard errors, **costs** at −1 or less by
-   two, otherwise not told apart.
+## After the batches: champions of a cluster's decks (from 2026-11-17)
 
-Told beside them: each deck, each arm at 480 updates, the gains each deck alike, and the
-hours a champion takes.
+In a record of its own since 2026-11-17: [Champions of a cluster's
+decks](2026-11-17-champions-of-clusters.md).
 
-## Bigger updates (design and readings fixed on 2026-11-17, before anything was built)
+## Closed (2026-11-17)
 
-Whether one run can be shared by several machines: each playing part of an update's duels
-with the network as it stands, one of them taking the update from all of them. That pays
-only where an update of more duels learns as much for the duels it plays, which the
-measured noise of a step says it should (an update of 520 duels is some 2.5% signal, its
-noise scale some 20,000 duels: [The signal of an update](2026-10-22-update-signal.md)), as
-long as the answers played by a network a few more steps behind do not cost it. Agreed on
-2026-11-16 to try it on the CUDA machine alone before any card is bought or anything of the
-kind is built, and the design and readings confirmed before anything was built.
+Seven batches took the usable Deck lists of the World Championship and Tag Force games'
+opponents into the network, from `seventy-one-champions` to batch seven's network
+(released as [pool-batch-seven](../models/pool-batch-seven.md)): the decks trained on hold
+80.4% of the pool's 4,065 cards, where the seventy-one held 23.5%. The new decks learned in
+every batch, each batch's starting higher and gaining less, from +8.7 points in the first
+to +2.8 in the seventh; the old decks held, 50.08% ± 0.04% head to head in the seventh;
+the seventy-one's mirrors, lost with no term of their own, were kept by distilling their
+duels with each other towards `seventy-one-champions` and then not decided, −1.5 ± 0.4
+points against it in the seventh. The fixes held for its end were made, and the pins
+moved to them on 2026-11-16. Left out: the seven lists that name a card, for good; and
+`game-0233` and `game-0379`, three cards no list trained on holds, which the fixes now let
+play and are to be taken with what follows.
 
-- **Two arms**, the first half of batch seven again at today's pins, from batch six's
-  `pooled` mean at 7,680 updates, with batch seven's 113 new decks, old decks, distillation
-  and settings (`experiments/commands/pool-batch-seven.sh`):
-  - `520`: 1,920 updates of 520 duels, as batch seven ran them, a checkpoint every 60;
-  - `1040`: 960 updates of 1,040 duels, the same duels played, in minibatches of 512 as
-    `520`'s, so as many steps of the optimizer; twice the duels in flight; a checkpoint
-    every 30.
-  Both at once through MPS (`experiments/commands/bigger-updates.sh`), a run stopped by the
-  card's memory going on from its last checkpoint.
-- **Measured** by each arm's mean of its last six checkpoints, at its end and at its half
-  (the same duels played for both, 156,000 duels each mean), and by the start: each new deck
-  against the start at each of the 433 old decks, 4 games a pairing from both seats, some
-  196,000 games, the same deals for every network.
-
-Reading, fixed before anything was built:
-
-1. *A bigger update learns as much for the duels it plays*: `1040` at its end against
-   `520` at its end, game by game on the same deals: **equivalent** when `1040` is no more
-   than 0.5 points under by two standard errors (batch seven's new decks had gained 2.17
-   points there: `1040` keeping three quarters of it or more); **worse** when 0.5 points or
-   more under by two; otherwise not told apart.
-
-Told beside it: the same at half; each arm against the start; the seconds an update of each
-on the CUDA machine; the clip fraction and the policy's divergence in an update, how far its
-later minibatches are from the network that played them.
-
-What follows: equivalent, a second machine is worth a card and the build of actors and a
-learner; worse, more cards serve more runs at once and not a long one.
-
-Started on the CUDA machine on 2026-11-17 at 8ad67d0f, `520` ran alone: the trainer took
-at most 1,024 duels an update, the run of duel seeds each update owned, and refused
-`1040` at once. From f75f67d2 an update of more than 1,024 duels owns the power of two
-that holds them, 2,048 seeds for 1,040, and one of 1,024 or fewer is dealt exactly as
-before. Stopped at `520`'s update 98 and started again the same morning with both arms at
-once, `520` going on from its checkpoint: its seconds an update are of 98 updates alone
-and the rest beside `1040`.
-
-## Champions against the pool's clusters: results (read on 2026-11-17)
-
-Run on the CUDA machine from 2026-11-16 to 2026-11-17, two runs at a time, `game-0213`'s
-`uniform` arm stopped a second time by the card's memory at update 819 and ending alone;
-measured at 8ad67d0f on the same deals for every network (`analysis/cluster-champions/`,
-its `report.txt`).
-
-1. **A champion plays its deck better against the pool: gains.** The `clusters` arm at
-   960 updates won +5.44 ± 0.31 points more of its games than the start against the decks
-   met, each cluster alike, the three decks pooled (+5.25 ± 0.30 each deck alike).
-2. **The clusters hold for decks held out: holds.** Against the 32 held out, both arms and
-   the three decks pooled, +4.98 ± 0.48 points, against +5.33 ± 0.21 against the decks
-   met of the same clusters: nine tenths of it.
-3. **Drawing a champion's opponents by cluster pays: not told apart.** The `clusters` arm
-   −0.02 ± 0.26 points against the `uniform` arm, each cluster alike (−0.15 ± 0.25 each deck
-   alike): within a point of it either way by two standard errors.
-
-Each deck, points against the start, against the decks met each cluster alike and
-against those held out:
-
-| Deck (the start's mean win rate) | `clusters` 480 | `clusters` 960 | `uniform` 480 | `uniform` 960 |
-| --- | --- | --- | --- | --- |
-| `game-0213` (0.74) | +2.3 / +1.8 | +2.5 / +2.6 | +2.5 / +1.4 | +3.1 / +1.9 |
-| `game-0482` (0.48) | +7.9 / +6.7 | +8.8 / +7.5 | +7.1 / +6.1 | +8.1 / +7.4 |
-| `game-0086` (0.26) | +4.2 / +2.4 | +5.1 / +6.1 | +4.2 / +3.2 | +5.2 / +4.4 |
-
-The standard errors are some 0.5 points against the decks met and 0.8 to 1.3 against
-those held out. At 480 updates the three decks pooled had +4.80 ± 0.29 (`clusters`) and
-+4.57 ± 0.29 (`uniform`) against the decks met, nine tenths of what they had at 960, and
-+3.6 ± 0.6 in both arms against those held out, which came up to the decks met by 960.
-
-A champion's update took 6.9 seconds for `game-0213`, 11 for `game-0086` and 19 for
-`game-0482`, two runs at a time: 1.8 to 5.1 hours a run of 960 updates, 3.3 on average,
-some 1.7 hours of the card a champion.
-
-Looked at after the readings, on the same measures (`analysis/cluster-champions/`:
-`champion_exposure.py`, `held_follow.py`, their output in `after-the-readings.txt`), the
-gain is not the same against every deck, and part of it is learned against the kinds of
-decks a champion meets:
-
-- It differs by cluster beyond its noise for `game-0086`, from 0 to 15 points by cluster
-  at 960 updates (Q of 34 and 57 on 15 degrees of freedom, its two arms); less for
-  `game-0482` (Q of 18 to 35 over the two arms and both points); not seen for
-  `game-0213` (11 to 21).
-- A held-out deck's gain follows the gain against the decks met of its own cluster:
-  +0.42 ± 0.18 of it at 480 updates and +0.51 ± 0.20 at 960, where against another
-  cluster's it follows +0.06 ± 0.17 and +0.19 ± 0.19 (the six runs pooled, the 32 decks
-  held out in each; the cluster means' own noise draws these slopes down).
-- At 960 updates the arm that met a cluster more often gained more against it:
-  +1.82 ± 0.59 points a doubling of how often (the arms met each cluster from 0.63 to
-  1.69 times as often as each other); at 480 not (−0.04 ± 0.58).
-
-With the champions of one deck made in their mirror alone, 5 to 11 points weaker against
-the decks outside it ([Two decks](2026-10-24-two-decks.md), 2026-10-24), what a champion
-gains is partly its deck's play against every deck and partly play against the kinds of
-decks it meets, which carries to the decks of those kinds it never met. Drawing its
-opponents by cluster or each deck alike gave the same here, where each arm met every
-cluster at least 0.63 times as often as the other.
-
-At the pool's 546 decks, champions at 1.7 hours of the card each are some 900 hours at
-960 updates and 450 at 480, before the copy that would make one network of them. Whether
-to make them, and how, is decided with the bigger updates' result.
-
-## Outside the mirror against the pool's network (design and reading fixed on 2026-11-17, before anything was built)
-
-Whether the network a champion is measured against hides some of what it lacks against
-decks it never met: the single-deck champions of 2026-10-24, made in their mirror and
-against the thirteen decks' pilots, were 7.0 ± 0.8 (Blackwing alone) and 5.1 ± 0.8
-(`cyber-old`) points under `all71` playing their deck against `all71` playing each deck
-outside the thirteen ([Two decks](2026-10-24-two-decks.md)), where `all71` is far weaker
-than the pool's network. Agreed on 2026-11-17, the design and reading confirmed before
-anything was built.
-
-- **Playing the deck**: Blackwing alone and `cyber-old` at their last three checkpoints
-  (480, 600 and 720 updates of PPO), as on 2026-10-24; `all71` playing the same deck, the
-  network that played every pairing of the seventy-one against itself; and beside them
-  the pool's network, batch seven's mean at 3,840 updates.
-- **Against**: each deck outside the thirteen, 58 for Blackwing and 57 for Cyber, played
-  at its first choice by `all71`, again at today's pins, and by the pool's network, which
-  trained on every one of them. 128 games a deck from both seats, twice 2026-10-24's, the
-  same deals for every network and both opponents; on the development machine's
-  processor (`experiments/commands/outside-the-mirror-pool.sh`).
-- **A champion's lack** against an opponent: its share of the games won less `all71`'s
-  playing the same deck in the same games, the three checkpoints' games of a deal
-  together, its standard error from the games' gaps.
-
-Reading, fixed before anything was built:
-
-1. *The pool's network shows more of what a champion of its mirror lacks*: the lack
-   against the pool's network less the lack against `all71`, the two champions pooled:
-   **shows more** at −2 points or less by two standard errors; **shows less** at +2 or
-   more by two; **the same** when within 2 points of it either way by two; otherwise not
-   told apart.
-
-Told beside it: each champion's lack against each opponent; how much harder the pool's
-network is to beat than `all71`, by `all71`'s own share against each; and each champion
-against the pool's network playing its deck.
-
-What follows: shows more, the figures of 2026-10-24 understate what a champion needs of
-the decks it meets, and champions are measured against the strongest network there is;
-the same, they stand.
-
-## Outside the mirror against the pool's network: results (read on 2026-11-17)
-
-Played on the development machine's processor from 12:08 to 13:55 at f75f67d2's pins
-(`analysis/outside-the-mirror-pool/`, its report in `report.txt`).
-
-1. **The pool's network shows more of what a champion of its mirror lacks: the same.**
-   The lack against the pool's network less the lack against `all71`, the two champions
-   pooled: +0.3 ± 0.6 points.
-
-| Champion | Lack against `all71` | Against the pool's network | Difference |
-| --- | --- | --- | --- |
-| Blackwing alone (58 decks) | −7.4 ± 0.5 | −6.9 ± 0.5 | +0.5 ± 0.8 |
-| `cyber-old` (57 decks) | −5.0 ± 0.6 | −4.9 ± 0.6 | +0.1 ± 0.8 |
-
-The pool's network is the harder opponent: `all71` playing Blackwing wins 60.8% of its
-games against `all71` and 55.8% against it, playing Cyber 43.3% and 37.8%. It also plays
-the champions' decks better than `all71` does, 64.7% playing Blackwing against `all71`
-and 49.3% playing Cyber, so outside its mirror each champion is some 11 points under it
-(Blackwing alone −11.3 ± 0.5 against `all71` and −10.4 ± 0.5 against the pool's network;
-`cyber-old` −11.1 ± 0.6 and −11.0 ± 0.6). The lacks against `all71` are those of
-2026-10-24 at today's pins (then −7.0 ± 0.8 and −5.1 ± 0.8).
-
-What it says: a champion of its mirror lacks as much against the decks it never met when
-the opponent is five points harder to beat. The figures of 2026-10-24 stand, and between
-these two networks the one a champion is measured against does not change what it is
-shown to lack.
-
-## Champions of a cluster's decks (design and readings fixed on 2026-11-17, before anything was built)
-
-Whether one network trained with every deck of a cluster in the learner's seat plays
-them better against the pool, and keeps for a deck what a champion of that deck alone
-gains: champions of the pool's 546 decks one by one would take some 900 hours of the
-card, champions of its 16 clusters a few dozen. What a champion learns against decks of
-a cluster carries to that cluster's decks it never met (the champions against the
-clusters, above); whether what it learns playing decks of a cluster carries among them
-is what is asked here. Agreed on 2026-11-17, the design and readings confirmed before
-anything was built.
-
-- **Two champions of a cluster**, of the clusters of `game-0482` (1: 44 decks, 39 of
-  them game Decks with `countdown`, `deckout`, `destiny-board`, `exodia` and `nurse`) and
-  of `game-0086` (2: 43, 41 game Decks with `destiny-hero` and `ojama`); `game-0213`'s
-  cluster is left, its champion having gained 2.5 points, too little to compare with.
-  PPO from batch seven's network (its mean at 3,840 updates) at 1e-4 for 1,920 updates
-  of 520 duels, the network in both seats, at the champions' settings, a checkpoint
-  every 60: in the learner's seat a deck of the cluster, each alike, never the two held
-  out; in the other a deck of the pool, each cluster alike and each deck of a cluster
-  alike, never one held out. A deck of the cluster plays some 1/40 of the duels its own
-  champion played. Both at once through MPS (`experiments/commands/champions-of-clusters.sh`),
-  a run stopped by the card's memory going on from its last checkpoint.
-- **Measured** against the start playing the other seat at its first choice, the same
-  deals for every network, by the start, each champion's mean of its last six
-  checkpoints at 960 and 1,920 updates and, on the test deck, the morning's champion of
-  that deck (`clusters`, its mean at 960): each cluster's test deck on the morning's
-  suite (16 games against each deck met, 64 against each held out); seven more of the
-  cluster's decks drawn at random (seed 2012) and the cluster's two held out, never
-  played by its champion in either seat, at 4 games against each deck of the pool.
-- A deck's **gain** is its share of the games won less the start's against the decks
-  met, each cluster alike, as in the champions against the clusters.
-
-Readings, fixed before anything was built:
-
-1. *A champion of a cluster plays its decks better*: its gain at 1,920 updates over the
-   decks it trained that are measured, the test deck and the seven drawn, the two
-   clusters pooled: **gains** at 2 points or more by two standard errors; **does not**
-   at 0.5 or less by two; otherwise not told apart.
-2. *As much as a deck's own champion*: on each test deck, the champion of its cluster at
-   1,920 updates against the champion of that deck, the deals paired, the two decks
-   pooled: **keeps it** when its gain is three quarters of the deck's champion's or more
-   by two standard errors; **does not** at half of it or less by two; otherwise not told
-   apart.
-
-Told beside them: both at 960 updates, as many as a deck's own champion played; each
-deck's gain; the gain of the decks held out, which their cluster's champion never
-played; the hours.
-
-What follows: gains and keeps it, champions of the pool's clusters, some 16 runs instead
-of 546; gains and does not keep it, longer runs or smaller clusters; does not gain,
-champions deck by deck or another route.
-
-**Current next step:** the bigger updates run on the CUDA machine, the champions of two
-clusters after them; what follows the batches is decided on their results. `game-0233`
-and `game-0379`, kept out until the fixes, are the lists left to take (three cards no
-list trained on holds).
+The experiments made beside it, recorded here until 2026-11-17, have records of their own:
+[Card identities beside the batches](2026-11-03-card-identities.md),
+[The network under PPO: a screen beside the batches](2026-11-09-network-screen.md),
+[Two measurements of a review of the learning](2026-11-10-learning-review.md),
+[The board as its cards from scratch, at fourteen decks](2026-11-12-fourteen-tokens.md),
+[The copy's width and rate, at seventy-one decks](2026-11-12-copy-width-rate.md),
+[The seventy-one's copy twice as wide](2026-11-14-seventy-one-wide.md) and
+[Champions against the pool's clusters](2026-11-16-champions-against-clusters.md). What
+follows the batches is champions of the pool by cluster
+([Champions of a cluster's decks](2026-11-17-champions-of-clusters.md)), and whether one run
+can be shared by several machines ([Bigger updates](2026-11-17-bigger-updates.md)).

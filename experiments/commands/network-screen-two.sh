@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The second session of the screen of the network under PPO
-# (experiments/2026-11-02-expanded-pool.md): Blackwing from scratch by the
+# (experiments/2026-11-09-network-screen.md): Blackwing from scratch by the
 # champions' recipe as the network is and with the board as its cards
 # (blackwing, blackwing@tokens, to 720 updates of PPO); the screen's Cyber
 # control and tokens runs gone on from 720 to 1,440 updates of PPO, and the

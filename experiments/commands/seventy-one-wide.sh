@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The seventy-one's copy twice as wide (experiments/2026-11-02-expanded-pool.md, its
-# section beside the batches): one network of the seventy-one decks from scratch, each
+# The seventy-one's copy twice as wide (experiments/2026-11-14-seventy-one-wide.md, made
+# beside the batches): one network of the seventy-one decks from scratch, each
 # deck's games its teacher's recorded games played again with its answers and imitated,
 # as seventy-one-champions' copy (taught) was made (experiments/commands/
 # seventy-one-champions.sh, its copy): COPY updates of DUELS duels, 160 a deck, ITSELF of

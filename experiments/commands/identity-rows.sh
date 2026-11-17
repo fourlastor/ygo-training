@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Where what a batch learns of its new decks lives (experiments/2026-11-02-expanded-pool.md, the
-# card identities, step 2): each of NETWORKS, NAME=CHECKPOINT, with the identity rows of the cards
+# Where what a batch learns of its new decks lives (experiments/2026-11-03-card-identities.md, its
+# step 2): each of NETWORKS, NAME=CHECKPOINT, with the identity rows of the cards
 # its run met first, those it moved where BEGUN, the network the run began from, had them
 # untrained, put back to their untrained values and drawn afresh (tools/identity_keys.py make
 # --begun), at the run's new decks (DECKS) against BEGUN at each old deck. Into OUT: start/, BEGUN

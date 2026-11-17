@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The checks with no training of the screen's second session
-# (experiments/2026-11-02-expanded-pool.md): on Cyber's mirror suite, every
+# (experiments/2026-11-09-network-screen.md): on Cyber's mirror suite, every
 # deal from both seats, the screen's two copies' last checkpoints head to
 # head, and cyber-tokens and cyber at 720 updates of PPO each against
 # cyber-old at 720 (the Cyber champion's arm made by the same recipe at the

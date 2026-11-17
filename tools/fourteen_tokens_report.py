@@ -1,5 +1,5 @@
 """The board as its cards from scratch, at fourteen decks
-(experiments/2026-11-02-expanded-pool.md, its section beside the batches).
+(experiments/2026-11-12-fourteen-tokens.md, made beside the batches).
 
     uv run python tools/fourteen_tokens_report.py analysis/fourteen-tokens \\
         --last 4000,4240,4320 --along copy,1360,2800 \\

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# The screen of the network under PPO (experiments/2026-11-02-expanded-pool.md,
-# its section beside the batches): CONTROL's deck by the champions' recipe from
+# The screen of the network under PPO (experiments/2026-11-09-network-screen.md,
+# its first session): CONTROL's deck by the champions' recipe from
 # scratch at seed 2012 in three shapes, as the network is (cyber), the board as
 # its cards (cyber@tokens) and without its own earlier answers
 # (cyber@no-history), AT_ONCE of them at a time (experiments/commands/at-once.sh,

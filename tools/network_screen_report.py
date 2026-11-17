@@ -1,5 +1,5 @@
 """The readings of the screen of the network under PPO
-(experiments/2026-11-02-expanded-pool.md, its section beside the batches).
+(experiments/2026-11-09-network-screen.md).
 
     uv run python tools/network_screen_report.py analysis/network-screen \\
         cyber cyber-tokens cyber-no-history

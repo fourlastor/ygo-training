@@ -1,5 +1,5 @@
 """What a card the network never trained on costs at play, by its random identity
-(experiments/2026-11-02-expanded-pool.md, the card identities beside the batches).
+(experiments/2026-11-03-card-identities.md).
 
     uv run python tools/identity_keys.py make runs/expanded-pool/first-batch-mean/4320.pt \\
         --keys blank --output runs/identity-keys/blank.pt
