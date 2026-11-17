@@ -165,3 +165,90 @@ def test_the_report_reads_a_measure(tmp_path: Path) -> None:
     assert result["reading 3"][1] == pytest.approx(0.125)
     shown = tool.shown(result, [480, 960])
     assert "1. A champion plays its deck better against the pool: " in shown
+
+
+def test_a_champion_of_a_cluster_plays_its_decks_against_the_pool_by_cluster() -> None:
+    weights = tool.cluster_weights(found_clusters(), 0)
+    # The cluster's decks but the one held out, each alike, against each cluster alike.
+    assert {pair.split(">")[0] for pair in weights} == {"a", "b"}
+    assert not any("c" in pair.split(">") for pair in weights)
+    assert sum(weights.values()) == pytest.approx(1.0)
+    assert weights["a>a"] == pytest.approx(1 / 12) and weights["b>d"] == pytest.approx(1 / 6)
+    assert weights["b>f"] == pytest.approx(1 / 12)
+
+
+def test_a_champion_of_a_cluster_is_measured_on_its_test_deck_more_drawn_and_those_held() -> None:
+    found = {
+        "clusters": {"a": 0, "b": 0, "c": 0, "g": 0, "h": 0, "d": 1},
+        "held": ["c", "d"],
+        "test": ["a", "d"],
+    }
+    told = tool.measured(found, 0, 2, seed=2012)
+    assert told["test"] == ["a"] and told["held"] == ["c"]
+    assert len(told["drawn"]) == 2 and set(told["drawn"]) <= {"b", "g", "h"}
+    assert told == tool.measured(found, 0, 2, seed=2012)
+
+
+@pytest.mark.parametrize(
+    ("value", "error", "reading"),
+    [(0.03, 0.004, "gains"), (0.03, 0.006, "not told apart"), (0.0, 0.002, "does not")],
+)
+def test_the_champions_first_reading(value: float, error: float, reading: str) -> None:
+    assert tool.cluster_gains_reading(value, error) == reading
+
+
+@pytest.mark.parametrize(
+    ("keeps", "loses", "reading"),
+    [
+        ((0.01, 0.004), (0.03, 0.004), "keeps it"),
+        ((-0.03, 0.004), (-0.01, 0.004), "does not"),
+        ((-0.01, 0.004), (0.01, 0.004), "not told apart"),
+    ],
+)
+def test_the_champions_second_reading(keeps: tuple, loses: tuple, reading: str) -> None:
+    assert tool.keeps_reading(keeps, loses) == reading
+
+
+def test_the_champions_report_reads_a_measure(tmp_path: Path) -> None:
+    found = found_clusters()
+    opponents = ["a", "b", "d", "e", "f"]
+
+    def file(path: Path, rate: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        won = round(64 * rate)
+        cases = {
+            "x-vs-met-checkpoint": {o: (won, 64 - won, 64) for o in opponents},
+            "x-vs-held-checkpoint": {"c": (32, 32, 64)},
+        }
+        measure_file(path, cases)
+
+    folder = tmp_path / "out" / "cluster-0"
+    # The test deck: its own champion gains 0.2, the champion of its cluster 0.2 at its
+    # end and 0.1 at its half; a deck drawn gains 0.05 at the end; the one held out 0.02.
+    for name, rate in (("start", 0.5), ("single", 0.7), ("cluster-2", 0.6), ("cluster-4", 0.7)):
+        file(folder / "a" / f"{name}.json", rate)
+    for name, rate in (("start", 0.5), ("cluster-2", 0.5), ("cluster-4", 0.55)):
+        file(folder / "b" / f"{name}.json", rate)
+    for name, rate in (("start", 0.5), ("cluster-2", 0.5), ("cluster-4", 0.52)):
+        file(folder / "c" / f"{name}.json", rate)
+    before = tmp_path / "before" / "a"
+    file(before / "start.json", 0.5)
+    file(before / "clusters-960.json", 0.6)
+    runs = tmp_path / "runs" / "cluster-0"
+    runs.mkdir(parents=True)
+    (runs / "metrics.jsonl").write_text("\n".join([json.dumps({"wall_seconds": 1200.0})] * 3))
+    result = tool.champions_report(
+        found, tmp_path / "out", [0], [2, 4], tmp_path / "runs", tmp_path / "before"
+    )
+    end, half = result["points"][4], result["points"][2]
+    assert end["trained"][0] == pytest.approx((0.2 + 0.05) / 2, abs=0.01)
+    assert end["reading 1"] == "gains"
+    assert end["keeps"][0] == pytest.approx(0.2 - 0.75 * 0.2, abs=0.01)
+    assert end["reading 2"] == "keeps it"
+    assert half["reading 2"] == "does not"
+    assert end["held"][0] == pytest.approx(0.02, abs=0.01)
+    assert result["hours"][0] == pytest.approx(1.0)
+    assert result["again"]["a"] == {"start": True, "its own champion": False}
+    shown = tool.champions_shown(result, [2, 4])
+    assert "1. A champion of a cluster plays its decks better: gains" in shown
+    assert "2. As much as a deck's own champion: keeps it." in shown

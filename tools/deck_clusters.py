@@ -7,6 +7,10 @@ clusters).
     .venv/bin/python tools/deck_clusters.py weights CLUSTERS.json DECK ARM --output WEIGHTS.json
     .venv/bin/python tools/deck_clusters.py suite CLUSTERS.json DECK --output SUITE.json
     .venv/bin/python tools/deck_clusters.py report CLUSTERS.json DIR --points 480 960
+    .venv/bin/python tools/deck_clusters.py cluster-weights CLUSTERS.json CLUSTER --output W.json
+    .venv/bin/python tools/deck_clusters.py measured CLUSTERS.json CLUSTER --count 7
+    .venv/bin/python tools/deck_clusters.py champions-report CLUSTERS.json DIR --which 1 2 \
+        --points 960 1920 --runs RUNS --before BEFORE
 
 `counts` reads measured pairings (`evaluate-suite` files whose cases are a deck
 against each of the others): each learner deck's wins, losses and games against
@@ -34,6 +38,15 @@ training, HELD_GAMES against each held out.
 
 `report` reads the measure in DIR (DECK/start.json, DECK/ARM-POINT.json) and takes
 the readings fixed before anything was built.
+
+Champions of a cluster's decks (the same record, fixed on 2026-11-17): `cluster-weights`
+gives a champion of CLUSTER its duels against itself, a deck of the cluster in the
+learner's seat, each alike, and a deck of the pool in the other, each cluster alike and
+each deck of a cluster alike, none held out in either; `measured` names the decks it is
+measured on, the cluster's test deck, COUNT more drawn at random and its decks held out;
+`champions-report` reads that measure in DIR (cluster-CLUSTER/DECK/start.json,
+cluster-POINT.json, and on a test deck single.json, the deck's own champion) and takes
+that design's readings.
 """
 
 from __future__ import annotations
@@ -41,6 +54,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
 from pathlib import Path
 from typing import Any
 
@@ -54,6 +68,10 @@ GAINS, DOES_NOT = 0.03, 0.01
 HOLDS, FAILS = 0.5, 0.25
 SAMPLING = 0.01
 ERRORS = 2.0
+# The readings of the champions of a cluster: a gain over its decks, and the share of a
+# deck's own champion's gain it keeps or does not.
+CLUSTER_GAINS, CLUSTER_DOES_NOT = 0.02, 0.005
+KEEPS, LOSES = 0.75, 0.5
 
 
 # The clusters.
@@ -236,6 +254,43 @@ def suite(found: dict[str, Any], deck: str, games: int, held_games: int) -> dict
     }
 
 
+# Champions of a cluster's decks.
+
+
+def members(found: dict[str, Any]) -> dict[int, list[str]]:
+    """Each cluster's decks, none held out."""
+    held = set(found["held"])
+    inside: dict[int, list[str]] = {}
+    for deck, cluster in sorted(found["clusters"].items()):
+        if deck not in held:
+            inside.setdefault(cluster, []).append(deck)
+    return inside
+
+
+def cluster_weights(found: dict[str, Any], cluster: int) -> dict[str, float]:
+    """`train --self-play-weights` of a champion of ``cluster``: a deck of the cluster in
+    the learner's seat, each alike, and a deck of the pool in the other, each cluster
+    alike and each deck of a cluster alike; none held out in either."""
+    inside = members(found)
+    own = inside[cluster]
+    each = {
+        f"{deck}>{other}": 1.0 / (len(own) * len(inside) * len(others))
+        for deck in own
+        for others in inside.values()
+        for other in others
+    }
+    return dict(sorted(each.items()))
+
+
+def measured(found: dict[str, Any], cluster: int, count: int, seed: int) -> dict[str, list[str]]:
+    """The decks a champion of ``cluster`` is measured on: the cluster's test deck,
+    ``count`` more of its decks drawn at random, and its decks held out."""
+    test = [deck for deck in found["test"] if found["clusters"][deck] == cluster]
+    others = [deck for deck in members(found)[cluster] if deck not in test]
+    held = sorted(deck for deck in found["held"] if found["clusters"][deck] == cluster)
+    return {"test": test, "drawn": sorted(random.Random(seed).sample(others, count)), "held": held}
+
+
 # The report.
 
 
@@ -258,22 +313,28 @@ def gain(
     """The mean of ours less theirs over ``opponents`` (both on the same deals), each
     cluster alike or each deck alike, and its standard error over the opponents."""
     gaps = {o: ours[o][0] - theirs[o][0] for o in opponents if o in ours and o in theirs}
+    return spread(gaps, clusters, by_cluster)
+
+
+def spread(
+    gaps: dict[str, float], clusters: dict[str, int], by_cluster: bool
+) -> tuple[float, float]:
+    """The mean of ``gaps``, each cluster alike or each deck alike, and its standard
+    error over the opponents."""
     if not gaps:
         return math.nan, math.nan
     if by_cluster:
         inside: dict[int, list[str]] = {}
         for o in gaps:
             inside.setdefault(clusters[o], []).append(o)
-        weight = {
-            o: 1.0 / (len(inside) * len(members)) for members in inside.values() for o in members
-        }
+        weight = {o: 1.0 / (len(inside) * len(group)) for group in inside.values() for o in group}
     else:
         weight = {o: 1.0 / len(gaps) for o in gaps}
     mean = sum(weight[o] * gaps[o] for o in gaps)
     # Each opponent's gap varies by its own games; the spread of the gaps about
     # their mean stands for it.
-    spread = sum((gaps[o] - mean) ** 2 for o in gaps) / max(len(gaps) - 1, 1)
-    return mean, math.sqrt(spread * sum(w * w for w in weight.values()))
+    variance = sum((gaps[o] - mean) ** 2 for o in gaps) / max(len(gaps) - 1, 1)
+    return mean, math.sqrt(variance * sum(w * w for w in weight.values()))
 
 
 def pooled(values: list[tuple[float, float]]) -> tuple[float, float]:
@@ -392,6 +453,156 @@ def shown(result: dict[str, Any], points: list[int]) -> str:
     return "\n".join(lines)
 
 
+def kept(
+    ours: dict[str, tuple[float, int]], single: dict[str, tuple[float, int]],
+    start: dict[str, tuple[float, int]], clusters: dict[str, int], opponents: list[str],
+    fraction: float,
+) -> tuple[float, float]:  # fmt: skip
+    """The gain of ``ours`` less ``fraction`` of ``single``'s, both against ``start`` on
+    the same deals, each cluster alike, and its standard error over the opponents."""
+    gaps = {
+        o: (ours[o][0] - start[o][0]) - fraction * (single[o][0] - start[o][0])
+        for o in opponents
+        if o in ours and o in single and o in start
+    }
+    return spread(gaps, clusters, True)
+
+
+def cluster_gains_reading(value: float, error: float) -> str:
+    if value - ERRORS * error >= CLUSTER_GAINS:
+        return "gains"
+    if value + ERRORS * error <= CLUSTER_DOES_NOT:
+        return "does not"
+    return "not told apart"
+
+
+def keeps_reading(keeps: tuple[float, float], loses: tuple[float, float]) -> str:
+    """Reading 2 of the champions of a cluster, from its gain less three quarters of the
+    deck's own champion's (``keeps``) and less half of it (``loses``)."""
+    if keeps[0] - ERRORS * keeps[1] >= 0.0:
+        return "keeps it"
+    if loses[0] + ERRORS * loses[1] <= 0.0:
+        return "does not"
+    return "not told apart"
+
+
+def games_of(path: Path) -> dict[str, Any]:
+    """How each game of a measure ended, case by case."""
+    (record,) = json.loads(path.read_text(encoding="utf8"))["records"]
+    return {
+        name: case.get("outcomes", case.get("by_opponent"))
+        for name, case in record["evaluation_suite"].items()
+    }
+
+
+def champions_report(
+    found: dict[str, Any], directory: Path, which: list[int], points: list[int],
+    runs: Path | None = None, before: Path | None = None,
+) -> dict[str, Any]:  # fmt: skip
+    """The measure of the champions of a cluster in ``directory``: each measured deck's
+    gain at each point, the readings, the hours of each run and, with ``before``, whether
+    the games of the morning's measure of a test deck play again as they did."""
+    clusters, held = found["clusters"], set(found["held"])
+    result: dict[str, Any] = {"points": {}, "decks": {}, "hours": {}, "again": {}}
+    for point in points:
+        trained, keeps, loses, never = [], [], [], []
+        for cluster in which:
+            folder = directory / f"cluster-{cluster}"
+            for place in sorted(folder.iterdir()):
+                path = place / f"cluster-{point}.json"
+                if not (place / "start.json").is_file() or not path.is_file():
+                    continue
+                start, ours = shares(place / "start.json"), shares(path)
+                met = [o for o in start if o not in held]
+                told: dict[str, Any] = {"gain": gain(ours, start, clusters, met, True)}
+                if (place / "single.json").is_file():
+                    single = shares(place / "single.json")
+                    told["single"] = gain(single, start, clusters, met, True)
+                    told["keeps"] = kept(ours, single, start, clusters, met, KEEPS)
+                    told["loses"] = kept(ours, single, start, clusters, met, LOSES)
+                    keeps.append(told["keeps"])
+                    loses.append(told["loses"])
+                (never if place.name in held else trained).append(told["gain"])
+                result["decks"].setdefault(f"{cluster} {place.name}", {})[point] = told
+        entry: dict[str, Any] = {"trained": pooled(trained) if trained else (math.nan, math.nan)}
+        entry["reading 1"] = cluster_gains_reading(*entry["trained"])
+        if keeps:
+            entry["keeps"], entry["loses"] = pooled(keeps), pooled(loses)
+            entry["reading 2"] = keeps_reading(entry["keeps"], entry["loses"])
+        if never:
+            entry["held"] = pooled(never)
+        result["points"][point] = entry
+    for cluster in which:
+        metrics = None if runs is None else runs / f"cluster-{cluster}" / "metrics.jsonl"
+        if metrics is not None and metrics.is_file():
+            rows = [json.loads(line) for line in metrics.read_text().splitlines() if line]
+            result["hours"][cluster] = (
+                sum(float(row.get("wall_seconds", 0.0)) for row in rows) / 3600
+            )
+        if before is None:
+            continue
+        for place in sorted((directory / f"cluster-{cluster}").iterdir()):
+            if (place / "single.json").is_file() and (before / place.name).is_dir():
+                result["again"][place.name] = {
+                    name: games_of(place / mine) == games_of(before / place.name / theirs)
+                    for name, mine, theirs in (
+                        ("start", "start.json", "start.json"),
+                        ("its own champion", "single.json", "clusters-960.json"),
+                    )
+                    if (before / place.name / theirs).is_file()
+                }
+    return result
+
+
+def champions_shown(result: dict[str, Any], points: list[int]) -> str:
+    def p(pair: tuple[float, float]) -> str:
+        return f"{pair[0] * 100:+.1f} ± {pair[1] * 100:.1f}"
+
+    last = result["points"][points[-1]]
+    lines = [
+        (
+            f"1. A champion of a cluster plays its decks better: {last['reading 1']}, "
+            f"{p(last['trained'])} points against the start over the decks it trained that "
+            "are measured, the clusters pooled."
+        )
+    ]
+    if "reading 2" in last:
+        lines.append(
+            f"2. As much as a deck's own champion: {last['reading 2']}. Its gain less three "
+            f"quarters of the deck's champion's: {p(last['keeps'])} points; less half of it: "
+            f"{p(last['loses'])}; the test decks pooled."
+        )
+    lines.append("At each point (the decks trained / the readings' measures / those held out):")
+    for point, entry in result["points"].items():
+        line = f"  {point}: trained {p(entry['trained'])} ({entry['reading 1']})"
+        if "reading 2" in entry:
+            line += f"; less 3/4 {p(entry['keeps'])}, less 1/2 {p(entry['loses'])}"
+            line += f" ({entry['reading 2']})"
+        if "held" in entry:
+            line += f"; held out {p(entry['held'])}"
+        lines.append(line)
+    lines.append("Each deck, its gain against the start (and its own champion's):")
+    for deck, told in result["decks"].items():
+        parts = []
+        for point, found in told.items():
+            part = f"{point}: {p(found['gain'])}"
+            if "single" in found:
+                part += f" (its own champion {p(found['single'])})"
+            parts.append(part)
+        lines.append(f"  cluster {deck}: " + "; ".join(parts))
+    for cluster, hours in result["hours"].items():
+        lines.append(f"  the champion of cluster {cluster}: {hours:.1f} hours of updates")
+    for deck, again in result["again"].items():
+        lines.append(
+            f"  {deck}, the morning's games played again: "
+            + ", ".join(
+                f"{name} {'as they were' if same else 'NOT as they were'}"
+                for name, same in again.items()
+            )
+        )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -421,6 +632,22 @@ def main() -> None:
     reporting.add_argument("clusters", type=Path)
     reporting.add_argument("directory", type=Path)
     reporting.add_argument("--points", type=int, nargs="+", default=[480, 960])
+    whole = commands.add_parser("cluster-weights")
+    whole.add_argument("clusters", type=Path)
+    whole.add_argument("cluster", type=int)
+    whole.add_argument("--output", type=Path, required=True)
+    naming = commands.add_parser("measured")
+    naming.add_argument("clusters", type=Path)
+    naming.add_argument("cluster", type=int)
+    naming.add_argument("--count", type=int, default=7)
+    naming.add_argument("--seed", type=int, default=2012)
+    champions = commands.add_parser("champions-report")
+    champions.add_argument("clusters", type=Path)
+    champions.add_argument("directory", type=Path)
+    champions.add_argument("--which", type=int, nargs="+", default=[1, 2])
+    champions.add_argument("--points", type=int, nargs="+", default=[960, 1920])
+    champions.add_argument("--runs", type=Path, default=None)
+    champions.add_argument("--before", type=Path, default=None)
     args = parser.parse_args()
     if args.command == "counts":
         args.output.write_text(json.dumps(counts(args.measures)) + "\n", encoding="utf8")
@@ -440,6 +667,19 @@ def main() -> None:
         args.output.write_text(
             json.dumps(suite(found, args.deck, args.games, args.held_games), indent=1) + "\n"
         )
+    elif args.command == "cluster-weights":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        args.output.write_text(json.dumps(cluster_weights(found, args.cluster)) + "\n")
+    elif args.command == "measured":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        print(json.dumps(measured(found, args.cluster, args.count, args.seed)))
+    elif args.command == "champions-report":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        result = champions_report(
+            found, args.directory, args.which, args.points, args.runs, args.before
+        )
+        (args.directory / "report.json").write_text(json.dumps(result, indent=1) + "\n")
+        print(champions_shown(result, args.points))
     else:
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         print(shown(report(found, args.directory, args.points), args.points))
