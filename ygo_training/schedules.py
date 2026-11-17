@@ -5,10 +5,14 @@ from __future__ import annotations
 import random
 
 MAX_SEEDED_WORKERS = 64
-# Every rollout owns a run of this many duel seeds.
-MAX_EPISODES_PER_ROLLOUT = 1_024
-ROLLOUT_SEED_STRIDE = MAX_EPISODES_PER_ROLLOUT
+# Every rollout of this many duels or fewer owns a run of this many duel seeds,
+# as every rollout did before a larger one was played (2026-11-17); a larger
+# one owns a run of the power of two that holds its duels (`seed_stride`).
+ROLLOUT_SEED_STRIDE = 1_024
 ROLLOUT_SEED_SLOTS = (0x7FFF_FFFF + 1) // ROLLOUT_SEED_STRIDE
+# The duels of a rollout at most: a draw's seed holds a duel's place in its
+# rollout in twelve bits, beside the decision's twenty (`duel_sample_seed`).
+MAX_EPISODES_PER_ROLLOUT = 4_096
 # Low 20 bits of Knuth's multiplicative hash; odd, so it permutes all slots.
 RUN_SEED_MULTIPLIER = 489_905
 WORKER_RNG_DOMAIN = 1 << 31
@@ -214,6 +218,18 @@ def episode_offsets(counts: list[int]) -> list[int]:
     return offsets
 
 
+def seed_stride(duels: int) -> int:
+    """The run of duel seeds a rollout of ``duels`` owns: `ROLLOUT_SEED_STRIDE`
+    where they are as many or fewer, so that such a rollout is dealt as it
+    always was, and otherwise the power of two that holds them."""
+    if not 0 < duels <= MAX_EPISODES_PER_ROLLOUT:
+        raise ValueError(f"a rollout plays from 1 to {MAX_EPISODES_PER_ROLLOUT} duels")
+    stride = ROLLOUT_SEED_STRIDE
+    while stride < duels:
+        stride *= 2
+    return stride
+
+
 def episode_seed(rollout_seed: int, episode: int) -> int:
     """The seed of one duel of a rollout: its deal and both pilots' ties."""
     if not 0 <= episode < MAX_EPISODES_PER_ROLLOUT:
@@ -240,6 +256,8 @@ def rollout_games(
     opponents: list[str],
     learners: list[str] | None = None,
     others: list[str] | None = None,
+    *,
+    stride: int = ROLLOUT_SEED_STRIDE,
 ) -> list[dict[str, int | str]]:
     """The duels of a rollout against the listed opponents, one each, in the
     order of their episodes: as ``workers`` worker processes come to them.
@@ -249,8 +267,12 @@ def rollout_games(
     workers.  Played elsewhere, the duels are the same ones.  ``learners``
     names the deck the learner plays in each, where it plays several, and
     ``others`` who sits in the other seat (``OTHER_SEATS``), where it is not
-    the pilot in every duel.
+    the pilot in every duel.  The rollout owns the run of ``stride`` seeds
+    that begins at ``rollout_seed`` (`TrainingSchedule.stride`), and deals
+    no more duels than that: those after would be the next rollout's.
     """
+    if len(opponents) > stride:
+        raise ValueError(f"a rollout of {len(opponents)} duels owns no more than {stride} seeds")
     counts = allocate_episodes(workers, len(opponents))
     games: list[dict[str, int | str]] = []
     for worker, (offset, count) in enumerate(zip(episode_offsets(counts), counts, strict=True)):
@@ -331,10 +353,13 @@ def decayed_teacher_imitation_weight(
 class TrainingSchedule:
     """Own rollout seed and teacher-schedule counters across updates."""
 
-    def __init__(self, *, seed: int) -> None:
+    def __init__(self, *, seed: int, duels: int = ROLLOUT_SEED_STRIDE) -> None:
         if seed < 0:
             raise ValueError("seed must be non-negative")
         self.seed = seed
+        # The run of seeds each rollout's duels own, and the runs there are.
+        self.stride = seed_stride(duels)
+        self.slots = (0x7FFF_FFFF + 1) // self.stride
         self.rollout_index = 0
         self.update_index = 0
 
@@ -350,9 +375,9 @@ class TrainingSchedule:
 
     def rollout_seed(self, index: int) -> int:
         """The seed of the rollout of ``index``: its duels own the run of
-        ``ROLLOUT_SEED_STRIDE`` seeds that begins there."""
-        rollout_slot = (self.seed * RUN_SEED_MULTIPLIER + index) % ROLLOUT_SEED_SLOTS
-        return rollout_slot * ROLLOUT_SEED_STRIDE
+        ``stride`` seeds that begins there."""
+        rollout_slot = (self.seed * RUN_SEED_MULTIPLIER + index) % self.slots
+        return rollout_slot * self.stride
 
     def next(
         self, *, teacher_weight: float, teacher_decay_updates: int, warmup_updates: int

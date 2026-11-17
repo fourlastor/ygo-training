@@ -55,8 +55,11 @@ from ygo_training.schedules import (
     RUN_SEED_MULTIPLIER,
     TrainingSchedule,
     decayed_teacher_imitation_weight,
+    duel_sample_seed,
     episode_seed,
     policy_sample_seed,
+    rollout_games,
+    seed_stride,
     worker_rng_seed,
 )
 
@@ -388,6 +391,58 @@ def test_rollout_worker_episode_seeds_are_unique_over_training_scale():
         for episode in range(1024):
             second_run_seeds.add(episode_seed(rollout_seed, episode))
     assert engine_seeds.isdisjoint(second_run_seeds)
+
+
+@pytest.mark.parametrize(
+    ("duels", "stride"),
+    [(1, 1024), (520, 1024), (1024, 1024), (1025, 2048), (1040, 2048), (2049, 4096), (4096, 4096)],
+)
+def test_a_rollout_owns_the_seeds_its_duels_need(duels, stride):
+    assert seed_stride(duels) == stride
+
+
+@pytest.mark.parametrize("duels", [0, 4097])
+def test_a_rollout_plays_a_bounded_number_of_duels(duels):
+    with pytest.raises(ValueError, match="a rollout plays"):
+        seed_stride(duels)
+
+
+@pytest.mark.parametrize("duels", [1, 520, 1024])
+def test_a_rollout_of_at_most_a_thousand_duels_is_dealt_as_it_always_was(duels):
+    told = TrainingSchedule(seed=2012, duels=duels)
+    for index in (0, 1, 78_960, ROLLOUT_SEED_SLOTS - 1, ROLLOUT_SEED_SLOTS + 5):
+        slot = (2012 * RUN_SEED_MULTIPLIER + index) % ROLLOUT_SEED_SLOTS
+        assert told.rollout_seed(index) == slot * ROLLOUT_SEED_STRIDE
+
+
+def test_a_larger_rollout_owns_seeds_no_other_update_deals():
+    schedule = TrainingSchedule(seed=2012, duels=1040)
+    deals: set[int] = set()
+    draws: set[int] = set()
+    for update in range(200):
+        rollout_seed = schedule.rollout_seed(78_960 + update)
+        assert rollout_seed % 2048 == 0
+        for episode in range(1040):
+            seed = episode_seed(rollout_seed, episode)
+            assert seed not in deals
+            deals.add(seed)
+        for episode in (0, 1023, 1024, 1039):
+            for decision in (0, 1, (1 << 20) - 1):
+                draws.add(duel_sample_seed(rollout_seed, episode, decision))
+    assert len(deals) == 200 * 1040
+    assert max(deals) <= 0x7FFF_FFFF
+    assert len(draws) == 200 * 4 * 3
+    # The last run of seeds there is, and the last draw of its last duel.
+    last = (schedule.slots - 1) * schedule.stride
+    assert episode_seed(last, 2047) == 0x7FFF_FFFF
+    assert duel_sample_seed(last, 2047, (1 << 20) - 1) <= 0x7FFF_FFFF_FFFF_FFFF
+
+
+def test_a_rollout_deals_no_more_duels_than_the_seeds_it_owns():
+    with pytest.raises(ValueError, match="owns no more than 1024 seeds"):
+        rollout_games(5 * 1024, 4, ["monarch"] * 1025)
+    games = rollout_games(4 * 2048, 4, ["monarch"] * 1040, stride=2048)
+    assert [game["seed"] for game in games] == list(range(4 * 2048, 4 * 2048 + 1040))
 
 
 def test_rotating_seed_coordinate_fits_declared_bounds_and_wraps():

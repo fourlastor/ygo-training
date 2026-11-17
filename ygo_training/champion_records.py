@@ -31,7 +31,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .schedules import MAX_EPISODES_PER_ROLLOUT, TrainingSchedule, rollout_games
+from .schedules import ROLLOUT_SEED_STRIDE, TrainingSchedule, rollout_games
 
 # The training seed of every recording's deals: the first from 7,100 whose
 # chunks, 64 of each deck's mirror and 8 against each of the thirteen decks'
@@ -50,7 +50,8 @@ SUITE_CASES = 256
 SUITE_GAMES = 2048
 SUITE_STRIDE = 10_000_000
 
-assert CHUNK <= MAX_EPISODES_PER_ROLLOUT
+# A chunk's games are dealt as a rollout of the schedule's own size deals them.
+assert CHUNK <= ROLLOUT_SEED_STRIDE
 
 
 def kind_of(game: dict[str, Any]) -> str:

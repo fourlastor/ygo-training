@@ -14,7 +14,7 @@ from ygo_training.config import (
         ("workers", 0),
         ("workers", 65),
         ("duels", 0),
-        ("duels", 1025),
+        ("duels", 4097),
         ("learning_rate", 0.0),
         ("rollout_temperature", 0.0),
         ("duel_gae_lambda", -0.1),
@@ -58,6 +58,12 @@ def test_duel_count_must_cover_every_worker():
     with pytest.raises(ValueError, match="duels must be at least workers"):
         TrainerConfig(workers=4, duels=3)
     assert TrainerConfig(workers=4, duels=4).duels == 4
+
+
+def test_an_update_may_play_more_than_a_thousand_duels():
+    # Twice the batches' 520, for whether several machines could share a run.
+    assert TrainerConfig(duels=1040).duels == 1040
+    assert TrainerConfig(duels=4096).duels == 4096
 
 
 def test_the_cli_defaults_are_recorded():

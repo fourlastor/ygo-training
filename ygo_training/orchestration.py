@@ -80,7 +80,7 @@ class Coordinator:
         # The decks the learner meets in rollouts, in equal shares.
         self.opponents = list(opponents)
         self.reward_model = reward_model
-        self.schedule = TrainingSchedule(seed=config.seed)
+        self.schedule = TrainingSchedule(seed=config.seed, duels=config.duels)
         # The games of an imitation-only update that the pilot plays now
         # (``schedules.rollout_games``), or a network in the pilot's place,
         # the one imitated; and the games of every other update, with the
@@ -238,6 +238,7 @@ class Coordinator:
             opponent_assignments,
             learner_assignments,
             other_seats,
+            stride=self.schedule.stride,
         )
 
     def _rollout_metrics(
