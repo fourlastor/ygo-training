@@ -70,5 +70,12 @@ The arms are the same duels and updates; only their seconds an update are not of
 at once, `520`'s of 98 updates alone, some 900 beside `1040` and the rest alone, `1040`'s
 of some 440 beside `520` and the rest alone.
 
+Should it read worse, a follow-up proposed on 2026-11-17 from a review of the training of
+large language models: `1040` again with the decoupled objective, its importance ratio
+taken against the policy that played and its clipping centred on the weights before the
+update, which held staleness of several updates in
+[Hilton et al. §5.1](https://arxiv.org/abs/2110.00641) and
+[AReaL Table 2](https://arxiv.org/abs/2505.24298), read again against `520`.
+
 **Current next step:** `1040` alone from its last checkpoint, then the measure and the
 report, on the CUDA machine.
