@@ -1,14 +1,15 @@
 # Champions distilled on-policy into the pool's network
 
-**Status:** FUTURE (proposed on 2026-11-17, to be taken on once the runs then queued are
-read; designed on the result of
-[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md), its readings fixed
-before its run)
+**Status:** FUTURE (proposed on 2026-11-17, its design and readings confirmed the same
+day before anything was built; to run on the CUDA machine once
+[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md) is read)
 
 **Proposed:** 2026-11-17
 
 **Last updated:** 2026-11-17 (proposed, from a review of how the training of large
-language models consolidates specialists)
+language models consolidates specialists; its design and readings confirmed, the
+length, the routing of the decks held out, the measure of the rest of the pool and the
+pooling of the two clusters fixed with them)
 
 Whether champions can be brought back into the pool's network by distilling them on the
 network's own duels, keeping most of what each gained, so that champions of the pool's
@@ -55,7 +56,7 @@ signal is, and distillation hands it back at every decision. None of the sources
 distils sixteen teachers into a network of some 7M parameters: the fraction kept here is
 the unknown this experiment measures.
 
-## Design, to be fixed before the run
+## Design (confirmed on 2026-11-17, before anything was built)
 
 - **Teachers**: the champions of the two clusters of
   [Champions of a cluster's decks](2026-11-17-champions-of-clusters.md) (`game-0482`'s and
@@ -68,29 +69,41 @@ the unknown this experiment measures.
   divergence to the frozen start, as the hold. The network in both seats, the two
   clusters' decks given a large share of the learner's seats as new decks had in the
   batches, the other seat drawn by cluster. A few hundred updates, measured at half and
-  end.
+  end. Fixed with the confirmation: 480 updates, about a sixth of the champions' 1,920, as
+  the sources' distillation needed a sixth or less of RL's samples; a checkpoint every
+  20, each point read by the mean of its last six; the 83 decks of the two clusters the
+  champions trained at four times another deck's share of the learner's seat, as the
+  batches gave new decks about four times an old one's; the 32 decks held out of every
+  champion's opponents never played, in either seat, so that they still measure what the
+  student never met; a decision of a seat playing one of a champion's 83 decks held to
+  that champion, every other decision to the start.
 - **A merge beside it**, measured only: the start plus both champions' changes summed
   (task arithmetic); if it keeps three quarters of the gains or more, the student starts
   from it, as Command A fine-tunes after merging
   ([Command A §3.4.3](https://arxiv.org/pdf/2504.00698)).
-- **Measured** as the champions of a cluster's decks are, on the same decks and deals:
-  each cluster's test deck, seven drawn and two held out, against the start; and the rest
-  of the pool against the start, on the batches' suites.
+- **Measured** as the champions of a cluster's decks are, on their suites and deals: each
+  cluster's test deck, seven drawn and two held out, against the start, beside that
+  measure's start and champion; and the rest of the pool, one deck drawn at random from
+  each of the fourteen other clusters (never a deck held out), 4 games against each deck
+  of the pool, by the start and the student. The merge on both.
 - **To build**: the divergence chosen per seat by the seat's deck among several frozen
   networks (the hold chooses per duel, between two); the champions asked at the student's
   decisions as the copy's live teachers are.
 
 Readings proposed, to be fixed with the design:
 
-1. *The student keeps a champion's gain*: on each cluster's measured decks it keeps three
-   quarters or more of its champion's gain over the start by two standard errors; not at
-   half or less; otherwise not told apart.
-2. *The rest of the pool holds*: the other decks no more than half a point under the
-   start by two standard errors.
+1. *The student keeps a champion's gain*: on the clusters' measured decks the champions
+   trained, the two clusters pooled, it keeps three quarters or more of its champion's
+   gain over the start by two standard errors (**keeps it**); half or less by two (**does
+   not**); otherwise not told apart.
+2. *The rest of the pool holds*: the fourteen other decks no more than half a point under
+   the start by two standard errors (**holds**); half a point under or more by two
+   (**slides**); otherwise not told apart.
 
-Told beside them: the merge's kept fraction; the fraction kept at half length, the
-distillation's speed against the champions' 1,920 updates; the divergence to the start
-by cluster, as an alarm for decks that slide.
+Told beside them: each cluster alone; the decks held out; the merge's kept fraction and
+the rest of the pool under it; both readings at half length, the distillation's speed
+against the champions' 1,920 updates; the divergence from the start and from each
+champion through the run, as an alarm for decks that slide; the hours.
 
 What would follow: kept, champions of all sixteen clusters distilled the same way; not
 kept, the same champions distilled into the network made twice as wide with its answers
@@ -99,6 +112,6 @@ unchanged, and widened before the sixteen if the fraction kept rises by 0.15 or 
 Cost on the CUDA machine: about half a day of the card once the champions exist, the
 merge about two hours of measure.
 
-**Current next step:** none until [Champions of a cluster's decks](2026-11-17-champions-of-clusters.md)
-is read; then the design and readings above are fixed and confirmed before anything is
-built.
+**Current next step:** built and tried on the development machine's processor, then
+queued on the CUDA machine after [Champions of a cluster's decks](2026-11-17-champions-of-clusters.md),
+whose champions are its teachers.
