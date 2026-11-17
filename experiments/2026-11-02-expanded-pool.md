@@ -2270,12 +2270,33 @@ A champion's update took 6.9 seconds for `game-0213`, 11 for `game-0086` and 19 
 `game-0482`, two runs at a time: 1.8 to 5.1 hours a run of 960 updates, 3.3 on average,
 some 1.7 hours of the card a champion.
 
-What a champion gains is in its own deck's play, not in the decks it meets: it gains as
-much against the decks it never met as against those it did, and drawing them by cluster
-or each deck alike gives the same. At the pool's 546 decks, champions at 1.7 hours of the
-card each are some 900 hours at 960 updates and 450 at 480, before the copy that would
-make one network of them. Whether to make them, and how, is decided with the bigger
-updates' result.
+Looked at after the readings, on the same measures (`analysis/cluster-champions/`:
+`champion_exposure.py`, `held_follow.py`, their output in `after-the-readings.txt`), the
+gain is not the same against every deck, and part of it is learned against the kinds of
+decks a champion meets:
+
+- It differs by cluster beyond its noise for `game-0086`, from 0 to 15 points by cluster
+  at 960 updates (Q of 34 and 57 on 15 degrees of freedom, its two arms); less for
+  `game-0482` (Q of 18 to 35 over the two arms and both points); not seen for
+  `game-0213` (11 to 21).
+- A held-out deck's gain follows the gain against the decks met of its own cluster:
+  +0.42 ± 0.18 of it at 480 updates and +0.51 ± 0.20 at 960, where against another
+  cluster's it follows +0.06 ± 0.17 and +0.19 ± 0.19 (the six runs pooled, the 32 decks
+  held out in each; the cluster means' own noise draws these slopes down).
+- At 960 updates the arm that met a cluster more often gained more against it:
+  +1.82 ± 0.59 points a doubling of how often (the arms met each cluster from 0.63 to
+  1.69 times as often as each other); at 480 not (−0.04 ± 0.58).
+
+With the champions of one deck made in their mirror alone, 5 to 11 points weaker against
+the decks outside it ([Two decks](2026-10-24-two-decks.md), 2026-10-24), what a champion
+gains is partly its deck's play against every deck and partly play against the kinds of
+decks it meets, which carries to the decks of those kinds it never met. Drawing its
+opponents by cluster or each deck alike gave the same here, where each arm met every
+cluster at least 0.63 times as often as the other.
+
+At the pool's 546 decks, champions at 1.7 hours of the card each are some 900 hours at
+960 updates and 450 at 480, before the copy that would make one network of them. Whether
+to make them, and how, is decided with the bigger updates' result.
 
 **Current next step:** the bigger updates run on the CUDA machine; what follows the
 batches is decided on its result and the champions'. `game-0233` and `game-0379`, kept
