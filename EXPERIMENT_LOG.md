@@ -123,7 +123,12 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   on 2026-11-16, `arcana`'s and `fish`'s recordings made again; seated on the CUDA
   machine's card, the lists that hold a card that names a card play, their decisions
   given to the network apart, but four times slower an update, and the seven of them,
-  some 15 cards, are left out for good.
+  some 15 cards, are left out for good. Champions against the pool's clusters, three
+  decks from batch seven's network for 960 updates each, the pool's decks drawn by
+  cluster or each alike, read on 2026-11-17: a champion gains, +5.4 ± 0.3 points against
+  the start; the gain holds against decks it never met (+5.0 ± 0.5, against +5.3 ± 0.2
+  against those of the same clusters it met); drawing by cluster not told apart from each
+  deck alike (−0.02 ± 0.26). A champion takes some 1.7 hours of the CUDA machine's card.
 
   Beside
   the batches, what an unseen card's random key costs at play, read on 2026-11-03:

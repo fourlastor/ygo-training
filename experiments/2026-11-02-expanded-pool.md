@@ -8,7 +8,10 @@
 [A network of the seventy-one decks](2026-10-28-seventy-one-champions.md) was read
 and closed. Its design and readings are to be fixed before anything is built.
 
-**Last updated:** 2026-11-17 (bigger updates, a test of whether an update of twice the
+**Last updated:** 2026-11-17 (the champions against the pool's clusters read: a
+champion gains, +5.4 points against the start at 960 updates; the gain holds against
+decks held out; drawing its opponents by cluster not told apart from each deck alike;
+before it the same day, bigger updates, a test of whether an update of twice the
 duels learns as much for the duels played, fixed before anything was built; on
 2026-11-16, champions against the pool's clusters, a first test, fixed before the run; the pins moved to the fixes, `arcana`'s and `fish`'s
 recordings made again, and the lists that name a card left out for good, the network
@@ -2224,7 +2227,48 @@ later minibatches are from the network that played them.
 What follows: equivalent, a second machine is worth a card and the build of actors and a
 learner; worse, more cards serve more runs at once and not a long one.
 
-**Current next step:** the champions against the clusters run on the CUDA machine, and the
-bigger updates after them; what follows the batches is decided on them. `game-0233` and
-`game-0379`, kept out until the fixes, are the lists left to take (three cards no list
-trained on holds).
+## Champions against the pool's clusters: results (read on 2026-11-17)
+
+Run on the CUDA machine from 2026-11-16 to 2026-11-17, two runs at a time, `game-0213`'s
+`uniform` arm stopped a second time by the card's memory at update 819 and ending alone;
+measured at 8ad67d0f on the same deals for every network (`analysis/cluster-champions/`,
+its `report.txt`).
+
+1. **A champion plays its deck better against the pool: gains.** The `clusters` arm at
+   960 updates won +5.44 ± 0.31 points more of its games than the start against the decks
+   met, each cluster alike, the three decks pooled (+5.25 ± 0.30 each deck alike).
+2. **The clusters hold for decks held out: holds.** Against the 32 held out, both arms and
+   the three decks pooled, +4.98 ± 0.48 points, against +5.33 ± 0.21 against the decks
+   met of the same clusters: nine tenths of it.
+3. **Drawing a champion's opponents by cluster pays: not told apart.** The `clusters` arm
+   −0.02 ± 0.26 points against the `uniform` arm, each cluster alike (−0.15 ± 0.25 each deck
+   alike): within a point of it either way by two standard errors.
+
+Each deck, points against the start, against the decks met each cluster alike and
+against those held out:
+
+| Deck (the start's mean win rate) | `clusters` 480 | `clusters` 960 | `uniform` 480 | `uniform` 960 |
+| --- | --- | --- | --- | --- |
+| `game-0213` (0.74) | +2.3 / +1.8 | +2.5 / +2.6 | +2.5 / +1.4 | +3.1 / +1.9 |
+| `game-0482` (0.48) | +7.9 / +6.7 | +8.8 / +7.5 | +7.1 / +6.1 | +8.1 / +7.4 |
+| `game-0086` (0.26) | +4.2 / +2.4 | +5.1 / +6.1 | +4.2 / +3.2 | +5.2 / +4.4 |
+
+The standard errors are some 0.5 points against the decks met and 0.8 to 1.3 against
+those held out. At 480 updates the three decks pooled had +4.80 ± 0.29 (`clusters`) and
++4.57 ± 0.29 (`uniform`) against the decks met, nine tenths of what they had at 960, and
++3.6 ± 0.6 in both arms against those held out, which came up to the decks met by 960.
+
+A champion's update took 6.9 seconds for `game-0213`, 11 for `game-0086` and 19 for
+`game-0482`, two runs at a time: 1.8 to 5.1 hours a run of 960 updates, 3.3 on average,
+some 1.7 hours of the card a champion.
+
+What a champion gains is in its own deck's play, not in the decks it meets: it gains as
+much against the decks it never met as against those it did, and drawing them by cluster
+or each deck alike gives the same. At the pool's 546 decks, champions at 1.7 hours of the
+card each are some 900 hours at 960 updates and 450 at 480, before the copy that would
+make one network of them. Whether to make them, and how, is decided with the bigger
+updates' result.
+
+**Current next step:** the bigger updates run on the CUDA machine; what follows the
+batches is decided on its result and the champions'. `game-0233` and `game-0379`, kept
+out until the fixes, are the lists left to take (three cards no list trained on holds).
