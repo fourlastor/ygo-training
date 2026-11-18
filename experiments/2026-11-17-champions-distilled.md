@@ -6,8 +6,10 @@ day before anything was built; to run on the CUDA machine once
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-18 (refused to begin as built, its cluster teachers not
-reading that they gain; proposed on 2026-11-17 from a review of how the training of large
+**Last updated:** 2026-11-18 (run and read: the student keeps 0.68 and 0.69 of the two
+champions' gains in 2,080 duels a deck, not told apart from either mark; the rest of
+the pool −0.2 ± 0.2; earlier the same day, refused to begin as built, its cluster
+teachers not reading that they gain; proposed on 2026-11-17 from a review of how the training of large
 language models consolidates specialists, its design and readings confirmed, the
 length, the routing of the decks held out, the measure of the rest of the pool and the
 pooling of the two clusters fixed with them)
@@ -164,5 +166,47 @@ duels of the two decks, and asks a further question, whether the rest of the poo
 while the champions teach. It is the run for that question once distillation is shown to
 keep the gain.
 
-**Current next step:** built for distillation alone, then tried on the development
-machine and run on the CUDA machine.
+Built on 2026-11-18 (`896105ea`: a zero policy loss allowed where the run distils;
+`tools/deck_clusters.py`'s `--teachers single` and `--learner taught`; distillation alone
+the default of `experiments/commands/champions-distilled.sh`) and tried on the development
+machine's processor at the run's sizes for 4 updates, the start standing in for the
+champions: every decision trained was held to its network.
+
+## Results (read on 2026-11-18)
+
+Run on the CUDA machine from 12:25 to 13:26 on 2026-11-18 (`analysis/champions-distilled/`,
+its report in `report.txt`): the merge measured, the student begun from the start (the
+merge's first reading not told apart), its 8 updates in 97 seconds, then the measure.
+
+1. **The student keeps a champion's gain: not told apart.** After 8 updates, 2,080 duels
+   a deck, the two decks pooled: its gain less three quarters of its champion's
+   −0.5 ± 0.3 points, less half of it +1.3 ± 0.3; more than half and less than three
+   quarters, by two standard errors. `game-0482` +6.0 ± 0.5 points against the start
+   where its champion gained +8.8 ± 0.6 (0.68 of it), `game-0086` +3.5 ± 0.5 where its
+   champion gained +5.1 ± 0.5 (0.69).
+2. **The rest of the pool holds: not told apart.** −0.2 ± 0.2 points against the start
+   over a deck of each other cluster: within half a point, but not by two standard
+   errors.
+
+Beside them:
+
+- At 4 updates, 1,040 duels a deck: 0.53 and 0.56 of the champions' gains, the rest
+  −0.4 ± 0.2.
+- The two clusters' other decks measured, no longer taught, −0.3 ± 0.2 points; their
+  decks held out −0.0 ± 0.3.
+- The merge: `game-0482` +6.5 ± 0.6 (0.74 of its champion's gain), `game-0086`
+  +1.5 ± 0.5 (0.29), the rest of the pool −7.3 ± 0.3 (slides). The two champions' changes
+  summed take every other deck down some seven points.
+- The divergence from each champion at its deck's decisions fell from 0.157 and 0.153 at
+  the first update to 0.043 and 0.057 at the eighth, still falling; from the start at
+  the other seat's decisions it rose from 0.003 to 0.008.
+- 97 seconds of updates, where each champion trained some 5 hours (960 updates).
+
+What it says: distillation on the student's own duels brought two thirds of each
+champion's gain into the pool's network in 2,080 duels a deck, 0.4% of what the
+champion trained on, and the student was still nearing its teachers when it stopped.
+Summing the champions' changes kept less of one gain and cost the rest of the pool
+seven points.
+
+**Current next step:** the student short of three quarters, more of the two decks' duels
+as fixed: twice and four times as many, to be decided.
