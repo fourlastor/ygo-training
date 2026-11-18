@@ -99,10 +99,16 @@ def main() -> None:
                 return apart.answered(model, arrays, "cuda")[0]
 
         def trained() -> torch.Tensor:
-            model.zero_grad(set_to_none=True)
-            logits, values = apart.called(model, given, apart.SCORES)
-            (logits.masked_fill(~offered, 0.0).sum() + values.sum()).backward()
-            return logits.detach()
+            # As a run trains: cuDNN's pass back through the history's LSTM is
+            # made only in training mode.
+            model.train()
+            try:
+                model.zero_grad(set_to_none=True)
+                logits, values = apart.called(model, given, apart.SCORES)
+                (logits.masked_fill(~offered, 0.0).sum() + values.sum()).backward()
+                return logits.detach()
+            finally:
+                model.eval()
 
         play, scores[way] = held(played)
         learn, _ = held(trained)
