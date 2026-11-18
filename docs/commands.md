@@ -2541,6 +2541,34 @@ AT_ONCE=2 PARTS=arms bash experiments/commands/self-play.sh
 - Every run keeps its own pool threads and workers: three runs of 20
   threads on the CUDA machine's 20 are what was measured.
 
+**The card's memory (2026-11-18).** From 2026-11-03 two runs at once were
+stopped by the card's memory, where three had gone before. A run of the
+pool's training used some 1 GB of it at its median, but a batch with one
+decision of many answers of many cards (a selection of materials, say)
+padded every decision beside it to them, a round to millions of card slots
+where its decisions held thousands, and a run's cache then kept 4.5 to
+7.5 GB of the card from the others. Since then such a batch is given to the
+network apart (`ygo_training/apart.py`, past `apart.SLOTS` card slots: the
+rounds and minibatches of the pool are below them and given whole), and a
+run gives the cache back after its games and its pass; a run on the
+processor with nearly every batch apart chose every answer of its update as
+before. `bash experiments/commands/three-at-once.sh` checks it on the card
+(`analysis/three-at-once/`): batch seven's network in the pool's training at
+the batches' settings, alone with 16 threads, then three at once through
+MPS with 8 each.
+
+| | Updates | An update | The card at most, used and kept | Duels an hour in all |
+|---|---:|---:|---:|---:|
+| Alone | 30 | 10.0 s | 1.28 and 1.33 GiB | 187,000 |
+| Three at once | 60 each | 16.0 to 16.4 s | 1.13 to 1.53 and 1.25 to 1.59 GiB | 347,000 |
+
+Three at once do 1.85 times the work of one, and the card holds less than
+5 GiB of them. How many more it takes, with the card's memory run over into
+the machine's in CUDA's managed memory (`train --managed-memory`, through
+RMM: `uv run --group managed`), and which of the card's memory, its work,
+the machine's memory or its processors runs out first as runs are added, is
+measured by `bash experiments/commands/managed-memory.sh`.
+
 What a rented machine did with runs side by side is told below: there
 three runs against the pilots did 2.1 times the work of one, without MPS
 and before these changes.
