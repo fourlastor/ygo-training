@@ -1,6 +1,7 @@
 # Champions of a cluster's decks
 
-**Status:** ACTIVE
+**Status:** COMPLETED (read on 2026-11-18 and closed the same day: a gain under the mark,
++1.26 ± 0.24 points; it does not keep a deck's own champion's gain)
 
 **Proposed:** 2026-11-17
 
@@ -9,8 +10,8 @@ and closed; its runs had begun on the CUDA machine after the bigger updates' mea
 the night. **The design and readings were fixed and confirmed before anything was
 built.**
 
-**Last updated:** 2026-11-18 (read: a gain of +1.26 ± 0.24 points, not told apart from
-the mark of two; it does not keep a deck's own champion's gain; its second champion had
+**Last updated:** 2026-11-18 (closed; read the same day: a gain of +1.26 ± 0.24 points,
+not told apart from the mark of two; it does not keep a deck's own champion's gain; its second champion had
 been stopped five times by the card's memory beside the first and gone on alone; moved
 word for word from the expanded pool's record on 2026-11-17, where it was fixed)
 
@@ -116,4 +117,10 @@ deck's champion's gain, but the gain here is also under its mark.
 measure, refused to begin as built: its design takes single-deck champions of the same
 clusters as teachers when these do not read that they gain.
 
-**Current next step:** read; closing it and what follows it are to be decided.
+## Closed (2026-11-18)
+
+Read and closed on 2026-11-18: a champion of a cluster gains on the decks it plays, but
+under the mark, and keeps a third or less of what a deck's own champion gains; at this
+length, champions of the pool's clusters do not stand for champions of its decks.
+Closed for [Champions distilled on-policy](2026-11-17-champions-distilled.md), active
+from the same day, whose teachers are the single-deck champions of the same clusters.

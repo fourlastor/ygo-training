@@ -1,12 +1,15 @@
 # Champions distilled on-policy into the pool's network
 
-**Status:** FUTURE (proposed on 2026-11-17, its design and readings confirmed the same
-day before anything was built; to run on the CUDA machine once
-[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md) is read)
+**Status:** ACTIVE
+
+**Activated:** 2026-11-18, when [Champions of a cluster's decks](2026-11-17-champions-of-clusters.md)
+was read and closed; its first run, 8 updates of distillation alone, had been made and
+read the same day, and its continuation to 32 updates begun. **The design and readings
+were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-18 (run and read: the student keeps 0.68 and 0.69 of the two
+**Last updated:** 2026-11-18 (active; run and read: the student keeps 0.68 and 0.69 of the two
 champions' gains in 2,080 duels a deck, not told apart from either mark; the rest of
 the pool −0.2 ± 0.2; earlier the same day, refused to begin as built, its cluster
 teachers not reading that they gain; proposed on 2026-11-17 from a review of how the training of large
@@ -208,5 +211,8 @@ champion trained on, and the student was still nearing its teachers when it stop
 Summing the champions' changes kept less of one gain and cost the rest of the pool
 seven points.
 
-**Current next step:** the student short of three quarters, more of the two decks' duels
-as fixed: twice and four times as many, to be decided.
+Agreed the same day, the student short of three quarters: the same run continued to 32
+updates, read at 16 and 32 (4,160 and 8,320 duels a deck) beside 4 and 8, on the CUDA
+machine from 13:53 (`UPDATES=32 POINTS="4 8 16 32"`, at `896105ea` as before).
+
+**Current next step:** the continuation's measure and report on the CUDA machine.
