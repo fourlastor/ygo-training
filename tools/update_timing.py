@@ -17,6 +17,18 @@ decisions it holds, and one that grows with them.  If a step of four times
 the decisions costs little more, a pass with larger minibatches is that much
 shorter, and arithmetic is not what the pass waits for.
 
+With ``--profile`` one more pass at the first size is watched by PyTorch's
+profiler: how long the card was at work in it, and the operations and the
+card's work that took the most.  With ``--nondeterministic`` all of it is
+measured again with PyTorch's deterministic algorithms off, which training
+asks for so that a run made twice is the same run: what they cost, and how
+far apart the weights a pass leaves are without them.  With ``--unfilled``
+it is measured again with them on, but without the filling of the memory
+they hand out that they do unless told: if no operation reads memory before
+writing it, the same numbers, for less.  The model is built
+as the checkpoint says (its widths, and from format 16 its card table), so
+that a checkpoint of the pool's is timed as its runs train it.
+
 With ``--compile`` all of it is measured a second time with the model
 compiled by ``torch.compile``, which training does not use: what compiling
 would save, what it costs at the start of a process, and whether the model
@@ -39,6 +51,7 @@ import sys
 import sysconfig
 import time
 import traceback
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -49,7 +62,7 @@ from torch._dynamo.utils import counters
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ygo_training.checkpoints import load
+from ygo_training.checkpoints import load, saved_card_options, saved_network_widths
 from ygo_training.config import TrainerConfig
 from ygo_training.ppo_trainer import PpoTrainer
 
@@ -121,6 +134,62 @@ def step_apart(trainer: PpoTrainer, trajectories: list[dict]) -> dict[str, float
     return {part: 1000.0 * seconds / max(1, counted) for part, seconds in spent.items()}
 
 
+def profiled(trainer: PpoTrainer, trajectories: list[dict], shown: int = 12) -> list[str]:
+    """Where one pass spends its time, by PyTorch's profiler: how long the
+    card was at work in it, PyTorch's operations by their own time on the
+    processor (the CUDA calls among them launch the card's work), and the
+    card's work by its time there.  The profiler slows what it watches on the
+    processor's side, so the pass is longer here than timed without it."""
+    from torch.profiler import ProfilerActivity, profile
+
+    device = trainer.device
+    activities = [ProfilerActivity.CPU]
+    if device == "cuda":
+        activities.append(ProfilerActivity.CUDA)
+    with profile(activities=activities) as watched:
+        seconds, steps = one_pass(trainer, trajectories)
+    on_card: Counter[str] = Counter()
+    for event in watched.events():
+        if str(event.device_type).endswith("CUDA"):
+            on_card[event.name] += event.time_range.elapsed_us()
+    busy = sum(on_card.values()) / 1e6
+    lines = [f"one pass watched by the profiler: {seconds:.2f} s, {steps} steps"]
+    if on_card:
+        lines[0] += f"; the card at work {busy:.2f} s of it ({busy / seconds:.0%})"
+    lines += ["", f"  {'own ms':>9}  {'calls':>7}  operation on the processor"]
+    averages = sorted(
+        watched.key_averages(), key=lambda average: average.self_cpu_time_total, reverse=True
+    )
+    for average in averages[:shown]:
+        lines.append(
+            f"  {average.self_cpu_time_total / 1000:9.1f}  {average.count:7d}  {average.key[:100]}"
+        )
+    if on_card:
+        lines += ["", f"  {'ms':>9}  {'share':>6}  the card's work"]
+        for name, micro in on_card.most_common(shown):
+            lines.append(f"  {micro / 1000:9.1f}  {micro / 1e6 / busy:6.1%}  {name[:100]}")
+    return lines
+
+
+def determinism(deterministic: bool, filled: bool) -> None:
+    """PyTorch's algorithms that give the same numbers twice, or not; and
+    whether the memory they hand out is filled before anything is written
+    to it, which they do unless told, for an operation that read it unwritten
+    to give the same numbers too."""
+    torch.use_deterministic_algorithms(deterministic)
+    torch.backends.cudnn.deterministic = deterministic
+    torch.utils.deterministic.fill_uninitialized_memory = filled
+
+
+def weights_apart(one: dict[str, torch.Tensor], other: dict[str, torch.Tensor]) -> float:
+    """The largest difference between two sets of the model's weights."""
+    return max(
+        float((one[name].float() - value.float()).abs().max())
+        for name, value in other.items()
+        if value.is_floating_point() and value.numel()
+    )
+
+
 def headers() -> bool:
     """Whether Python's own headers are where a C compiler will look."""
     folders = [sysconfig.get_paths()["include"], *os.environ.get("CPATH", "").split(os.pathsep)]
@@ -176,13 +245,41 @@ def main() -> None:
         action="store_true",
         help="Adam's step as one kernel (fused=True), which training does not ask for",
     )
+    parser.add_argument(
+        "--profile",
+        action="store_true",
+        help="where one pass at the first size spends its time, by PyTorch's profiler",
+    )
+    parser.add_argument(
+        "--unfilled",
+        action="store_true",
+        help="all of it again with the deterministic algorithms, but the memory they hand out "
+        "not filled first",
+    )
+    parser.add_argument(
+        "--nondeterministic",
+        action="store_true",
+        help="all of it again with PyTorch's deterministic algorithms off, which training asks for",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     torch.set_float32_matmul_precision(args.matmul_precision)
     sizes = [int(size) for size in args.sizes.split(",")]
     saved = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
-    board = saved.get("metadata", {}).get("board_representation", "mean-pool")
+    metadata = saved.get("metadata", {})
     del saved
+    board = metadata.get("board_representation", "mean-pool")
+    # The model built as the checkpoint's was, for it to load: as wide, and
+    # told of a card what it was told (from format 16), its table the
+    # checkpoint's own, as `evaluate-suite` builds it.
+    built: dict = saved_network_widths(metadata)
+    told = saved_card_options(metadata)
+    if told["card_descriptions"] or told["hide_identities"]:
+        built.update(
+            card_table=str(args.checkpoint),
+            card_descriptions=told["card_descriptions"],
+            hide_identities=told["hide_identities"],
+        )
     config = TrainerConfig(
         workers=args.workers,
         duels=args.duels,
@@ -200,6 +297,7 @@ def main() -> None:
         ppo_epochs=1,
         minibatch=sizes[0],
         board_representation=board,
+        **built,
     )
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -301,6 +399,12 @@ def main() -> None:
                     + ", ".join(f"{value:.1f}" for value in parts.values())
                     + f" ms   ({first / seconds:.2f} times the first)"
                 )
+            if args.profile:
+                trainer.config.minibatch = sizes[0]
+                again()
+                say("")
+                for line in profiled(trainer, trajectories):
+                    say(line)
             return trajectories
 
         say(f"A pass over an update's decisions, by the size of its minibatches: {args.checkpoint}")
@@ -330,6 +434,44 @@ def main() -> None:
                 f"one minibatch's answers at this precision and at 'highest' differ by at most "
                 f"{apart[0]:.1e} in an answer's score and {apart[1]:.1e} in the value"
             )
+        variants = []
+        if args.unfilled:
+            unfilled = (
+                "with PyTorch's deterministic algorithms, but the memory they hand out not "
+                "filled first, which they do unless told "
+                "(`torch.utils.deterministic.fill_uninitialized_memory`)"
+            )
+            variants.append((unfilled, True, False))
+        if args.nondeterministic:
+            off = (
+                "with PyTorch's deterministic algorithms off, which training asks for "
+                "(`configure_reproducible_torch`)"
+            )
+            variants.append((off, False, False))
+        for told, deterministic, filled in variants:
+            # A pass at the first size from the same weights on the same games
+            # twice as training makes it, then once this way: how far apart the
+            # weights each leaves are.
+            trainer.config.minibatch = sizes[0]
+            left = []
+            for setting in ((True, True), (True, True), (deterministic, filled)):
+                determinism(*setting)
+                again()
+                one_pass(trainer, trajectories)
+                left.append(
+                    {
+                        name: value.detach().clone()
+                        for name, value in trainer.model.state_dict().items()
+                    }
+                )
+            say("")
+            say(
+                f"The same {told}. One pass at {sizes[0]} from the same weights on the same games: "
+                f"twice as training makes it, the weights left apart by at most "
+                f"{weights_apart(left[0], left[1]):.1e}; this way, "
+                f"{weights_apart(left[0], left[2]):.1e} from the first"
+            )
+            trajectories = measure(say)
         if not args.compile:
             return
         say()
