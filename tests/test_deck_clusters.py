@@ -394,3 +394,28 @@ def test_the_student_distilling_alone_plays_only_the_taught_decks() -> None:
     assert not any("c" in pair.split(">") for pair in weights)
     with pytest.raises(SystemExit, match="learner's seat"):
         tool.distill_weights(found_clusters(), [0], 4.0, "single", "some")
+
+
+def test_every_cluster_gets_a_test_deck_nearest_its_mean_and_never_one_held_out():
+    found = {
+        "clusters": {"game-1": 0, "game-2": 0, "game-3": 0, "named": 1, "game-4": 1, "game-5": 1},
+        "strength": {"game-1": 0.2, "game-2": 0.5, "game-3": 0.8, "named": 0.5, "game-4": 0.4,
+                     "game-5": 0.6},
+        "held": ["game-2"],
+        "test": ["game-1"],
+    }  # fmt: skip
+    made = tool.teachers(found)
+    # Cluster 0's mean is 0.5: game-2 is nearest but held out, so the tie of game-1 and
+    # game-3 (0.3 away each) goes to the first by name; cluster 1's mean 0.5, two game
+    # decks 0.1 away, game-4 first by name; a named deck is never a test deck.
+    assert made["test"] == ["game-1", "game-4"]
+    assert made["held"] == found["held"] and made["clusters"] == found["clusters"]
+
+
+def test_the_rest_among_all_clusters_is_never_a_test_deck():
+    found = found_clusters()
+    drawn = tool.others(found, [0], seed=2012, among="all")
+    assert len(drawn) == 3 and "a" not in drawn and "c" not in drawn
+    assert drawn[0] == "b" and drawn[1] == "d"
+    with pytest.raises(SystemExit, match="drawn among"):
+        tool.others(found, [0], seed=2012, among="some")

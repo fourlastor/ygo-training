@@ -74,8 +74,10 @@ IN_FLIGHT=${IN_FLIGHT:-1040}
 FAST_SLOTS=${FAST_SLOTS:-$((((IN_FLIGHT + THREADS - 1) / THREADS + 1) / 2 * 2))}
 MINIBATCH=${MINIBATCH:-512}
 DRAWN_GAMES=${DRAWN_GAMES:-4}
-# The decks of the rest of the pool: one of each other cluster drawn at random, unless named.
+# The decks of the rest of the pool: one of each other cluster drawn at random, unless named;
+# AMONG=all draws one of every cluster, its test deck aside, where every cluster is taught.
 REST=${REST:-}
+AMONG=${AMONG:-untaught}
 # The champions of the clusters teach only where their own measure read that they gain.
 REQUIRE_GAIN=${REQUIRE_GAIN:-1}
 TRIES=${TRIES:-5}
@@ -267,7 +269,7 @@ if [[ " $PARTS " == *" measure "* ]]; then
   rest=$REST
   # shellcheck disable=SC2086
   [ -n "$rest" ] || rest=$("${python[@]}" tools/deck_clusters.py others "$CLUSTERS" --taught $TAUGHT \
-    --seed "$SEED")
+    --seed "$SEED" --among "$AMONG")
   for deck in $rest; do
     folder=$OUT/others/$deck
     mkdir -p "$folder"

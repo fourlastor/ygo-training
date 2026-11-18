@@ -9,7 +9,8 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-18 (active; continued to 32 updates and read: keeps it, 0.82 and
+**Last updated:** 2026-11-18 (active; sixteen teachers at once designed, confirmed and built;
+continued to 32 updates and read: keeps it, 0.82 and
 0.89 of the gains in 8,320 duels a deck, the rest −0.4 ± 0.2; its first 8 updates read: the student keeps 0.68 and 0.69 of the two
 champions' gains in 2,080 duels a deck, not told apart from either mark; the rest of
 the pool −0.2 ± 0.2; earlier the same day, refused to begin as built, its cluster
@@ -249,7 +250,58 @@ and some 6 minutes of updates for the two; it had not stopped rising. The rest o
 pool, played only in the other seat, stayed within half a point at every point, though
 by two standard errors only at 16 updates.
 
-**Current next step:** kept open, as agreed on 2026-11-18. Whether distillation holds
-for many teachers at once follows once the card's memory and the runs it can take at
-once are measured (infrastructure, outside the experiments), the teachers to be trained
-first.
+## Sixteen teachers at once (fixed and confirmed on 2026-11-18, before anything was built for them)
+
+The design's own follow-up for a student that keeps the gain: champions of all sixteen
+clusters distilled the same way, here as single-deck champions. It asks whether
+distillation keeps the gains of many teachers at once, where two had kept 0.82 and
+0.89. Confirmed on 2026-11-18, once the CUDA machine had been measured for runs at once
+(six at a time hold their speed; `docs/commands.md`, the card's memory).
+
+- **Teachers**: a champion of one deck of each of the sixteen clusters. A cluster's deck
+  is chosen as the clustering tool chose the three test decks: its game Deck nearest the
+  cluster's mean strength, never one of the two that fill the engine's memory, nor one
+  held out, which keeps the 32 held-out decks unplayed. That gives the three champions
+  made before (`game-0213`, `game-0482`, `game-0086`) and thirteen to train: `game-0010`,
+  `game-0319`, `game-0459`, `game-0432`, `game-0400`, `game-0157`, `game-0267`,
+  `game-0216`, `game-0076`, `game-0240`, `game-0060`, `game-0252` and `game-0344`
+  (clusters 3 to 15). Each is trained as the three were: PPO from batch seven's network
+  at 1e-4 for 960 updates of 520 duels, its deck in the learner's seat against the pool
+  by cluster (the `clusters` arm), none held out, read by the mean of its last six
+  checkpoints at 960; six at a time.
+- **Each champion's measure**: its deck on its suite against the start (16 games against
+  each deck met, 64 against each held out), by the start and by the champion: the gain
+  the first reading compares the student's with.
+- **The student**: distillation alone, as with two teachers. Batch seven's network plays
+  only the sixteen decks in the learner's seat, each alike, against the pool by cluster;
+  PPO's policy loss off; each seat's decisions held to its deck's champion, the other
+  seat's to the start. 8,320 duels a deck, the length that kept 0.82 and 0.89: 256
+  updates of 520, read at 128 and 256. No merge.
+- **The rest of the pool**: a deck drawn from each cluster other than its teacher's,
+  never one held out, by the start and the student.
+
+Readings, the same marks:
+
+1. *The student keeps the champions' gains*: on the sixteen decks pooled, three quarters
+   of each deck's champion's gain or more by two standard errors (**keeps it**); half or
+   less by two (**does not**); otherwise not told apart. Each deck told beside.
+2. *The rest of the pool holds*: no more than half a point under the start by two
+   standard errors (**holds**); half a point under or more (**slides**); otherwise not
+   told apart.
+
+Cost on the CUDA machine: some fifteen hours for the thirteen champions six at a time,
+a few hours of measure, and a few hours for the student and its measure.
+
+Built on 2026-11-18: `tools/deck_clusters.py teachers` writes the clusters with a test
+deck in each (`data/deck-clusters/batch-seven-teachers.json`) and `others --among all`
+draws the rest from every cluster, its test deck aside;
+`experiments/commands/many-teachers.sh` makes the champions with
+`experiments/commands/cluster-champions.sh` (the three made before are not made again),
+links their measures where the distillation reads them, and runs
+`experiments/commands/champions-distilled.sh` for the sixteen. Tried on the development
+machine's processor at the run's sizes for 2 updates, two stand-in teachers (the start
+itself) with their measures linked: the two decks alone in the learner's seat, each
+held to its teacher, and the report.
+
+**Current next step:** queued on the CUDA machine after the check of its cooling: the
+thirteen champions six at a time, their measures, then the student.

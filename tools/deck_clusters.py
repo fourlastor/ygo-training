@@ -14,7 +14,8 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
         --teachers single --learner taught --output W.json
     .venv/bin/python tools/deck_clusters.py distill-teachers CLUSTERS.json --taught 1 2 \\
         --teachers single --checkpoints ONE.pt TWO.pt --output TEACHERS.json
-    .venv/bin/python tools/deck_clusters.py others CLUSTERS.json --taught 1 2
+    .venv/bin/python tools/deck_clusters.py others CLUSTERS.json --taught 1 2 [--among all]
+    .venv/bin/python tools/deck_clusters.py teachers CLUSTERS.json --output TEACHERS.json
     .venv/bin/python tools/deck_clusters.py distilled-report CLUSTERS.json DIR --before BEFORE \\
         --taught 1 2 --teachers single --points 240 480 --runs RUNS
 
@@ -61,7 +62,9 @@ deck alone. `distill-weights` gives the student its duels against itself, in the
 learner's seat every deck not held out with the taught decks at SHARE times another's
 share, or by `--learner taught` the taught decks alone, the other seat by cluster; `distill-teachers` names each teacher and the decks it teaches
 (`train --distill-teachers`); `others` draws a deck of each other cluster to measure the
-rest of the pool on; `distilled-report` reads the measure in DIR (the taught clusters'
+rest of the pool on (`--among all`: of every cluster, its test deck aside); `teachers`
+gives every cluster a test deck, chosen as the largest clusters' were, for a teacher of
+each; `distilled-report` reads the measure in DIR (the taught clusters'
 measured decks in cluster-CLUSTER/DECK beside BEFORE's start and champion, the others in
 others/DECK) and takes that design's readings, and `merge-keeps` its first on the merge.
 """
@@ -98,6 +101,9 @@ SHARE = 4.0
 TEACHERS = ("clusters", "single")
 # The student's learner seat: every deck, or the taught decks alone (distillation alone).
 LEARNERS = ("all", "taught")
+# The rest of the pool: a deck of each cluster not taught, or of every cluster but its
+# test deck.
+AMONG = ("untaught", "all")
 CHAMPION_FILES = {"clusters": "cluster-1920.json", "single": "single.json"}
 
 
@@ -377,15 +383,51 @@ def distill_teachers(
     ]
 
 
-def others(found: dict[str, Any], taught: list[int], seed: int) -> list[str]:
-    """A deck drawn at random from each cluster not taught, none held out and none that
-    fills the engine's memory: the rest of the pool, measured."""
+def others(
+    found: dict[str, Any], taught: list[int], seed: int, among: str = "untaught"
+) -> list[str]:
+    """A deck drawn at random from each cluster not taught (``untaught``), or from every
+    cluster but never a test deck (``all``: where each cluster's test deck is taught),
+    none held out and none that fills the engine's memory: the rest of the pool,
+    measured."""
+    if among not in AMONG:
+        raise SystemExit(f"the rest is drawn among {', '.join(AMONG)}, not {among}")
     drawing = random.Random(seed)
+    tests = set(found["test"])
     return [
-        drawing.choice([deck for deck in decks if deck not in HEAVY])
+        drawing.choice([deck for deck in decks if deck not in HEAVY and deck not in tests])
+        if among == "all"
+        else drawing.choice([deck for deck in decks if deck not in HEAVY])
         for cluster, decks in sorted(members(found).items())
-        if cluster not in taught
+        if among == "all" or cluster not in taught
     ]
+
+
+def teachers(found: dict[str, Any]) -> dict[str, Any]:
+    """The clusters with a test deck in each, chosen as `chosen` chose them for the
+    largest: its game Deck nearest the cluster's mean strength, never one that fills
+    the engine's memory nor one held out (which stay unplayed); the rest as it was."""
+    held = set(found["held"])
+    strength = found["strength"]
+    test = []
+    for cluster, decks in sorted(_all_members(found).items()):
+        mean = sum(strength[deck] for deck in decks) / len(decks)
+        candidates = [
+            deck for deck in decks
+            if deck.startswith("game-") and deck not in HEAVY and deck not in held
+        ]  # fmt: skip
+        if not candidates:
+            raise SystemExit(f"cluster {cluster} has no game Deck to teach")
+        test.append(min(candidates, key=lambda deck: (abs(strength[deck] - mean), deck)))
+    return {**found, "test": test}
+
+
+def _all_members(found: dict[str, Any]) -> dict[int, list[str]]:
+    """Each cluster's decks, those held out among them."""
+    inside: dict[int, list[str]] = {}
+    for deck, cluster in sorted(found["clusters"].items()):
+        inside.setdefault(cluster, []).append(deck)
+    return inside
 
 
 def slides_reading(value: float, error: float) -> str:
@@ -894,6 +936,10 @@ def main() -> None:
     drawing_others.add_argument("clusters", type=Path)
     drawing_others.add_argument("--taught", type=int, nargs="+", default=[1, 2])
     drawing_others.add_argument("--seed", type=int, default=2012)
+    drawing_others.add_argument("--among", choices=AMONG, default="untaught")
+    teaching = commands.add_parser("teachers")
+    teaching.add_argument("clusters", type=Path)
+    teaching.add_argument("--output", type=Path, required=True)
     for command in ("distilled-report", "merge-keeps"):
         reading = commands.add_parser(command)
         reading.add_argument("clusters", type=Path)
@@ -938,7 +984,12 @@ def main() -> None:
         args.output.write_text(json.dumps(made, indent=1) + "\n")
     elif args.command == "others":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        print(" ".join(others(found, args.taught, args.seed)))
+        print(" ".join(others(found, args.taught, args.seed, args.among)))
+    elif args.command == "teachers":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        made = teachers(found)
+        args.output.write_text(json.dumps(made, indent=1) + "\n", encoding="utf8")
+        print(" ".join(made["test"]))
     elif args.command == "merge-keeps":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         result = distilled_report(

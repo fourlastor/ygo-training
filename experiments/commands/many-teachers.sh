@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Sixteen teachers at once (experiments/2026-11-17-champions-distilled.md, its section of
+# that name): a single-deck champion of a deck of each of the pool's sixteen clusters,
+# distilled together into batch seven's network. Run from the repository root on the
+# CUDA machine. PARTS names what is made, in its order:
+#
+# teachers. TEACHERS_FILE, the clusters of CLUSTERS with a test deck in each
+# (tools/deck_clusters.py teachers): the three test decks of before and thirteen more.
+#
+# champions. A champion of each test deck as the champions against the clusters were
+# made (experiments/commands/cluster-champions.sh, the `clusters` arm, 960 updates),
+# AT_ONCE at a time with THREADS threads each, into RUNS; those already made are not made
+# again. Each measured on its deck's suite against the start, by the start and by its
+# mean at 960, into MEASURED/DECK.
+#
+# before. Those measures as the distillation reads them: BEFORE/cluster-CLUSTER/DECK,
+# the suite, the start's games and the champion's (single.json), linked.
+#
+# distill. The student: distillation alone (experiments/commands/champions-distilled.sh,
+# its default), the sixteen decks in the learner's seat each taught by its champion,
+# UPDATES updates read at POINTS, the rest of the pool a deck of every cluster but its
+# teacher's; into STUDENT_RUNS and STUDENT_OUT, with its report.
+#
+#   bash experiments/commands/many-teachers.sh
+set -euo pipefail
+PARTS=${PARTS:-teachers champions before distill}
+CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
+TEACHERS_FILE=${TEACHERS_FILE:-data/deck-clusters/batch-seven-teachers.json}
+AT_ONCE=${AT_ONCE:-6}
+THREADS=${THREADS:-4}
+RUNS=${RUNS:-runs/cluster-champions}
+MEASURED=${MEASURED:-analysis/many-teachers/champions}
+BEFORE=${BEFORE:-analysis/many-teachers/before}
+STUDENT_RUNS=${STUDENT_RUNS:-runs/many-teachers}
+STUDENT_OUT=${STUDENT_OUT:-analysis/many-teachers/student}
+UPDATES=${UPDATES:-256}
+POINTS=${POINTS:-128 256}
+STEP=${STEP:-16}
+PYTHON=${PYTHON:-}
+python=(uv run python)
+[ -z "$PYTHON" ] || python=("$PYTHON")
+here=$(dirname "${BASH_SOURCE[0]}")
+
+if [[ " $PARTS " == *" teachers "* ]]; then
+  "${python[@]}" tools/deck_clusters.py teachers "$CLUSTERS" --output "$TEACHERS_FILE"
+fi
+if [ ! -f "$TEACHERS_FILE" ]; then
+  echo "Missing $TEACHERS_FILE: PARTS=teachers makes it" >&2
+  exit 1
+fi
+mapfile -t tests < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1]))["test"]))' "$TEACHERS_FILE")
+clusters=$(python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(str(f["clusters"][d]) for d in f["test"]))' "$TEACHERS_FILE")
+
+if [[ " $PARTS " == *" champions "* ]]; then
+  CLUSTERS=$TEACHERS_FILE ARMS=clusters AT_ONCE=$AT_ONCE THREADS=$THREADS POINTS=960 RUNS=$RUNS \
+    OUT=$MEASURED PARTS="run measure" PYTHON=$PYTHON bash "$here/cluster-champions.sh"
+fi
+
+if [[ " $PARTS " == *" before "* ]]; then
+  for deck in "${tests[@]}"; do
+    cluster=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["clusters"][sys.argv[2]])' "$TEACHERS_FILE" "$deck")
+    folder=$BEFORE/cluster-$cluster/$deck
+    mkdir -p "$folder"
+    for pair in suite:suite start:start single:clusters-960; do
+      source=$MEASURED/$deck/${pair#*:}.json
+      if [ ! -f "$source" ]; then
+        echo "Missing $source, $deck's champion measured" >&2
+        exit 1
+      fi
+      ln -sfn "$(realpath "$source")" "$folder/${pair%%:*}.json"
+    done
+  done
+fi
+
+if [[ " $PARTS " == *" distill "* ]]; then
+  # shellcheck disable=SC2086
+  CLUSTERS=$TEACHERS_FILE TAUGHT="$clusters" TEACHERS=single LEARNER=taught POLICY_LOSS_WEIGHT=0 \
+    SINGLE=$RUNS BEFORE=$BEFORE RUNS=$STUDENT_RUNS OUT=$STUDENT_OUT UPDATES=$UPDATES \
+    POINTS="$POINTS" STEP=$STEP MEAN_KEPT=1 AMONG=all PARTS="run measure report" \
+    PYTHON=$PYTHON bash "$here/champions-distilled.sh"
+fi
