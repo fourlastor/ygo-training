@@ -26,7 +26,8 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   updates (97 seconds), 2,080 duels a deck: 0.68 and 0.69 of the gains, the rest
   −0.2 ± 0.2, neither reading told apart. Continued to 32 updates, 8,320 duels a deck
   (some 6 minutes of updates): keeps it, 0.82 and 0.89 of the gains, the rest −0.4 ± 0.2
-  (not told apart). Closing it and what follows are to be decided.
+  (not told apart). Kept open: many teachers at once next, once the runs the card can
+  take at once are measured and the teachers trained.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

@@ -249,4 +249,7 @@ and some 6 minutes of updates for the two; it had not stopped rising. The rest o
 pool, played only in the other seat, stayed within half a point at every point, though
 by two standard errors only at 16 updates.
 
-**Current next step:** read; closing it and what follows are to be decided.
+**Current next step:** kept open, as agreed on 2026-11-18. Whether distillation holds
+for many teachers at once follows once the card's memory and the runs it can take at
+once are measured (infrastructure, outside the experiments), the teachers to be trained
+first.
