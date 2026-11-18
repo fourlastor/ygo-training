@@ -1,6 +1,6 @@
 # Bigger updates: twice the duels an update
 
-**Status:** ACTIVE
+**Status:** COMPLETED (read on 2026-11-18 and closed the same day: equivalent)
 
 **Proposed:** 2026-11-16
 
@@ -9,7 +9,8 @@ active record since [The expanded pool](2026-11-02-expanded-pool.md) was closed 
 day, whose record held it until then. **The design and reading were fixed and confirmed
 before anything was built.**
 
-**Last updated:** 2026-11-18 (read: equivalent, −0.13 ± 0.08 points; on 2026-11-17 the
+**Last updated:** 2026-11-18 (closed; read the same day: equivalent, −0.13 ± 0.08 points;
+on 2026-11-17 the
 larger arm stopped five times by the card's memory beside the smaller, to go on alone
 after it, and moved word for word from the expanded pool's record before that)
 
@@ -99,5 +100,11 @@ games, learns as much for the duels it plays, to within a tenth of a point; the 
 noise of a step put the cost of doubling at some 2.5% more duels, here some 0.06 points.
 By the design, a second machine is worth a card and the build of actors and a learner.
 
-**Current next step:** the design's consequence, a second card and the build of actors and
-a learner, is decided with the cluster champions' result.
+## Closed (2026-11-18)
+
+Read and closed on 2026-11-18: an update of twice the duels learns as much for the duels
+it plays, so one run can be shared by several machines, actors playing an update's duels
+with the network as it stands and a learner taking the update from all of them. Whether
+to buy the second card and build them is decided beside what follows:
+[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md), active from the
+same day.

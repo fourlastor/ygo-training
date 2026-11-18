@@ -16,23 +16,19 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
 
 ## Current active experiment
 
-- [Bigger updates: twice the duels an update](experiments/2026-11-17-bigger-updates.md),
-  since 2026-11-17: whether an update of PPO of twice the duels learns as much for the
-  duels it plays, so that several machines could share one run. The first half of batch
-  seven again from batch six's `pooled` network, 1,920 updates of 520 duels against 960
-  of 1,040, the same duels; read head to head on the same deals, equivalent when the
-  larger is no more than half a point under by two standard errors, worse at half a
-  point under or more. On the CUDA machine: the larger arm, refused at first by the
-  trainer's cap of 1,024 duels an update (lifted that morning, an update of 1,024 or
-  fewer dealt as before), then stopped five times by the card's memory beside the
-  smaller, went on alone after it. Read on 2026-11-18: equivalent, the larger arm
-  −0.13 ± 0.08 points against the smaller at their ends, the same per duel in time; by
-  the design a second machine is worth a card and the build of actors and a learner.
+- [Champions of a cluster's decks](experiments/2026-11-17-champions-of-clusters.md), since
+  2026-11-18, when the bigger updates were read and closed: whether one network trained
+  with every deck of a cluster in the learner's seat plays them better against the pool,
+  and keeps for a deck what a champion of that deck alone gains, so that champions of the
+  pool's 16 clusters could stand for its 546 decks. A champion each of `game-0482`'s and
+  `game-0086`'s clusters, 1,920 updates from batch seven's network; gains at 2 points or
+  more by two standard errors over its measured decks; keeps it at three quarters or more
+  of a deck's own champion's gain. On the CUDA machine: cluster 2's champion, stopped
+  five times by the card's memory beside cluster 1's, goes on alone, then the measure.
 
-  Next, fixed and queued after it:
-  [Champions of a cluster's decks](experiments/2026-11-17-champions-of-clusters.md)
-  (FUTURE), one champion for each of two clusters of the pool's decks, measured against
-  the start and against each test deck's own champion.
+  Next, fixed, confirmed and queued after it:
+  [Champions distilled on-policy into the pool's network](experiments/2026-11-17-champions-distilled.md)
+  (FUTURE), the two champions distilled into batch seven's network on its own duels.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
@@ -212,8 +208,8 @@ imitating runs are made with.
 | Status | Experiment | Summary |
 | --- | --- | --- |
 | FUTURE | [2026-11-17 — Champions distilled on-policy into the pool's network](experiments/2026-11-17-champions-distilled.md) | Proposed on 2026-11-17 from a review of how the training of large language models consolidates specialists: DeepSeek-V3.2 and V4 consolidate RL specialists from one start, and the one comparison of three teachers kept 0.94 of their gains by distillation on the student's own outputs, against 0.82 by training on the teachers' own outputs, as the copies here are made. The champions of two clusters distilled into batch seven's network on its own duels, a divergence to each cluster's champion at its decks' decisions and to the frozen start elsewhere, PPO kept, beside a merge of the champions' weight changes; kept when a cluster's decks keep three quarters of their champion's gain and the rest of the pool holds. To be taken on once the runs then queued are read, its design and readings fixed after the champions of a cluster's decks. |
-| FUTURE | [2026-11-17 — Champions of a cluster's decks](experiments/2026-11-17-champions-of-clusters.md) | Whether one network trained with every deck of a cluster in the learner's seat plays them better against the pool and keeps for a deck what that deck's own champion gains: champions of the pool's 16 clusters instead of its 546 decks. Two champions, of `game-0482`'s cluster and of `game-0086`'s, PPO from batch seven's network for 1,920 updates; gains at 2 points or more by two standard errors over its measured decks; keeps it at three quarters or more of a deck's own champion's gain. Design and readings fixed and confirmed on 2026-11-17 before anything was built; queued on the CUDA machine after the bigger updates. |
-| ACTIVE | [2026-11-17 — Bigger updates: twice the duels an update](experiments/2026-11-17-bigger-updates.md) | Whether an update of PPO of twice the duels learns as much for the duels it plays, so that several machines could share one run: the first half of batch seven again from batch six's `pooled` network, 1,920 updates of 520 duels against 960 of 1,040, read head to head on the same deals (equivalent when the larger is no more than half a point under by two standard errors). Design and reading fixed and confirmed on 2026-11-17 before anything was built. The trainer's cap of 1,024 duels an update lifted that morning (an update of 1,024 or fewer dealt as before); the larger arm stopped five times by the card's memory beside the smaller, and goes on alone after it. |
+| ACTIVE | [2026-11-17 — Champions of a cluster's decks](experiments/2026-11-17-champions-of-clusters.md) | Whether one network trained with every deck of a cluster in the learner's seat plays them better against the pool and keeps for a deck what that deck's own champion gains: champions of the pool's 16 clusters instead of its 546 decks. Two champions, of `game-0482`'s cluster and of `game-0086`'s, PPO from batch seven's network for 1,920 updates; gains at 2 points or more by two standard errors over its measured decks; keeps it at three quarters or more of a deck's own champion's gain. Design and readings fixed and confirmed on 2026-11-17 before anything was built; active since 2026-11-18, its second champion gone on alone after five stops by the card's memory. |
+| COMPLETED | [2026-11-17 — Bigger updates: twice the duels an update](experiments/2026-11-17-bigger-updates.md) | Whether an update of PPO of twice the duels learns as much for the duels it plays, so that several machines could share one run: the first half of batch seven again from batch six's `pooled` network, 1,920 updates of 520 duels against 960 of 1,040, read head to head on the same deals (equivalent when the larger is no more than half a point under by two standard errors). Design and reading fixed and confirmed on 2026-11-17 before anything was built. The trainer's cap of 1,024 duels an update lifted that morning (an update of 1,024 or fewer dealt as before); the larger arm stopped five times by the card's memory beside the smaller, and goes on alone after it. Read on 2026-11-18: equivalent, the larger arm −0.13 ± 0.08 points against the smaller at their ends over 195,716 games (−0.02 ± 0.08 at their halves), +2.14 ± 0.09 against the start where the smaller had +2.27 ± 0.09, the same per duel in time; so a second machine is worth a card and the build of actors and a learner. |
 | COMPLETED | [2026-11-16 — Champions against the pool's clusters](experiments/2026-11-16-champions-against-clusters.md) | Whether a deck's champion, trained against the pool's decks drawn by clusters of who beats whom, plays its deck better than the pool's network; whether what it learns holds against decks of its clusters it never met; and whether drawing by cluster pays over each deck alike: three test decks, two arms each, 960 updates from batch seven's network. Read on 2026-11-17: gains, +5.44 ± 0.31 points against the start; holds, +4.98 ± 0.48 against the decks held out where +5.33 ± 0.21 against those met of the same clusters; drawing by cluster not told apart (−0.02 ± 0.26). Looked at after the readings, the gain differs by cluster and a held-out deck's follows its own cluster's, so part of it is play against the kinds of decks a champion meets. A champion takes some 1.7 hours of the CUDA machine's card. Its follow-up, the same day: the champions of one deck made in their mirror lack as much against the decks they never met measured against the pool's network as against `all71` (+0.3 ± 0.6 points), so the figures of 2026-10-24 stand. |
 | COMPLETED | [2026-11-14 — The seventy-one's copy twice as wide](experiments/2026-11-14-seventy-one-wide.md) | The seventy-one's copy made again twice as wide with a third of the rate from halfway, and PPO from it only where it is stronger head to head than `seventy-one-champions`' copy. Read on 2026-11-16: not decided, 51.3% ± 0.2% of the deals against that copy, 0.05 points short of the mark, so the route from scratch is dropped; it plays its teachers 1.6 ± 0.1 points better, for a fifth more time an update. |
 | COMPLETED | [2026-11-12 — The copy's width and rate, at seventy-one decks](experiments/2026-11-12-copy-width-rate.md) | Fixed and read on 2026-11-12 on a rented card: the seventy-one's copy at twenty updates a deck fits the teachers' answers better twice as wide (+0.61 ± 0.01 points) and with a third of its rate from halfway (+0.45 ± 0.02), and worse half as wide (−1.15 ± 0.01); head to head against the teachers twice as wide wins 2.32 ± 0.19 points more of its deals, the lower rate 0.55 ± 0.17 more, and half as wide 3.37 ± 0.20 fewer. |

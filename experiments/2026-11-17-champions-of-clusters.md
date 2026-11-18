@@ -1,12 +1,17 @@
 # Champions of a cluster's decks
 
-**Status:** FUTURE (designed, and queued on the CUDA machine after [Bigger
-updates](2026-11-17-bigger-updates.md); active when it starts)
+**Status:** ACTIVE
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-17 (moved word for word from the expanded pool's record, where
-it was fixed)
+**Activated:** 2026-11-18, when [Bigger updates](2026-11-17-bigger-updates.md) was read
+and closed; its runs had begun on the CUDA machine after the bigger updates' measure, in
+the night. **The design and readings were fixed and confirmed before anything was
+built.**
+
+**Last updated:** 2026-11-18 (active; its second champion stopped five times by the
+card's memory beside the first and gone on alone; moved word for word from the expanded
+pool's record on 2026-11-17, where it was fixed)
 
 ## Champions of a cluster's decks (design and readings fixed on 2026-11-17, before anything was built)
 
@@ -60,4 +65,13 @@ What follows: gains and keeps it, champions of the pool's clusters, some 16 runs
 of 546; gains and does not keep it, longer runs or smaller clusters; does not gain,
 champions deck by deck or another route.
 
-**Current next step:** queued on the CUDA machine after the bigger updates' measure (`champions-of-clusters`): both runs at once, then the measure and the report.
+Run on the CUDA machine from 00:51 on 2026-11-18, both champions at once through MPS. The
+champion of cluster 1 ended its 1,920 updates; that of cluster 2 was stopped by the
+card's memory five times beside it, from 02:53 to 07:08, at 1,737 updates, and its tries
+ran out. Taken up again at 10:16 with one run at a time: cluster 2's champion goes on
+alone from its last checkpoint, then the measure and the report. Neither champion's
+duels change; only cluster 2's seconds an update are not all of the two at once.
+
+**Current next step:** cluster 2's champion alone to its end, then the measure and the
+report, on the CUDA machine; [Champions distilled on-policy](2026-11-17-champions-distilled.md)
+is queued after them.
