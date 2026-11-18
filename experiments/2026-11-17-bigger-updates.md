@@ -9,9 +9,9 @@ active record since [The expanded pool](2026-11-02-expanded-pool.md) was closed 
 day, whose record held it until then. **The design and reading were fixed and confirmed
 before anything was built.**
 
-**Last updated:** 2026-11-17 (the larger arm stopped five times by the card's memory
-beside the smaller, to go on alone after it; moved word for word from the expanded
-pool's record before that)
+**Last updated:** 2026-11-18 (read: equivalent, −0.13 ± 0.08 points; on 2026-11-17 the
+larger arm stopped five times by the card's memory beside the smaller, to go on alone
+after it, and moved word for word from the expanded pool's record before that)
 
 ## Bigger updates (design and readings fixed on 2026-11-17, before anything was built)
 
@@ -77,5 +77,27 @@ update, which held staleness of several updates in
 [Hilton et al. §5.1](https://arxiv.org/abs/2110.00641) and
 [AReaL Table 2](https://arxiv.org/abs/2505.24298), read again against `520`.
 
-**Current next step:** `1040` alone from its last checkpoint, then the measure and the
-report, on the CUDA machine.
+## Results (read on 2026-11-18)
+
+`1040` went on alone from its update 444 once `520` had ended, from 17:54 to 21:14 on
+2026-11-17, and the measure ran until 00:51 (`analysis/bigger-updates/`, its report in
+`report.txt`).
+
+1. **A bigger update learns as much for the duels it plays: equivalent.** `1040` at its
+   end against `520` at its end, game by game over 195,716 games: −0.13 ± 0.08 points, no
+   more than half a point under by two standard errors.
+
+Beside it: at their halves, −0.02 ± 0.08 points. Against the start, which wins 50.15% of
+the games: `520` +2.27 ± 0.09 points at its end and +1.61 ± 0.08 at its half, `1040`
++2.14 ± 0.09 and +1.59 ± 0.08. An update of `520` took 12.7 s and one of `1040` 24.9 s,
+the same a duel, each partly beside the other and partly alone. The clip fraction was
+0.016 and 0.020, the policy's divergence in an update 0.0015 and 0.0018: the later
+minibatches of the larger update a little further from the network that played them.
+
+What it says: an update of twice the duels, twice the optimizer's steps on one round of
+games, learns as much for the duels it plays, to within a tenth of a point; the measured
+noise of a step put the cost of doubling at some 2.5% more duels, here some 0.06 points.
+By the design, a second machine is worth a card and the build of actors and a learner.
+
+**Current next step:** the design's consequence, a second card and the build of actors and
+a learner, is decided with the cluster champions' result.

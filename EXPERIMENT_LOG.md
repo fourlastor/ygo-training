@@ -25,7 +25,9 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   point under or more. On the CUDA machine: the larger arm, refused at first by the
   trainer's cap of 1,024 duels an update (lifted that morning, an update of 1,024 or
   fewer dealt as before), then stopped five times by the card's memory beside the
-  smaller, goes on alone after it.
+  smaller, went on alone after it. Read on 2026-11-18: equivalent, the larger arm
+  −0.13 ± 0.08 points against the smaller at their ends, the same per duel in time; by
+  the design a second machine is worth a card and the build of actors and a learner.
 
   Next, fixed and queued after it:
   [Champions of a cluster's decks](experiments/2026-11-17-champions-of-clusters.md)
