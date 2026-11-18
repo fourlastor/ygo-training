@@ -2563,11 +2563,39 @@ MPS with 8 each.
 | Three at once | 60 each | 16.0 to 16.4 s | 1.13 to 1.53 and 1.25 to 1.59 GiB | 347,000 |
 
 Three at once do 1.85 times the work of one, and the card holds less than
-5 GiB of them. How many more it takes, with the card's memory run over into
-the machine's in CUDA's managed memory (`train --managed-memory`, through
-RMM: `uv run --group managed`), and which of the card's memory, its work,
-the machine's memory or its processors runs out first as runs are added, is
-measured by `bash experiments/commands/managed-memory.sh`.
+5 GiB of them. The batch of the stops, 520 decisions beside one of 150
+answers of 30 cards (2,422,650 card slots; `tools/padded_memory.py`), took
+5.43 GiB of the card played whole and 8.04 GiB trained on whole; apart,
+0.02 and 0.52 GiB, the same scores.
+
+`bash experiments/commands/managed-memory.sh` measured the rest the same day
+(`analysis/managed-memory/`, 8 updates a run of the same training, the
+first not counted). In CUDA's managed memory (`train --managed-memory`,
+RMM's pool in the place of PyTorch's allocator: `uv run --group managed`) a
+run alone took 9.9 s an update where it took 9.8 s, and chose every answer
+alike. Beside a process holding all of the card's memory but 1.5 GiB it
+went as fast, and with 0.75 GiB left at 25.3 s an update, where with
+PyTorch's allocator it stopped after 3 updates and before its first. Runs
+at once through MPS, the engines' 24 threads shared out among them:
+
+| Runs at once | PyTorch's allocator: an update, duels an hour | In managed memory | The card held at most | Busy: card, processors | The machine held |
+|---:|---|---|---:|---|---:|
+| 1 | 9.8 s, 191,000 | 9.9 s | 1.7 GiB | 62%, 19% | 13 GiB |
+| 3 | 12.2 s, 491,000 | 13.3 s, 468,000 | 3.0 GiB | 44%, 24% | 20 GiB |
+| 6 | 22.2 s, 600,000 | 24.2 s, 565,000 | 7.2 GiB | 63%, 44% | 44 GiB |
+| 10 | 4 of 10 out of the card's memory | 44.0 s, 519,000 | 11.6 GiB | 66%, 58% | 88 GiB |
+
+- **Six at once in the card's own memory do the most: 3.1 times a run
+  alone.** Ten do less than six even where managed memory carries them, and
+  hold 88 of the machine's 91 GiB: some 7 GiB a run beside the others.
+- **Managed memory costs nearly nothing where nothing runs over** and keeps
+  a run going where the card's memory is short; for runs that fit, PyTorch's
+  allocator is a few percent faster.
+- **The CUDA machine's processor runs at its thermal limit under a long
+  load**: its throttle counters stood at some 2.2 million events after 44
+  hours up. The same three runs, the same games to the decision, took
+  16.5 s an update in three-at-once.sh, begun after 40 minutes of measures,
+  and 12.2 s here: what a run sustains for hours is nearer the first.
 
 What a rented machine did with runs side by side is told below: there
 three runs against the pilots did 2.1 times the work of one, without MPS
