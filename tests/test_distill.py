@@ -14,7 +14,8 @@ from tests.views import SHOWN, step
 from ygo_training.__main__ import trainer_config
 from ygo_training.config import TrainerConfig
 from ygo_training.model import PolicyValueNet
-from ygo_training.optimization import PpoOptimizer
+from ygo_training.optimization import FrozenAnswers, PpoOptimizer
+from ygo_training.ppo_trainer import RESIDENT_TEACHERS, teachers_device
 from ygo_training.rewards import OutcomeRewardModel
 
 DECKS = ["fresh", "old", "older"]
@@ -367,3 +368,54 @@ def test_the_command_line_reads_the_teachers(tmp_path):
     made = trainer_config(args)
     assert made.distill_teachers == ["one.pt", "two.pt"]
     assert made.distill_teacher_decks == [["old"], ["older"]]
+
+
+# The frozen networks asked once for an update, before its minibatches
+# (`PpoOptimizer._frozen_answers`).
+
+
+def test_answers_asked_before_the_minibatches_are_those_a_minibatch_would_get(model):
+    held = taught(model, shaken(model), [shaken(model), shaken(model)])
+    duels = [duel("old", "fresh"), duel("older", "old"), duel("old", "older", decisions=4)]
+    samples, advantages, _ = held.prepare_samples(duels)
+    indices = list(range(len(samples)))
+    held._answers = None
+    asked = held.objective(samples, advantages, indices)
+    held._answers = held._frozen_answers(samples)
+    stored = held.objective(samples, advantages, indices)
+    held._answers = None
+    assert float(stored.distill_loss) == pytest.approx(float(asked.distill_loss), rel=1e-5)
+    assert torch.allclose(stored.distill_divergences, asked.distill_divergences, atol=1e-5)
+    assert stored.distill_by_network.keys() == asked.distill_by_network.keys()
+    for network, part in asked.distill_by_network.items():
+        assert torch.allclose(stored.distill_by_network[network], part, atol=1e-5)
+
+
+def test_an_update_asks_each_frozen_network_once_for_all_its_decisions(model):
+    held = taught(model, copy.deepcopy(model), [shaken(model), shaken(model)], minibatch=2)
+    metrics = held.update([duel("old", "older"), duel("older", "fresh")])
+    # The reference and the two teachers, each asked once although the update's
+    # decisions are spread over minibatches of 2.
+    assert metrics["distill_frozen_calls"] == 3.0
+    assert metrics["distill_teacher_0_decisions"] == 3.0
+    assert metrics["distill_teacher_1_decisions"] == 6.0
+    assert held._answers is None
+
+
+def test_stored_answers_are_padded_to_the_minibatch_and_never_lent_to_others():
+    answers = FrozenAnswers(
+        torch.tensor([1.0, 2.0, 3.0, 4.0, 5.0]),
+        torch.tensor([0, -1, 2]),
+        torch.tensor([2, 0, 3]),
+        calls=1,
+    )
+    found = answers.gathered([2, 0], 4)
+    assert found[0, :3].tolist() == [3.0, 4.0, 5.0] and torch.isneginf(found[0, 3])
+    assert found[1, :2].tolist() == [1.0, 2.0] and torch.isneginf(found[1, 2:]).all()
+    with pytest.raises(RuntimeError, match="held to no network"):
+        answers.gathered([1], 4)
+
+
+def test_many_teachers_are_kept_in_the_machines_memory():
+    assert teachers_device(RESIDENT_TEACHERS, "cuda") == "cuda"
+    assert teachers_device(RESIDENT_TEACHERS + 1, "cuda") == "cpu"

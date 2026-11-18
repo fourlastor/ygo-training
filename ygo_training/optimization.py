@@ -5,8 +5,10 @@ from __future__ import annotations
 import math
 import random
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import Any, NamedTuple
 
 import torch
@@ -112,6 +114,49 @@ def decision_advantage_metrics(
     return metrics
 
 
+# The decisions a frozen network is asked at a time, before an update's minibatches.
+FROZEN_BATCH = 1024
+
+
+@dataclass
+class FrozenAnswers:
+    """The answers frozen networks gave an update's decisions held to them, one flat
+    run of scores, each decision's at its offset (``-1`` where none) for as many as
+    it offers."""
+
+    flat: torch.Tensor
+    offsets: torch.Tensor
+    lengths: torch.Tensor
+    calls: int
+
+    def gathered(self, indices: list[int], width: int) -> torch.Tensor:
+        """The answers of the decisions ``indices`` as a minibatch pads them, to
+        ``width`` answers, minus infinity past each one's own."""
+        index = torch.as_tensor(indices, dtype=torch.long)
+        offsets, lengths = self.offsets[index], self.lengths[index]
+        if bool((offsets < 0).any()):
+            raise RuntimeError("a decision held to no network was asked its answers")
+        columns = torch.arange(width)
+        within = columns[None, :] < lengths[:, None]
+        places = (offsets[:, None] + columns[None, :]).clamp(0, len(self.flat) - 1)
+        return torch.where(within, self.flat[places], torch.tensor(float("-inf")))
+
+
+@contextmanager
+def _on_card(network: torch.nn.Module, device: Any) -> Iterator[None]:
+    """``network`` on ``device`` for as long as it is asked, where it is kept off
+    it; given back where it was."""
+    first = next(network.parameters(), None)
+    kept = first is not None and first.device != torch.device(device)
+    if kept:
+        network.to(device)
+    try:
+        yield
+    finally:
+        if kept:
+            network.to(first.device)
+
+
 class PpoOptimizer:
     """Own all gradient-producing work for a policy model."""
 
@@ -141,6 +186,8 @@ class PpoOptimizer:
         # is building or has built, by their rows, and that thread.
         self._ahead: dict[tuple[int, ...], Future] = {}
         self._builder: ThreadPoolExecutor | None = None
+        # The frozen networks' answers for the update under way (`_frozen_answers`).
+        self._answers: FrozenAnswers | None = None
         # The networks the imitation-only updates imitate, by the deck each
         # teaches, when their games are theirs and not a pilot's: each is
         # asked again at the decisions of its deck's seats, for what it gives
@@ -281,6 +328,11 @@ class PpoOptimizer:
         completed_epochs = 0.0
         epoch_kls: list[float] = []
 
+        # What each frozen network answers at the decisions held to it, asked once
+        # for the update, before its minibatches (`_frozen_answers`).
+        self._answers = self._frozen_answers(samples)
+        metrics["distill_frozen_calls"] = float(0 if self._answers is None else self._answers.calls)
+
         # Where the pool keeps the decisions, another thread builds the next
         # minibatch and sends it to the card while the card works on this
         # one: the same minibatches in the same order.  One thread, so that
@@ -367,6 +419,7 @@ class PpoOptimizer:
                 builder.shutdown(wait=True)
             self._builder = None
             self._ahead = {}
+            self._answers = None
 
         for name, values in observed.items():
             metrics[name] = sum(values) / max(1, len(values))
@@ -982,16 +1035,22 @@ class PpoOptimizer:
                     continue
                 places = torch.tensor(held, device=self.device)
                 with torch.no_grad():
-                    # The network is asked those decisions alone: each array of
-                    # the input has a decision in each of its rows.
-                    taught = apart.called(
-                        network,
-                        {
-                            key: value[places] if value.shape[:1] == (len(chunk),) else value
-                            for key, value in batch.items()
-                        },
-                        apart.SCORES,
-                    )[0]
+                    if self._answers is not None:
+                        # Asked before the update's minibatches (`_frozen_answers`).
+                        taught = self._answers.gathered(
+                            [indices[place] for place in held], logits.shape[1]
+                        ).to(self.device, non_blocking=True)
+                    else:
+                        # The network is asked those decisions alone: each array
+                        # of the input has a decision in each of its rows.
+                        taught = apart.called(
+                            network,
+                            {
+                                key: value[places] if value.shape[:1] == (len(chunk),) else value
+                                for key, value in batch.items()
+                            },
+                            apart.SCORES,
+                        )[0]
                     own = self._teacher_cross_entropy(taught, taught)
                 crossed = self._teacher_cross_entropy(logits[places], taught)
                 crossed_parts.append(crossed)
@@ -1105,6 +1164,50 @@ class PpoOptimizer:
             found[rows] = part
         assert found is not None
         return found
+
+    def _frozen_answers(self, samples: list[PreparedSample]) -> FrozenAnswers | None:
+        """What each frozen network, the reference, the second and every teacher,
+        answers at the decisions held to it, asked once for the update in calls of
+        `FROZEN_BATCH` decisions, where a minibatch would ask each network it holds
+        a decision of: with a teacher for each of hundreds of decks, a minibatch
+        holds decisions of hundreds of them. A network kept off the card
+        (`ppo_trainer.RESIDENT_TEACHERS`) is brought to it for its decisions. The
+        answers are what a call on a minibatch would give, but for the last digits
+        of a batch of other decisions; none where the run holds nothing."""
+        if self.reference is None:
+            return None
+        held: dict[int, list[int]] = defaultdict(list)
+        for index, sample in enumerate(samples):
+            if sample.step.get("_distilled"):
+                held[int(sample.step.get("_held_to", 0))].append(index)
+        if not held:
+            return None
+        networks = {0: self.reference, 1: self.second_reference}
+        networks.update({2 + index: teacher for index, teacher in enumerate(self.distill_teachers)})
+        parts: list[torch.Tensor] = []
+        offsets = torch.full((len(samples),), -1, dtype=torch.long)
+        lengths = torch.zeros(len(samples), dtype=torch.long)
+        filled = calls = 0
+        for held_to, indices in sorted(held.items()):
+            network = networks.get(held_to)
+            if network is None:
+                continue
+            with _on_card(network, self.device), torch.no_grad():
+                for start in range(0, len(indices), FROZEN_BATCH):
+                    part = indices[start : start + FROZEN_BATCH]
+                    given = self._input([samples[index].step for index in part])
+                    scores = apart.called(network, given, apart.SCORES)[0].float().cpu()
+                    offered = given["action_mask"].sum(1).cpu()
+                    calls += 1
+                    for row, index in enumerate(part):
+                        width = max(1, int(offered[row]))
+                        parts.append(scores[row, :width])
+                        offsets[index] = filled
+                        lengths[index] = width
+                        filled += width
+        if not parts:
+            return None
+        return FrozenAnswers(torch.cat(parts), offsets, lengths, calls)
 
     def _teacher_of(self, deck: str) -> torch.nn.Module:
         if deck not in self.teachers:

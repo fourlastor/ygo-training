@@ -41,6 +41,17 @@ from .pool import evaluate_games as pooled_games
 from .rewards import OutcomeRewardModel
 from .trainer import Trainer
 
+# The teachers a run keeps on the card; more are kept in the machine's memory, each
+# on the card while an update asks it (some 28 MB a network: 32 are under 1 GB).
+RESIDENT_TEACHERS = 32
+
+
+def teachers_device(count: int, device: str) -> str:
+    """Where a run's ``count`` teachers are kept: on its device where they are few,
+    in the machine's memory where they are more than `RESIDENT_TEACHERS`."""
+    return device if count <= RESIDENT_TEACHERS else "cpu"
+
+
 # The arrays of the model's input that hold cards by their codes.
 CARD_ARRAYS = ("state_card", "context_card", "action_card", "action_member_card", "history_card")
 # How many decisions the critic values at once, without a gradient.
@@ -214,15 +225,19 @@ class PpoTrainer(Trainer):
                     **described,
                     "decks": list(config.distill_second_decks or []),
                 }
-        # Teachers held to seat by seat, by the deck the seat plays.
+        # Teachers held to seat by seat, by the deck the seat plays: on the card
+        # where they are few, in the machine's memory where they are many, each
+        # brought to the card for its decisions of an update
+        # (`optimization.PpoOptimizer._frozen_answers`).
         self.distill_teachers: list[PolicyValueNet] = []
         if config.distill_teachers:
             assert self.reference_description is not None
             self.reference_description["teachers"] = []
+            kept = teachers_device(len(config.distill_teachers), self.device)
             for named, decks in zip(
                 config.distill_teachers, config.distill_teacher_decks or [], strict=True
             ):
-                network, described = self._frozen(named)
+                network, described = self._frozen(named, kept)
                 self.distill_teachers.append(network)
                 self.reference_description["teachers"].append({**described, "decks": list(decks)})
         self.optimizer = torch.optim.Adam(
@@ -322,12 +337,15 @@ class PpoTrainer(Trainer):
             }
         atexit.register(self.close)
 
-    def _frozen(self, named: str) -> tuple[PolicyValueNet, dict[str, Any]]:
-        """A frozen network the run holds decks to, and what tells it apart.
-        As with a teacher, the generator is left where the learner's left it."""
+    def _frozen(
+        self, named: str, device: str | None = None
+    ) -> tuple[PolicyValueNet, dict[str, Any]]:
+        """A frozen network the run holds decks to, and what tells it apart, on
+        ``device`` (the run's where not given). As with a teacher, the generator
+        is left where the learner's left it."""
         drawn = torch.get_rng_state()
         path = Path(named).resolve()
-        network, saved = load_inference_model(path, device=self.device)
+        network, saved = load_inference_model(path, device=device or self.device)
         torch.set_rng_state(drawn)
         network.requires_grad_(False)
         return network, {
