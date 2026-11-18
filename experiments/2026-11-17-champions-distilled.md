@@ -126,7 +126,43 @@ decks](2026-11-17-champions-of-clusters.md), it refused to begin on 2026-11-18 a
 those champions read not told apart (+1.26 ± 0.24 points against the start, under the
 mark of two), not that they gain.
 
-**Current next step:** its design's other teachers, the single-deck champions of the same
-clusters (`game-0482`'s and `game-0086`'s, PPO from the same start: +8.8 and +5.1 points
-against it), with the decks each teaches, the taught decks' share of the learner's seat
-and the first reading's decks fixed for them before it runs.
+## The single-deck champions as teachers, distilled alone first (fixed and confirmed on 2026-11-18, before anything was built for them)
+
+The design's other teachers, as fixed on 2026-11-17: the single-deck champions of the
+same clusters. What had been fixed for cluster teachers was fixed for them on 2026-11-18,
+before anything was built, and with it what is asked first: whether several champions can
+be distilled into one network efficiently. Once there are champions of every deck, the
+aim is to distill them together into one network and then perhaps go on with PPO.
+
+- **Teachers**: the champions of the two clusters' test decks, `game-0482`'s and
+  `game-0086`'s (the `clusters` arm of
+  [Champions against the pool's clusters](2026-11-16-champions-against-clusters.md), their
+  means at 960 updates), PPO from the same start as the student: +8.8 and +5.1 points
+  against it on the measure of the champions of a cluster's decks. Each teaches its own
+  deck alone.
+- **Distillation alone**: the student plays only the two decks in the learner's seat,
+  each alike, against a deck of the pool in the other seat, drawn by cluster as fixed,
+  never one held out. PPO's policy loss is off, its value loss and entropy bonus left as
+  they are. A decision of a seat playing `game-0482` is held to its champion, one playing
+  `game-0086` to its, and every other decision, the other seat's, to the start, each at
+  the hold's weight. 8 updates of 520 duels: 2,080 duels each in the learner's seat,
+  against the 499,200 its champion trained on. Read at 4 and 8 updates, each point by its
+  own checkpoint. If the student falls short of a reasonable strength on the two decks,
+  more of their duels follow, twice or four times as many.
+- **The first reading** is taken on the two test decks against their own champions'
+  gains, the two pooled, with the same marks: three quarters or more by two standard
+  errors keeps it, half or less does not. The two clusters' other measured decks, no
+  longer taught, are told beside. The second reading, the merge (now the start plus the
+  two single-deck champions' changes) and the rest stand as fixed. With the other decks
+  only in the other seat, the second reading tells less than in the run fixed on
+  2026-11-17.
+
+Considered and set aside the same day: the two decks at four times another deck's share
+of the learner's seat within the 480 updates of PPO fixed on 2026-11-17, some 1,900 duels
+each among the pool's ordinary training. That costs sixty times the updates for the same
+duels of the two decks, and asks a further question, whether the rest of the pool holds
+while the champions teach. It is the run for that question once distillation is shown to
+keep the gain.
+
+**Current next step:** built for distillation alone, then tried on the development
+machine and run on the CUDA machine.

@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
 # Champions distilled on-policy into the pool's network
-# (experiments/2026-11-17-champions-distilled.md): whether the champions of two clusters,
-# distilled into batch seven's network on its own duels, keep most of what they gained
-# while the rest of the pool holds. Run from the repository root on the CUDA machine once
-# experiments/commands/champions-of-clusters.sh has made and measured the champions
-# (CHAMPIONS, BEFORE). PARTS names what is made, in its order:
+# (experiments/2026-11-17-champions-distilled.md): whether champions of decks of two
+# clusters, distilled into batch seven's network on its own duels, keep most of what they
+# gained while the rest of the pool holds. Run from the repository root on the CUDA
+# machine once experiments/commands/champions-of-clusters.sh has measured the champions
+# (BEFORE). The teachers, by TEACHERS: `single`, the champion of each taught cluster's
+# test deck (SINGLE, the champions against the clusters' `clusters` arm at 960), teaching
+# that deck alone, as the design takes them since the champions of the clusters did not
+# read that they gain; `clusters`, the champion of each taught cluster (CHAMPIONS, at
+# 1,920), teaching the cluster's decks, where they read that they gain. PARTS names what
+# is made, in its order:
 #
-# merge. MERGED, START with both champions' changes from it summed
+# merge. MERGED, START with the champions' changes from it summed
 # (tools/merge_checkpoints.py), measured on the taught clusters' decks on BEFORE's suites.
 # The student starts from it where it keeps three quarters of the champions' gains
 # (tools/deck_clusters.py merge-keeps), from START otherwise.
 #
-# run. The student: PPO at RATE for UPDATES updates of DUELS duels, every one against
-# itself, every deck of the pool not held out in the learner's seat, the taught clusters'
-# at SHARE times another's share, the other seat by cluster (tools/deck_clusters.py
-# distill-weights); at each decision of a seat playing one of a champion's decks, the
-# divergence from that champion's answers (tools/deck_clusters.py distill-teachers), at
-# every other the divergence from START's, at DISTILL_WEIGHT times a transaction's weight;
-# a checkpoint every STEP. Stopped (the card's memory), it goes on from its last
-# checkpoint, TRIES times at most.
+# run. The student, at RATE for UPDATES updates of DUELS duels, every one against itself:
+# in the learner's seat, by LEARNER, the taught decks alone (`taught`) or every deck of the
+# pool not held out with the taught decks at SHARE times another's share (`all`), the
+# other seat by cluster (tools/deck_clusters.py distill-weights); at each decision of a
+# seat playing one of a champion's decks, the divergence from that champion's answers
+# (tools/deck_clusters.py distill-teachers), at every other the divergence from START's,
+# at DISTILL_WEIGHT times a transaction's weight; PPO's policy loss at POLICY_LOSS_WEIGHT,
+# none for distillation alone; a checkpoint every STEP. Stopped (the card's memory), it
+# goes on from its last checkpoint, TRIES times at most. Distillation alone, as the design
+# runs it first, is the default; the run of PPO fixed on 2026-11-17 is LEARNER=all
+# POLICY_LOSS_WEIGHT=1 UPDATES=480 POINTS="240 480" STEP=20 MEAN_KEPT=6.
 #
 # measure. Into OUT, the other seat played by START at its first choice, the same deals
 # for every network: the student's mean of its last MEAN_KEPT checkpoints at each of
@@ -43,15 +51,19 @@ START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
 FIRST=${FIRST:-82800}
 CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
 TAUGHT=${TAUGHT:-1 2}
+TEACHERS=${TEACHERS:-single}
+SINGLE=${SINGLE:-runs/cluster-champions}
 CHAMPIONS=${CHAMPIONS:-runs/champions-of-clusters}
 BEFORE=${BEFORE:-analysis/champions-of-clusters}
 RUNS=${RUNS:-runs/champions-distilled}
 OUT=${OUT:-analysis/champions-distilled}
 LOGS=${LOGS:-$OUT/logs}
-UPDATES=${UPDATES:-480}
-POINTS=${POINTS:-240 480}
-STEP=${STEP:-20}
-MEAN_KEPT=${MEAN_KEPT:-6}
+UPDATES=${UPDATES:-8}
+POINTS=${POINTS:-4 8}
+STEP=${STEP:-1}
+MEAN_KEPT=${MEAN_KEPT:-1}
+LEARNER=${LEARNER:-taught}
+POLICY_LOSS_WEIGHT=${POLICY_LOSS_WEIGHT:-0}
 RATE=${RATE:-1e-4}
 SEED=${SEED:-2012}
 SHARE=${SHARE:-4}
@@ -64,7 +76,7 @@ MINIBATCH=${MINIBATCH:-512}
 DRAWN_GAMES=${DRAWN_GAMES:-4}
 # The decks of the rest of the pool: one of each other cluster drawn at random, unless named.
 REST=${REST:-}
-# The champions teach only where their own measure read that they gain.
+# The champions of the clusters teach only where their own measure read that they gain.
 REQUIRE_GAIN=${REQUIRE_GAIN:-1}
 TRIES=${TRIES:-5}
 THIRTEEN=${THIRTEEN:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiator,heroes,infernity,monarch,morphtronic,rock-block,spellcaster}
@@ -75,10 +87,34 @@ AT_ONCE=$MEASURE_AT_ONCE
 # shellcheck source=experiments/commands/at-once.sh
 source "$(dirname "${BASH_SOURCE[0]}")/at-once.sh"
 
+# test_of CLUSTER: the cluster's test deck.
+test_of() {
+  python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(d for d in f["test"] if f["clusters"][d] == int(sys.argv[2])))' "$CLUSTERS" "$1"
+}
 champions=()
-for cluster in $TAUGHT; do
-  champions+=("$CHAMPIONS/cluster-$cluster-mean/1920.pt")
-done
+case $TEACHERS in
+  single)
+    for cluster in $TAUGHT; do
+      deck=$(test_of "$cluster")
+      champions+=("$SINGLE/$deck-clusters-mean/960.pt")
+      # The first reading takes a deck's own champion's gain from the champions'
+      # measure, where it played the deck's suite.
+      if [ ! -f "$BEFORE/cluster-$cluster/$deck/single.json" ]; then
+        echo "Missing $BEFORE/cluster-$cluster/$deck/single.json, $deck's own champion measured" >&2
+        exit 1
+      fi
+    done
+    ;;
+  clusters)
+    for cluster in $TAUGHT; do
+      champions+=("$CHAMPIONS/cluster-$cluster-mean/1920.pt")
+    done
+    ;;
+  *)
+    echo "TEACHERS is single or clusters, not $TEACHERS" >&2
+    exit 1
+    ;;
+esac
 for path in "$START" "$CLUSTERS" "${champions[@]}"; do
   if [ ! -f "$path" ]; then
     echo "Missing $path" >&2
@@ -99,7 +135,8 @@ for point in $POINTS; do
 done
 # The champions of the clusters are the teachers where they gain (the design): the first
 # reading of their measure (BEFORE/report.json) at its last point.
-if [ "$REQUIRE_GAIN" = 1 ] && [[ " $PARTS " == *" merge "* || " $PARTS " == *" run "* ]]; then
+if [ "$TEACHERS" = clusters ] && [ "$REQUIRE_GAIN" = 1 ] \
+  && [[ " $PARTS " == *" merge "* || " $PARTS " == *" run "* ]]; then
   gained=$(python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))["points"]; print(r[max(r, key=int)]["reading 1"])' "$BEFORE/report.json")
   if [ "$gained" != gains ]; then
     echo "The champions of the clusters read \"$gained\", not \"gains\": the design takes single-deck champions as teachers instead" >&2
@@ -159,7 +196,7 @@ if [[ " $PARTS " == *" merge "* ]]; then
   all_done
   # shellcheck disable=SC2086
   chosen=$("${python[@]}" tools/deck_clusters.py merge-keeps "$CLUSTERS" "$OUT" \
-    --before "$BEFORE" --taught $TAUGHT)
+    --before "$BEFORE" --taught $TAUGHT --teachers "$TEACHERS")
   if [ "$chosen" = merge ]; then
     echo "$merged" > "$RUNS/student.start"
   else
@@ -181,7 +218,7 @@ student() {
     --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH" --inference-graphs 0 --pool-groups 2
     --self-play-duels "$DUELS" --self-play-weights "$RUNS/student.weights.json"
     --distill-reference "$START" --distill-weight "$DISTILL_WEIGHT" --distill-decks "$met"
-    --distill-teachers "$RUNS/teachers.json"
+    --distill-teachers "$RUNS/teachers.json" --policy-loss-weight "$POLICY_LOSS_WEIGHT"
   )
   for ((try = 1; try <= TRIES; try++)); do
     if ! ls "$RUNS/student"/checkpoints/model-*.pt > /dev/null 2>&1; then
@@ -202,10 +239,12 @@ student() {
 if [[ " $PARTS " == *" run "* ]]; then
   # shellcheck disable=SC2086
   [ -f "$RUNS/student.weights.json" ] || "${python[@]}" tools/deck_clusters.py distill-weights \
-    "$CLUSTERS" --taught $TAUGHT --share "$SHARE" --output "$RUNS/student.weights.json"
+    "$CLUSTERS" --taught $TAUGHT --share "$SHARE" --teachers "$TEACHERS" --learner "$LEARNER" \
+    --output "$RUNS/student.weights.json"
   # shellcheck disable=SC2086
   [ -f "$RUNS/teachers.json" ] || "${python[@]}" tools/deck_clusters.py distill-teachers \
-    "$CLUSTERS" --taught $TAUGHT --checkpoints "${champions[@]}" --output "$RUNS/teachers.json"
+    "$CLUSTERS" --taught $TAUGHT --teachers "$TEACHERS" --checkpoints "${champions[@]}" \
+    --output "$RUNS/teachers.json"
   mkdir -p "$LOGS"
   student 2>&1 | tee -a "$LOGS/student.log"
 fi
@@ -246,5 +285,5 @@ fi
 if [[ " $PARTS " == *" report "* ]]; then
   # shellcheck disable=SC2086
   "${python[@]}" tools/deck_clusters.py distilled-report "$CLUSTERS" "$OUT" --before "$BEFORE" \
-    --taught $TAUGHT --points $POINTS --runs "$RUNS" | tee "$OUT/report.txt"
+    --taught $TAUGHT --teachers "$TEACHERS" --points $POINTS --runs "$RUNS" | tee "$OUT/report.txt"
 fi

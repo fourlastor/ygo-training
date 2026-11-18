@@ -327,3 +327,70 @@ def test_the_distilled_report_reads_a_measure(tmp_path: Path) -> None:
     shown = tool.distilled_shown(result, names, "student-4")
     assert "1. The student keeps a champion's gain: keeps it." in shown
     assert "2. The rest of the pool holds: holds" in shown
+
+
+def test_a_single_deck_champion_teaches_its_test_deck_alone() -> None:
+    teachers = tool.distill_teachers(found_clusters(), [0], ["one.pt"], "single")
+    assert teachers == [{"checkpoint": "one.pt", "decks": ["a"]}]
+    # Cluster 2 has no test deck, so no champion of one to teach it.
+    with pytest.raises(SystemExit, match="one test deck"):
+        tool.distill_teachers(found_clusters(), [0, 2], ["one.pt", "two.pt"], "single")
+    with pytest.raises(SystemExit, match="teachers are one of"):
+        tool.distill_teachers(found_clusters(), [0], ["one.pt"], "decks")
+
+
+def test_the_student_plays_the_single_deck_champions_decks_more() -> None:
+    weights = tool.distill_weights(found_clusters(), [0], 4.0, "single")
+    assert sum(weights.values()) == pytest.approx(1.0)
+    seat: dict[str, float] = {}
+    for pair, weight in weights.items():
+        seat[pair.split(">")[0]] = seat.get(pair.split(">")[0], 0.0) + weight
+    # The test deck a at four times the share of b, of its cluster but not taught.
+    assert seat["a"] == pytest.approx(4 * seat["b"]) and seat["b"] == pytest.approx(seat["d"])
+    assert "c" not in seat
+
+
+def test_the_distilled_report_reads_single_deck_teachers(tmp_path: Path) -> None:
+    found = found_clusters()
+    opponents = ["a", "b", "d", "e", "f"]
+
+    def file(path: Path, rate: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        won = round(64 * rate)
+        cases = {"x-vs-met-checkpoint": {o: (won, 64 - won, 64) for o in opponents}}
+        measure_file(path, cases)
+
+    before, out = tmp_path / "before" / "cluster-0", tmp_path / "out"
+    # The test deck a: its own champion gains 0.2 (the champion of its cluster 0.1, not
+    # its teacher here), the student 0.175; b, of its cluster but not taught, 0.05; c,
+    # held out, 0.025.
+    for deck in ("a", "b", "c"):
+        file(before / deck / "start.json", 0.5)
+    file(before / "a" / "single.json", 0.7)
+    file(before / "a" / "cluster-1920.json", 0.6)
+    file(before / "b" / "cluster-1920.json", 0.6)
+    file(out / "cluster-0" / "a" / "student-4.json", 0.675)
+    file(out / "cluster-0" / "b" / "student-4.json", 0.55)
+    file(out / "cluster-0" / "c" / "student-4.json", 0.525)
+    result = tool.distilled_report(
+        found, out, tmp_path / "before", [0], ["student-4"], None, "single"
+    )
+    end = result["names"]["student-4"]
+    assert end["keeps"][0] == pytest.approx(0.175 - 0.75 * 0.2, abs=0.01)
+    assert end["reading 1"] == "keeps it"
+    assert end["clusters"][0]["champion"][0] == pytest.approx(0.2, abs=0.01)
+    assert end["untaught"][0] == pytest.approx(0.05, abs=0.01)
+    assert end["held"][0] == pytest.approx(0.025, abs=0.01)
+    shown = tool.distilled_shown(result, ["student-4"], "student-4")
+    assert "the taught clusters' decks not taught +4.7" in shown  # 35 of 64 games
+
+
+def test_the_student_distilling_alone_plays_only_the_taught_decks() -> None:
+    weights = tool.distill_weights(found_clusters(), [0], 4.0, "single", "taught")
+    assert sum(weights.values()) == pytest.approx(1.0)
+    assert {pair.split(">")[0] for pair in weights} == {"a"}
+    # The other seat by cluster, none held out: d alone is its cluster's.
+    assert weights["a>d"] == pytest.approx(2 * weights["a>e"])
+    assert not any("c" in pair.split(">") for pair in weights)
+    with pytest.raises(SystemExit, match="learner's seat"):
+        tool.distill_weights(found_clusters(), [0], 4.0, "single", "some")

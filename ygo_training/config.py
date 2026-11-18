@@ -444,8 +444,15 @@ class TrainerConfig:
                 raise ValueError(f"{name} must be non-negative")
         if self.teacher_imitation_decay_updates < 0:
             raise ValueError("teacher_imitation_decay_updates must be non-negative")
-        if self.policy_loss_weight == 0.0 and not self.teacher_imitation_weight:
-            raise ValueError("a zero policy_loss_weight requires teacher imitation")
+        # With no policy loss the answers are taught only by a teacher: the copy's
+        # labels, or the divergence from frozen networks of a run that distils
+        # (experiments/2026-11-17-champions-distilled.md, distillation alone).
+        if (
+            self.policy_loss_weight == 0.0
+            and not self.teacher_imitation_weight
+            and not self.distill_weight
+        ):
+            raise ValueError("a zero policy_loss_weight requires teacher imitation or distillation")
         if not 0.0 < self.teacher_label_fraction <= 1.0:
             raise ValueError("teacher_label_fraction must be above 0 and at most 1")
         if self.teacher_label_fraction < 1.0 and not self.teacher_imitation_weight:

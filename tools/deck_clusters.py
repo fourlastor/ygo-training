@@ -10,12 +10,13 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
     .venv/bin/python tools/deck_clusters.py measured CLUSTERS.json CLUSTER --count 7
     .venv/bin/python tools/deck_clusters.py champions-report CLUSTERS.json DIR --which 1 2 \\
         --points 960 1920 --runs RUNS --before BEFORE
-    .venv/bin/python tools/deck_clusters.py distill-weights CLUSTERS.json --taught 1 2 --output W.json
+    .venv/bin/python tools/deck_clusters.py distill-weights CLUSTERS.json --taught 1 2 \\
+        --teachers single --learner taught --output W.json
     .venv/bin/python tools/deck_clusters.py distill-teachers CLUSTERS.json --taught 1 2 \\
-        --checkpoints ONE.pt TWO.pt --output TEACHERS.json
+        --teachers single --checkpoints ONE.pt TWO.pt --output TEACHERS.json
     .venv/bin/python tools/deck_clusters.py others CLUSTERS.json --taught 1 2
     .venv/bin/python tools/deck_clusters.py distilled-report CLUSTERS.json DIR --before BEFORE \\
-        --taught 1 2 --points 240 480 --runs RUNS
+        --taught 1 2 --teachers single --points 240 480 --runs RUNS
 
 `counts` reads measured pairings (`evaluate-suite` files whose cases are a deck
 against each of the others): each learner deck's wins, losses and games against
@@ -53,13 +54,15 @@ measured on, the cluster's test deck, COUNT more drawn at random and its decks h
 cluster-POINT.json, and on a test deck single.json, the deck's own champion) and takes
 that design's readings.
 
-Champions distilled on-policy (experiments/2026-11-17-champions-distilled.md):
-`distill-weights` gives the student its duels against itself, every deck not held out in
-the learner's seat, the taught clusters' decks at SHARE times another's share, the other
-seat by cluster; `distill-teachers` names each taught cluster's champion and the decks it
-teaches (`train --distill-teachers`); `others` draws a deck of each other cluster to
-measure the rest of the pool on; `distilled-report` reads the measure in DIR (the taught
-clusters' decks in cluster-CLUSTER/DECK beside BEFORE's start and champion, the others in
+Champions distilled on-policy (experiments/2026-11-17-champions-distilled.md), their
+teachers by TEACHERS: `clusters`, the champion of each taught cluster teaching the
+cluster's decks; `single`, the champion of each taught cluster's test deck teaching that
+deck alone. `distill-weights` gives the student its duels against itself, in the
+learner's seat every deck not held out with the taught decks at SHARE times another's
+share, or by `--learner taught` the taught decks alone, the other seat by cluster; `distill-teachers` names each teacher and the decks it teaches
+(`train --distill-teachers`); `others` draws a deck of each other cluster to measure the
+rest of the pool on; `distilled-report` reads the measure in DIR (the taught clusters'
+measured decks in cluster-CLUSTER/DECK beside BEFORE's start and champion, the others in
 others/DECK) and takes that design's readings, and `merge-keeps` its first on the merge.
 """
 
@@ -90,6 +93,12 @@ KEEPS, LOSES = 0.75, 0.5
 # the start; the taught clusters' decks at four times another's share of the seat.
 SLIDES = -0.005
 SHARE = 4.0
+# The champions distilled: each taught cluster's champion, or its test deck's own, and
+# the file of the champions' measure that holds its games on a deck's suite.
+TEACHERS = ("clusters", "single")
+# The student's learner seat: every deck, or the taught decks alone (distillation alone).
+LEARNERS = ("all", "taught")
+CHAMPION_FILES = {"clusters": "cluster-1920.json", "single": "single.json"}
 
 
 # The clusters.
@@ -312,17 +321,38 @@ def measured(found: dict[str, Any], cluster: int, count: int, seed: int) -> dict
 # Champions distilled on-policy.
 
 
-def distill_weights(found: dict[str, Any], taught: list[int], share: float) -> dict[str, float]:
-    """`train --self-play-weights` of the student the champions of ``taught`` are
-    distilled into: in the learner's seat every deck not held out, those of the taught
-    clusters at ``share`` times another's share; in the other seat a deck of the pool,
-    each cluster alike and each deck of a cluster alike; never a deck held out."""
+def taught_decks(found: dict[str, Any], taught: list[int], teachers: str) -> dict[int, list[str]]:
+    """The decks each taught cluster's teacher teaches: by ``clusters`` the cluster's,
+    none held out; by ``single`` its test deck alone."""
+    if teachers not in TEACHERS:
+        raise SystemExit(f"teachers are one of {', '.join(TEACHERS)}, not {teachers}")
     inside = members(found)
-    seat = {
-        deck: share if cluster in taught else 1.0
-        for cluster, decks in inside.items()
-        for deck in decks
+    if teachers == "clusters":
+        return {cluster: inside[cluster] for cluster in taught}
+    tests = {
+        cluster: [d for d in found["test"] if found["clusters"][d] == cluster] for cluster in taught
     }
+    if any(len(decks) != 1 for decks in tests.values()):
+        raise SystemExit("a taught cluster has one test deck")
+    return tests
+
+
+def distill_weights(
+    found: dict[str, Any], taught: list[int], share: float, teachers: str = "clusters",
+    learner: str = "all",
+) -> dict[str, float]:  # fmt: skip
+    """`train --self-play-weights` of the student the teachers of ``taught`` are
+    distilled into: in the learner's seat, by ``all``, every deck not held out, those the
+    teachers teach at ``share`` times another's share, or, by ``taught``, those alone,
+    each alike; in the other seat a deck of the pool, each cluster alike and each deck of
+    a cluster alike; never a deck held out."""
+    if learner not in LEARNERS:
+        raise SystemExit(f"the learner's seat is one of {', '.join(LEARNERS)}, not {learner}")
+    inside = members(found)
+    more = {deck for decks in taught_decks(found, taught, teachers).values() for deck in decks}
+    seat = {deck: share if deck in more else 1.0 for decks in inside.values() for deck in decks}
+    if learner == "taught":
+        seat = {deck: 1.0 for deck in more}
     total = sum(seat.values())
     other = {deck: 1.0 / (len(inside) * len(decks)) for decks in inside.values() for deck in decks}
     return {
@@ -333,15 +363,16 @@ def distill_weights(found: dict[str, Any], taught: list[int], share: float) -> d
 
 
 def distill_teachers(
-    found: dict[str, Any], taught: list[int], champions: list[str]
+    found: dict[str, Any], taught: list[int], champions: list[str], teachers: str = "clusters"
 ) -> list[dict[str, Any]]:
     """`train --distill-teachers`: each taught cluster's champion and the decks it
-    teaches, those of its cluster it trained, none held out."""
+    teaches: by ``clusters`` those of its cluster it trained, none held out; by
+    ``single`` the test deck it was the champion of."""
     if len(taught) != len(champions):
         raise SystemExit("one champion a taught cluster")
-    inside = members(found)
+    decks = taught_decks(found, taught, teachers)
     return [
-        {"checkpoint": champion, "decks": inside[cluster]}
+        {"checkpoint": champion, "decks": decks[cluster]}
         for cluster, champion in zip(taught, champions, strict=True)
     ]
 
@@ -367,17 +398,19 @@ def slides_reading(value: float, error: float) -> str:
 
 def distilled_report(
     found: dict[str, Any], directory: Path, before: Path, taught: list[int], names: list[str],
-    runs: Path | None = None,
+    runs: Path | None = None, teachers: str = "clusters",
 ) -> dict[str, Any]:  # fmt: skip
     """The measure of the champions distilled in ``directory``, for each of ``names``
-    (`student-POINT` or `merge`): on the taught clusters' measured decks the fraction of
-    each champion's gain kept, beside ``before``'s start and champion
-    (`cluster-1920.json`) on the same deals, and on the other clusters' decks the gain
-    over the start."""
+    (`student-POINT` or `merge`): on the taught decks measured the fraction of each
+    champion's gain kept, beside ``before``'s start and champion on the same deals
+    (`cluster-1920.json` by ``clusters``, `single.json` by ``single``); the gain over the
+    start of the taught clusters' other decks measured, not taught, and of those held
+    out; and on the other clusters' decks the gain over the start."""
     clusters, held = found["clusters"], set(found["held"])
-    result: dict[str, Any] = {"names": {}, "hours": None, "divergence": {}}
+    taught_by = taught_decks(found, taught, teachers)
+    result: dict[str, Any] = {"names": {}, "hours": None, "divergence": {}, "teachers": teachers}
     for name in names:
-        keeps, loses, never, rest = [], [], [], []
+        keeps, loses, never, untaught, rest = [], [], [], [], []
         by_cluster: dict[int, dict[str, list[tuple[float, float]]]] = {}
         decks: dict[str, Any] = {}
         for cluster in taught:
@@ -388,7 +421,9 @@ def distilled_report(
             for place in sorted(folder.iterdir()):
                 ours_path = place / f"{name}.json"
                 start_path = before / f"cluster-{cluster}" / place.name / "start.json"
-                champion_path = before / f"cluster-{cluster}" / place.name / "cluster-1920.json"
+                champion_path = (
+                    before / f"cluster-{cluster}" / place.name / CHAMPION_FILES[teachers]
+                )
                 if not ours_path.is_file() or not start_path.is_file():
                     continue
                 start, ours = shares(start_path), shares(ours_path)
@@ -396,6 +431,8 @@ def distilled_report(
                 told: dict[str, Any] = {"gain": gain(ours, start, clusters, met, True)}
                 if place.name in held:
                     never.append(told["gain"])
+                elif place.name not in taught_by[cluster]:
+                    untaught.append(told["gain"])
                 elif champion_path.is_file():
                     champion = shares(champion_path)
                     told["champion"] = gain(champion, start, clusters, met, True)
@@ -423,6 +460,8 @@ def distilled_report(
         if rest:
             entry["rest"] = pooled(rest)
             entry["reading 2"] = slides_reading(*entry["rest"])
+        if untaught:
+            entry["untaught"] = pooled(untaught)
         if never:
             entry["held"] = pooled(never)
         result["names"][name] = entry
@@ -449,7 +488,7 @@ def distilled_shown(result: dict[str, Any], names: list[str], read: str) -> str:
         lines.append(
             f"1. The student keeps a champion's gain: {last['reading 1']}. Its gain less three "
             f"quarters of the champion's: {p(last['keeps'])} points; less half of it: "
-            f"{p(last['loses'])}; the taught clusters pooled."
+            f"{p(last['loses'])}; the champions' decks pooled."
         )
     if "reading 2" in last:
         lines.append(
@@ -467,6 +506,8 @@ def distilled_shown(result: dict[str, Any], names: list[str], read: str) -> str:
             )
         if "reading 1" in entry:
             parts.append(f"reading 1 {entry['reading 1']};")
+        if "untaught" in entry:
+            parts.append(f"the taught clusters' decks not taught {p(entry['untaught'])};")
         if "held" in entry:
             parts.append(f"held out {p(entry['held'])};")
         if "rest" in entry:
@@ -840,10 +881,13 @@ def main() -> None:
     weighing_student.add_argument("clusters", type=Path)
     weighing_student.add_argument("--taught", type=int, nargs="+", default=[1, 2])
     weighing_student.add_argument("--share", type=float, default=SHARE)
+    weighing_student.add_argument("--teachers", choices=TEACHERS, default="clusters")
+    weighing_student.add_argument("--learner", choices=LEARNERS, default="all")
     weighing_student.add_argument("--output", type=Path, required=True)
     naming_teachers = commands.add_parser("distill-teachers")
     naming_teachers.add_argument("clusters", type=Path)
     naming_teachers.add_argument("--taught", type=int, nargs="+", default=[1, 2])
+    naming_teachers.add_argument("--teachers", choices=TEACHERS, default="clusters")
     naming_teachers.add_argument("--checkpoints", nargs="+", required=True)
     naming_teachers.add_argument("--output", type=Path, required=True)
     drawing_others = commands.add_parser("others")
@@ -858,6 +902,7 @@ def main() -> None:
         reading.add_argument("--taught", type=int, nargs="+", default=[1, 2])
         reading.add_argument("--points", type=int, nargs="+", default=[240, 480])
         reading.add_argument("--runs", type=Path, default=None)
+        reading.add_argument("--teachers", choices=TEACHERS, default="clusters")
     args = parser.parse_args()
     if args.command == "counts":
         args.output.write_text(json.dumps(counts(args.measures)) + "\n", encoding="utf8")
@@ -885,23 +930,27 @@ def main() -> None:
         print(json.dumps(measured(found, args.cluster, args.count, args.seed)))
     elif args.command == "distill-weights":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        made = distill_weights(found, args.taught, args.share)
+        made = distill_weights(found, args.taught, args.share, args.teachers, args.learner)
         args.output.write_text(json.dumps(made) + "\n")
     elif args.command == "distill-teachers":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        made = distill_teachers(found, args.taught, args.checkpoints)
+        made = distill_teachers(found, args.taught, args.checkpoints, args.teachers)
         args.output.write_text(json.dumps(made, indent=1) + "\n")
     elif args.command == "others":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         print(" ".join(others(found, args.taught, args.seed)))
     elif args.command == "merge-keeps":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        result = distilled_report(found, args.directory, args.before, args.taught, ["merge"])
+        result = distilled_report(
+            found, args.directory, args.before, args.taught, ["merge"], None, args.teachers
+        )
         print("merge" if result["names"]["merge"].get("reading 1") == "keeps it" else "start")
     elif args.command == "distilled-report":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         names = [f"student-{point}" for point in args.points] + ["merge"]
-        result = distilled_report(found, args.directory, args.before, args.taught, names, args.runs)
+        result = distilled_report(
+            found, args.directory, args.before, args.taught, names, args.runs, args.teachers
+        )
         (args.directory / "report.json").write_text(json.dumps(result, indent=1) + "\n")
         print(distilled_shown(result, names, f"student-{args.points[-1]}"))
     elif args.command == "champions-report":

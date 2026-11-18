@@ -88,10 +88,24 @@ def test_imitation_only_updates_and_teacher_imitation_are_mutually_exclusive():
 
 
 def test_a_zero_policy_weight_needs_teacher_labels():
-    with pytest.raises(ValueError, match="requires teacher imitation"):
+    with pytest.raises(ValueError, match="requires teacher imitation or distillation"):
         TrainerConfig(policy_loss_weight=0.0)
     dagger = TrainerConfig(policy_loss_weight=0.0, teacher_imitation_weight=1.0)
     assert dagger.policy_loss_weight == 0.0
+
+
+def test_a_zero_policy_weight_may_distil_alone():
+    distilled = TrainerConfig(
+        policy_loss_weight=0.0,
+        learner_decks=["blackwing", "lightsworn"],
+        opponent_decks=["blackwing", "lightsworn"],
+        distill_reference="start.pt",
+        distill_weight=1.0,
+        distill_decks=["blackwing", "lightsworn"],
+        distill_teachers=["champion.pt"],
+        distill_teacher_decks=[["blackwing"]],
+    )
+    assert distilled.policy_loss_weight == 0.0 and distilled.distill_weight == 1.0
 
 
 def test_thinned_labels_need_teacher_imitation():
