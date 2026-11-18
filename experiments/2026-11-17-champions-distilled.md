@@ -9,7 +9,8 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-18 (active; run and read: the student keeps 0.68 and 0.69 of the two
+**Last updated:** 2026-11-18 (active; continued to 32 updates and read: keeps it, 0.82 and
+0.89 of the gains in 8,320 duels a deck, the rest −0.4 ± 0.2; its first 8 updates read: the student keeps 0.68 and 0.69 of the two
 champions' gains in 2,080 duels a deck, not told apart from either mark; the rest of
 the pool −0.2 ± 0.2; earlier the same day, refused to begin as built, its cluster
 teachers not reading that they gain; proposed on 2026-11-17 from a review of how the training of large
@@ -215,4 +216,37 @@ Agreed the same day, the student short of three quarters: the same run continued
 updates, read at 16 and 32 (4,160 and 8,320 duels a deck) beside 4 and 8, on the CUDA
 machine from 13:53 (`UPDATES=32 POINTS="4 8 16 32"`, at `896105ea` as before).
 
-**Current next step:** the continuation's measure and report on the CUDA machine.
+## The run continued to 32 updates (read on 2026-11-18)
+
+Its 24 updates more and the measure of updates 16 and 32 ran from 13:53 to 14:34, some
+6 minutes of updates in all for the 32.
+
+1. **The student keeps a champion's gain: keeps it.** After 32 updates, 8,320 duels a
+   deck, the two decks pooled: its gain less three quarters of its champion's
+   +0.7 ± 0.3 points, less half of it +2.4 ± 0.3. `game-0482` +7.2 ± 0.6 points against
+   the start where its champion gained +8.8 (0.82 of it), `game-0086` +4.5 ± 0.5 where
+   its champion gained +5.1 (0.89).
+2. **The rest of the pool holds: not told apart.** −0.4 ± 0.2 points over a deck of each
+   other cluster.
+
+Through the run, the share of each champion's gain kept and the rest of the pool:
+
+| Updates | Duels a deck | `game-0482` | `game-0086` | The rest |
+|---|---|---|---|---|
+| 4 | 1,040 | 0.53 | 0.56 | −0.4 ± 0.2 |
+| 8 | 2,080 | 0.68 | 0.69 | −0.2 ± 0.2 |
+| 16 | 4,160 | 0.75 | 0.80 | −0.1 ± 0.2 (holds) |
+| 32 | 8,320 | 0.82 | 0.89 | −0.4 ± 0.2 |
+
+Beside them: the two clusters' other decks measured, no longer taught, +0.1 ± 0.2 points
+at 32 updates; their decks held out −0.2 ± 0.3. The divergence from each champion at
+its deck's decisions was 0.023 and 0.029 at the end, still falling; from the start at
+the other seat's decisions, 0.009.
+
+What it says: distillation on the student's own duels kept more than three quarters of
+both champions' gains in 8,320 duels a deck, under 2% of what a champion trained on,
+and some 6 minutes of updates for the two; it had not stopped rising. The rest of the
+pool, played only in the other seat, stayed within half a point at every point, though
+by two standard errors only at 16 updates.
+
+**Current next step:** read; closing it and what follows are to be decided.
