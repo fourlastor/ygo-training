@@ -250,6 +250,16 @@ and some 6 minutes of updates for the two; it had not stopped rising. The rest o
 pool, played only in the other seat, stayed within half a point at every point, though
 by two standard errors only at 16 updates.
 
+Whether the divergence the run logs at every update could stand in for a measure (looked
+at on 2026-11-18): the share of a champion's gain still missing went down with it at the
+four points, but not at one rate for both decks. `game-0482` missed 7.4 to 7.9 times its
+divergence from its champion (0.063, 0.043, 0.033 and 0.023 at 4, 8, 16 and 32 updates),
+`game-0086` 5.7 times at 4 updates and 3.7 at 32 (0.077 to 0.029). One rate for both
+puts a share within 0.06 (0.04 to 0.09 off at single points). The divergence tells when
+a copy stops coming closer, not how much of a gain it keeps: the readings stay measured.
+The sixteen decks at 128 and 256 updates tell whether a rate taken from one measure of a
+deck holds at its next.
+
 ## Sixteen teachers at once (fixed and confirmed on 2026-11-18, before anything was built for them)
 
 The design's own follow-up for a student that keeps the gain: champions of all sixteen
@@ -291,6 +301,15 @@ Readings, the same marks:
 
 Cost on the CUDA machine: some fifteen hours for the thirteen champions six at a time,
 a few hours of measure, and a few hours for the student and its measure.
+
+Told beside, agreed on 2026-11-18 after a review of where the work goes: how short a
+champion can be. Each of the sixteen champions' single checkpoints at 120, 240, 480 and
+960 updates on its deck's suite against the start, the share of the gain at 960 that
+each point reaches, the sixteen pooled
+(`experiments/commands/champion-lengths.sh`, nothing trained, some two hours, six
+measures at a time as the champions' own). With only 480 and 960 measured before (nine tenths of the gain at 480), a
+curve through them puts some two thirds at 240; the length the pool's champions are
+trained to is decided on these figures.
 
 Built on 2026-11-18: `tools/deck_clusters.py teachers` writes the clusters with a test
 deck in each (`data/deck-clusters/batch-seven-teachers.json`) and `others --among all`
