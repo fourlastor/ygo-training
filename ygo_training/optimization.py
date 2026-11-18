@@ -703,7 +703,11 @@ class PpoOptimizer:
                 if asked:
                     with torch.no_grad():
                         taught = self._taught(given, [decks[place] for place in places])
-                logits, values, _ = self.model.evaluate(given, detach_value=detach_value)
+                logits, values, _ = apart.called(
+                    lambda part: self.model.evaluate(part, detach_value=detach_value),
+                    given,
+                    apart.EVALUATED,
+                )
                 return logits, values, taught
             if detach_value:
                 logits, values, _ = self.evaluate_steps(self.model, chunk, detach_value=True)
@@ -880,7 +884,7 @@ class PpoOptimizer:
         if self.card_head is None:
             if distilled:
                 batch = self._input(chunk)
-                logits, values = self.model(batch)
+                logits, values = apart.called(self.model, batch, apart.SCORES)
             else:
                 logits, values = self.forward_steps(self.model, chunk)
             actions = torch.tensor([step["chosen"] for step in chunk], device=self.device)
@@ -888,7 +892,9 @@ class PpoOptimizer:
             # The network's own parts, which the head that learns how cards
             # work reads, from the same pass.
             batch = self._input(chunk)
-            logits, values, state, tokens, action = self.model.parts(batch)
+            logits, values, state, tokens, action = apart.called(
+                self.model.parts, batch, apart.PARTS
+            )
             actions = torch.tensor([step["chosen"] for step in chunk], device=self.device)
             labels = labels_of(batch)
             if labels is not None:
@@ -978,11 +984,13 @@ class PpoOptimizer:
                 with torch.no_grad():
                     # The network is asked those decisions alone: each array of
                     # the input has a decision in each of its rows.
-                    taught = network(
+                    taught = apart.called(
+                        network,
                         {
                             key: value[places] if value.shape[:1] == (len(chunk),) else value
                             for key, value in batch.items()
-                        }
+                        },
+                        apart.SCORES,
                     )[0]
                     own = self._teacher_cross_entropy(taught, taught)
                 crossed = self._teacher_cross_entropy(logits[places], taught)
@@ -1015,8 +1023,9 @@ class PpoOptimizer:
         model: torch.nn.Module,
         steps: list[dict[str, Any]],
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        """The model's answers to ``steps``, read where their decisions are kept."""
-        return model(self._input(steps))
+        """The model's answers to ``steps``, read where their decisions are kept,
+        a minibatch padded far past what its decisions hold given apart (`apart`)."""
+        return apart.called(model, self._input(steps), apart.SCORES)
 
     def evaluate_steps(
         self,
@@ -1026,7 +1035,11 @@ class PpoOptimizer:
         detach_value: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """The same path, with the lead predicted for every answer."""
-        return model.evaluate(self._input(steps), detach_value=detach_value)
+        return apart.called(
+            lambda given: model.evaluate(given, detach_value=detach_value),
+            self._input(steps),
+            apart.EVALUATED,
+        )
 
     def _input(self, steps: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
         """The batch the model is given for ``steps``, built where their
@@ -1075,14 +1088,18 @@ class PpoOptimizer:
         of one deck's decisions is given to its teacher whole."""
         named = sorted(set(decks))
         if len(named) == 1:
-            taught, _ = self._teacher_of(named[0])(given)
+            taught, _ = apart.called(self._teacher_of(named[0]), given, apart.SCORES)
             return taught
         found: torch.Tensor | None = None
         for deck in named:
             rows = torch.tensor(
                 [row for row, own in enumerate(decks) if own == deck], device=self.device
             )
-            part, _ = self._teacher_of(deck)({name: value[rows] for name, value in given.items()})
+            part, _ = apart.called(
+                self._teacher_of(deck),
+                {name: value[rows] for name, value in given.items()},
+                apart.SCORES,
+            )
             if found is None:
                 found = part.new_empty((len(decks), *part.shape[1:]))
             found[rows] = part

@@ -128,3 +128,139 @@ def test_a_transaction_with_a_wide_decision_is_a_minibatch_of_its_own():
     assert [index for chunk in found[:-1] for index in chunk] == [
         index for chunk in rest for index in chunk
     ]
+
+
+# A batch padded far past what its decisions hold (`apart.SLOTS`): a decision of
+# many answers of many cards pads every decision beside it to them.
+
+
+def test_a_batch_within_its_slots_is_planned_whole():
+    answers = np.array([2, 3, 2, 30])
+    members = np.array([0, 0, 1, 8])
+    # Four decisions padded to 30 answers of 8 cards: 4 x 30 x 9 = 1,080 slots.
+    assert apart.slots(4, 30, 8) == 1_080
+    assert apart.plan(answers, members) is None
+
+
+def test_a_heavy_decision_is_planned_apart_from_the_light_ones(monkeypatch):
+    monkeypatch.setattr(apart, "SLOTS", 64)
+    answers = np.array([2, 3, 2, 30, 2])
+    members = np.array([0, 0, 1, 8, 0])
+    found = apart.plan(answers, members)
+    assert found is not None
+    assert [part.tolist() for part in found] == [[0, 1, 2, 4], [3]]
+
+
+def test_decisions_alike_and_past_their_slots_are_planned_in_rows_that_fit(monkeypatch):
+    monkeypatch.setattr(apart, "SLOTS", 100)
+    answers = np.full(7, 10)
+    members = np.full(7, 1)
+    # 20 slots a decision: five fit in 100.
+    found = apart.plan(answers, members)
+    assert found is not None
+    assert [part.tolist() for part in found] == [[0, 1, 2, 3, 4], [5, 6]]
+
+
+def test_a_part_planned_is_planned_whole_again(monkeypatch):
+    # The networks stacked give each part to themselves again (`stacked`).
+    monkeypatch.setattr(apart, "SLOTS", 4_000)
+    generator = np.random.default_rng(7)
+    answers = generator.integers(1, 40, size=60)
+    answers[[5, 17]] = apart.WIDE + 9
+    members = generator.integers(0, 6, size=60)
+    found = apart.plan(answers, members)
+    assert found is not None
+    assert sorted(np.concatenate(found).tolist()) == list(range(60))
+    for part in found:
+        assert apart.plan(answers[part], members[part]) is None
+        # The wide decisions apart from the others, as ever, and every part
+        # within its slots but a decision past them on its own.
+        assert len(set(apart.wide(answers[part]).tolist())) == 1
+        held = apart.slots(len(part), answers[part].max(), members[part].max())
+        assert held <= apart.SLOTS or len(part) == 1
+    assert any(len(part) > 1 for part in found)
+
+
+# A selection of many answers, each of several cards.
+HEAVY = view(
+    choices=[
+        choice(
+            ACTIVATE,
+            named(code=MONSTER),
+            members=[
+                named(code=(MONSTER, OTHER_MONSTER, SPELL)[(index + k) % 3]) for k in range(4)
+            ],
+        )
+        for index in range(12)
+    ]
+)
+
+
+def test_a_batch_past_its_slots_is_given_in_parts_each_trimmed(monkeypatch):
+    whole = arrays(ORDINARY, HEAVY, PICKED, ORDINARY)
+    assert apart.parts(whole) is None
+    monkeypatch.setattr(apart, "SLOTS", 64)
+    split = apart.parts(whole)
+    assert split is not None
+    (light, theirs), (heavy, mine) = split
+    assert light.tolist() == [0, 2, 3] and heavy.tolist() == [1]
+    assert theirs["action_member_mask"].shape == (3, 2, 2)
+    assert mine["action_member_mask"].shape == (1, 12, 4)
+
+
+@pytest.mark.parametrize("board", ["mean-pool", "individual-tokens"])
+def test_a_batch_given_in_parts_is_answered_as_the_whole_batch_is(board, monkeypatch):
+    torch.manual_seed(7)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16, board_representation=board).eval()
+    whole = arrays(ORDINARY, HEAVY, NAMING, PICKED, HEAVY, ORDINARY)
+    with torch.no_grad():
+        expected = model({name: torch.from_numpy(array) for name, array in whole.items()})
+    monkeypatch.setattr(apart, "SLOTS", 64)
+    assert len(apart.parts(whole)) >= 3
+    with torch.no_grad():
+        found = apart.answered(model, whole, "cpu")
+    offered = torch.from_numpy(whole["action_mask"])
+    assert torch.allclose(found[0][offered], expected[0][offered], atol=1e-5)
+    assert torch.isneginf(found[0][~offered]).all()
+    assert torch.allclose(found[1], expected[1], atol=1e-5)
+
+
+@pytest.mark.parametrize("board", ["mean-pool", "individual-tokens"])
+def test_training_called_in_parts_gives_the_whole_batchs_answers_and_gradients(board, monkeypatch):
+    torch.manual_seed(11)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16, board_representation=board)
+    whole = arrays(ORDINARY, HEAVY, PICKED, HEAVY, NAMING, ORDINARY)
+    given = {name: torch.from_numpy(array) for name, array in whole.items()}
+    offered = given["action_mask"]
+
+    def run(slots: int) -> tuple[list[torch.Tensor], dict[str, torch.Tensor]]:
+        monkeypatch.setattr(apart, "SLOTS", slots)
+        model.zero_grad()
+        logits, values, leads = apart.called(model.evaluate, given, apart.EVALUATED)
+        scores, worth = apart.called(model, given, apart.SCORES)
+        loss = (
+            logits.masked_fill(~offered, 0.0).pow(2).sum()
+            + values.sum()
+            + leads.sum()
+            + scores.masked_fill(~offered, 0.0).sum()
+            + worth.sum()
+        )
+        loss.backward()
+        grads = {
+            name: parameter.grad.clone()
+            for name, parameter in model.named_parameters()
+            if parameter.grad is not None
+        }
+        return [logits, values, leads, scores, worth], grads
+
+    expected, expected_grads = run(1 << 30)
+    found, found_grads = run(64)
+    assert torch.allclose(found[0][offered], expected[0][offered], atol=1e-5)
+    assert torch.isneginf(found[0][~offered]).all() and torch.isneginf(found[3][~offered]).all()
+    for place in (1, 3, 4):
+        assert torch.allclose(found[place], expected[place], atol=1e-5)
+    assert torch.allclose(found[2][offered], expected[2][offered], atol=1e-5)
+    assert (found[2][~offered] == 0).all()
+    assert expected_grads.keys() == found_grads.keys()
+    for name, grad in expected_grads.items():
+        assert torch.allclose(found_grads[name], grad, atol=1e-4), name

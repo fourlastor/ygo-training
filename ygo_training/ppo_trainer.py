@@ -914,6 +914,13 @@ class PpoTrainer(Trainer):
             },
         )
 
+    def _let_go(self) -> None:
+        """The card's memory the run holds and no longer uses given back, after
+        its games and after its pass: several runs share the card (MPS), and a
+        run's cache would otherwise keep the most it ever held from the others."""
+        if self.device == "cuda":
+            torch.cuda.empty_cache()
+
     def train_update(
         self,
         checkpoint: Path | None = None,
@@ -944,6 +951,7 @@ class PpoTrainer(Trainer):
         else:
             self._playing_with = None
             trajectories, metrics = self.collect()
+        self._let_go()
         metrics.update(hidden)
         metrics["recomputed_rollout_estimates"] = float(
             self.policy_optimizer.recompute_rollout_estimates(trajectories)
@@ -1018,6 +1026,11 @@ class PpoTrainer(Trainer):
         metrics["peak_accelerator_memory_bytes"] = float(
             torch.cuda.max_memory_allocated() if self.device == "cuda" else 0
         )
+        # What the card held for the run at most, its cache beside what it used.
+        metrics["peak_accelerator_reserved_bytes"] = float(
+            torch.cuda.max_memory_reserved() if self.device == "cuda" else 0
+        )
+        self._let_go()
         self._last_pass = (update_started, time.perf_counter())
         metrics["ppo_update_seconds"] = self._last_pass[1] - update_started
         if self._stream is not None:
