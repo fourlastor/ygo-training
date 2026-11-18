@@ -17,6 +17,7 @@ from typing import Any, Self
 import numpy as np
 import torch
 
+from . import managed
 from .card_head import PREFIX, CardHead
 from .card_table import CardTable
 from .champion_records import Recordings
@@ -917,8 +918,9 @@ class PpoTrainer(Trainer):
     def _let_go(self) -> None:
         """The card's memory the run holds and no longer uses given back, after
         its games and after its pass: several runs share the card (MPS), and a
-        run's cache would otherwise keep the most it ever held from the others."""
-        if self.device == "cuda":
+        run's cache would otherwise keep the most it ever held from the others.
+        In managed memory the pool keeps it, and the driver pages what is idle."""
+        if self.device == "cuda" and not managed.installed():
             torch.cuda.empty_cache()
 
     def train_update(
@@ -932,7 +934,7 @@ class PpoTrainer(Trainer):
         """An update: its games, then its pass. With ``ahead``, an update
         follows it, and where the run plays the next update's games beside
         the pass (`TrainerConfig.overlap`) they are begun before it."""
-        if self.device == "cuda":
+        if self.device == "cuda" and not managed.installed():
             torch.cuda.reset_peak_memory_stats()
         self._kept_seconds = 0.0
         hidden = self._hide(step)
@@ -1023,13 +1025,19 @@ class PpoTrainer(Trainer):
                 if name.startswith("board_")
             )
         )
-        metrics["peak_accelerator_memory_bytes"] = float(
-            torch.cuda.max_memory_allocated() if self.device == "cuda" else 0
-        )
-        # What the card held for the run at most, its cache beside what it used.
-        metrics["peak_accelerator_reserved_bytes"] = float(
-            torch.cuda.max_memory_reserved() if self.device == "cuda" else 0
-        )
+        if managed.installed():
+            # PyTorch counts none of it: RMM's count, at most since the run began.
+            held = managed.held()
+            metrics["managed_memory_bytes"] = held["now"]
+            metrics["peak_managed_memory_bytes"] = held["most"]
+        else:
+            metrics["peak_accelerator_memory_bytes"] = float(
+                torch.cuda.max_memory_allocated() if self.device == "cuda" else 0
+            )
+            # What the card held for the run at most, its cache beside what it used.
+            metrics["peak_accelerator_reserved_bytes"] = float(
+                torch.cuda.max_memory_reserved() if self.device == "cuda" else 0
+            )
         self._let_go()
         self._last_pass = (update_started, time.perf_counter())
         metrics["ppo_update_seconds"] = self._last_pass[1] - update_started

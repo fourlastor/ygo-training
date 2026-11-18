@@ -124,6 +124,11 @@ class TrainerConfig:
     # decision's scores then differ in their last digits from those of its
     # own batch.  0: every call as it is.
     inference_graphs: int | None = None
+    # The run's tensors in CUDA's managed memory, which the driver pages out to
+    # the machine's RAM where the card's memory does not hold them
+    # (ygo_training/managed.py): RMM's pool in the place of PyTorch's
+    # allocator, on a card and with no calls from graphs, which need PyTorch's.
+    managed_memory: bool = False
     seed: int = 2011
     device: str = "cpu"
     learning_rate: float = 3e-4
@@ -382,6 +387,12 @@ class TrainerConfig:
             raise ValueError("pool_groups_over must be non-negative")
         if self.inference_graphs is not None and self.inference_graphs < 0:
             raise ValueError("inference_graphs must be non-negative")
+        if self.managed_memory and not str(self.device).startswith("cuda"):
+            raise ValueError("managed_memory is the card's memory: a run on a card")
+        if self.managed_memory and self.inference_graphs != 0:
+            raise ValueError(
+                "calls from graphs need PyTorch's allocator: managed_memory with inference_graphs 0"
+            )
         if self.duels < self.workers:
             raise ValueError("duels must be at least workers")
         if self.workers > MAX_SEEDED_WORKERS:

@@ -41,3 +41,8 @@ dev = [
     "ruff>=0.16.0",
     "scalene>=2.3.0",
 ]
+# The card's tensors in CUDA's managed memory (`train --managed-memory`,
+# ygo_training/managed.py), for the runs that ask for it: `uv run --group managed`.
+managed = [
+    "rmm-cu13>=26.10; sys_platform == 'linux'",
+]

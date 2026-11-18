@@ -12,6 +12,7 @@ from typing import Any
 
 import torch
 
+from . import managed
 from .checkpoints import (
     card_options,
     discard,
@@ -313,6 +314,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         hide_identities=args.hide_identities,
         rollout_estimates=args.rollout_estimates,
         duels_in_flight=args.duels_in_flight,
+        managed_memory=args.managed_memory,
         overlap=args.overlap,
         self_play_duels=args.self_play_duels,
         self_play_weights=(
@@ -351,6 +353,9 @@ def train(args: argparse.Namespace) -> None:
     )
     run_defaults(args, described)
     config = trainer_config(args)
+    if config.managed_memory:
+        # Before anything asks the card for memory: the trainer's network first.
+        managed.install()
     if config.duels_in_flight and args.eval_every:
         raise ValueError(
             "a run with duels in flight is not evaluated as it goes (--eval-every 0): "

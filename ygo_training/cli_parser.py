@@ -475,6 +475,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--managed-memory",
+        action="store_true",
+        help=(
+            "the run's tensors in CUDA's managed memory, RMM's pool in the place of PyTorch's "
+            "allocator, which the driver pages out to the machine's RAM where the card's "
+            "memory does not hold them (ygo_training/managed.py; uv run --group managed; on a "
+            "card, with --inference-graphs 0)"
+        ),
+    )
+    parser.add_argument(
         "--overlap",
         choices=OVERLAPS,
         default="",
