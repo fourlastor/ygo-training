@@ -2596,6 +2596,16 @@ at once through MPS, the engines' 24 threads shared out among them:
   hours up. The same three runs, the same games to the decision, took
   16.5 s an update in three-at-once.sh, begun after 40 minutes of measures,
   and 12.2 s here: what a run sustains for hours is nearer the first.
+- **In balanced mode it holds** (`powerprofilesctl set balanced`, the same
+  day; the same script, `RUNS=runs/balanced`, 60 updates a run): three at
+  once 12.6 s an update and six at once 22.4 s, their first ten updates and
+  their last ten alike (12.7 and 12.6 s, 22.0 and 22.7 s), 474,000 and
+  586,000 duels an hour; a run alone 10.1 s. The processor still sat at
+  89 to 90 °C under three and six at once and met its limit some 60,000
+  times, at a mean 3.8 to 3.9 GHz: a long load in balanced mode goes about a
+  quarter faster than in performance mode hot (16.5 s), as fast as cool.
+  The machine's cooler (Noctua NH-L9i-17xx, 37 mm, rated by Noctua for the
+  i5-14600K with no headroom) is what it meets.
 
 What a rented machine did with runs side by side is told below: there
 three runs against the pilots did 2.1 times the work of one, without MPS
