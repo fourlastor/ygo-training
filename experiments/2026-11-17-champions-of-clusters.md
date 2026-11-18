@@ -9,9 +9,10 @@ and closed; its runs had begun on the CUDA machine after the bigger updates' mea
 the night. **The design and readings were fixed and confirmed before anything was
 built.**
 
-**Last updated:** 2026-11-18 (active; its second champion stopped five times by the
-card's memory beside the first and gone on alone; moved word for word from the expanded
-pool's record on 2026-11-17, where it was fixed)
+**Last updated:** 2026-11-18 (read: a gain of +1.26 ± 0.24 points, not told apart from
+the mark of two; it does not keep a deck's own champion's gain; its second champion had
+been stopped five times by the card's memory beside the first and gone on alone; moved
+word for word from the expanded pool's record on 2026-11-17, where it was fixed)
 
 ## Champions of a cluster's decks (design and readings fixed on 2026-11-17, before anything was built)
 
@@ -72,6 +73,47 @@ ran out. Taken up again at 10:16 with one run at a time: cluster 2's champion go
 alone from its last checkpoint, then the measure and the report. Neither champion's
 duels change; only cluster 2's seconds an update are not all of the two at once.
 
-**Current next step:** cluster 2's champion alone to its end, then the measure and the
-report, on the CUDA machine; [Champions distilled on-policy](2026-11-17-champions-distilled.md)
-is queued after them.
+## Results (read on 2026-11-18)
+
+Cluster 2's champion ended its 1,920 updates alone at 10:48, and the measure ran until
+11:31 (`analysis/champions-of-clusters/`, its report in `report.txt`). The start and each
+test deck's own champion played their games again as they had in the morning's measure,
+case by case.
+
+1. **A champion of a cluster plays its decks better: not told apart.** At 1,920 updates,
+   over the decks it trained that are measured, the two clusters pooled: +1.26 ± 0.24
+   points against the start. That is more than half a point and less than two, by two
+   standard errors: a gain, under the mark.
+2. **As much as a deck's own champion: does not.** On the two test decks, the deals
+   paired: its gain less three quarters of the deck's champion's, −4.1 ± 0.3 points; less
+   half of it, −2.3 ± 0.3. On `game-0482` the cluster's champion gained +2.8 ± 0.5 where
+   the deck's own champion gained +8.8 ± 0.6, about a third. On `game-0086` it gained
+   −0.6 ± 0.5 where the deck's own champion gained +5.1 ± 0.5, nothing.
+
+Beside them:
+
+- At 960 updates, as many as a deck's own champion played: +0.43 ± 0.23 over the decks
+  trained, a third of the gain at 1,920. On the test decks, +1.0 and +0.6, a ninth of their
+  own champions' gains.
+- Each cluster alone at 1,920: cluster 1's champion +1.79 ± 0.36 over its decks trained
+  that are measured, cluster 2's +0.72 ± 0.31.
+- The decks held out, which their cluster's champion never played: −0.5 ± 0.5 at 1,920,
+  the clusters pooled. They differ by cluster: cluster 1's (`exodia`, `game-0035`)
+  −2.5 ± 0.7, cluster 2's (`game-0090`, `game-0139`) +1.4 ± 0.6.
+- Each deck's gain at 1,920, each about ±1.0, runs from −2.7 (`exodia`, held out) to +4.1
+  (`game-0436`). Among the decks trained, `game-0083` is at −1.7 and `destiny-hero` at
+  −1.1.
+- 8.6 hours of updates for cluster 1's champion and 6.8 for cluster 2's.
+
+What it says: a deck of a cluster played some 1/40 of the duels its own champion played,
+and gained some 1.3 points at 1,920 updates, where its own champion gained 5 to 9 points
+at 960. At that length, one network for a cluster of some 40 decks does not make a
+champion of each. Its gain still rose from 960 updates to 1,920. The design's cases leave
+this one between them: longer runs or smaller clusters follow a gain that does not keep a
+deck's champion's gain, but the gain here is also under its mark.
+
+[Champions distilled on-policy](2026-11-17-champions-distilled.md), queued after the
+measure, refused to begin as built: its design takes single-deck champions of the same
+clusters as teachers when these do not read that they gain.
+
+**Current next step:** read; closing it and what follows it are to be decided.

@@ -6,8 +6,9 @@ day before anything was built; to run on the CUDA machine once
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-17 (proposed, from a review of how the training of large
-language models consolidates specialists; its design and readings confirmed, the
+**Last updated:** 2026-11-18 (refused to begin as built, its cluster teachers not
+reading that they gain; proposed on 2026-11-17 from a review of how the training of large
+language models consolidates specialists, its design and readings confirmed, the
 length, the routing of the decks held out, the measure of the rest of the pool and the
 pooling of the two clusters fixed with them)
 
@@ -120,6 +121,12 @@ and tried on the development machine's processor at the run's sizes for 4 update
 the start standing in for the champions. The run refuses to begin unless the champions
 of a cluster's decks read that they gain, the design's condition for them to teach.
 
-**Current next step:** queued on the CUDA machine after
-[Champions of a cluster's decks](2026-11-17-champions-of-clusters.md), whose champions
-are its teachers.
+Queued on the CUDA machine after [Champions of a cluster's
+decks](2026-11-17-champions-of-clusters.md), it refused to begin on 2026-11-18 as built:
+those champions read not told apart (+1.26 ± 0.24 points against the start, under the
+mark of two), not that they gain.
+
+**Current next step:** its design's other teachers, the single-deck champions of the same
+clusters (`game-0482`'s and `game-0086`'s, PPO from the same start: +8.8 and +5.1 points
+against it), with the decks each teaches, the taught decks' share of the learner's seat
+and the first reading's decks fixed for them before it runs.
