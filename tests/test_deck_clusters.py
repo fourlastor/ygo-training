@@ -419,3 +419,27 @@ def test_the_rest_among_all_clusters_is_never_a_test_deck():
     assert drawn[0] == "b" and drawn[1] == "d"
     with pytest.raises(SystemExit, match="drawn among"):
         tool.others(found, [0], seed=2012, among="some")
+
+
+def test_the_lengths_report_tells_each_points_share_of_the_last(tmp_path: Path):
+    found = found_clusters()
+    found["test"] = ["a"]
+    opponents = ["a", "b", "d", "e", "f"]
+
+    def file(path: Path, rate: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        won = round(64 * rate)
+        measure_file(path, {"x-vs-met-checkpoint": {o: (won, 64 - won, 64) for o in opponents}})
+
+    for name, rate in (
+        ("start", 0.5),
+        ("single-1", 0.55),
+        ("single-2", 0.6),
+        ("clusters-960", 0.62),
+    ):
+        file(tmp_path / "a" / f"{name}.json", rate)
+    result = tool.lengths_report(found, tmp_path, ["a"], [1, 2])
+    assert result["pooled"]["2"]["share"] == pytest.approx(1.0)
+    assert result["pooled"]["1"]["share"] == pytest.approx(0.05 / 0.1, abs=0.05)
+    assert result["decks"]["a"]["mean 960"][0] == pytest.approx(0.12, abs=0.01)
+    assert "1 updates:" in tool.lengths_shown(result, [1, 2])
