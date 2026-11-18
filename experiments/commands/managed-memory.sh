@@ -17,9 +17,15 @@
 #    duels an hour of all of them, the runs that stopped.
 #
 # Each run is given TIMEOUT seconds at most. The card's memory in use and the
-# machine's, how busy the card is and how busy the processors, are sampled every
-# SAMPLE seconds through each part, into OUT: which of them runs out first as
-# runs are added.
+# machine's, how busy the card is and how busy the processors, the processors'
+# temperature and clock, are sampled every SAMPLE seconds through each part, into
+# OUT: which of them runs out first as runs are added. The processors' throttle
+# count is read as each part begins and ends: how often they met their thermal
+# limit through it.
+#
+# WAYS names the allocators the parts after the first go with (1 managed memory,
+# 0 PyTorch's), SQUEEZE none to leave the second part out: for a long load in the
+# card's memory alone, `SQUEEZE= MANY="3 6" MANY_UPDATES=60 WAYS=0`.
 #
 #   bash experiments/commands/managed-memory.sh
 set -euo pipefail
@@ -34,6 +40,7 @@ SQUEEZE=${SQUEEZE:-1.5 0.75}
 SQUEEZED_UPDATES=${SQUEEZED_UPDATES:-6}
 MANY=${MANY:-3 6 10}
 MANY_UPDATES=${MANY_UPDATES:-8}
+WAYS=${WAYS:-1 0}
 TIMEOUT=${TIMEOUT:-1800}
 SAMPLE=${SAMPLE:-15}
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
@@ -92,11 +99,22 @@ run() {
   echo "$(date +%H:%M) $name ended ($status)"
 }
 
+# throttled: how many times the processors have met their thermal limit since
+# the machine started, the package's count (0 where it is not told).
+throttled() {
+  cat /sys/devices/system/cpu/cpu0/thermal_throttle/package_throttle_count 2> /dev/null || echo 0
+}
+
 # sampled FILE: every SAMPLE seconds into FILE, until `sampled_stop`: the time, the
-# card's memory in use (MiB), the machine's (MiB), how busy the card was (%) and
-# how busy the processors were since the sample before (% of all of them).
+# card's memory in use (MiB), the machine's (MiB), how busy the card was (%), how
+# busy the processors were since the sample before (% of all of them), the
+# processors' package temperature (°C) and their mean clock (MHz). The throttle
+# count as it begins and ends goes to FILE.throttled.
 sampler=
+sampler_file=
 sampled() {
+  sampler_file=$1
+  throttled > "$1.throttled"
   (
     read -r _ user nice system idle iowait irq softirq steal _ < /proc/stat
     before_busy=$((user + nice + system + irq + softirq + steal))
@@ -113,14 +131,18 @@ sampled() {
       processors=$(((busy - before_busy) * 100 / (all - before_all > 0 ? all - before_all : 1)))
       before_busy=$busy before_all=$all
       read -r card_memory card_busy <<< "$card"
-      echo "$(date +%s) $card_memory $machine $card_busy $processors"
+      temperature=$(awk '{print int($1 / 1000)}' /sys/class/thermal/thermal_zone*/temp 2> /dev/null \
+        | sort -n | tail -1)
+      clock=$(awk -F: '/^cpu MHz/ {sum += $2; n++} END {print int(sum / (n ? n : 1))}' /proc/cpuinfo)
+      echo "$(date +%s) $card_memory $machine $card_busy $processors ${temperature:-0} ${clock:-0}"
     done
   ) >> "$1" 2> /dev/null &
   sampler=$!
 }
 sampled_stop() {
   [ -z "$sampler" ] || kill "$sampler" 2> /dev/null || true
-  sampler=
+  [ -z "$sampler_file" ] || throttled >> "$sampler_file.throttled"
+  sampler= sampler_file=
 }
 
 # ballast LEFT: a process holding all of the card's memory but LEFT GiB, until
@@ -161,7 +183,7 @@ ballast_stop() {
 trap 'sampled_stop; ballast_stop' EXIT
 
 echo "$(date +%H:%M) alone"
-for in_managed in 0 1; do
+for in_managed in $(echo 0 $WAYS | tr ' ' '\n' | sort -u); do
   sampled "$OUT/alone-$in_managed.samples"
   run "alone-$in_managed" 2012 "$THREADS_ALONE" "$ALONE_UPDATES" "$in_managed" \
     > "$LOGS/alone-$in_managed.log" 2>&1
@@ -170,7 +192,7 @@ done
 
 echo "$(date +%H:%M) squeezed"
 for left in $SQUEEZE; do
-  for in_managed in 1 0; do
+  for in_managed in $WAYS; do
     name=squeezed-$left-$in_managed
     ballast "$left" || continue
     sampled "$OUT/$name.samples"
@@ -186,6 +208,9 @@ echo "$(date +%H:%M) many at once"
 # each, and the card's memory over again for what runs over, is free.
 per_run=$(awk 'NR == 1 {first = $3} {if ($3 > most) most = $3} END {print most - first + 0}' \
   "$OUT/alone-0.samples")
+# A run alone shows less than it takes beside others: some 7 GiB a run at six
+# and ten at once (2026-11-18), the least it is taken for.
+((per_run >= 7168)) || per_run=7168
 card_mib=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head -1)
 for count in $MANY; do
   available=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
@@ -194,7 +219,7 @@ for count in $MANY; do
       "($per_run MiB a run): not run" >&2
     continue
   fi
-  for in_managed in 1 0; do
+  for in_managed in $WAYS; do
     threads=$((SHARED / count))
     ((threads >= 2)) || threads=2
     AT_ONCE=$count
@@ -226,7 +251,10 @@ def told(name):
     seconds = [float(row.get("wall_seconds", 0)) for row in rows[1:]] or [
         float(row.get("wall_seconds", 0)) for row in rows
     ]
+    first, last = seconds[:10], seconds[-10:]
     return {
+        "first": statistics.median(first) if len(seconds) >= 20 else None,
+        "last": statistics.median(last) if len(seconds) >= 20 else None,
         "updates": len(rows),
         "status": status,
         "seconds": statistics.median(seconds) if seconds else None,
@@ -240,17 +268,30 @@ def sampled(name):
     path = out / f"{name}.samples"
     if not path.is_file():
         return ""
-    rows = [line.split() for line in path.read_text().splitlines() if len(line.split()) == 5]
+    rows = [line.split() for line in path.read_text().splitlines() if len(line.split()) >= 5]
     if not rows:
         return ""
     card = max(int(row[1]) for row in rows) / 1024
     machine = max(int(row[2]) for row in rows) / 1024
     card_busy = statistics.mean(int(row[3]) for row in rows)
     processors = statistics.mean(int(row[4]) for row in rows)
-    return (
+    told = (
         f"; the card held at most {card:.1f} GiB and was busy {card_busy:.0f}% on average, "
         f"the processors {processors:.0f}%; the machine held at most {machine:.0f} GiB"
     )
+    hot = [row for row in rows if len(row) >= 7]
+    if hot:
+        told += (
+            f"; the processors at {statistics.mean(int(row[5]) for row in hot):.0f} °C on average "
+            f"({max(int(row[5]) for row in hot)} at most), "
+            f"{statistics.mean(int(row[6]) for row in hot):,.0f} MHz"
+        )
+    counts = out / f"{name}.samples.throttled"
+    if counts.is_file():
+        read = [int(line) for line in counts.read_text().split() if line.strip().isdigit()]
+        if len(read) >= 2:
+            told += f", met their thermal limit {read[-1] - read[0]:,} times"
+    return told
 
 
 def way(managed):
@@ -259,6 +300,8 @@ def way(managed):
 
 def line(name, found):
     seconds = "no update" if found["seconds"] is None else f"an update {found['seconds']:.1f} s"
+    if found["first"] is not None:
+        seconds += f" (its first ten {found['first']:.1f} s, its last ten {found['last']:.1f} s)"
     held = (
         f", {found['managed_gib']:.2f} GiB managed at most"
         if found["managed_gib"]
@@ -268,11 +311,16 @@ def line(name, found):
 
 
 print("Alone:")
-alone = {managed: told(f"alone-{managed}") for managed in "01"}
+alone = {
+    managed: told(f"alone-{managed}")
+    for managed in "01"
+    if (runs / f"alone-{managed}.status").is_file()
+}
 for managed, found in alone.items():
     print(line(way(managed), found) + sampled(f"alone-{managed}"))
-same = alone["0"]["fingerprint"] is not None and alone["0"]["fingerprint"] == alone["1"]["fingerprint"]
-print(f"  the first update's answers alike both ways: {same}")
+if len(alone) == 2:
+    same = alone["0"]["fingerprint"] is not None and alone["0"]["fingerprint"] == alone["1"]["fingerprint"]
+    print(f"  the first update's answers alike both ways: {same}")
 print("Squeezed beside a ballast:")
 for path in sorted(runs.glob("squeezed-*.status")):
     name = path.name.removesuffix(".status")
@@ -282,11 +330,20 @@ print("Many at once, through MPS:")
 counts = sorted({int(path.name.split("-")[1]) for path in runs.glob("many-*.status")})
 for count in counts:
     for managed in "10":
+        if not (runs / f"many-{count}-{managed}-1.status").is_file():
+            continue
         found = [told(f"many-{count}-{managed}-{index}") for index in range(1, count + 1)]
         ended = [f for f in found if f["status"] == "0"]
         rate = sum(duels * 3600 / f["seconds"] for f in found if f["seconds"])
         seconds = [f["seconds"] for f in found if f["seconds"]]
         median = f"{statistics.median(seconds):.1f} s" if seconds else "none"
+        firsts = [f["first"] for f in found if f["first"] is not None]
+        if firsts:
+            lasts = [f["last"] for f in found if f["last"] is not None]
+            median += (
+                f" (the first ten {statistics.median(firsts):.1f} s, "
+                f"the last ten {statistics.median(lasts):.1f} s)"
+            )
         print(
             f"  {count} at once, {way(managed)}: {len(ended)} of {count} ended well; "
             f"an update {median} at the median; {rate:,.0f} duels an hour in all"
