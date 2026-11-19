@@ -29,9 +29,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   (not told apart). Sixteen teachers at once, a single-deck champion of a deck of each
   cluster distilled together the same way (read on 2026-11-19): at 8,320 duels a deck,
   some 1.1 hours of updates, 0.75 of the gains kept, the sixteen pooled (not told apart
-  from three quarters; 0.68 at half the duels), the rest +0.4 ± 0.2 (holds). Next: how
-  short a champion can be, its checkpoints at 120 to 960 updates measured; then the
-  student continued to 512 updates, 16,640 duels a deck, read by the same marks.
+  from three quarters; 0.68 at half the duels), the rest +0.4 ± 0.2 (holds). How short a
+  champion can be (read on 2026-11-19): the sixteen pooled reach 0.45, 0.64 and 0.83 of
+  their gain at 960 updates at 120, 240 and 480, about a point a doubling, still rising
+  at 960. Next: the student continued to 512 updates, 16,640 duels a deck, read by the
+  same marks; the length the pool's champions are trained to.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

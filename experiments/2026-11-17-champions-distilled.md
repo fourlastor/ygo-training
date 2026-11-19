@@ -393,6 +393,61 @@ the last digits of a batch of other decisions, held alike to 1e-5 in
 saves. Its measures go six at a time (three before), with the same threads and slots,
 which the games depend on; how many go at once they do not.
 
-**Current next step:** how short a champion can be (`champion-lengths.sh`) on the CUDA
-machine, then the continuation (`many-teachers.sh`, PARTS=distill UPDATES=512 POINTS="128
-256 384 512" MEASURE_AT_ONCE=6).
+## How short a champion can be: results (read on 2026-11-19)
+
+The sixteen champions' single checkpoints at 120, 240, 480 and 960 updates were measured
+six at a time on the CUDA machine in 86 minutes, each on its deck's suite against the
+start, the start's measures the champions' own. The sixteen pooled, the gain over the
+start and its share of the gain at 960:
+
+| Updates | Gain (points) | Share |
+|---|---|---|
+| 120 | +2.6 ± 0.1 | 0.45 |
+| 240 | +3.8 ± 0.1 | 0.64 |
+| 480 | +4.9 ± 0.1 | 0.83 |
+| 960 | +5.9 ± 0.1 | 1.00 |
+
+Each doubling of the length added about the same, +1.2, +1.1 and +1.0 points: the gain
+goes with the length's logarithm and was still rising at 960. Two thirds at 240, as the
+curve through the three champions measured before put it; 0.83 at 480, under the nine
+tenths those three had. The mean of the last six checkpoints at 960, which teaches,
+gained what the single checkpoint did, +5.9 pooled.
+
+Each deck's gain over the start (points, each ±0.4 to ±0.6):
+
+| Cluster | Deck | 120 | 240 | 480 | 960 |
+|---|---|---|---|---|---|
+| 0 | `game-0213` | +1.4 | +2.2 | +2.1 | +2.4 |
+| 1 | `game-0482` | +5.5 | +7.2 | +8.0 | +8.9 |
+| 2 | `game-0086` | +2.4 | +3.5 | +4.8 | +4.9 |
+| 3 | `game-0010` | +2.0 | +2.8 | +3.8 | +5.7 |
+| 4 | `game-0319` | +1.9 | +2.2 | +3.5 | +3.6 |
+| 5 | `game-0459` | +2.2 | +4.0 | +4.7 | +5.0 |
+| 6 | `game-0432` | +1.8 | +3.0 | +3.4 | +3.9 |
+| 7 | `game-0400` | +4.8 | +6.2 | +7.7 | +9.6 |
+| 8 | `game-0157` | +3.5 | +5.5 | +7.7 | +9.4 |
+| 9 | `game-0267` | +1.0 | +2.0 | +2.7 | +2.8 |
+| 10 | `game-0216` | +2.9 | +3.5 | +4.0 | +5.0 |
+| 11 | `game-0076` | +2.1 | +3.1 | +4.0 | +4.6 |
+| 12 | `game-0240` | +1.6 | +2.0 | +2.7 | +3.3 |
+| 13 | `game-0060` | +2.8 | +4.3 | +5.5 | +8.4 |
+| 14 | `game-0252` | +2.6 | +3.2 | +5.9 | +7.1 |
+| 15 | `game-0344` | +3.3 | +5.6 | +7.2 | +9.1 |
+
+Decks differ: `game-0213` had its gain by 240 updates, `game-0086`, `game-0319` and
+`game-0267` theirs by 480, where `game-0060` and `game-0010` gained half as much again
+from 480 to 960 (+2.9 and +1.9). A deck's gain at 240 goes with what it gains after (a
+correlation of 0.52 with its gain from 240 to 960; at 480, 0.57 with its gain from 480 to
+960); its rise from 120 to 240 hardly tells its rise from 240 to 480 (0.21).
+
+What it says: a champion of 240 updates reaches about two thirds of the gain of one of
+960 at a quarter of its cost, one of 480 five sixths at half. A champion of 960 took some
+0.95 hours of the card six at a time (the thirteen in 12.3 hours), the distillation of
+the sixteen 1.1 hours: champions of the 546 decks the clusters hold would take some three
+weeks of the card at 960 updates, eleven days at 480, five and a half at 240, and their
+distillation at the sixteen's duels a deck and pace a day and a half. The length the
+pool's champions are trained to is decided on these figures.
+
+**Current next step:** the continuation to 512 updates (`many-teachers.sh`,
+PARTS=distill UPDATES=512 POINTS="128 256 384 512" MEASURE_AT_ONCE=6), queued on the CUDA
+machine; then the length of the pool's champions, on the figures above.
