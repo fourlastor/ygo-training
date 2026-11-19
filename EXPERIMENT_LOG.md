@@ -26,9 +26,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   updates (97 seconds), 2,080 duels a deck: 0.68 and 0.69 of the gains, the rest
   −0.2 ± 0.2, neither reading told apart. Continued to 32 updates, 8,320 duels a deck
   (some 6 minutes of updates): keeps it, 0.82 and 0.89 of the gains, the rest −0.4 ± 0.2
-  (not told apart). Next, confirmed on 2026-11-18 and queued: sixteen teachers at once,
-  a single-deck champion of a deck of each cluster (thirteen to train, six at a time on
-  the CUDA machine), distilled together the same way, read by the same marks.
+  (not told apart). Sixteen teachers at once, a single-deck champion of a deck of each
+  cluster distilled together the same way (read on 2026-11-19): at 8,320 duels a deck,
+  some 1.1 hours of updates, 0.75 of the gains kept, the sixteen pooled (not told apart
+  from three quarters; 0.68 at half the duels), the rest +0.4 ± 0.2 (holds). Next: how
+  short a champion can be, its checkpoints at 120 to 960 updates measured.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

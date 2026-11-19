@@ -307,9 +307,9 @@ champion can be. Each of the sixteen champions' single checkpoints at 120, 240, 
 960 updates on its deck's suite against the start, the share of the gain at 960 that
 each point reaches, the sixteen pooled
 (`experiments/commands/champion-lengths.sh`, nothing trained, some two hours, six
-measures at a time as the champions' own). With only 480 and 960 measured before (nine tenths of the gain at 480), a
-curve through them puts some two thirds at 240; the length the pool's champions are
-trained to is decided on these figures.
+measures at a time as the champions' own). With only 480 and 960 measured before (nine
+tenths of the gain at 480), a curve through them puts some two thirds at 240; the length
+the pool's champions are trained to is decided on these figures.
 
 Built on 2026-11-18: `tools/deck_clusters.py teachers` writes the clusters with a test
 deck in each (`data/deck-clusters/batch-seven-teachers.json`) and `others --among all`
@@ -322,5 +322,58 @@ machine's processor at the run's sizes for 2 updates, two stand-in teachers (the
 itself) with their measures linked: the two decks alone in the learner's seat, each
 held to its teacher, and the report.
 
-**Current next step:** queued on the CUDA machine after the check of its cooling: the
-thirteen champions six at a time, their measures, then the student.
+## Sixteen teachers at once: results (read on 2026-11-19)
+
+The thirteen champions trained six at a time from 18:29 to 06:47 on the CUDA machine;
+the sixteen were measured six at a time in 42 minutes (no measure out of the card's
+memory); the student took 1.1 hours of updates for its 256 and its measure an hour,
+three measures at a time.
+
+1. **The student keeps the champions' gains: not told apart.** At 256 updates, 8,320
+   duels a deck, the sixteen decks pooled: their gain less three quarters of their
+   champions' +0.0 ± 0.1 points, less half of it +1.5 ± 0.1; 0.75 of the gains kept
+   (0.68 at 128 updates, not told apart either).
+2. **The rest of the pool holds: holds.** +0.4 ± 0.2 points over the start at 128 and at
+   256 updates, a deck of every cluster but the taught ones'.
+
+Each deck, its champion's gain over the start and the student's (points), the share kept:
+
+| Cluster | Deck | Champion | Student at 128 | Student at 256 | Share at 256 |
+|---|---|---|---|---|---|
+| 0 | `game-0213` | +2.5 ± 0.5 | +1.6 ± 0.5 | +1.4 ± 0.5 | 0.58 |
+| 1 | `game-0482` | +8.8 ± 0.6 | +6.1 ± 0.6 | +7.1 ± 0.6 | 0.81 |
+| 2 | `game-0086` | +5.1 ± 0.5 | +3.7 ± 0.5 | +4.2 ± 0.5 | 0.83 |
+| 3 | `game-0010` | +5.6 ± 0.6 | +3.5 ± 0.5 | +4.2 ± 0.5 | 0.74 |
+| 4 | `game-0319` | +3.4 ± 0.5 | +1.4 ± 0.4 | +2.0 ± 0.4 | 0.58 |
+| 5 | `game-0459` | +5.5 ± 0.6 | +4.2 ± 0.5 | +4.8 ± 0.5 | 0.88 |
+| 6 | `game-0432` | +4.2 ± 0.5 | +2.4 ± 0.5 | +2.9 ± 0.5 | 0.69 |
+| 7 | `game-0400` | +10.6 ± 0.6 | +6.5 ± 0.6 | +6.9 ± 0.6 | 0.66 |
+| 8 | `game-0157` | +8.8 ± 0.6 | +6.2 ± 0.6 | +6.5 ± 0.6 | 0.73 |
+| 9 | `game-0267` | +2.8 ± 0.5 | +1.8 ± 0.4 | +2.0 ± 0.5 | 0.72 |
+| 10 | `game-0216` | +5.2 ± 0.5 | +4.2 ± 0.5 | +4.3 ± 0.6 | 0.84 |
+| 11 | `game-0076` | +4.8 ± 0.5 | +3.0 ± 0.5 | +3.4 ± 0.5 | 0.70 |
+| 12 | `game-0240` | +3.4 ± 0.4 | +2.5 ± 0.4 | +2.4 ± 0.4 | 0.71 |
+| 13 | `game-0060` | +8.3 ± 0.5 | +6.1 ± 0.5 | +6.7 ± 0.5 | 0.82 |
+| 14 | `game-0252` | +7.0 ± 0.6 | +5.3 ± 0.5 | +5.2 ± 0.5 | 0.74 |
+| 15 | `game-0344` | +8.0 ± 0.6 | +5.8 ± 0.6 | +6.4 ± 0.6 | 0.80 |
+
+The champions gained +2.5 to +10.6 points over the start on their own decks, +5.9 on the
+mean. The two decks distilled before kept about what they kept with two teachers at the
+same 8,320 duels a deck: 0.81 against 0.82, 0.83 against 0.89. Pooled, the share still
+missing fell by a fifth from 128 to 256 updates (0.32 to 0.25), where with two teachers
+it fell by a third over the same doubling (0.23 to 0.16).
+
+The divergences at the end were 0.036 to 0.074, falling by some 15% over the last 128
+updates. Across the sixteen decks the share still missing does not go with a deck's
+divergence (a correlation of 0.14 at 256 updates); a deck's rate at 128 updates
+foretold its share at 256 to within 0.12 at single decks (0.05 at the median), whose
+shares are measured to ±0.07 to ±0.25, and to within 0.02 pooled (0.73 for 0.75). The pass took
+10.4 seconds an update at the end where two teachers took 7.8, each teacher asked at
+each minibatch (the run's revision came before `e5717a62`).
+
+What it says: sixteen champions distilled together into the pool's network kept three
+quarters of their gains in 8,320 duels a deck, some 1.1 hours of updates, and the rest
+of the pool held; the share was still rising, more slowly than with two teachers.
+
+**Current next step:** how short a champion can be (`champion-lengths.sh`), queued on the
+CUDA machine.
