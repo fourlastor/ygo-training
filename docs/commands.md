@@ -1003,6 +1003,33 @@ goes. It measures speed only. On the same machine, 44,651 decisions:
   every size. Since 2026-10-13 a transaction's members are given theirs
   in one read, which took another 0.48 s off (above).
 
+The model is built as its checkpoint says (its widths, and its card table from format 16),
+so a network of the pool's is timed as its runs train it. `--profile` watches one more
+pass with PyTorch's profiler; `--unfilled` and `--nondeterministic` measure all of it
+again with the deterministic algorithms training asks for, but without the filling of
+the memory they hand out (`torch.utils.deterministic.fill_uninitialized_memory`), and
+with them off, each saying how far apart the weights a pass leaves are. On the CUDA
+machine alone on 2026-11-19, batch seven's network, `game-0482` against the pool, 520
+games and 71,360 decisions, minibatches of 512 as the runs take
+(`analysis/update-timing/pool-512.txt`):
+
+| | A pass | A step | The card at work, watched | Launches on the card | Weights after a pass |
+|---|---|---|---|---|---|
+| As training makes it | 2.83 s | 20.2 ms | 53% | 317,793 | |
+| Memory not filled | 2.79 s | 20.0 ms | 54% | 185,859 | the same |
+| Deterministic algorithms off | 2.67 s | 19.1 ms | 52% | 178,579 | 0.01 apart at most |
+
+- The filling is some 940 small launches a step, but costs a pass 1.4%: the profiler,
+  which slows each launch, made it look larger (3.71 s watched against 3.25 s).
+  Determinism costs 5.7%, most of it in the embeddings' gradient (its sum and scatter
+  took 258 ms of the card's time and 122 ms without it), and a run made twice is then
+  not the same run. Neither is worth changing.
+- Of a step's 20 ms, the batch takes 4.3 ms, its way to the card 1.6, the model's
+  answer 6.1, the gradient 9.3 and the optimizer 1.4. Half the time the card waits for
+  the processor, which launches some 2,300 pieces of the card's work a step.
+- The games' estimates worked out again before the pass took 0.99 s and the advantages
+  0.31 s; the games 7.3 s, the model's turns 3.1 s of them.
+
 With `--compile` it measures all of it a second time, on the same games,
 with the model compiled by `torch.compile`, which training does not use:
 what compiling saves, what it costs when a process starts, and whether the
