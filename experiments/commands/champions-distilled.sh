@@ -4,9 +4,10 @@
 # clusters, distilled into batch seven's network on its own duels, keep most of what they
 # gained while the rest of the pool holds. Run from the repository root on the CUDA
 # machine once experiments/commands/champions-of-clusters.sh has measured the champions
-# (BEFORE). The teachers, by TEACHERS: `single`, the champion of each taught cluster's
-# test deck (SINGLE, the champions against the clusters' `clusters` arm at 960), teaching
-# that deck alone, as the design takes them since the champions of the clusters did not
+# (BEFORE). The teachers, by TEACHERS: `single`, the champion of each test deck of the
+# taught clusters (SINGLE, the champions against the clusters' `clusters` arm at 960; a
+# cluster may have several), teaching that deck alone, as the design takes them since the
+# champions of the clusters did not
 # read that they gain; `clusters`, the champion of each taught cluster (CHAMPIONS, at
 # 1,920), teaching the cluster's decks, where they read that they gain. PARTS names what
 # is made, in its order:
@@ -92,7 +93,7 @@ AT_ONCE=$MEASURE_AT_ONCE
 # shellcheck source=experiments/commands/at-once.sh
 source "$(dirname "${BASH_SOURCE[0]}")/at-once.sh"
 
-# test_of CLUSTER: the cluster's test deck.
+# test_of CLUSTER: the cluster's test decks.
 test_of() {
   python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(d for d in f["test"] if f["clusters"][d] == int(sys.argv[2])))' "$CLUSTERS" "$1"
 }
@@ -100,14 +101,15 @@ champions=()
 case $TEACHERS in
   single)
     for cluster in $TAUGHT; do
-      deck=$(test_of "$cluster")
-      champions+=("$SINGLE/$deck-clusters-mean/960.pt")
-      # The first reading takes a deck's own champion's gain from the champions'
-      # measure, where it played the deck's suite.
-      if [ ! -f "$BEFORE/cluster-$cluster/$deck/single.json" ]; then
-        echo "Missing $BEFORE/cluster-$cluster/$deck/single.json, $deck's own champion measured" >&2
-        exit 1
-      fi
+      for deck in $(test_of "$cluster"); do
+        champions+=("$SINGLE/$deck-clusters-mean/960.pt")
+        # The first reading takes a deck's own champion's gain from the champions'
+        # measure, where it played the deck's suite.
+        if [ ! -f "$BEFORE/cluster-$cluster/$deck/single.json" ]; then
+          echo "Missing $BEFORE/cluster-$cluster/$deck/single.json, $deck's own champion measured" >&2
+          exit 1
+        fi
+      done
     done
     ;;
   clusters)

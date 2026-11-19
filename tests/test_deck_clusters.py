@@ -333,8 +333,28 @@ def test_a_single_deck_champion_teaches_its_test_deck_alone() -> None:
     teachers = tool.distill_teachers(found_clusters(), [0], ["one.pt"], "single")
     assert teachers == [{"checkpoint": "one.pt", "decks": ["a"]}]
     # Cluster 2 has no test deck, so no champion of one to teach it.
-    with pytest.raises(SystemExit, match="one test deck"):
+    with pytest.raises(SystemExit, match="a test deck or more"):
         tool.distill_teachers(found_clusters(), [0, 2], ["one.pt", "two.pt"], "single")
+    with pytest.raises(SystemExit, match="one champion a taught test deck"):
+        tool.distill_teachers(found_clusters(), [0], ["one.pt", "two.pt"], "single")
+
+
+def test_several_test_decks_of_a_cluster_are_each_taught_by_its_own_champion() -> None:
+    found = {**found_clusters(), "test": ["a", "b", "d"]}
+    teachers = tool.distill_teachers(found, [0, 1], ["a.pt", "b.pt", "d.pt"], "single")
+    assert teachers == [
+        {"checkpoint": "a.pt", "decks": ["a"]},
+        {"checkpoint": "b.pt", "decks": ["b"]},
+        {"checkpoint": "d.pt", "decks": ["d"]},
+    ]
+    with pytest.raises(SystemExit, match="one champion a taught test deck"):
+        tool.distill_teachers(found, [0, 1], ["a.pt", "b.pt"], "single")
+    # Distilling alone, the learner's seat holds the taught test decks alike.
+    weights = tool.distill_weights(found, [0, 1], 4.0, "single", "taught")
+    seat: dict[str, float] = {}
+    for pair, weight in weights.items():
+        seat[pair.split(">")[0]] = seat.get(pair.split(">")[0], 0.0) + weight
+    assert seat == pytest.approx({"a": 1 / 3, "b": 1 / 3, "d": 1 / 3})
     with pytest.raises(SystemExit, match="teachers are one of"):
         tool.distill_teachers(found_clusters(), [0], ["one.pt"], "decks")
 
@@ -410,6 +430,29 @@ def test_every_cluster_gets_a_test_deck_nearest_its_mean_and_never_one_held_out(
     # decks 0.1 away, game-4 first by name; a named deck is never a test deck.
     assert made["test"] == ["game-1", "game-4"]
     assert made["held"] == found["held"] and made["clusters"] == found["clusters"]
+
+
+def test_more_test_decks_a_cluster_are_drawn_among_its_other_game_decks():
+    found = {
+        "clusters": {f"game-{i}": i // 5 for i in range(10)} | {"named": 0, "game-0195": 1},
+        "strength": {f"game-{i}": 0.1 * (i % 5) for i in range(10)}
+        | {"named": 0.2, "game-0195": 0.2},
+        "held": ["game-1", "game-6"],
+        "test": [],
+    }
+    made = tool.teachers(found, per_cluster=3, seed=7)
+    first = tool.teachers(found)["test"]
+    tests = made["test"]
+    assert len(tests) == 6 and len(set(tests)) == 6
+    # Each cluster's first is the one deck chosen alone; the others its game Decks,
+    # never held out, never one that fills the engine's memory, never a named deck.
+    assert tests[0] == first[0] and tests[3] == first[1]
+    assert all(found["clusters"][d] == 0 for d in tests[:3])
+    assert all(found["clusters"][d] == 1 for d in tests[3:])
+    assert not set(tests) & {"game-1", "game-6", "game-0195", "named"}
+    assert tool.teachers(found, per_cluster=3, seed=7) == made
+    with pytest.raises(SystemExit, match="too few game Decks"):
+        tool.teachers(found, per_cluster=5)
 
 
 def test_the_rest_among_all_clusters_is_never_a_test_deck():

@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Sixteen teachers at once (experiments/2026-11-17-champions-distilled.md, its section of
-# that name): a single-deck champion of a deck of each of the pool's sixteen clusters,
-# distilled together into batch seven's network. Run from the repository root on the
-# CUDA machine. PARTS names what is made, in its order:
+# Sixteen teachers at once, and sixty-four (experiments/2026-11-17-champions-distilled.md,
+# its sections of those names): single-deck champions of PER_CLUSTER decks of each of the
+# pool's sixteen clusters, distilled together into batch seven's network. Run from the
+# repository root on the CUDA machine. PARTS names what is made, in its order:
 #
-# teachers. TEACHERS_FILE, the clusters of CLUSTERS with a test deck in each
-# (tools/deck_clusters.py teachers): the three test decks of before and thirteen more.
+# teachers. TEACHERS_FILE, the clusters of CLUSTERS with PER_CLUSTER test decks in each
+# (tools/deck_clusters.py teachers): with one, the three test decks of before and thirteen
+# more; with more, each cluster's first as with one and the rest drawn among its game
+# Decks.
 #
 # champions. A champion of each test deck as the champions against the clusters were
 # made (experiments/commands/cluster-champions.sh, the `clusters` arm, 960 updates),
@@ -17,15 +19,16 @@
 # the suite, the start's games and the champion's (single.json), linked.
 #
 # distill. The student: distillation alone (experiments/commands/champions-distilled.sh,
-# its default), the sixteen decks in the learner's seat each taught by its champion,
-# UPDATES updates read at POINTS, the rest of the pool a deck of every cluster but its
-# teacher's; into STUDENT_RUNS and STUDENT_OUT, with its report.
+# its default), the test decks in the learner's seat each taught by its champion, UPDATES
+# updates read at POINTS, the rest of the pool a deck of every cluster, never a test deck;
+# into STUDENT_RUNS and STUDENT_OUT, with its report.
 #
 #   bash experiments/commands/many-teachers.sh
 set -euo pipefail
 PARTS=${PARTS:-teachers champions before distill}
 CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
 TEACHERS_FILE=${TEACHERS_FILE:-data/deck-clusters/batch-seven-teachers.json}
+PER_CLUSTER=${PER_CLUSTER:-1}
 AT_ONCE=${AT_ONCE:-6}
 THREADS=${THREADS:-4}
 RUNS=${RUNS:-runs/cluster-champions}
@@ -42,14 +45,16 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 
 if [[ " $PARTS " == *" teachers "* ]]; then
-  "${python[@]}" tools/deck_clusters.py teachers "$CLUSTERS" --output "$TEACHERS_FILE"
+  "${python[@]}" tools/deck_clusters.py teachers "$CLUSTERS" --per-cluster "$PER_CLUSTER" \
+    --output "$TEACHERS_FILE"
 fi
 if [ ! -f "$TEACHERS_FILE" ]; then
   echo "Missing $TEACHERS_FILE: PARTS=teachers makes it" >&2
   exit 1
 fi
 mapfile -t tests < <(python3 -c 'import json, sys; print("\n".join(json.load(open(sys.argv[1]))["test"]))' "$TEACHERS_FILE")
-clusters=$(python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(str(f["clusters"][d]) for d in f["test"]))' "$TEACHERS_FILE")
+# The taught clusters, each once, however many test decks each has.
+clusters=$(python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(str(c) for c in sorted({f["clusters"][d] for d in f["test"]})))' "$TEACHERS_FILE")
 
 if [[ " $PARTS " == *" champions "* ]]; then
   CLUSTERS=$TEACHERS_FILE ARMS=clusters AT_ONCE=$AT_ONCE THREADS=$THREADS POINTS=960 RUNS=$RUNS \
