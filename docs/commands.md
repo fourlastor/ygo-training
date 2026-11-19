@@ -522,6 +522,11 @@ recording is a folder, `records/champions/DECK/KIND/CHUNK.jsonl.gz` and
   in `pin_moves`: the version it went on from, and the revisions before
   and after.
 - `--allow-overwrite` is required to replace existing versions.
+- `--stop-file PATH` ends the run once the update going on is made, its
+  checkpoint and row written, when `PATH` is there; an update begun while
+  it is there does not begin the next one's games. `--continue` goes on
+  from it, the file gone. A run keeps its latest checkpoint whatever
+  `--keep-checkpoints` says, so nothing made is lost.
 
 A checkpoint is `model-NNNNN.pt-tmp` until it is written whole and its
 update has been evaluated, where an evaluation is due; its row in
@@ -3011,6 +3016,54 @@ the next deck of the list that no lane has taken.
   seconds. A deck brought is marked in `runs/relayed` here. With `TO`
   empty it runs on the CUDA machine itself, where that one reaches the
   other, and brings the decks into its own checkout (`TO_AT`).
+
+#### Started and stopped on request
+
+```sh
+bash tools/second_machine.sh setup COMMIT
+bash tools/second_machine.sh start
+bash tools/second_machine.sh stop
+bash tools/second_machine.sh status
+```
+
+`tools/second_machine.sh` makes champions on the development machine
+while it is free, when asked (2026-11-19): those of
+`experiments/commands/cluster-champions.sh` (the `clusters` arm, 960
+updates), six at a time through MPS.
+
+- `setup COMMIT` makes `WORKTREE` (`../ygo-second`) a checkout of its
+  own at the commit the CUDA machine's champions are made at, so that
+  what is edited in this one never reaches them: its submodules filled
+  from this checkout's (each address of `.gitmodules` read as the copy
+  here, for that command alone, nothing fetched), its own build and
+  environment (`cargo build --release`, `uv sync --frozen --offline`),
+  and the network they begin from linked from here and held to the CUDA
+  machine's by its checksum.
+- `start` makes the champions of the decks of `STATE/decks.txt`
+  (`WORKTREE/runs/second-machine`), one a line, in the background and
+  apart from the terminal: the worktree's own copy of the script runs
+  them, and names itself in `STATE/pid`. The list is read at each start.
+- `stop` asks them to stop (`STATE/stop`): each training ends once the
+  update it is making is made, its checkpoint written
+  (`train --stop-file`), and no other begins; it waits for them unless
+  `--no-wait`, and the card is then free. `start` goes on from where they
+  stood. Tried on the processor: two trainings stopped in 10 s, each
+  after the update it was making, and went on to the end at the next
+  start, every update with its row.
+- `status` says whether they are being made or stopping, and each deck's
+  champion: updates made, made and not yet sent, sent.
+- A champion made is sent: its mean of 960 (the teacher), its run's last
+  checkpoint, `run.json`, `metrics.jsonl` and weights, brought to
+  `TO:INBOX` (`daniele@luna:ygo-training/inbox`, beside the CUDA
+  machine's checkout, at the paths they have in a checkout), held there
+  to their checksums and marked `sent/DECK` there. `send` brings those
+  not yet brought (the network down when they were made).
+
+On the CUDA machine `bash experiments/commands/import-champions.sh`, a job
+of its queue, takes each deck marked sent into its checkout, never over a
+file it has (a deck with a file there that differs is named and left as it
+is), and measures those not measured as `many-teachers.sh` measures its
+champions (`analysis/many-teachers/champions/DECK`).
 
 ## `status`
 

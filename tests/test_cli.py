@@ -189,6 +189,57 @@ def test_a_checkpoint_takes_its_name_once_its_update_is_evaluated(tmp_path, monk
     assert there[2:] == [["model-00000.pt"], ["model-00000.pt", "model-00001.pt"]]
 
 
+def test_a_run_asked_to_stop_ends_with_its_update_and_goes_on_from_it(tmp_path, monkeypatch):
+    run = RunRepository(tmp_path / "run")
+    stop = tmp_path / "stop"
+    made = []
+
+    class Asked(_Trainer):
+        """Asked to stop while its update of step 2 is made."""
+
+        def train_update(self, checkpoint=None, step=1, *, finish=True, ahead=False):
+            made.append((step, ahead))
+            if step == 2 and not stop.exists() and len(made) == 2:
+                stop.touch()
+            return super().train_update(checkpoint, step, finish=finish, ahead=ahead)
+
+    monkeypatch.setattr("ygo_training.__main__.PpoTrainer", Asked)
+
+    def trained(*arguments):
+        """The run after the command: its checkpoints and its rows' updates."""
+        train(
+            parser().parse_args(
+                ["train", "--root", str(tmp_path), "--run", str(run.run_dir), "--eval-every", "0"]
+                + ["--keep-checkpoints", "4", "--stop-file", str(stop), *arguments]
+            )
+        )
+        rows = run.metrics_path.read_text().splitlines()
+        return sorted(path.name for path in run.checkpoint_dir.glob("model-*.pt")), [
+            json.loads(row)["version"] for row in rows
+        ]
+
+    # Asked while its second update is made, the run ends with that update: its
+    # checkpoint (the latest, kept) and row written, the next update's games not
+    # begun.
+    assert trained("--updates", "4") == (["model-00001.pt"], [0, 1])
+    assert made == [(1, True), (2, True)]
+    # Asked before an update begins, it does not begin the next one's games.
+    made.clear()
+    assert trained("--continue", "--updates", "1") == (
+        ["model-00001.pt", "model-00002.pt"],
+        [0, 1, 2],
+    )
+    assert made == [(3, False)]
+    # No longer asked, it goes on to the end: what each invocation began from
+    # stays, and of its own the checkpoint closing every fourth update and the
+    # latest.
+    stop.unlink()
+    assert trained("--continue", "--updates", "2") == (
+        ["model-00001.pt", "model-00002.pt", "model-00003.pt", "model-00004.pt"],
+        [0, 1, 2, 3, 4],
+    )
+
+
 def test_teacher_imitation_decay_is_relative_to_the_branch_schedule():
     # ``--resume`` leaves the new trainer's schedule at zero; ``--continue``
     # explicitly restores the old schedule index. The helper's values make

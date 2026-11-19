@@ -21,6 +21,14 @@
 #
 # report. tools/deck_clusters.py report, into OUT/report.txt.
 #
+# mean. Only each arm's mean of its last MEAN_KEPT checkpoints at each of POINTS, for
+# the runs that have reached it, as measure makes them; nothing is measured.
+#
+# With STOP_FILE naming a file, a run stops once the update it is making is made, its
+# checkpoint written (`train --stop-file`), and no run begins, while the file is there;
+# the script then ends after its runs, measuring nothing. Started again with the file
+# gone, the runs go on from where they stood.
+#
 #   AT_ONCE=3 bash experiments/commands/cluster-champions.sh
 set -euo pipefail
 DEVICE=${DEVICE:-cuda}
@@ -33,6 +41,7 @@ THREADS=${THREADS:-6}
 SLOTS=${SLOTS:-64}
 DUELS=${DUELS:-520}
 PARTS=${PARTS:-run measure report}
+STOP_FILE=${STOP_FILE:-}
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
 FIRST=${FIRST:-82800}
 CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
@@ -56,6 +65,7 @@ THIRTEEN=${THIRTEEN:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiato
 PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
+AT_ONCE_STOP=$STOP_FILE
 # shellcheck source=experiments/commands/at-once.sh
 source "$(dirname "${BASH_SOURCE[0]}")/at-once.sh"
 
@@ -67,9 +77,9 @@ for path in "$START" "$CLUSTERS"; do
 done
 for part in $PARTS; do
   case $part in
-    run | measure | report) ;;
+    run | measure | report | mean) ;;
     *)
-      echo "PARTS names run, measure and report, not $part" >&2
+      echo "PARTS names run, measure, report and mean, not $part" >&2
       exit 1
       ;;
   esac
@@ -105,6 +115,7 @@ if [[ " $PARTS " == *" run "* ]]; then
         --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH" --inference-graphs 0 --pool-groups 2
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
+      [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
       if ! ls "$RUNS/$run"/checkpoints/model-*.pt > /dev/null 2>&1; then
         at_once "$run" "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$START" \
           --resume-learning-rate "$RATE" --updates "$UPDATES"
@@ -116,6 +127,10 @@ if [[ " $PARTS " == *" run "* ]]; then
     done
   done
   all_done
+  if at_once_asked; then
+    echo "$(date +%H:%M) Stopped as asked ($STOP_FILE): started again, the runs go on from where they stand"
+    exit 0
+  fi
 fi
 
 failed() {
@@ -142,22 +157,33 @@ playing() {
   echo "$(date +%H:%M) $file"
 }
 
-if [[ " $PARTS " == *" measure "* ]]; then
+# means: each arm's mean of its last MEAN_KEPT checkpoints at each of POINTS, where
+# the run has reached the point and the mean is not made.
+means() {
+  local deck arm point mean back kept
   for deck in "${tests[@]}"; do
     for arm in $ARMS; do
       for point in $POINTS; do
         mean=$RUNS/$deck-$arm-mean/$point.pt
-        if [ ! -f "$mean" ]; then
-          kept=()
-          for ((back = MEAN_KEPT - 1; back >= 0; back--)); do
-            kept+=("$(checkpoint "$deck-$arm" $((point - back * STEP)))")
-          done
-          mkdir -p "$(dirname "$mean")"
-          "${python[@]}" tools/mean_checkpoint.py "${kept[@]}" --output "$mean"
-        fi
+        [ ! -f "$mean" ] || continue
+        [ -f "$(checkpoint "$deck-$arm" "$point")" ] || continue
+        kept=()
+        for ((back = MEAN_KEPT - 1; back >= 0; back--)); do
+          kept+=("$(checkpoint "$deck-$arm" $((point - back * STEP)))")
+        done
+        mkdir -p "$(dirname "$mean")"
+        "${python[@]}" tools/mean_checkpoint.py "${kept[@]}" --output "$mean"
       done
     done
   done
+}
+
+if [[ " $PARTS " == *" mean "* ]]; then
+  means
+fi
+
+if [[ " $PARTS " == *" measure "* ]]; then
+  means
   for deck in "${tests[@]}"; do
     suite=$OUT/$deck/suite.json
     mkdir -p "$OUT/$deck"

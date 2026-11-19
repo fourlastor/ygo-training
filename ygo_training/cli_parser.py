@@ -294,6 +294,14 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--stop-file",
+        type=Path,
+        help=(
+            "a file whose being there ends the run once the update going on is made, "
+            "its checkpoint and row written: --continue goes on from it"
+        ),
+    )
+    parser.add_argument(
         "--eval-suite",
         type=Path,
         help="held-out evaluation suite JSON (default: the learner deck's screen)",

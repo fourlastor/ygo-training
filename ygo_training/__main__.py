@@ -564,8 +564,12 @@ def train(args: argparse.Namespace) -> None:
             # logged. A run stopped before that goes on from the checkpoint
             # before and makes the update again: none is there without its
             # row and the evaluation due to it.
+            # A run asked to stop does not begin the next update's games.
             metrics = trainer.train_update(
-                checkpoint, version + 1, finish=False, ahead=version + 1 < start + args.updates
+                checkpoint,
+                version + 1,
+                finish=False,
+                ahead=version + 1 < start + args.updates and not _stop_asked(args),
             )
             failed = [
                 {**report, "played_with": None if played_with is None else str(played_with)}
@@ -608,6 +612,14 @@ def train(args: argparse.Namespace) -> None:
                 keep=any(not report.get("evaluated") for report in failed),
             )
             played_with = checkpoint
+            if _stop_asked(args) and version + 1 < start + args.updates:
+                print(
+                    f"Stopped as asked ({args.stop_file}) after update {version}, its "
+                    "checkpoint written: --continue goes on from it",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                break
     except KeyboardInterrupt:
         interrupted = True
         trainer.close(force=True)
@@ -621,6 +633,13 @@ def train(args: argparse.Namespace) -> None:
 
 # Where a run keeps the duels the engine stopped, one line each.
 FAILED_DUELS = "failed-duels.jsonl"
+
+
+def _stop_asked(args: argparse.Namespace) -> bool:
+    """Whether the run is asked to stop once the update going on is made: its
+    `--stop-file` is there."""
+    stop = getattr(args, "stop_file", None)
+    return stop is not None and Path(stop).exists()
 
 
 def _note_failed_duels(path: Path, version: int, failed: list[dict[str, Any]]) -> None:

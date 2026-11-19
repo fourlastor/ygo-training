@@ -37,6 +37,9 @@
 #                             LOGS/NAME.log
 #   all_done                  waits for them, and fails where one did
 #
+# With AT_ONCE_STOP naming a file, at_once begins nothing while the file is
+# there: a script asked to stop lets what goes end and begins no more.
+#
 # The script that sources this names DEVICE and LOGS.
 
 AT_ONCE=${AT_ONCE:-1}
@@ -112,11 +115,16 @@ at_once_serve() {
   echo "The runs go through an MPS server ($at_once_served)"
 }
 
+# at_once_asked: whether the script is asked to stop (AT_ONCE_STOP is there).
+at_once_asked() {
+  [ -n "${AT_ONCE_STOP:-}" ] && [ -e "$AT_ONCE_STOP" ]
+}
+
 at_once() {
   local name=$1
   shift
   if ((AT_ONCE == 1)); then
-    "$@"
+    at_once_asked || "$@"
     return
   fi
   at_once_serve
@@ -125,6 +133,10 @@ at_once() {
   while (($(jobs -rp | wc -l) >= AT_ONCE)); do
     sleep 2
   done
+  if at_once_asked; then
+    echo "$(date '+%H:%M') $name does not begin: asked to stop ($AT_ONCE_STOP)"
+    return 0
+  fi
   mkdir -p "$LOGS"
   echo "$(date '+%H:%M') $name begins: tail -f $LOGS/$name.log"
   # With job control the run is a group of its own, which hears Ctrl-C.
