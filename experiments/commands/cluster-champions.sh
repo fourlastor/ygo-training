@@ -56,8 +56,10 @@ MEAN_KEPT=${MEAN_KEPT:-6}
 RATE=${RATE:-1e-4}
 SEED=${SEED:-2012}
 IN_FLIGHT=${IN_FLIGHT:-1040}
-# The pool's slots hold every duel in flight: THREADS of them a thread.
-FAST_SLOTS=${FAST_SLOTS:-$(((IN_FLIGHT + THREADS - 1) / THREADS))}
+# The pool's slots hold every duel in flight: THREADS of them a thread, in an even
+# number for its two groups (16 threads would give 65 a thread, which they cannot
+# share; 4 and 6 give 260 and 174 as before).
+FAST_SLOTS=${FAST_SLOTS:-$((((IN_FLIGHT + THREADS - 1) / THREADS + 1) / 2 * 2))}
 MINIBATCH=${MINIBATCH:-512}
 GAMES=${GAMES:-16}
 HELD_GAMES=${HELD_GAMES:-64}
