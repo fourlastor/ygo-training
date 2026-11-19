@@ -727,6 +727,35 @@ pace: with the same threads and slots it plays the same games every time.
 An update's decisions stay in the library, and its minibatches are built
 there.
 
+**How fast measures play (2026-11-19).** `bash
+experiments/commands/measure-speed.sh` plays one suite of 2,184 games,
+batch seven's network against itself, as many times at once through MPS as
+a setting says, with its threads and its duels in flight a thread
+(`analysis/measure-speed/report.txt`; the CUDA machine alone):
+
+| At once | Threads | Slots | Games a second, all of them | A measure |
+|---:|---:|---:|---:|---:|
+| 6 | 4 | 16 | 123.5 | 102.7 s |
+| 6 | 4 | 64 | 180.2 | 70.8 s |
+| 6 | 4 | 160 | 193.0 | 66.0 s |
+| 3 | 8 | 16 | 115.6 | 55.1 s |
+| 3 | 8 | 64 | 146.1 | 43.4 s |
+| 1 | 20 | 16 | 70.0 | 30.0 s |
+
+- No game ended otherwise in any setting, nor between the measures of one
+  setting: 0 of 2,184 against the first. Other threads and slots make other
+  batches, and a game can go another way where two answers are rated
+  alike; in these games none did.
+- The duels in flight pay most: six at once with 4 threads play 1.46 times
+  the games with 64 slots and 1.56 times with 160 as with 16, the 16 every
+  script's measures keep. Six at once play 1.8 times one alone with 20
+  threads.
+- A measure spends next to nothing outside its games: a fit of the seconds
+  of 184 measures of the experiments of 2026-11-18 against their games
+  gave some 1.3 s a process before its timer and some 1 s of setting up
+  within it, and some 4% of a batch of measures went with fewer than three
+  at once at its end. A process kept for many measures would not pay.
+
 Until 2026-10-16 the games went to worker processes, one duel each, unless
 `--pool-threads` was named, and recorded duels and the lead head stayed
 with them. They were dropped that day: every script had used
@@ -2633,6 +2662,14 @@ at once through MPS, the engines' 24 threads shared out among them:
   quarter faster than in performance mode hot (16.5 s), as fast as cool.
   The machine's cooler (Noctua NH-L9i-17xx, 37 mm, rated by Noctua for the
   i5-14600K with no headroom) is what it meets.
+- **Over hours** (read on 2026-11-19 from the runs' metrics): the first six
+  champions of `many-teachers.sh`, six at once in balanced mode from 18:29
+  on 2026-11-18, went 19.1 s an update in their first twenty minutes and
+  20.3 s in their last hour, five hours on, some of it the games
+  themselves; a run alone in performance mode kept its pace for a day
+  (batch seven 10.8 s an update in its first minutes and 11.2 s after
+  hours, batches five and six within 2%). With one distillation running the
+  processor sat at 84 to 88 °C and met its limit some 500 times a minute.
 
 What a rented machine did with runs side by side is told below: there
 three runs against the pilots did 2.1 times the work of one, without MPS
