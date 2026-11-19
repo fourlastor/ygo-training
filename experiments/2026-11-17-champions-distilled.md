@@ -472,6 +472,62 @@ fitted. At the thirteen's pace the pool's 546 decks would take some 11 days of t
 all to 480, 13.5 with a quarter on to 960, 16 with half, and their measures at 480 some
 12 hours.
 
-**Current next step:** the continuation to 512 updates (`many-teachers.sh`,
-PARTS=distill UPDATES=512 POINTS="128 256 384 512" MEASURE_AT_ONCE=6), queued on the CUDA
-machine; then the length of the pool's champions, on the figures above.
+Decided on 2026-11-19 on these figures: the pool's champions, when they are made, go
+to 960 updates every deck; the days a ranking would save are not worth champions short
+of their length.
+
+## The sixteen continued to 512 updates: results (read on 2026-11-19)
+
+The student went on from 256 updates to 512 in 0.82 hours of updates on the CUDA
+machine, and was measured at 384 and 512 updates six at a time (11:10 to 12:45 in all).
+
+1. **The student keeps the champions' gains: keeps it.** At 512 updates, 16,640 duels
+   a deck, the sixteen decks pooled: their gain less three quarters of their champions'
+   +0.2 ± 0.1 points, less half of it +1.7 ± 0.1; 0.79 of the gains kept. At 384
+   updates the same reading, 0.79 kept.
+2. **The rest of the pool holds: holds.** +0.4 ± 0.2 points over the start at 512
+   updates, +0.5 ± 0.2 at 384.
+
+Each deck, the student's gain over the start (points) and the share of its champion's
+kept at 512 updates:
+
+| Cluster | Deck | Champion | Student at 384 | Student at 512 | Share at 512 |
+|---|---|---|---|---|---|
+| 0 | `game-0213` | +2.5 ± 0.5 | +1.9 ± 0.5 | +1.5 ± 0.5 | 0.59 |
+| 1 | `game-0482` | +8.8 ± 0.6 | +6.8 ± 0.6 | +7.3 ± 0.6 | 0.83 |
+| 2 | `game-0086` | +5.1 ± 0.5 | +4.2 ± 0.5 | +4.3 ± 0.5 | 0.86 |
+| 3 | `game-0010` | +5.6 ± 0.6 | +4.9 ± 0.5 | +4.6 ± 0.5 | 0.81 |
+| 4 | `game-0319` | +3.4 ± 0.5 | +2.4 ± 0.4 | +1.9 ± 0.4 | 0.56 |
+| 5 | `game-0459` | +5.5 ± 0.6 | +4.6 ± 0.5 | +5.1 ± 0.5 | 0.93 |
+| 6 | `game-0432` | +4.2 ± 0.5 | +2.8 ± 0.5 | +2.7 ± 0.5 | 0.65 |
+| 7 | `game-0400` | +10.6 ± 0.6 | +7.1 ± 0.6 | +7.6 ± 0.6 | 0.72 |
+| 8 | `game-0157` | +8.8 ± 0.6 | +6.7 ± 0.6 | +6.7 ± 0.6 | 0.76 |
+| 9 | `game-0267` | +2.8 ± 0.5 | +2.4 ± 0.5 | +2.3 ± 0.5 | 0.82 |
+| 10 | `game-0216` | +5.2 ± 0.5 | +4.9 ± 0.6 | +4.5 ± 0.6 | 0.88 |
+| 11 | `game-0076` | +4.8 ± 0.5 | +3.4 ± 0.5 | +4.0 ± 0.5 | 0.84 |
+| 12 | `game-0240` | +3.4 ± 0.4 | +2.8 ± 0.4 | +2.6 ± 0.4 | 0.79 |
+| 13 | `game-0060` | +8.3 ± 0.5 | +6.4 ± 0.5 | +6.9 ± 0.5 | 0.84 |
+| 14 | `game-0252` | +7.0 ± 0.6 | +5.4 ± 0.5 | +5.1 ± 0.5 | 0.72 |
+| 15 | `game-0344` | +8.0 ± 0.6 | +7.3 ± 0.6 | +6.8 ± 0.6 | 0.84 |
+
+Pooled, the share kept went 0.68, 0.75, 0.79 and 0.79 at 128, 256, 384 and 512
+updates: the share still missing fell from a quarter to a fifth by 384 updates, as the
+fifth a doubling foretold, and not after. The lowest shares are the decks of the
+smallest champions' gains (`game-0213`, `game-0319`, `game-0432`), whose shares are
+measured to ±0.15 to ±0.2. The divergences to the teachers were 0.028 to 0.075 at the
+end.
+
+Each frozen network answering an update's decisions once (`e5717a62`, 83 to 86 calls
+of the frozen networks an update) took the pass from 10.8 seconds an update at the end
+of the first 256 updates to 6.9 to 7.2, a third less, under the 7.8 that two teachers
+took the old way; an update in all from 15.0 seconds to 11.2 to 11.8, and 256 updates
+from 1.07 hours to 0.82.
+
+What it says: sixteen champions distilled together into the pool's network keep about
+four fifths of their gains, three quarters by two standard errors, in 12,480 to 16,640
+duels a deck, some 1.9 hours of updates, and the rest of the pool holds; the share stops
+rising near 0.79 after 384 updates.
+
+**Current next step:** the question of this record is answered (16 teachers, keeps
+it); whether to close it, and the design of the pool's champions (every deck to 960
+updates), are to be decided.

@@ -34,8 +34,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   their gain at 960 updates at 120, 240 and 480, about a point a doubling, still rising
   at 960; a deck's plateau does not show before it comes, but its gain at 480 ranks the
   decks that go on gaining (all to 480 and the larger half on to 960: 95% of the gain
-  for 75% of the updates). Next: the student continued to 512 updates, 16,640 duels a deck, read by the
-  same marks; the length the pool's champions are trained to.
+  for 75% of the updates); the pool's champions to go to 960 every deck. The student
+  continued to 512 updates, 16,640 duels a deck (read on 2026-11-19): keeps it, 0.79 of
+  the gains kept (+0.2 ± 0.1 points over three quarters; 0.79 at 384 too), the rest
+  +0.4 ± 0.2 (holds), some 1.9 hours of updates in all; the teachers answering once an
+  update took a third off the pass. Next: whether to close it; the pool's champions.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
