@@ -38,7 +38,10 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   continued to 512 updates, 16,640 duels a deck (read on 2026-11-19): keeps it, 0.79 of
   the gains kept (+0.2 ± 0.1 points over three quarters; 0.79 at 384 too), the rest
   +0.4 ± 0.2 (holds), some 1.9 hours of updates in all; the teachers answering once an
-  update took a third off the pass. Next: whether to close it; the pool's champions.
+  update took a third off the pass. Kept open until the distillation has been tried at
+  hundreds of decks. Next, fixed on 2026-11-19: sixty-four teachers, four decks of each
+  cluster (48 new champions at 960), distilled at the sixteen's duels a deck, read by
+  the same marks.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

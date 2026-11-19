@@ -528,6 +528,50 @@ four fifths of their gains, three quarters by two standard errors, in 12,480 to 
 duels a deck, some 1.9 hours of updates, and the rest of the pool holds; the share stops
 rising near 0.79 after 384 updates.
 
-**Current next step:** the question of this record is answered (16 teachers, keeps
-it); whether to close it, and the design of the pool's champions (every deck to 960
-updates), are to be decided.
+## Sixty-four teachers at once (fixed on 2026-11-19, before it ran)
+
+Agreed on 2026-11-19 on the sixteen's results: before champions of the whole pool are
+made, whether distillation keeps its share with many more teachers, on a first batch of
+them. Every champion it makes is one the pool needs. The record stays open until the
+distillation has been tried at hundreds of decks.
+
+- **The decks**: four of each cluster, 64
+  (`data/deck-clusters/batch-seven-teachers-64.json`, `tools/deck_clusters.py teachers
+  --per-cluster 4`): the sixteen test decks and three more game Decks of each cluster
+  drawn at random (seed 2012), none held out and none that fills the engine's memory.
+- **The champions**: of the 48 new decks, made as the sixteen were
+  (`cluster-champions.sh`, the `clusters` arm, 960 updates, six at a time with four
+  threads each), each teaching by the mean of its last six checkpoints at 960 and
+  measured on its deck's suite against the start, by the start and by that mean.
+- **The student**: distillation alone, as with sixteen. Batch seven's network plays the
+  64 decks alone in the learner's seat, each alike, against the pool by cluster; each
+  seat's decisions held to its deck's champion, the other seat's to the start; PPO's
+  policy loss off. The sixteen's duels a deck: 2,048 updates of 520, 16,640 duels a
+  deck, read at 1,024 (8,320) and 2,048 updates. The teachers kept in the machine's
+  memory past 32, each brought to the card once an update for its decisions.
+- **The rest of the pool**: a deck of each cluster, never a test deck, by the start and
+  the student.
+- **Measures** with 64 duels in flight a thread (16 before: no game ended otherwise in
+  `measure-speed.sh`), six at a time.
+
+Readings, the same marks, at 2,048 updates:
+
+1. *The student keeps the champions' gains*: on the 64 decks pooled, three quarters of
+   each deck's champion's gain or more by two standard errors (**keeps it**); half or
+   less by two (**does not**); otherwise not told apart. Each cluster told beside.
+2. *The rest of the pool holds*: no more than half a point under the start by two
+   standard errors (**holds**); half a point under or more (**slides**); otherwise not
+   told apart.
+
+Told beside: 1,024 updates; the sixteen decks' share in this student beside the share
+the sixteen-teacher student kept at the same duels a deck (0.75 at 8,320, 0.79 at
+16,640), what forty-eight more teachers cost them; the new champions' gains.
+
+Cost on the CUDA machine: some 43 hours for the 48 champions six at a time and an hour
+and a half for their measures; some 7 hours for the student and 2 for its measure;
+some 53 hours in all.
+
+**Current next step:** the sixty-four on the CUDA machine (`many-teachers.sh` with
+TEACHERS_FILE=data/deck-clusters/batch-seven-teachers-64.json PARTS="champions before
+distill" UPDATES=2048 POINTS="1024 2048"); the record kept open until the distillation
+has been tried at hundreds of decks.
