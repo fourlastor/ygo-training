@@ -43,6 +43,10 @@ FIRST=${FIRST:-82800}
 # held to the CUDA machine's (TO's CHECKOUT) by its checksum at setup.
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
 CHECKOUT=${CHECKOUT:-ygo-training/ygo}
+# The worktree's own environment runs them, as it is: `uv run` would first make it the
+# lock's again, and an environment changed for a card (a build of PyTorch for an older
+# CUDA, for an older card) would not be the one that trains.
+PYTHON=${PYTHON:-$WORKTREE/.venv/bin/python}
 # TO is what ssh is given to reach the CUDA machine, INBOX the folder there (from its
 # home) the champions are brought to; with TO empty, INBOX is a folder of this machine.
 TO=${TO-daniele@luna}
@@ -271,10 +275,10 @@ EOF
   local code=0
   STOP_FILE=$STATE/stop AT_ONCE=$AT_ONCE THREADS=$THREADS CLUSTERS=$STATE/teachers.json \
     ARMS=clusters UPDATES=$UPDATES POINTS=$POINTS FIRST=$FIRST RUNS=$RUNS OUT=$STATE/measures \
-    LOGS=$STATE/logs PARTS=run DEVICE=$DEVICE bash experiments/commands/cluster-champions.sh \
-    || code=$?
+    LOGS=$STATE/logs PARTS=run DEVICE=$DEVICE PYTHON=$PYTHON \
+    bash experiments/commands/cluster-champions.sh || code=$?
   CLUSTERS=$STATE/teachers.json ARMS=clusters UPDATES=$UPDATES POINTS=$POINTS FIRST=$FIRST \
-    RUNS=$RUNS OUT=$STATE/measures LOGS=$STATE/logs PARTS=mean DEVICE=$DEVICE \
+    RUNS=$RUNS OUT=$STATE/measures LOGS=$STATE/logs PARTS=mean DEVICE=$DEVICE PYTHON=$PYTHON \
     bash experiments/commands/cluster-champions.sh || code=$?
   send || code=$?
   rm -f "$STATE/stop"
