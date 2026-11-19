@@ -375,5 +375,24 @@ What it says: sixteen champions distilled together into the pool's network kept 
 quarters of their gains in 8,320 duels a deck, some 1.1 hours of updates, and the rest
 of the pool held; the share was still rising, more slowly than with two teachers.
 
-**Current next step:** how short a champion can be (`champion-lengths.sh`), queued on the
-CUDA machine.
+## The sixteen continued to 512 updates (fixed on 2026-11-19, before it ran)
+
+Agreed on 2026-11-19 on the results above: the student goes on from its checkpoint at
+256 updates to 512, 16,640 duels a deck, nothing else changed, and is measured at 384
+and 512 updates as it was at 128 and 256. Readings, the same marks, at 512 updates: the
+sixteen decks pooled keep three quarters of their champions' gains or more by two
+standard errors (**keeps it**), half or less by two (**does not**), otherwise not told
+apart; the rest of the pool **holds** or **slides** by half a point. 384 updates told
+beside. Had the share still missing gone on falling by a fifth a doubling, some 0.80
+would be kept at 512.
+
+It runs at the repository's revision of the day, where each frozen network answers an
+update's decisions once, before its minibatches (`e5717a62`): the same answers but for
+the last digits of a batch of other decisions, held alike to 1e-5 in
+`tests/test_distill.py`; the pass's time beside the first 256 updates' tells what it
+saves. Its measures go six at a time (three before), with the same threads and slots,
+which the games depend on; how many go at once they do not.
+
+**Current next step:** how short a champion can be (`champion-lengths.sh`) on the CUDA
+machine, then the continuation (`many-teachers.sh`, PARTS=distill UPDATES=512 POINTS="128
+256 384 512" MEASURE_AT_ONCE=6).
