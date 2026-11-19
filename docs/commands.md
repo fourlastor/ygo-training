@@ -3059,6 +3059,27 @@ updates), six at a time through MPS.
   to their checksums and marked `sent/DECK` there. `send` brings those
   not yet brought (the network down when they were made).
 
+On an older card the worktree's environment takes a build of PyTorch for
+it, after `setup` (which makes it the lock's again): for the development
+machine's GTX 1060 (compute 6.1, which the lock's CUDA 13.0 build does not
+run), `uv pip install --python ../ygo-second/.venv/bin/python --index-url
+https://download.pytorch.org/whl/cu126 --extra-index-url
+https://pypi.org/simple --index-strategy unsafe-best-match
+"torch==2.13.0+cu126"` (some 2.5 GB). The runner trains with that
+environment as it is (`PYTHON`, its python). Champions' updates an hour on
+the 1060, all the runs at once together, with this machine's 16 E-cores and
+with 4 of them (2026-11-19, `../ygo-second/runs/gtx1060-timing`), where
+the CUDA machine does some 1,100 six at once:
+
+| At once | 16 cores | 4 cores | The card busy, 16 cores | The card's memory |
+|---:|---:|---:|---:|---:|
+| 1 | 214 | 178 | 73% | 2.6 GB |
+| 2 | 304 | 264 | 87% | 4.1 GB |
+| 3 | 336 | 277 | 95% | 5.5 GB of 6 |
+
+Each training held some 7 GB of the machine's memory (6.7 to 8.3 GB of its
+processes' proportional share), and the MPS server some 0.5 GB beside them.
+
 On the CUDA machine `bash experiments/commands/import-champions.sh`, a job
 of its queue, takes each deck marked sent into its checkout, never over a
 file it has (a deck with a file there that differs is named and left as it
