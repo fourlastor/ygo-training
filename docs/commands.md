@@ -748,8 +748,10 @@ a setting says, with its threads and its duels in flight a thread
   alike; in these games none did.
 - The duels in flight pay most: six at once with 4 threads play 1.46 times
   the games with 64 slots and 1.56 times with 160 as with 16, the 16 every
-  script's measures keep. Six at once play 1.8 times one alone with 20
-  threads.
+  script's measures kept until then. Six at once play 1.8 times one alone
+  with 20 threads. Since that day the champions' scripts
+  (`cluster-champions.sh`, `champions-distilled.sh`, `champion-lengths.sh`)
+  measure with 64 (`SLOTS`); the others keep 16.
 - A measure spends next to nothing outside its games: a fit of the seconds
   of 184 measures of the experiments of 2026-11-18 against their games
   gave some 1.3 s a process before its timer and some 1 s of setting up

@@ -13,7 +13,10 @@ DEVICE=${DEVICE:-cuda}
 AT_ONCE=${AT_ONCE:-6}
 THREADS=${THREADS:-4}
 WORKERS=${WORKERS:-24}
-SLOTS=${SLOTS:-16}
+# A measure's duels in flight a thread: 64 play some 1.46 times the games of 16, six
+# measures at once, and ended no game otherwise (experiments/commands/measure-speed.sh,
+# 2026-11-19; docs/commands.md, `evaluate-suite`).
+SLOTS=${SLOTS:-64}
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
 FIRST=${FIRST:-82800}
 TEACHERS_FILE=${TEACHERS_FILE:-data/deck-clusters/batch-seven-teachers.json}

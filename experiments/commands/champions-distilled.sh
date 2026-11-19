@@ -44,7 +44,10 @@ MEASURE_AT_ONCE=${MEASURE_AT_ONCE:-3}
 MEASURE_THREADS=${MEASURE_THREADS:-6}
 WORKERS=${WORKERS:-24}
 THREADS=${THREADS:-16}
-SLOTS=${SLOTS:-16}
+# A measure's duels in flight a thread: 64 play some 1.46 times the games of 16, six
+# measures at once, and ended no game otherwise (experiments/commands/measure-speed.sh,
+# 2026-11-19; docs/commands.md, `evaluate-suite`).
+SLOTS=${SLOTS:-64}
 DUELS=${DUELS:-520}
 PARTS=${PARTS:-merge run measure report}
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
