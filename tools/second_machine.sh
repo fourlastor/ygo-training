@@ -16,7 +16,8 @@
 #   bash tools/second_machine.sh send          the champions made, brought to INBOX
 #
 # DECKS (STATE/decks.txt unless named) lists the decks, one a line, in the order they
-# begin; a line beginning with # is passed over. The list is read when the champions
+# begin; a line beginning with # is passed over. STATE/settings holds the machine's own
+# settings (AT_ONCE=3, THREADS=8, ...), one a line. The list is read when the champions
 # start: a deck added or taken out is made or not from the next start. A stop costs
 # nothing made: each training ends after its update with its checkpoint written, and
 # goes on from it at the next start (`train --stop-file`). What a start, a stop and the
@@ -30,6 +31,14 @@ set -euo pipefail
 MAIN=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 WORKTREE=${WORKTREE:-$(dirname "$MAIN")/ygo-second}
 STATE=${STATE:-$WORKTREE/runs/second-machine}
+# The machine's own settings, as lines VARIABLE=value (AT_ONCE=3, THREADS=8 for a card
+# that holds three), read before the defaults below; what the command line names wins.
+if [ -f "$STATE/settings" ]; then
+  while IFS='=' read -r name value; do
+    [[ "$name" =~ ^[A-Z_][A-Z0-9_]*$ ]] || continue
+    [ -n "${!name+set}" ] || export "$name=$value"
+  done < "$STATE/settings"
+fi
 DECKS=${DECKS:-$STATE/decks.txt}
 CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
 RUNS=${RUNS:-runs/cluster-champions}
