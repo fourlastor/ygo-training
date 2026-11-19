@@ -571,6 +571,19 @@ Cost on the CUDA machine: some 43 hours for the 48 champions six at a time and a
 and a half for their measures; some 7 hours for the student and 2 for its measure;
 some 53 hours in all.
 
+## Champions made beside the CUDA machine (from 2026-11-19)
+
+Every deck of the pool is to have its champion at 960 updates. The development machine
+makes some of them while it is free, started and stopped on request
+(`tools/second_machine.sh`), by the same recipe (`cluster-champions.sh`, the `clusters`
+arm, 960 updates, the same start) from a checkout of its own at the CUDA machine's pins
+and trainer; each one made is brought to the CUDA machine and measured there as its own
+(`import-champions.sh`). Until its new card it trains on its GTX 1060 with PyTorch
+2.13.0 for CUDA 12.6, three at a time, some 336 updates an hour where the CUDA machine
+makes some 1,100 six at a time; first one deck of each cluster drawn at random (seed
+2012) among the 448 left, neither held out nor among the sixty-four nor one that fills
+the engine's memory. The 1060 then goes to a third machine, one training at a time.
+
 **Current next step:** the sixty-four on the CUDA machine (`many-teachers.sh` with
 TEACHERS_FILE=data/deck-clusters/batch-seven-teachers-64.json PARTS="champions before
 distill" UPDATES=2048 POINTS="1024 2048"); the record kept open until the distillation
