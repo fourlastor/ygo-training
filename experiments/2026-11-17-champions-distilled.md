@@ -448,6 +448,30 @@ weeks of the card at 960 updates, eleven days at 480, five and a half at 240, an
 distillation at the sixteen's duels a deck and pace a day and a half. The length the
 pool's champions are trained to is decided on these figures.
 
+Whether a deck's stopping point shows early, read on 2026-11-19 from the same measures
+and the champions' training. A deck's rise over a doubling is measured to ±0.47 points
+(two measures on the same deals; ±0.75 on different ones), and the decks do differ in
+what they gain from 480 to 960 updates: +1.0 on the mean, ±0.7 between decks once the
+measures' noise is taken out. A plateau does not show before it comes: `game-0086`,
+`game-0319`, `game-0459` and `game-0267` rose 0.8 to 1.4 points from 240 to 480 and 0.0
+to 0.3 after, where `game-0010` and `game-0060` rose more after 480 than before. A
+deck's rise from 240 to 480 goes with its rise from 480 to 960 with a correlation of
+0.45, its gain at 480 with 0.56. The champion's training win rate with its deck tells no
+more: playing both seats, it rose half what the measures did (+3.0 points to 960 against
++5.9); its rise from 240 to 480 goes with the measured rise after with 0.41, its rise to
+240 with the rise from 240 to 960 not at all (−0.02).
+
+Chosen by their gain at 480, half of the sixteen held 0.68 of all that was gained from
+480 to 960; the eight that gained the most there held 0.84, eight at random would hold
+half. All decks to 480 and the half with the larger gains on to 960 would have reached
+95% of the gain at 960 with 75% of the updates, a quarter on 90% with 62%. A cut at 240
+does not pay: fifteen of the sixteen were still rising there, and all to 240, half on
+to 480 and a quarter to 960 reached 82% with half the updates, where all to 480 reaches
+83%. The figures are the sixteen's own, used both to choose and to score, nothing
+fitted. At the thirteen's pace the pool's 546 decks would take some 11 days of the card
+all to 480, 13.5 with a quarter on to 960, 16 with half, and their measures at 480 some
+12 hours.
+
 **Current next step:** the continuation to 512 updates (`many-teachers.sh`,
 PARTS=distill UPDATES=512 POINTS="128 256 384 512" MEASURE_AT_ONCE=6), queued on the CUDA
 machine; then the length of the pool's champions, on the figures above.
