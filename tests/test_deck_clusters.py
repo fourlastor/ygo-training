@@ -484,5 +484,17 @@ def test_the_lengths_report_tells_each_points_share_of_the_last(tmp_path: Path):
     result = tool.lengths_report(found, tmp_path, ["a"], [1, 2])
     assert result["pooled"]["2"]["share"] == pytest.approx(1.0)
     assert result["pooled"]["1"]["share"] == pytest.approx(0.05 / 0.1, abs=0.05)
+    assert result["pooled"]["1"]["last adds"][0] == pytest.approx(0.05, abs=0.01)
     assert result["decks"]["a"]["mean 960"][0] == pytest.approx(0.12, abs=0.01)
     assert "1 updates:" in tool.lengths_shown(result, [1, 2])
+
+    # The means of a longer run told the same way, by their arm's files.
+    file(tmp_path / "a" / "clusters-2040.json", 0.66)
+    longer = tool.lengths_report(found, tmp_path, ["a"], [960, 2040], arm="clusters")
+    # 40 and 42 games won of 64 where the start won 32.
+    assert longer["decks"]["a"]["960"][0] == pytest.approx(8 / 64)
+    assert "mean 960" not in longer["decks"]["a"]
+    assert longer["pooled"]["960"]["share"] == pytest.approx(8 / 10)
+    assert longer["pooled"]["960"]["last adds"][0] == pytest.approx(2 / 64)
+    shown = tool.lengths_shown(longer, [960, 2040])
+    assert "2040 adds" in shown and "Each champion:" in shown

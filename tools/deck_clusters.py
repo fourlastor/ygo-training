@@ -583,13 +583,19 @@ def distilled_shown(result: dict[str, Any], names: list[str], read: str) -> str:
 
 
 def lengths_report(
-    found: dict[str, Any], directory: Path, decks: list[str], points: list[int]
+    found: dict[str, Any],
+    directory: Path,
+    decks: list[str],
+    points: list[int],
+    arm: str = "single",
 ) -> dict[str, Any]:
     """Each champion's gain on its deck's suite at each of ``points`` (its single
-    checkpoint, ``DECK/single-POINT.json``) and at its mean of 960
+    checkpoint, ``DECK/single-POINT.json``, or with ``arm`` "clusters" its mean of
+    the last checkpoints there, ``DECK/clusters-POINT.json``) and at its mean of 960
     (``DECK/clusters-960.json``), against the start (``DECK/start.json``), each
-    cluster alike; and, the decks pooled, each point's gain and its share of the
-    last point's."""
+    cluster alike; and, the decks pooled, each point's gain, its share of the last
+    point's and what the last adds to it (its error as if the two were measured
+    apart, which overstates it: both are played on the same deals)."""
     clusters, held = found["clusters"], set(found["held"])
     result: dict[str, Any] = {"decks": {}, "pooled": {}}
     by_point: dict[int, list[tuple[float, float]]] = {point: [] for point in points}
@@ -602,12 +608,12 @@ def lengths_report(
         met = [o for o in start if o not in held]
         told: dict[str, Any] = {}
         for point in points:
-            path = folder / f"single-{point}.json"
+            path = folder / f"{arm}-{point}.json"
             if path.is_file():
                 told[str(point)] = gain(shares(path), start, clusters, met, True)
                 by_point[point].append(told[str(point)])
         mean = folder / "clusters-960.json"
-        if mean.is_file():
+        if arm != "clusters" and mean.is_file():
             told["mean 960"] = gain(shares(mean), start, clusters, met, True)
         result["decks"][deck] = told
     last = points[-1]
@@ -619,6 +625,7 @@ def lengths_report(
                 result["pooled"][str(point)] = {
                     "gain": value,
                     "share": value[0] / whole[0] if whole[0] else math.nan,
+                    "last adds": (whole[0] - value[0], math.hypot(whole[1], value[1])),
                 }
     return result
 
@@ -629,8 +636,14 @@ def lengths_shown(result: dict[str, Any], points: list[int]) -> str:
 
     lines = [f"The champions pooled, each point's gain and its share of {points[-1]}'s:"]
     for point, told in result["pooled"].items():
-        lines.append(f"  {point} updates: {p(told['gain'])} points, {told['share']:.2f}")
-    lines.append("Each champion (and its mean of 960, which teaches):")
+        line = f"  {point} updates: {p(told['gain'])} points, {told['share']:.2f}"
+        if point != str(points[-1]):
+            line += f"; {points[-1]} adds {p(told['last adds'])}"
+        lines.append(line)
+    if any("mean 960" in told for told in result["decks"].values()):
+        lines.append("Each champion (and its mean of 960, which teaches):")
+    else:
+        lines.append("Each champion:")
     for deck, told in result["decks"].items():
         parts = [f"{point}: {p(told[str(point)])}" for point in points if str(point) in told]
         if "mean 960" in told:
@@ -1018,6 +1031,8 @@ def main() -> None:
     lengths.add_argument("clusters", type=Path)
     lengths.add_argument("directory", type=Path)
     lengths.add_argument("--points", type=int, nargs="+", default=[120, 240, 480, 960])
+    lengths.add_argument("--arm", choices=("single", "clusters"), default="single")
+    lengths.add_argument("--output", type=Path, default=None)
     teaching = commands.add_parser("teachers")
     teaching.add_argument("clusters", type=Path)
     teaching.add_argument("--per-cluster", type=int, default=1)
@@ -1070,8 +1085,9 @@ def main() -> None:
         print(" ".join(others(found, args.taught, args.seed, args.among)))
     elif args.command == "lengths-report":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        result = lengths_report(found, args.directory, found["test"], args.points)
-        (args.directory / "lengths.json").write_text(json.dumps(result, indent=1) + "\n")
+        result = lengths_report(found, args.directory, found["test"], args.points, args.arm)
+        output = args.output or args.directory / "lengths.json"
+        output.write_text(json.dumps(result, indent=1) + "\n")
         print(lengths_shown(result, args.points))
     elif args.command == "teachers":
         found = json.loads(args.clusters.read_text(encoding="utf8"))

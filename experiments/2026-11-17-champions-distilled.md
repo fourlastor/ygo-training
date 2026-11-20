@@ -571,6 +571,23 @@ Cost on the CUDA machine: some 43 hours for the 48 champions six at a time and a
 and a half for their measures; some 7 hours for the student and 2 for its measure;
 some 53 hours in all.
 
+As run: the first job (from 2026-11-19 at 13:02, at 77b2f77d) gave the champions the
+student's 2,048 updates, its UPDATES reaching `cluster-champions.sh` from the job's
+environment, and took four of the sixteen made before on from 960 as well. It was
+stopped on 2026-11-20 at 10:47, after some 22,000 updates of which some 12,600 were past
+960, and queued again at 2883a4db, which gives the champions their 960 by name. The
+means at 960 are the recipe's all the same: the trainer's rate and schedules do not
+depend on how long a run is to be, and every 60th checkpoint is kept. Its end moves
+from the evening of 2026-11-21 to the morning of 2026-11-22.
+
+Told beside, outside the design (agreed on 2026-11-20): the ten champions that went past
+960, six new and four of the sixteen, measured by the mean of their last six checkpoints
+at their last multiple of 60 (2,040; game-0010, stopped at 2,011, at 1,980) on their
+decks' suites, beside their 960 (`champions-past-960.sh`, after the sixty-four's
+champions are measured): the gain at 960 as a share of the longer one's, and what the
+longer adds, read as the lengths were (from 480 to 960 the sixteen added +1.0 ± 0.2
+points, the error as if the two were measured apart).
+
 ## Champions made beside the CUDA machine (from 2026-11-19)
 
 Every deck of the pool is to have its champion at 960 updates. The development machine
@@ -586,5 +603,6 @@ the engine's memory. The 1060 then goes to a third machine, one training at a ti
 
 **Current next step:** the sixty-four on the CUDA machine (`many-teachers.sh` with
 TEACHERS_FILE=data/deck-clusters/batch-seven-teachers-64.json PARTS="champions before
-distill" UPDATES=2048 POINTS="1024 2048"); the record kept open until the distillation
-has been tried at hundreds of decks.
+distill" UPDATES=2048 POINTS="1024 2048", at 2883a4db from 2026-11-20), then the ten
+champions past 960 (`champions-past-960.sh`); the record kept open until the
+distillation has been tried at hundreds of decks.
