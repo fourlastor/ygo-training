@@ -227,6 +227,11 @@ status() {
     elif ((at > 0)); then
       going=$((going + 1))
       echo "  $deck: $at of $UPDATES updates"
+    elif pgrep -f "ygo_training train .*--run $RUNS/$deck-clusters( |\$)" > /dev/null; then
+      # Its training goes, its first checkpoint not yet written: some 30 to 60 s after a
+      # start on the GTX 1060, three at once.
+      going=$((going + 1))
+      echo "  $deck: begun, its first update not yet made"
     else
       waiting=$((waiting + 1))
     fi
