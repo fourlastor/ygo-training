@@ -57,8 +57,11 @@ mapfile -t tests < <(python3 -c 'import json, sys; print("\n".join(json.load(ope
 clusters=$(python3 -c 'import json, sys; f = json.load(open(sys.argv[1])); print(" ".join(str(c) for c in sorted({f["clusters"][d] for d in f["test"]})))' "$TEACHERS_FILE")
 
 if [[ " $PARTS " == *" champions "* ]]; then
-  CLUSTERS=$TEACHERS_FILE ARMS=clusters AT_ONCE=$AT_ONCE THREADS=$THREADS POINTS=960 RUNS=$RUNS \
-    OUT=$MEASURED PARTS="run measure" PYTHON=$PYTHON bash "$here/cluster-champions.sh"
+  # UPDATES named here as POINTS is: the student's UPDATES, given to this script from the
+  # environment, would otherwise reach the champions and make them that long.
+  CLUSTERS=$TEACHERS_FILE ARMS=clusters AT_ONCE=$AT_ONCE THREADS=$THREADS UPDATES=960 \
+    POINTS=960 RUNS=$RUNS OUT=$MEASURED PARTS="run measure" PYTHON=$PYTHON \
+    bash "$here/cluster-champions.sh"
 fi
 
 if [[ " $PARTS " == *" before "* ]]; then
