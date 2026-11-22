@@ -94,13 +94,15 @@ files() {
   [ ! -f "$WORKTREE/$RUNS/$1-clusters/failed-duels.jsonl" ] || echo "$RUNS/$1-clusters/failed-duels.jsonl"
 }
 
-# at COMMAND: COMMAND run in INBOX, there.
+# at COMMAND: COMMAND run in INBOX, there. Its input is none (ssh -n): ssh would
+# otherwise read what the loop around it reads, send's list of decks, and the loop would
+# end after the first deck.
 at() {
   if [ -z "$TO" ]; then
-    mkdir -p "$INBOX" && (cd "$INBOX" && bash -c "$1")
+    mkdir -p "$INBOX" && (cd "$INBOX" && bash -c "$1" < /dev/null)
   else
     # shellcheck disable=SC2029
-    ssh -o BatchMode=yes "$TO" "mkdir -p $INBOX && cd $INBOX && $1"
+    ssh -n -o BatchMode=yes "$TO" "mkdir -p $INBOX && cd $INBOX && $1"
   fi
 }
 
@@ -147,7 +149,7 @@ setup() {
   if [ -n "$TO" ]; then
     here=$(sha256sum < "$MAIN/$START")
     # shellcheck disable=SC2029
-    there=$(ssh -o BatchMode=yes "$TO" "sha256sum < $CHECKOUT/$START")
+    there=$(ssh -n -o BatchMode=yes "$TO" "sha256sum < $CHECKOUT/$START")
     if [ "$here" != "$there" ]; then
       echo "$START here is not the CUDA machine's" >&2
       exit 1
