@@ -9,7 +9,8 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-22 (active; sixty-four teachers at once read: not told apart,
+**Last updated:** 2026-11-22 (active; the sixty-four's student continued to 4,096
+updates, fixed before it ran; sixty-four teachers at once read: not told apart,
 0.73 of the gains kept in 16,640 duels a deck, the rest +0.2 ± 0.2 (holds), the sixteen
 decks a quarter of a point under the student of sixteen and the student still rising;
 the ten champions past 960 read: about a point a doubling past 960, as before it; on
@@ -698,5 +699,31 @@ What it says: past 960 a champion goes on gaining about a point a doubling, as f
 to 960 (+1.0 ± 0.2 from 480 to 960): 960 updates make some four fifths of what twice
 as many make.
 
-**Current next step:** to be decided on these readings; the record kept open until the
-distillation has been tried at hundreds of decks.
+## The sixty-four continued to 4,096 updates (fixed on 2026-11-22, before it ran)
+
+Agreed on 2026-11-22 on the results above: the student goes on from its checkpoint at
+2,048 updates to 4,096, 33,280 duels a deck, nothing else changed, and is measured at
+3,072 and 4,096 updates as it was at 1,024 and 2,048, six at a time with 64 duels in
+flight a thread. Readings, the same marks, at 4,096 updates: the 64 decks pooled keep
+three quarters of their champions' gains or more by two standard errors (**keeps it**),
+half or less by two (**does not**), otherwise not told apart; the rest of the pool
+**holds** or **slides** by half a point. 3,072 updates told beside.
+
+Told beside as well, whether more teachers only slow the distillation or also lower
+where it stops: the sixteen decks' gain in this student at 4,096 updates against the
+student of sixteen's at 512, where it had stopped rising (0.79 kept from 384 updates
+on), paired by opponent on the same deals. Not told apart by two standard errors, more
+teachers have slowed it and not lowered it at this length; under by two, they have
+lowered it here, or the student has not stopped, if its 64 decks still gain from 3,072
+updates to 4,096 by two standard errors, paired the same way. Had the share still
+missing gone on falling as from 1,024 to 2,048 updates (0.33 to 0.27, by a sixth a
+doubling), some 0.76 would be kept at 3,072 and 0.78 at 4,096.
+
+It runs at the revision that fixes this section: the trainer, the scripts and the pins
+of the first 2,048 updates unchanged since 2883a4db (`many-teachers.sh`, its `distill`
+part, which goes on from the last checkpoint). Cost on the CUDA machine: some 8.5 hours
+of updates and 2 of measures.
+
+**Current next step:** the sixty-four continued to 4,096 updates on the CUDA machine
+(the section above, queued on 2026-11-22), read when its measures are made; the record
+kept open until the distillation has been tried at hundreds of decks.

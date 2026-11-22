@@ -46,7 +46,10 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   the sixteen decks a quarter of a point under the student of sixteen at as many duels
   a deck (−0.23 ± 0.10, paired) and the student still rising (+0.36 ± 0.04 points from
   1,024 updates to 2,048). The ten champions trained past 960: a doubling past 960 adds
-  +1.3 ± 0.2 points, as before 960. Next step to be decided on these readings.
+  +1.3 ± 0.2 points, as before 960. Next, fixed on 2026-11-22: the student continued
+  to 4,096 updates, 33,280 duels a deck, read by the same marks at 4,096 (3,072
+  beside), the sixteen decks against the student of sixteen where it stopped: whether
+  more teachers only slow the distillation or also lower where it stops.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
