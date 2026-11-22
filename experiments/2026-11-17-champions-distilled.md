@@ -10,7 +10,8 @@ were fixed and confirmed before anything was built.**
 **Proposed:** 2026-11-17
 
 **Last updated:** 2026-11-22 (active; the sixty-four's student continued to 4,096
-updates, fixed before it ran; sixty-four teachers at once read: not told apart,
+updates, fixed before it ran, and champions of twelve more decks queued after it;
+sixty-four teachers at once read: not told apart,
 0.73 of the gains kept in 16,640 duels a deck, the rest +0.2 ± 0.2 (holds), the sixteen
 decks a quarter of a point under the student of sixteen and the student still rising;
 the ten champions past 960 read: about a point a doubling past 960, as before it; on
@@ -724,6 +725,27 @@ of the first 2,048 updates unchanged since 2883a4db (`many-teachers.sh`, its `di
 part, which goes on from the last checkpoint). Cost on the CUDA machine: some 8.5 hours
 of updates and 2 of measures.
 
+## Champions made on the CUDA machine between its experiments (from 2026-11-22)
+
+Agreed on 2026-11-22: once the sixty-four's continuation ends, in the night, the CUDA
+machine goes on making champions of decks the pool will need, by the sixty-four's recipe
+(`cluster-champions.sh`, the `clusters` arm, 960 updates, six at a time with four
+threads each, each measured on its deck's suite against the start, by the start and by
+the mean of its last six checkpoints at 960; into `runs/cluster-champions` and
+`analysis/many-teachers/champions`). They go at low priority, so that whatever of the
+experiment is queued goes first, in parts of some three hours: 480 updates, then 960
+and the measures, the second going on from the first's checkpoints. The decks: one of
+each cluster drawn at random (seed 2012) among the 432 neither held out, nor filling the
+engine's memory, nor among the sixty-four, nor on the development machine's list, six
+at a time in the clusters' order (`data/deck-clusters/batch-seven-champions-1.json` to
+`-3.json`: clusters 0 to 5, 6 to 11 and 12 to 15); the first twelve queued.
+
+The development machine's sixteen decks are those the rest of the pool is measured on
+in the sixty-four's student: both drew one deck of each cluster at random with seed 2012
+among the same decks. A student taught by their champions has its rest drawn among
+other decks.
+
 **Current next step:** the sixty-four continued to 4,096 updates on the CUDA machine
-(the section above, queued on 2026-11-22), read when its measures are made; the record
-kept open until the distillation has been tried at hundreds of decks.
+(queued on 2026-11-22), read when its measures are made, and the champions of the
+section above after it; the record kept open until the distillation has been tried at
+hundreds of decks.
