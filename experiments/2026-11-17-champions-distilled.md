@@ -9,7 +9,12 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-18 (active; sixteen teachers at once designed, confirmed and built;
+**Last updated:** 2026-11-22 (active; sixty-four teachers at once read: not told apart,
+0.73 of the gains kept in 16,640 duels a deck, the rest +0.2 ± 0.2 (holds), the sixteen
+decks a quarter of a point under the student of sixteen and the student still rising;
+the ten champions past 960 read: about a point a doubling past 960, as before it; on
+2026-11-19 the sixteen continued to 512 updates and read, keeps it, 0.79; on 2026-11-18
+sixteen teachers at once designed, confirmed and built;
 continued to 32 updates and read: keeps it, 0.82 and
 0.89 of the gains in 8,320 duels a deck, the rest −0.4 ± 0.2; its first 8 updates read: the student keeps 0.68 and 0.69 of the two
 champions' gains in 2,080 duels a deck, not told apart from either mark; the rest of
@@ -601,8 +606,97 @@ makes some 1,100 six at a time; first one deck of each cluster drawn at random (
 2012) among the 448 left, neither held out nor among the sixty-four nor one that fills
 the engine's memory. The 1060 then goes to a third machine, one training at a time.
 
-**Current next step:** the sixty-four on the CUDA machine (`many-teachers.sh` with
-TEACHERS_FILE=data/deck-clusters/batch-seven-teachers-64.json PARTS="champions before
-distill" UPDATES=2048 POINTS="1024 2048", at 2883a4db from 2026-11-20), then the ten
-champions past 960 (`champions-past-960.sh`); the record kept open until the
+## Sixty-four teachers at once: results (read on 2026-11-22)
+
+The job queued again at 2883a4db ran from 2026-11-20 at 10:50 to 2026-11-22 at 13:17,
+50.5 hours: the 48 new champions made and all 64 measured at 960 updates by 02:55, the
+student's 2,048 updates in 8.5 hours of updates (14.9 seconds an update, the sixteen's
+11.2 to 11.8), then its measures at 1,024 and 2,048 updates
+(`analysis/many-teachers-64/student/report.txt`).
+
+1. **The student keeps the champions' gains: not told apart.** At 2,048 updates, 16,640
+   duels a deck, the 64 decks pooled: their gain less three quarters of their champions'
+   −0.12 ± 0.05 points, less half of it +1.43 ± 0.05; 0.73 of the gains kept, between
+   the marks and short of three quarters by two standard errors as well. At 1,024
+   updates, 8,320 duels a deck, 0.67 kept (−0.48 ± 0.05 and +1.07 ± 0.05), not told
+   apart either.
+2. **The rest of the pool holds: holds.** +0.2 ± 0.2 points over the start at 2,048
+   updates, +0.4 ± 0.2 at 1,024.
+
+Each cluster, its four decks pooled, the gain over the start (points) and the share of
+the champions' gains kept at 2,048 updates:
+
+| Cluster | Champions | Student at 1,024 | Student at 2,048 | Share at 2,048 |
+|---|---|---|---|---|
+| 0 | +3.3 ± 0.2 | +2.0 ± 0.2 | +2.3 ± 0.2 | 0.68 |
+| 1 | +8.6 ± 0.3 | +6.0 ± 0.3 | +6.1 ± 0.3 | 0.71 |
+| 2 | +6.0 ± 0.2 | +4.2 ± 0.2 | +4.5 ± 0.2 | 0.74 |
+| 3 | +5.4 ± 0.3 | +3.6 ± 0.3 | +4.0 ± 0.3 | 0.74 |
+| 4 | +6.4 ± 0.3 | +4.0 ± 0.3 | +4.1 ± 0.3 | 0.64 |
+| 5 | +6.1 ± 0.3 | +4.2 ± 0.3 | +4.4 ± 0.2 | 0.72 |
+| 6 | +3.9 ± 0.3 | +2.7 ± 0.2 | +2.8 ± 0.2 | 0.73 |
+| 7 | +8.7 ± 0.3 | +4.9 ± 0.3 | +5.5 ± 0.3 | 0.63 |
+| 8 | +8.8 ± 0.3 | +6.4 ± 0.2 | +7.1 ± 0.3 | 0.80 |
+| 9 | +4.9 ± 0.3 | +3.2 ± 0.2 | +3.6 ± 0.2 | 0.74 |
+| 10 | +6.2 ± 0.3 | +4.6 ± 0.3 | +4.9 ± 0.3 | 0.79 |
+| 11 | +5.3 ± 0.3 | +3.4 ± 0.3 | +3.8 ± 0.3 | 0.71 |
+| 12 | +3.9 ± 0.2 | +2.4 ± 0.2 | +2.7 ± 0.2 | 0.69 |
+| 13 | +7.2 ± 0.3 | +4.9 ± 0.3 | +5.3 ± 0.3 | 0.73 |
+| 14 | +9.3 ± 0.3 | +6.4 ± 0.3 | +7.4 ± 0.3 | 0.80 |
+| 15 | +5.5 ± 0.3 | +4.0 ± 0.2 | +4.3 ± 0.2 | 0.79 |
+
+Told beside:
+
+- **The sixteen decks** kept 0.69 of their champions' gains in this student at 8,320
+  duels a deck, where the student of sixteen teachers kept 0.75, and 0.75 at 16,640,
+  where it kept 0.79. On the same deals and against the same start, this student's gain
+  on them is under the other's by 0.36 ± 0.10 points at 8,320 duels a deck and by
+  0.23 ± 0.10 at 16,640, the error paired by opponent as the readings' are: what
+  forty-eight more teachers cost them.
+- **Still rising**: from 1,024 updates to 2,048 the student gained +0.36 ± 0.04 points
+  more on the 64 decks, paired the same way; the student of sixteen gained +0.22 ± 0.08
+  from 256 to 512 and nothing more after 384.
+- **The new champions** gained +6.3 ± 0.1 points over the start pooled (the sixteen
+  +5.9), from +2.1 (`game-0054`) to +16.5 (`game-0394`), 3 of the 48 under 3 points. The
+  decks' shares kept ran from 0.42 (`game-0302`) to 0.97 (`game-0216`), each measured to
+  ±0.1 to ±0.2.
+- The divergences to the teachers were 0.032 to 0.097 at the end, to the start 0.019.
+
+What it says: sixty-four champions distilled together into the pool's network keep
+0.73 of their gains in 16,640 duels a deck, 8.5 hours of updates, and the rest of the
+pool holds; less than sixteen kept in as many duels a deck, the sixteen decks
+themselves a quarter of a point lower, and still rising at the end, where the student
+of sixteen had stopped. More teachers slow the distillation in duels a deck; whether
+they also lower where it stops, these figures do not tell.
+
+## The ten champions past 960: results (read on 2026-11-22)
+
+Measured after the sixty-four, 13:17 to 13:28 on 2026-11-22, each by the mean of its
+last six checkpoints at its last multiple of 60
+(`analysis/many-teachers/champions/past-960-2040.txt`, `past-960-1980.txt`), the gain
+over the start in points:
+
+| Deck | At 960 | At its last point | Last point |
+|---|---|---|---|
+| `game-0213` | +2.5 ± 0.5 | +3.4 ± 0.5 | 2,040 |
+| `game-0109` | +3.3 ± 0.5 | +4.8 ± 0.5 | 2,040 |
+| `game-0255` | +4.4 ± 0.5 | +5.5 ± 0.5 | 2,040 |
+| `game-0323` | +3.2 ± 0.5 | +3.3 ± 0.5 | 2,040 |
+| `game-0482` | +8.8 ± 0.6 | +9.1 ± 0.6 | 2,040 |
+| `game-0043` | +7.2 ± 0.6 | +8.2 ± 0.6 | 2,040 |
+| `game-0286` | +10.1 ± 0.6 | +11.5 ± 0.6 | 2,040 |
+| `game-0086` | +5.1 ± 0.5 | +6.6 ± 0.6 | 2,040 |
+| `game-0177` | +5.5 ± 0.5 | +7.1 ± 0.5 | 2,040 |
+| `game-0010` | +5.6 ± 0.6 | +9.3 ± 0.6 | 1,980 |
+
+The nine at 2,040 pooled: +5.6 ± 0.2 points at 960, +6.6 ± 0.2 at 2,040, which adds
++1.0 ± 0.3 (the error as if the two were measured apart; ±0.15 paired by opponent);
+0.84 of the longer gain made by 960. `game-0010` adds +3.7 ± 0.8, 0.61 by 960. The ten
+pooled add +1.3 ± 0.2 points, 0.81 by 960.
+
+What it says: past 960 a champion goes on gaining about a point a doubling, as from 120
+to 960 (+1.0 ± 0.2 from 480 to 960): 960 updates make some four fifths of what twice
+as many make.
+
+**Current next step:** to be decided on these readings; the record kept open until the
 distillation has been tried at hundreds of decks.

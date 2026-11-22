@@ -39,9 +39,14 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   the gains kept (+0.2 ± 0.1 points over three quarters; 0.79 at 384 too), the rest
   +0.4 ± 0.2 (holds), some 1.9 hours of updates in all; the teachers answering once an
   update took a third off the pass. Kept open until the distillation has been tried at
-  hundreds of decks. Next, fixed on 2026-11-19: sixty-four teachers, four decks of each
-  cluster (48 new champions at 960), distilled at the sixteen's duels a deck, read by
-  the same marks.
+  hundreds of decks. Sixty-four teachers, four decks of each cluster (48 new champions
+  at 960), distilled at the sixteen's duels a deck (read on 2026-11-22): not told apart,
+  0.73 of the gains kept at 16,640 duels a deck (−0.12 ± 0.05 points under three
+  quarters; 0.67 at half the duels), the rest +0.2 ± 0.2 (holds), 8.5 hours of updates;
+  the sixteen decks a quarter of a point under the student of sixteen at as many duels
+  a deck (−0.23 ± 0.10, paired) and the student still rising (+0.36 ± 0.04 points from
+  1,024 updates to 2,048). The ten champions trained past 960: a doubling past 960 adds
+  +1.3 ± 0.2 points, as before 960. Next step to be decided on these readings.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
