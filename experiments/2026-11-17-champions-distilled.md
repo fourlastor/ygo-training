@@ -9,9 +9,11 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-22 (active; the sixty-four's student continued to 4,096
-updates, fixed before it ran, and champions of twelve more decks queued after it;
-sixty-four teachers at once read: not told apart,
+**Last updated:** 2026-11-23 (active; the sixty-four's student continued to 4,096
+updates read: keeps it, 0.77 of the gains in 33,280 duels a deck, the rest +0.5 ± 0.2
+(holds), the sixteen decks not told apart from the student of sixteen where it stopped;
+on 2026-11-22 that continuation fixed before it ran, champions of twelve more decks
+queued after it, and sixty-four teachers at once read: not told apart,
 0.73 of the gains kept in 16,640 duels a deck, the rest +0.2 ± 0.2 (holds), the sixteen
 decks a quarter of a point under the student of sixteen and the student still rising;
 the ten champions past 960 read: about a point a doubling past 960, as before it; on
@@ -725,6 +727,75 @@ of the first 2,048 updates unchanged since 2883a4db (`many-teachers.sh`, its `di
 part, which goes on from the last checkpoint). Cost on the CUDA machine: some 8.5 hours
 of updates and 2 of measures.
 
+## The sixty-four continued to 4,096 updates: results (read on 2026-11-23)
+
+The job, at e5196959, ran from 2026-11-22 at 17:08 to 2026-11-23 at 03:23: the
+student's 2,048 more updates in 8.4 hours of updates (14.7 seconds an update; 16.9 hours
+for all 4,096), then its measures at 3,072 and 4,096 updates
+(`analysis/many-teachers-64/student/report.txt`).
+
+1. **The student keeps the champions' gains: keeps it.** At 4,096 updates, 33,280 duels
+   a deck, the 64 decks pooled: their gain less three quarters of their champions'
+   +0.10 ± 0.05 points, less half of it +1.66 ± 0.05; 0.77 of the gains kept. At 3,072
+   updates, 24,960 duels a deck, 0.75 kept (+0.03 ± 0.05 and +1.58 ± 0.05), not told
+   apart.
+2. **The rest of the pool holds: holds.** +0.5 ± 0.2 points over the start at 4,096
+   updates, +0.2 ± 0.2 at 3,072.
+
+Each cluster, its four decks pooled, the gain over the start (points) and the share of
+the champions' gains kept at 4,096 updates:
+
+| Cluster | Champions | Student at 2,048 | Student at 3,072 | Student at 4,096 | Share at 4,096 |
+|---|---|---|---|---|---|
+| 0 | +3.3 ± 0.2 | +2.3 ± 0.2 | +2.3 ± 0.2 | +2.3 ± 0.2 | 0.68 |
+| 1 | +8.6 ± 0.3 | +6.1 ± 0.3 | +6.5 ± 0.3 | +6.6 ± 0.3 | 0.78 |
+| 2 | +6.0 ± 0.2 | +4.5 ± 0.2 | +4.4 ± 0.2 | +4.4 ± 0.2 | 0.73 |
+| 3 | +5.4 ± 0.3 | +4.0 ± 0.3 | +4.2 ± 0.3 | +4.2 ± 0.3 | 0.78 |
+| 4 | +6.4 ± 0.3 | +4.1 ± 0.3 | +4.9 ± 0.3 | +4.7 ± 0.3 | 0.74 |
+| 5 | +6.1 ± 0.3 | +4.4 ± 0.2 | +4.6 ± 0.3 | +4.8 ± 0.3 | 0.79 |
+| 6 | +3.9 ± 0.3 | +2.8 ± 0.2 | +2.7 ± 0.2 | +2.9 ± 0.2 | 0.74 |
+| 7 | +8.7 ± 0.3 | +5.5 ± 0.3 | +5.8 ± 0.3 | +6.3 ± 0.3 | 0.73 |
+| 8 | +8.8 ± 0.3 | +7.1 ± 0.3 | +7.0 ± 0.3 | +7.1 ± 0.3 | 0.81 |
+| 9 | +4.9 ± 0.3 | +3.6 ± 0.2 | +3.4 ± 0.2 | +3.4 ± 0.2 | 0.71 |
+| 10 | +6.2 ± 0.3 | +4.9 ± 0.3 | +4.9 ± 0.3 | +5.0 ± 0.3 | 0.81 |
+| 11 | +5.3 ± 0.3 | +3.8 ± 0.3 | +3.7 ± 0.3 | +4.0 ± 0.3 | 0.76 |
+| 12 | +3.9 ± 0.2 | +2.7 ± 0.2 | +2.7 ± 0.2 | +2.7 ± 0.2 | 0.70 |
+| 13 | +7.2 ± 0.3 | +5.3 ± 0.3 | +5.6 ± 0.3 | +5.7 ± 0.3 | 0.78 |
+| 14 | +9.3 ± 0.3 | +7.4 ± 0.3 | +7.6 ± 0.3 | +7.7 ± 0.3 | 0.83 |
+| 15 | +5.5 ± 0.3 | +4.3 ± 0.2 | +4.6 ± 0.2 | +4.3 ± 0.2 | 0.79 |
+
+Told beside:
+
+- **The sixteen decks, against the student of sixteen where it stopped:** 0.78 of their
+  champions' gains kept at 4,096 updates (0.77 at 3,072), where the student of sixteen
+  kept 0.79 at 384 and at 512. On the same deals and against the same start, paired by
+  opponent, this student's gain on them is under the other's at 512 updates by
+  0.03 ± 0.10 points (0.11 ± 0.10 at 3,072 updates, 0.23 ± 0.10 at 2,048): not told
+  apart. By the rule fixed beforehand, forty-eight more teachers have slowed the
+  distillation and not lowered where it stops at this length: the sixteen decks kept
+  0.75 at 16,640 duels a deck where the student of sixteen had at 8,320, and 0.78 at
+  33,280 where it had kept 0.79 at 12,480.
+- **The rise flattens:** paired the same way on the 64 decks, +0.15 ± 0.04 points from
+  2,048 updates to 3,072 and +0.08 ± 0.04 from 3,072 to 4,096 (not told apart from
+  none), after +0.36 ± 0.04 from 1,024 to 2,048. The share still missing went from 0.33
+  to 0.27, 0.25 and 0.23 at 1,024, 2,048, 3,072 and 4,096 updates, a little under the
+  projection's sixth a doubling (0.76 and 0.78 kept).
+- **The 48 new decks** kept 0.76 (0.72 at 2,048 updates), the sixteen 0.78. The decks'
+  shares ran from 0.53 (`game-0059`) to 0.99 (`game-0291`), 4 of the 64 under 0.6 and 4
+  over 0.9, each measured to ±0.1 to ±0.2.
+- The divergences to the teachers were 0.028 to 0.126 at the end, to the start 0.020.
+
+What it says: sixty-four champions distilled together into the pool's network keep
+three quarters of their gains, as sixteen did, given some two and a half times the duels
+a deck (33,280 against 12,480), and the rest of the pool holds; more teachers slowed the
+distillation and did not lower where it stops by as much as these measures tell, a
+tenth of a point. In updates, four times the teachers took ten times as many (4,096
+against 384; 16.9 hours of updates against some 1.4): each update spreads the same 520
+duels over four times the decks, and each deck needed more of them. At 33,280 duels a
+deck, the pool's 514 decks not held out would take some 33,000 updates, five to six
+days of updates on the CUDA machine, more if the duels a deck needed grow again with
+the teachers.
+
 ## Champions made on the CUDA machine between its experiments (from 2026-11-22)
 
 Agreed on 2026-11-22: once the sixty-four's continuation ends, in the night, the CUDA
@@ -745,7 +816,7 @@ in the sixty-four's student: both drew one deck of each cluster at random with s
 among the same decks. A student taught by their champions has its rest drawn among
 other decks.
 
-**Current next step:** the sixty-four continued to 4,096 updates on the CUDA machine
-(queued on 2026-11-22), read when its measures are made, and the champions of the
-section above after it; the record kept open until the distillation has been tried at
-hundreds of decks.
+**Current next step:** the champions of the section above, twelve queued on the CUDA
+machine after the continuation and the development machine's list beside them; the
+distillation's next step to be decided on the reading at 4,096 updates; the record kept
+open until the distillation has been tried at hundreds of decks.
