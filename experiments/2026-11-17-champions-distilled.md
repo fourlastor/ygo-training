@@ -903,55 +903,17 @@ priority once the 128 champions are measured, the sixth lot and the development
 machine's second round taken in; some 1.5 days of updates by reckoning, two students at
 once not timed there, and some 7 hours of measures.
 
-## Exploiters of the pool's network (design and readings fixed on 2026-11-24, before it ran)
+## Exploiters of the pool's network
 
-Agreed on 2026-11-24, on a consultation of how the network's strength could be told in
-other than relative terms (`reports/2026-11-24 absolute strength (Fable consultation).md`,
-kept beside the repository): every measure so far sets one network against another, or
-against the pilots. The first that does not is what an exploiter wins. A learner that
-starts as a network and plays only against it, held as it is, finds the habits it can be
-beaten by; in a mirror played from both seats, worth half to either network, what it wins
-over half bounds from below how far the network is from play no one can exploit. The
-self-play experiments found both cases: the exploiters of the network made half against
-itself won 50.8% of its mirror, those of the one made against the pilots alone 69.0%
-([Self-play, a second seed](2026-10-13-self-play-second-seed.md)). It is measured now on
-the pool's network, batch seven's, before the champions distilled into it change it.
-
-- **The exploiters**, as the self-play experiments' were
-  (`experiments/commands/pool-exploiters.sh`, after `self-play.sh`): one for each of six
-  decks, a learner that starts as batch seven's network and plays every duel of 240
-  updates of 520 against it held as it is, in the deck's mirror, at 1e-4, training seed
-  2012, a checkpoint kept every 30 updates: 124,800 duels each.
-- **The decks**: six of the pilots' thirteen tournament decks, one in each cluster they
-  fall in: `blackwing` (cluster 0, the self-play exploiters' deck), `gishki` (3),
-  `spellcaster` (6), `rock-block` (9), `crystal` (10) and `burn` (13).
-- **Measured**: each exploiter's checkpoints after 180, 210 and 240 updates against batch
-  seven's network on its deck's 2,048 mirror deals (`eval_suites/DECK-against-checkpoint.json`),
-  each in turn the one held, so that every deal is played from either seat: 12,288 games
-  a deck (`tools/exploiters_report.py`).
-- **Where and when**: on the development machine, four at a time through MPS with six
-  threads each (six champions at once took 10.1 GB of its card's 12, and an exploiter
-  holds its victim beside it), once its round of champions is made (2026-11-25 in the
-  morning), in place of more champions there; by reckoning some three to four hours of
-  exploiters and one of measures, an exploiter's update not timed there.
-
-Reading, with standard errors of the deals:
-
-1. *Each deck*: its exploiter, the three checkpoints pooled, finds **a hole** where it
-   wins 55% or more of the mirror by two standard errors, **none** where it wins at most
-   52% by two, otherwise **not told apart**. Five points over half is an edge a practised
-   player could make use of; two is within a point of what the exploiters of the network
-   made half against itself found.
-2. *The six pooled*, by the same marks.
-
-Told beside, without a mark: each checkpoint alone, and what each exploiter won of the
-duels it trained on over its last 30 updates. The same exploiters against the two
-students of the hundred and twenty-eight teachers, once those are read, are left to be
-decided then.
+Fixed and confirmed on 2026-11-24 as a section of this record, and moved word for word
+the same evening, before it ran, to a record of its own: [Exploiters of the pool's
+network](2026-11-24-pool-exploiters.md), FUTURE beside this one, the first measure of the
+pool's network that is not relative.
 
 **Current next step:** the champions of the section above, the CUDA machine's fourth to
 sixth lots and the development machine's second round, then the third round's first six
 on the development machine, begun as its second round ends; then the hundred and
-twenty-eight teachers' two students, queued once the champions are measured, and the
-exploiters of batch seven's network on the development machine; the record kept open
+twenty-eight teachers' two students, queued once the champions are measured, with the
+exploiters of batch seven's network beside them on the development machine (a record of
+their own); the record kept open
 until the distillation has been tried at hundreds of decks.
