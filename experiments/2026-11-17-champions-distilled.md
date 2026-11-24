@@ -929,10 +929,11 @@ the pool's network, batch seven's, before the champions distilled into it change
   seven's network on its deck's 2,048 mirror deals (`eval_suites/DECK-against-checkpoint.json`),
   each in turn the one held, so that every deal is played from either seat: 12,288 games
   a deck (`tools/exploiters_report.py`).
-- **Where and when**: on the development machine, six at once through MPS with four
-  threads each, once its round of champions is made (2026-11-25 in the morning), in place
-  of more champions there; by reckoning some two to three hours of exploiters and one of
-  measures, an exploiter's update not timed there.
+- **Where and when**: on the development machine, four at a time through MPS with six
+  threads each (six champions at once took 10.1 GB of its card's 12, and an exploiter
+  holds its victim beside it), once its round of champions is made (2026-11-25 in the
+  morning), in place of more champions there; by reckoning some three to four hours of
+  exploiters and one of measures, an exploiter's update not timed there.
 
 Reading, with standard errors of the deals:
 
