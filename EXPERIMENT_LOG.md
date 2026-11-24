@@ -53,7 +53,9 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   student of sixteen where it stopped (−0.03 ± 0.10 points, paired): more teachers
   slowed the distillation, some two and a half times the duels a deck, and did not
   lower where it stops; the rise flattening (+0.08 ± 0.04 points from 3,072 updates).
-  Its next step is to be decided on this reading.
+  Next, agreed on 2026-11-24: champions go on being made, two more rounds of one deck of
+  each cluster, 128 champions in all, eight of each cluster; a larger pool is distilled
+  if it is needed once they are made.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

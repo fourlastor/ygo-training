@@ -9,8 +9,9 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-23 (active; the sixty-four's student continued to 4,096
-updates read: keeps it, 0.77 of the gains in 33,280 duels a deck, the rest +0.5 ± 0.2
+**Last updated:** 2026-11-24 (active; champions go on being made, two more rounds of one
+deck of each cluster drawn, 128 champions with them; on 2026-11-23 the sixty-four's
+student continued to 4,096 updates read: keeps it, 0.77 of the gains in 33,280 duels a deck, the rest +0.5 ± 0.2
 (holds), the sixteen decks not told apart from the student of sixteen where it stopped;
 on 2026-11-22 that continuation fixed before it ran, champions of twelve more decks
 queued after it, and sixty-four teachers at once read: not told apart,
@@ -816,7 +817,31 @@ in the sixty-four's student: both drew one deck of each cluster at random with s
 among the same decks. A student taught by their champions has its rest drawn among
 other decks.
 
-**Current next step:** the champions of the section above, twelve queued on the CUDA
-machine after the continuation and the development machine's list beside them; the
-distillation's next step to be decided on the reading at 4,096 updates; the record kept
-open until the distillation has been tried at hundreds of decks.
+Made by 2026-11-24: the development machine's sixteen, by 2026-11-23, each measured on
+the CUDA machine; the twelve of the first two lots, the first in two parts of 480
+updates, the second, held for a day while the CUDA machine was opened for its cooler, in
+three parts of 320, since the first lot's slowest deck took 3.8 hours a part of 480 and
+a part of 320 stays under three. The third lot was queued on 2026-11-24 in the same
+three parts.
+
+Agreed on 2026-11-24, on the reading at 4,096 updates: champions go on being made, so
+that a larger pool can be distilled if it is needed. Two more rounds are drawn the same
+way, one deck of each cluster at random (seed 2012) in the clusters' order among those
+neither held out, nor filling the engine's memory, nor with a champion made or drawn:
+416 decks before them, 384 after. The same draw gives the development machine's list and
+the three lots above exactly. The first round goes to the CUDA machine as
+`data/deck-clusters/batch-seven-champions-4.json` to `-6.json` (clusters 0 to 5, 6 to 11
+and 12 to 15), queued after the third lot in parts of 320 updates: `game-0005`,
+`game-0450`, `game-0282`, `game-0222`, `game-0269`, `game-0368`; `game-0002`,
+`game-0340`, `game-0263`, `game-0297`, `game-0246`, `game-0434`; `game-0039`,
+`game-0289`, `game-0185`, `game-0032`. The second is the development machine's list from
+its next start: `game-0045`, `game-0468`, `game-0303`, `game-0234`, `game-0119`,
+`game-0373`, `game-0003`, `game-0354`, `game-0265`, `game-0325`, `game-0270`,
+`game-0457`, `game-0048`, `game-0192`, `game-0206`, `game-0072`. With both, 128
+champions, eight of each cluster: the sixty-four's four, the development machine's two
+rounds and the CUDA machine's two.
+
+**Current next step:** the champions of the section above, the third lot and the next
+round's three on the CUDA machine and the development machine's second round; a larger
+pool distilled if it is needed once they are made; the record kept open until the
+distillation has been tried at hundreds of decks.
