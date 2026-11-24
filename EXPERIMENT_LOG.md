@@ -59,7 +59,9 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   Fixed the same day: the 128 distilled into two students at once, batch seven's network
   and the same twice as wide (made to play as it does when it begins), 4,096 updates
   each; whether the wider keeps more of the gains, paired by deal, beside each student's
-  reading by the design's marks.
+  reading by the design's marks. And exploiters of batch seven's network on six mirrors,
+  the first measure that is not relative: a hole where one wins 55% of its mirror or
+  more by two standard errors, none at most 52%.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
