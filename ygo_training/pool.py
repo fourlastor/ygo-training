@@ -1216,6 +1216,10 @@ def evaluate_games(
     and the rows of the learner's seat, it tells which answers of each row
     the model may not take (where a row offers nothing else, the row is
     left whole), and ``barred`` says how often that changed its answer.
+    A game that names a ``record`` (the JSON form of a policies
+    ``Recorded``, its answers empty) is dealt as it says, its Decks in the
+    record's order and the engine's seed its own, in place of its seed's
+    deal; one that asks ``keep_record`` is told with its duel's record.
     """
     import torch
 
@@ -1236,6 +1240,10 @@ def evaluate_games(
         }
         if learner_list is not None:
             setup["lists"] = [learner_list, None] if seat == 0 else [None, learner_list]
+        if "record" in assignment:
+            setup["record"] = assignment["record"]
+        if assignment.get("keep_record"):
+            setup["keep_record"] = True
         setups.append(setup)
         games.append(
             {
@@ -1319,6 +1327,8 @@ def evaluate_games(
         )
         if forbid is not None:
             results[-1]["barred"] = game["barred"]
+        if assignment.get("keep_record"):
+            results[-1]["record"] = over.get("record")
     return sorted(results, key=lambda result: int(result["index"]))
 
 
