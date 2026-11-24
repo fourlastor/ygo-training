@@ -629,6 +629,10 @@ diagnostic. Every checkpoint is written, and none is marked best.
 `--keep-checkpoints N` keeps the checkpoint of every `N`th update and the
 latest, and removes the others of its own invocation as it goes; give it
 the `N` of `--eval-every` and the checkpoints kept are those evaluated.
+`--keep-checkpoints-from VERSION` keeps those only from checkpoint
+`VERSION` on: before it the run keeps only its latest, to go on from. A
+champion so keeps only what its mean of its last checkpoints reads
+(`experiments/commands/cluster-champions.sh`, `KEEP_FROM`).
 
 ## `evaluate-suite`
 

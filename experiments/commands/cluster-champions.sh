@@ -11,8 +11,9 @@
 # test deck in one seat and a deck of the pool in the other as the arm's weights draw
 # them (tools/deck_clusters.py weights: `clusters` each cluster alike, `uniform` each
 # deck alike; never a deck held out), with the settings of the batches, a checkpoint
-# every STEP; AT_ONCE of them at a time through MPS. An interrupted run goes on from its
-# last checkpoint.
+# every STEP from the first a mean of POINTS reads (KEEP_FROM, `train
+# --keep-checkpoints-from`; 0 keeps one every STEP from the start) and the latest; AT_ONCE
+# of them at a time through MPS. An interrupted run goes on from its last checkpoint.
 #
 # measure. Into OUT/DECK, the deck against every deck of the pool, the other seat
 # played by START at its first choice (tools/deck_clusters.py suite: GAMES against
@@ -53,6 +54,10 @@ UPDATES=${UPDATES:-960}
 POINTS=${POINTS:-480 960}
 STEP=${STEP:-60}
 MEAN_KEPT=${MEAN_KEPT:-6}
+# The first checkpoint a mean of POINTS reads, the earliest point's MEAN_KEPT back from it:
+# those every STEP before it are not kept (2026-11-24).
+earliest=$(printf '%s\n' $POINTS | sort -n | head -1)
+KEEP_FROM=${KEEP_FROM:-$((FIRST + earliest - (MEAN_KEPT - 1) * STEP - 1))}
 RATE=${RATE:-1e-4}
 SEED=${SEED:-2012}
 IN_FLIGHT=${IN_FLIGHT:-1040}
@@ -112,8 +117,8 @@ if [[ " $PARTS " == *" run "* ]]; then
       arguments=(
         --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS"
         --run "$RUNS/$run" --learner "$decks" --opponents "$THIRTEEN" --duels "$DUELS"
-        --eval-every 0 --keep-checkpoints "$STEP" --seed "$SEED" --ppo-epochs 1
-        --pool-slots "$FAST_SLOTS" --rollout-estimates kept
+        --eval-every 0 --keep-checkpoints "$STEP" --keep-checkpoints-from "$KEEP_FROM"
+        --seed "$SEED" --ppo-epochs 1 --pool-slots "$FAST_SLOTS" --rollout-estimates kept
         --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH" --inference-graphs 0 --pool-groups 2
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )

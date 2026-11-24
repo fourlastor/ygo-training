@@ -610,6 +610,7 @@ def train(args: argparse.Namespace) -> None:
                 every=args.keep_checkpoints,
                 first=start,
                 keep=any(not report.get("evaluated") for report in failed),
+                kept_from=args.keep_checkpoints_from,
             )
             played_with = checkpoint
             if _stop_asked(args) and version + 1 < start + args.updates:

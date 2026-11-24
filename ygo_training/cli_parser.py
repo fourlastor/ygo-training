@@ -294,6 +294,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--keep-checkpoints-from",
+        type=int,
+        default=0,
+        metavar="VERSION",
+        help=(
+            "keep those --keep-checkpoints keeps only from checkpoint VERSION on: "
+            "before it, only the latest, to go on from (default 0: from the first)"
+        ),
+    )
+    parser.add_argument(
         "--stop-file",
         type=Path,
         help=(

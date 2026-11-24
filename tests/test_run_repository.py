@@ -170,6 +170,27 @@ def test_a_long_run_keeps_one_checkpoint_in_so_many_and_its_latest(tmp_path):
     assert _kept(tmp_path / "c", range(5), every=1, first=0) == [0, 1, 2, 3, 4]
 
 
+def test_a_run_keeps_one_in_so_many_only_from_the_version_it_is_told(tmp_path):
+    # A champion's mean of its last three checkpoints every 4: those from 11 on.
+    assert _kept(tmp_path / "a", range(4, 20), every=4, first=4, kept_from=11) == [11, 15, 19]
+    # Stopped at 9, before 11: its latest is there, to go on from.
+    assert _kept(tmp_path / "b", range(4, 10), every=4, first=4, kept_from=11) == [9]
+    # Every checkpoint kept, from 7 on.
+    assert _kept(tmp_path / "c", range(4, 10), every=1, first=4, kept_from=7) == [7, 8, 9]
+    # Nothing written before the invocation began is touched.
+    assert _kept(tmp_path / "d", range(3, 12), every=4, first=4, kept_from=11) == [3, 11]
+
+
+def test_the_checkpoint_a_failed_duel_was_played_with_is_kept_before_the_version_too(tmp_path):
+    repository = RunRepository(tmp_path / "run")
+    repository.checkpoint_dir.mkdir(parents=True)
+    for version in range(4, 16):
+        repository.checkpoint(version).touch()
+        repository.thin(version, every=4, first=4, keep=version == 6, kept_from=11)
+    kept = sorted(checkpoint_version(path) for path in repository.checkpoint_dir.glob("*.pt"))
+    assert kept == [5, 11, 15]
+
+
 def test_the_checkpoint_a_duel_the_engine_stopped_was_played_with_is_kept(tmp_path):
     repository = RunRepository(tmp_path / "run")
     repository.checkpoint_dir.mkdir(parents=True)

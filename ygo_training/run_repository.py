@@ -118,18 +118,22 @@ class RunRepository:
             )
         return checkpoint
 
-    def thin(self, version: int, *, every: int, first: int, keep: bool = False) -> None:
+    def thin(
+        self, version: int, *, every: int, first: int, keep: bool = False, kept_from: int = 0
+    ) -> None:
         """With ``version`` just written, remove the checkpoint before it
-        unless it closes a run of ``every`` updates, or ``keep`` says the
-        update played a duel the engine stopped: that checkpoint plays it
-        again (``failed-duels.jsonl``).
+        unless it closes a run of ``every`` updates at ``kept_from`` or
+        after, or ``keep`` says the update played a duel the engine stopped:
+        that checkpoint plays it again (``failed-duels.jsonl``).
 
-        A long run then keeps one checkpoint in ``every`` and its latest, to
-        go on from.  Nothing written before this invocation began, at
-        ``first``, is touched.
+        A long run then keeps one checkpoint in ``every`` from ``kept_from``
+        on, and its latest, to go on from.  Nothing written before this
+        invocation began, at ``first``, is touched.
         """
         previous = version - 1
-        if every > 1 and previous >= first and (previous + 1) % every and not keep:
+        if previous < first or keep:
+            return
+        if (every > 1 and (previous + 1) % every) or previous < kept_from:
             self.checkpoint(previous).unlink(missing_ok=True)
             # What is kept beside it, where the run keeps anything.
             for kind in KEPT_BESIDE:

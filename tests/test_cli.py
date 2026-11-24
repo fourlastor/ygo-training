@@ -361,7 +361,7 @@ def test_cli_takes_the_value_heads_options_and_the_checkpoints_kept():
     args = parser().parse_args(["train"])
     assert (args.imitation_value_positions, args.imitation_value_detach) == (0, False)
     assert (args.ppo_value_positions, args.ppo_value_target) == (0, "return")
-    assert args.keep_checkpoints == 1
+    assert (args.keep_checkpoints, args.keep_checkpoints_from) == (1, 0)
     args = parser().parse_args(
         [
             "train",
@@ -374,13 +374,15 @@ def test_cli_takes_the_value_heads_options_and_the_checkpoints_kept():
             "result",
             "--keep-checkpoints",
             "40",
+            "--keep-checkpoints-from",
+            "83459",
         ]
     )
     assert (args.imitation_value_positions, args.imitation_value_detach) == (4, True)
     assert (args.ppo_value_positions, args.ppo_value_target) == (3, "result")
     with pytest.raises(SystemExit):
         parser().parse_args(["train", "--ppo-value-target", "anything"])
-    assert args.keep_checkpoints == 40
+    assert (args.keep_checkpoints, args.keep_checkpoints_from) == (40, 83459)
 
 
 def test_cli_resume_modes_remain_mutually_exclusive():
