@@ -24,9 +24,9 @@
 # runs write is in STATE/log and STATE/logs.
 #
 # The worktree's submodules are filled from this checkout's, through the network not at
-# all, its build and environment its own (cargo build, uv sync --offline). The commit is
-# one with the CUDA machine's pins and trainer, so that a champion made here is one made
-# there.
+# all, its build and environment its own (cargo build, uv sync --offline, the environment
+# made for the card: environment below). The commit is one with the CUDA machine's pins
+# and trainer, so that a champion made here is one made there.
 set -euo pipefail
 MAIN=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 WORKTREE=${WORKTREE:-$(dirname "$MAIN")/ygo-second}
@@ -106,6 +106,53 @@ at() {
   fi
 }
 
+# environment: the worktree's Python environment made the lock's for the card it runs on,
+# and checked by an operation on the card. The lock's PyTorch (CUDA 13) runs from compute
+# capability 7.5. An older card (the GTX 1060, 6.1) needs a build of PyTorch for an older
+# CUDA put in the environment by hand (2.13.0+cu126, 2026-11-19), and a sync would keep
+# that build, which uv takes for the lock's 2.13.0, but swap the CUDA libraries it loads
+# for the lock's: on such a card the environment is left as it is. On a newer card a
+# build with a local label (+cu126) is the lock's again only once reinstalled, and every
+# package with it: the CUDA 12 libraries that build brought wrote over files of the
+# lock's CUDA 13 ones (cuDNN, NCCL), and their removal takes those files away
+# (2026-11-24, the RTX 5070: libcudnn.so.9 gone once PyTorch alone was reinstalled).
+environment() {
+  local capability="" older="" installed=""
+  if [ "$DEVICE" = cuda ]; then
+    capability=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -1)
+    if awk -v capability="$capability" 'BEGIN { exit !(capability < 7.5) }'; then
+      older=yes
+    fi
+  fi
+  if [ -n "$older" ] && [ -x "$PYTHON" ]; then
+    echo "A card of compute capability $capability: the environment is left as it is"
+  else
+    if [ -x "$PYTHON" ]; then
+      installed=$("$PYTHON" -c 'from importlib.metadata import version; print(version("torch"))' \
+        2> /dev/null || true)
+    fi
+    if [[ "$installed" == *+* ]]; then
+      uv sync --frozen --offline --reinstall
+    else
+      uv sync --frozen --offline
+    fi
+  fi
+  [ "$DEVICE" = cuda ] || return 0
+  if ! "$PYTHON" -c '
+import torch
+x = torch.ones(4, device="cuda")
+assert (x @ x).item() == 4
+print("PyTorch", torch.__version__, "runs on the", torch.cuda.get_device_name())'; then
+    echo "The PyTorch of $PYTHON does not run on this card (compute capability $capability)" >&2
+    if [ -n "$older" ]; then
+      echo "Put a build of PyTorch for an older CUDA in it (2.13.0+cu126 for the GTX 1060)" >&2
+    else
+      echo "Every package of it reinstalled may mend it: uv sync --frozen --offline --reinstall, in $WORKTREE" >&2
+    fi
+    exit 1
+  fi
+}
+
 setup() {
   local commit=${1:?setup COMMIT: the commit the CUDA machine makes its champions at}
   if running; then
@@ -138,7 +185,7 @@ setup() {
   (
     cd "$WORKTREE"
     nice cargo build --release
-    uv sync --frozen --offline
+    environment
   )
   local file here there
   for file in "$START" "$START.json"; do
