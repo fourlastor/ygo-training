@@ -55,8 +55,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   lower where it stops; the rise flattening (+0.08 ± 0.04 points from 3,072 updates).
   Next, agreed on 2026-11-24: champions go on being made, two more rounds of one deck of
   each cluster, 128 champions in all, eight of each cluster, then six of a third round
-  on the development machine (an RTX 5070 from that evening) as its second round ends; a
-  larger pool is distilled if it is needed once they are made.
+  on the development machine (an RTX 5070 from that evening) as its second round ends.
+  Fixed the same day: the 128 distilled into two students at once, batch seven's network
+  and the same twice as wide (made to play as it does when it begins), 4,096 updates
+  each; whether the wider keeps more of the gains, paired by deal, beside each student's
+  reading by the design's marks.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

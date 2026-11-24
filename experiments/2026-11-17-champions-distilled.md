@@ -854,8 +854,57 @@ clusters' order, clusters 0 to 5:
 round's other ten, clusters 6 to 15: `game-0018`, `game-0402`, `game-0275`, `game-0331`,
 `game-0312`, `game-0474`, `game-0087`, `game-0199`, `game-0260`, `game-0077`.
 
+## A hundred and twenty-eight teachers, and a student twice as wide (design and readings fixed on 2026-11-24, before it ran)
+
+Agreed on 2026-11-24: the pool's next distillation takes the 128 champions made by then,
+eight of each cluster (`data/deck-clusters/batch-seven-teachers-128.json`: the
+sixty-four, the development machine's two rounds and the CUDA machine's six lots; the
+third round's six aside, so that every cluster has as many). Beside it, two students at
+once rather than one alone, it asks whether a wider student keeps more of what the
+champions gained, though the network was not shown to be full at sixty-four. Both go
+together through MPS on the CUDA machine (`experiments/commands/teachers-128.sh`):
+
+- **`standard`**: batch seven's network, distilled as the sixty-four were: seed 2012, 520
+  duels an update with the 128 decks alone in the learner's seat, each decision of a
+  champion's deck held to that champion and every other to batch seven's network,
+  distillation alone (PPO's policy loss off), at 1e-4; eight threads for its duels.
+- **`wide`**: the same from batch seven's network twice as wide, a card's identity 192
+  wide and a decision 384 as the seventy-one's wide copy was
+  ([The seventy-one's copy twice as wide](2026-11-14-seventy-one-wide.md)): 15.7 million
+  weights against 7.2. It is made by `tools/widen_checkpoint.py`: each unit of batch
+  seven's network keeps its weights, the units it has more of are drawn under seed 2012,
+  and nothing they give reaches what the network gives until training moves it. It
+  begins giving batch seven's answers, within 1.5e-5 of logits up to 266, and its first
+  update plays the very games `standard`'s does (both tried on the development machine);
+  its weights are checked on the CUDA machine against those tried. The teachers and batch
+  seven's network are read at their own widths.
+- **Length**: 4,096 updates, 16,640 duels a deck, where the sixty-four kept 0.73 of the
+  gains (their 2,048 updates). Each student is measured at 2,048 and 4,096 updates as the
+  sixty-four were: on the 128 decks' suites against batch seven's network, and on a deck
+  of each cluster of the rest. Whether either goes on is decided on this reading.
+
+Reading, at 4,096 updates:
+
+1. *Each student*, by the marks of the experiment's design: the 128 decks pooled, it keeps
+   three quarters or more of the champions' gains by two standard errors (**keeps it**),
+   half or less by two (**does not**), otherwise not told apart; the rest of the pool no
+   more than half a point under the start by two (**holds**), half a point under or more
+   by two (**slides**), otherwise not told apart.
+2. *The wider student*, against `standard` on the same deals, paired deck by deck: it
+   **keeps more** when the share of the gains it keeps is higher by two standard errors,
+   **keeps less** when lower by two, otherwise **not told apart**; the rest of the pool
+   compared the same way.
+
+Told beside, without a mark: both readings at 2,048 updates; `standard` on the
+sixty-four's decks against the student of sixty-four at its 2,048 updates, where both had
+16,640 duels a deck, paired by deal: whether twice the teachers lower where it stops; each
+student's seconds an update and hours. It goes on the CUDA machine's queue at high
+priority once the 128 champions are measured, the sixth lot and the development
+machine's second round taken in; some 1.5 days of updates by reckoning, two students at
+once not timed there, and some 7 hours of measures.
+
 **Current next step:** the champions of the section above, the CUDA machine's fourth to
 sixth lots and the development machine's second round, then the third round's first six
-on the development machine, begun as its second round ends; a larger pool distilled if
-it is needed once they are made; the record kept open until the
-distillation has been tried at hundreds of decks.
+on the development machine, begun as its second round ends; then the hundred and
+twenty-eight teachers' two students, queued once the champions are measured; the record
+kept open until the distillation has been tried at hundreds of decks.
