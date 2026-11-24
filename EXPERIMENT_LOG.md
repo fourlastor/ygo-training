@@ -54,8 +54,9 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   slowed the distillation, some two and a half times the duels a deck, and did not
   lower where it stops; the rise flattening (+0.08 ± 0.04 points from 3,072 updates).
   Next, agreed on 2026-11-24: champions go on being made, two more rounds of one deck of
-  each cluster, 128 champions in all, eight of each cluster; a larger pool is distilled
-  if it is needed once they are made.
+  each cluster, 128 champions in all, eight of each cluster, then six of a third round
+  on the development machine (an RTX 5070 from that evening) if its second round is made
+  by 07:00 on 2026-11-25; a larger pool is distilled if it is needed once they are made.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
