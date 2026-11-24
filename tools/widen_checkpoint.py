@@ -1,0 +1,276 @@
+"""A checkpoint's network made wider and playing as it did: every answer, value
+and lead it gives is the narrower network's, to the rounding of its sums.
+
+    uv run python tools/widen_checkpoint.py runs/expanded-pool/batch-seven-mean/3840.pt \\
+        --embedding-dim 192 --hidden-dim 384 \\
+        --output runs/expanded-pool/batch-seven-wide/3840.pt
+
+The wider network (`PolicyValueNet` at the widths named) begins as one drawn
+under SEED. Each of the narrower network's units is a unit of it, its weights
+from the narrower network's units the same; a unit it has more of keeps the
+weights it was drawn with, from every unit. What the narrower network had no
+unit to read is read by none of the units it had: a weight into one of them,
+or into an output (an answer's score, a value, a lead), from a unit it has
+more of is 0. So the units it had work out what they worked out, and nothing
+it has more of reaches what it gives, until training moves those weights: each
+has its gradient from the first update, the units it has more of reading what
+the narrower network reads. A card's identity keeps its two halves
+(`CardIdentityEmbedding`), each wider. The board's attention, where the network
+attends (`individual-tokens`), divides its scores by the root of the wider
+width: the query's weights of the units it had are made larger by the root of
+the widths' ratio, and the query of a unit it has more of begins at 0.
+
+What comes out has the narrower checkpoint's step, metadata and generators'
+states, so that a run from it draws what a run from the narrower one draws,
+says what it was widened from (`widened_from`), and has a fresh optimizer
+beside it, as a mean of checkpoints has (`tools/mean_checkpoint.py`).
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import os
+import sys
+from pathlib import Path
+
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from ygo_training import checkpoints  # noqa: E402
+from ygo_training.card_table import CardTable  # noqa: E402
+from ygo_training.model import PolicyValueNet  # noqa: E402
+
+# What a card's representation has after its identity (`_card_representation`):
+# its kind, attribute, race and level, its set codes and its numbers.
+CARD_REST = 8 + 8 + 12 + 8 + 16 + 24
+
+
+def identity_places(narrow: int, wide: int) -> list[int]:
+    """Where each place of a narrower card identity is in a wider one: its two
+    halves (`CardIdentityEmbedding`) each at the start of the wider's."""
+    low, wide_low = narrow // 2, wide // 2
+    return list(range(low)) + [wide_low + place for place in range(narrow - low)]
+
+
+def representation_places(narrow: int, wide: int) -> list[int]:
+    """Where each place of a narrower card's representation is in a wider
+    one's: its identity, then what follows it."""
+    return identity_places(narrow, wide) + [wide + place for place in range(CARD_REST)]
+
+
+class Places:
+    """Where the places of a narrower layer's input or output are in the wider
+    layer's: segment by segment, each either as wide in both (`same`), or a
+    run of the narrower's units at the start of the wider's (`units`), or as
+    `places` names."""
+
+    def __init__(self) -> None:
+        self.narrow: list[int] = []
+        self.wide_width = 0
+
+    def same(self, width: int) -> Places:
+        self.narrow += [self.wide_width + place for place in range(width)]
+        self.wide_width += width
+        return self
+
+    def units(self, narrow: int, wide: int) -> Places:
+        self.narrow += [self.wide_width + place for place in range(narrow)]
+        self.wide_width += wide
+        return self
+
+    def places(self, places: list[int], wide: int) -> Places:
+        self.narrow += [self.wide_width + place for place in places]
+        self.wide_width += wide
+        return self
+
+    def index(self) -> torch.Tensor:
+        return torch.tensor(self.narrow, dtype=torch.long)
+
+
+def widen_linear(
+    narrow_weight: torch.Tensor,
+    wide_weight: torch.Tensor,
+    outputs: torch.Tensor,
+    inputs: torch.Tensor,
+) -> None:
+    """A wider linear layer's weights (``wide_weight``, as drawn) made the
+    narrower one's at its units: ``outputs`` and ``inputs`` name where the
+    narrower layer's outputs and inputs are. Its units' weights from what the
+    narrower layer did not read become 0; the units it has more of keep theirs."""
+    if wide_weight.shape[1] < int(inputs.max()) + 1 or wide_weight.shape[0] < int(outputs.max()) + 1:
+        raise ValueError("A wider layer is at least as wide as the narrower one where it is placed")
+    wide_weight[outputs] = 0.0
+    wide_weight[outputs.unsqueeze(1), inputs.unsqueeze(0)] = narrow_weight
+
+
+def gate_rows(units: torch.Tensor, wide_hidden: int) -> torch.Tensor:
+    """Where each row of a narrower LSTM's weights is in a wider one's: its
+    four gates' blocks, each unit at its place in the wider gate."""
+    return torch.cat([gate * wide_hidden + units for gate in range(4)])
+
+
+def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: int) -> PolicyValueNet:
+    """``narrow`` made ``embedding_dim`` and ``hidden_dim`` wide, as the module
+    docstring says."""
+    if embedding_dim < narrow.embedding_dim or hidden_dim < narrow.hidden_dim:
+        raise ValueError("A network is widened, not narrowed")
+    cards = None
+    if narrow.reads_descriptions or narrow.hides_identities:
+        cards = CardTable.of_state(narrow.state_dict())
+    torch.manual_seed(seed)
+    wide = PolicyValueNet(
+        embedding_dim,
+        hidden_dim,
+        board_representation=narrow.board_representation,
+        leave_out=tuple(narrow.leave_out),
+        cards=cards,
+        descriptions=narrow.reads_descriptions,
+        hide_identities=narrow.hide_identities,
+    )
+    # The cards trained on, and every buffer, as the narrower network has them.
+    for name, value in narrow.named_buffers():
+        dict(wide.named_buffers())[name].copy_(value)
+    old, new = narrow.state_dict(), wide.state_dict()
+    e, wide_e = narrow.embedding_dim, embedding_dim
+    h, wide_h = narrow.hidden_dim, hidden_dim
+    c, wide_c = narrow.card_representation_dim, wide.card_representation_dim
+    identity = torch.tensor(identity_places(e, wide_e))
+    representation = torch.tensor(representation_places(e, wide_e))
+    token = torch.arange(c)
+    member = torch.arange(e)
+    hidden = torch.arange(h)
+    widths = {
+        "status": narrow.placed_card_encoder[0].in_features - c - 16 - 12 - 4,
+        "state_middle": narrow.state[0].in_features - c - h,
+        "action_middle": narrow.action[0].in_features - c - e - 1,
+        "history_rest": narrow.history.input_size - e,
+    }
+    done: set[str] = set()
+
+    def linear(name: str, outputs: torch.Tensor, inputs: torch.Tensor) -> None:
+        with torch.no_grad():
+            widen_linear(old[f"{name}.weight"], new[f"{name}.weight"], outputs, inputs)
+            done.add(f"{name}.weight")
+            if f"{name}.bias" in old:
+                new[f"{name}.bias"][outputs] = old[f"{name}.bias"]
+                done.add(f"{name}.bias")
+
+    with torch.no_grad():
+        # A card's identity: each half's places at the start of the wider half.
+        for half in ("low", "high"):
+            name = f"card_identity.{half}.weight"
+            new[name][:, : old[name].shape[1]] = old[name]
+            done.add(name)
+        # Where a card lies, and as it is: its representation and where it lies in,
+        # out to the token of the card (as wide as its representation).
+        placed_in = (
+            Places().places(representation_places(e, wide_e), wide_c).same(16 + 12 + 4 + widths["status"])
+        )
+        linear("placed_card_encoder.0", token, placed_in.index())
+        linear("context_encoder.0", torch.arange(48), Places().units(c, wide_c).index())
+        linear("action_member_encoder.0", member, Places().units(c, wide_c).same(3).index())
+        # The history's LSTM: the identity of each step's card and what follows it,
+        # each gate's units at the start of the wider gate's.
+        history_in = Places().places(identity_places(e, wide_e), wide_e).same(widths["history_rest"])
+        rows = gate_rows(hidden, wide_h)
+        for name, inputs in (
+            ("history.weight_ih_l0", history_in.index()),
+            ("history.weight_hh_l0", hidden),
+        ):
+            widen_linear(old[name], new[name], rows, inputs)
+            done.add(name)
+        for name in ("history.bias_ih_l0", "history.bias_hh_l0"):
+            new[name][rows] = old[name]
+            done.add(name)
+        state_in = Places().units(c, wide_c).same(widths["state_middle"]).units(h, wide_h)
+        linear("state.0", hidden, state_in.index())
+        linear("state.2", hidden, hidden)
+        action_in = (
+            Places().units(c, wide_c).same(widths["action_middle"]).units(e, wide_e).same(1)
+        )
+        linear("action.0", hidden, action_in.index())
+        # The board's attention: the query of the units it had larger by the root
+        # of the widths' ratio, as the scores are divided by the root of the width;
+        # the query of a unit it has more of 0.
+        linear("board_query", hidden, hidden)
+        new["board_query.weight"][hidden] *= math.sqrt(wide_h / h)
+        new["board_query.weight"][h:] = 0.0
+        linear("board_key", hidden, token)
+        linear("board_value", hidden, token)
+        linear("board_fusion", hidden, hidden)
+        both = Places().units(h, wide_h).units(h, wide_h).index()
+        for head in ("score", "lead"):
+            linear(f"{head}.0", hidden, both)
+            linear(f"{head}.2", torch.arange(1), hidden)
+        linear("value.0", hidden, hidden)
+        linear("value.2", torch.arange(1), hidden)
+        if narrow.reads_descriptions:
+            new["description.weight"][identity] = old["description.weight"]
+            done.add("description.weight")
+        if narrow.hides_identities:
+            new["hidden_identity"][identity] = old["hidden_identity"]
+            done.add("hidden_identity")
+        # Every other weight is as wide in both: the narrower network's.
+        buffers = {name for name, _ in narrow.named_buffers()}
+        for name, value in old.items():
+            if name in done or name in buffers:
+                continue
+            if new[name].shape != value.shape:
+                raise ValueError(f"{name} is wider and the widening does not say where it goes")
+            new[name].copy_(value)
+    wide.load_state_dict(new)
+    return wide
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("--embedding-dim", type=int, required=True)
+    parser.add_argument("--hidden-dim", type=int, required=True)
+    parser.add_argument("--seed", type=int, default=2012)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    # Made on the processor: the generators' states written are the narrower
+    # checkpoint's, not a card's of this machine.
+    os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
+    narrow, payload = checkpoints.load_inference_model(args.checkpoint)
+    wide = widened(narrow, args.embedding_dim, args.hidden_dim, args.seed)
+    metadata = {
+        key: value
+        for key, value in payload["metadata"].items()
+        if key not in ("embedding_dim", "hidden_dim", "board_attention_parameter_count")
+    }
+    metadata["board_attention_parameter_count"] = float(
+        sum(
+            parameter.numel()
+            for name, parameter in wide.named_parameters()
+            if name.startswith("board_")
+        )
+    )
+    metadata["widened_from"] = {
+        "path": str(args.checkpoint),
+        "fingerprint": checkpoints.value_fingerprint(narrow.state_dict()),
+        "embedding_dim": narrow.embedding_dim,
+        "hidden_dim": narrow.hidden_dim,
+        "seed": args.seed,
+    }
+    optimizer = torch.optim.Adam(wide.parameters())
+    checkpoints.save(args.output, wide, optimizer, int(payload["step"]), metadata)
+    # The generators' states the narrower checkpoint holds, in place of this
+    # process's.
+    written = torch.load(args.output, map_location="cpu", weights_only=False)
+    if payload.get("rng_state") is not None:
+        written["rng_state"] = payload["rng_state"]
+        torch.save(written, args.output)
+    print(
+        f"{args.output}: {args.checkpoint} widened to {args.embedding_dim} and {args.hidden_dim}, "
+        f"{sum(p.numel() for p in narrow.parameters()):,} weights to "
+        f"{sum(p.numel() for p in wide.parameters()):,}"
+    )
+
+
+if __name__ == "__main__":
+    main()

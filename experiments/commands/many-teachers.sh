@@ -21,7 +21,9 @@
 # distill. The student: distillation alone (experiments/commands/champions-distilled.sh,
 # its default), the test decks in the learner's seat each taught by its champion, UPDATES
 # updates read at POINTS, the rest of the pool a deck of every cluster, never a test deck;
-# into STUDENT_RUNS and STUDENT_OUT, with its report.
+# into STUDENT_RUNS and STUDENT_OUT, with its report. DISTILL_PARTS names what of it is
+# made (run, measure, report), STUDENT_THREADS the student's threads, WIDTHS its widths
+# where they are not START's (experiments/commands/champions-distilled.sh).
 #
 #   bash experiments/commands/many-teachers.sh
 set -euo pipefail
@@ -39,6 +41,9 @@ STUDENT_OUT=${STUDENT_OUT:-analysis/many-teachers/student}
 UPDATES=${UPDATES:-256}
 POINTS=${POINTS:-128 256}
 STEP=${STEP:-16}
+DISTILL_PARTS=${DISTILL_PARTS:-run measure report}
+STUDENT_THREADS=${STUDENT_THREADS:-16}
+WIDTHS=${WIDTHS:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
@@ -84,6 +89,6 @@ if [[ " $PARTS " == *" distill "* ]]; then
   # shellcheck disable=SC2086
   CLUSTERS=$TEACHERS_FILE TAUGHT="$clusters" TEACHERS=single LEARNER=taught POLICY_LOSS_WEIGHT=0 \
     SINGLE=$RUNS BEFORE=$BEFORE RUNS=$STUDENT_RUNS OUT=$STUDENT_OUT UPDATES=$UPDATES \
-    POINTS="$POINTS" STEP=$STEP MEAN_KEPT=1 AMONG=all PARTS="run measure report" \
-    PYTHON=$PYTHON bash "$here/champions-distilled.sh"
+    POINTS="$POINTS" STEP=$STEP MEAN_KEPT=1 AMONG=all PARTS="$DISTILL_PARTS" \
+    THREADS=$STUDENT_THREADS WIDTHS="$WIDTHS" PYTHON=$PYTHON bash "$here/champions-distilled.sh"
 fi

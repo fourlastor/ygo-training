@@ -25,7 +25,10 @@
 # (tools/deck_clusters.py distill-teachers), at every other the divergence from START's,
 # at DISTILL_WEIGHT times a transaction's weight; PPO's policy loss at POLICY_LOSS_WEIGHT,
 # none for distillation alone; a checkpoint every STEP. Stopped (the card's memory), it
-# goes on from its last checkpoint, TRIES times at most. Distillation alone, as the design
+# goes on from its last checkpoint, TRIES times at most. A student of other widths than
+# START's (WIDTHS, the train flags that name them, its start in RUNS/student.start, as
+# tools/widen_checkpoint.py makes one) is built at them; the teachers and START are each
+# read at their own. Distillation alone, as the design
 # runs it first, is the default; the run of PPO fixed on 2026-11-17 is LEARNER=all
 # POLICY_LOSS_WEIGHT=1 UPDATES=480 POINTS="240 480" STEP=20 MEAN_KEPT=6.
 #
@@ -85,6 +88,7 @@ AMONG=${AMONG:-untaught}
 # The champions of the clusters teach only where their own measure read that they gain.
 REQUIRE_GAIN=${REQUIRE_GAIN:-1}
 TRIES=${TRIES:-5}
+WIDTHS=${WIDTHS:-}
 THIRTEEN=${THIRTEEN:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiator,heroes,infernity,monarch,morphtronic,rock-block,spellcaster}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -227,6 +231,8 @@ student() {
     --distill-reference "$START" --distill-weight "$DISTILL_WEIGHT" --distill-decks "$met"
     --distill-teachers "$RUNS/teachers.json" --policy-loss-weight "$POLICY_LOSS_WEIGHT"
   )
+  # shellcheck disable=SC2206
+  [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
   for ((try = 1; try <= TRIES; try++)); do
     if ! ls "$RUNS/student"/checkpoints/model-*.pt > /dev/null 2>&1; then
       "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$from" \
