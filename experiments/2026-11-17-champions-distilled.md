@@ -846,15 +846,16 @@ CUDA machine's own build of PyTorch (the GTX 1060 needed one for CUDA 12.6) and 
 champions as the CUDA machine makes its lots, six at a time with four threads each: some
 1,340 updates an hour in all over their first twenty updates, against some 1,060 on the
 CUDA machine over the same updates of the fourth lot's decks. Its second round began that
-evening. Agreed the same evening: if that round is made by 07:00 on 2026-11-25, the
-development machine goes on with six decks of a third round, drawn the same way (384
-decks before it, 368 after), the first six in the clusters' order, clusters 0 to 5:
+evening. Agreed the same evening: the development machine goes on with six decks of a
+third round, drawn the same way (384 decks before it, 368 after), begun as the second
+round's last trainings end, with none of that round left to begin; the first six in the
+clusters' order, clusters 0 to 5:
 `game-0092`, `game-0475`, `game-0308`, `game-0237`, `game-0121`, `game-0374`. The
 round's other ten, clusters 6 to 15: `game-0018`, `game-0402`, `game-0275`, `game-0331`,
 `game-0312`, `game-0474`, `game-0087`, `game-0199`, `game-0260`, `game-0077`.
 
 **Current next step:** the champions of the section above, the CUDA machine's fourth to
 sixth lots and the development machine's second round, then the third round's first six
-on the development machine if its second is made by 07:00 on 2026-11-25; a larger pool
-distilled if it is needed once they are made; the record kept open until the
+on the development machine, begun as its second round ends; a larger pool distilled if
+it is needed once they are made; the record kept open until the
 distillation has been tried at hundreds of decks.
