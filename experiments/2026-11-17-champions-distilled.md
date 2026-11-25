@@ -920,8 +920,11 @@ once not timed there, and some 7 hours of measures.
 
 Fixed and confirmed on 2026-11-24 as a section of this record, and moved word for word
 the same evening, before it ran, to a record of its own: [Exploiters of the pool's
-network](2026-11-24-pool-exploiters.md), FUTURE beside this one, the first measure of the
-pool's network that is not relative.
+network](2026-11-24-pool-exploiters.md), the first measure of the pool's network that is
+not relative. Read and closed on 2026-11-25: a hole in five of the six decks' mirrors,
+57.0% ± 0.2% of the games pooled, the exploiters still gaining at 240 updates. Whether
+the hundred and twenty-eight teachers' students close the holes is left to be decided
+once they are read.
 
 ## Champions twice as wide
 
