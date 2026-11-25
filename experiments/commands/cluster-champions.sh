@@ -14,6 +14,9 @@
 # every STEP from the first a mean of POINTS reads (KEEP_FROM, `train
 # --keep-checkpoints-from`; 0 keeps one every STEP from the start) and the latest; AT_ONCE
 # of them at a time through MPS. An interrupted run goes on from its last checkpoint.
+# A champion of other widths than the pool's network's (WIDTHS, the train flags that name
+# them, its START made as tools/widen_checkpoint.py makes one) is built at them; a
+# measure reads each network at its own widths.
 #
 # measure. Into OUT/DECK, the deck against every deck of the pool, the other seat
 # played by START at its first choice (tools/deck_clusters.py suite: GAMES against
@@ -59,6 +62,7 @@ MEAN_KEPT=${MEAN_KEPT:-6}
 earliest=$(printf '%s\n' $POINTS | sort -n | head -1)
 KEEP_FROM=${KEEP_FROM:-$((FIRST + earliest - (MEAN_KEPT - 1) * STEP - 1))}
 RATE=${RATE:-1e-4}
+WIDTHS=${WIDTHS:-}
 SEED=${SEED:-2012}
 IN_FLIGHT=${IN_FLIGHT:-1040}
 # The pool's slots hold every duel in flight: THREADS of them a thread, in an even
@@ -123,6 +127,8 @@ if [[ " $PARTS " == *" run "* ]]; then
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
       [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
+      # shellcheck disable=SC2206
+      [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
       if ! ls "$RUNS/$run"/checkpoints/model-*.pt > /dev/null 2>&1; then
         at_once "$run" "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$START" \
           --resume-learning-rate "$RATE" --updates "$UPDATES"
