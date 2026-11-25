@@ -9,7 +9,9 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-24 (active; champions go on being made, two more rounds of one
+**Last updated:** 2026-11-25 (active; the development machine's next twenty champions
+agreed and drawn, the third round's other ten and a fourth round's first ten; on
+2026-11-24 champions go on being made, two more rounds of one
 deck of each cluster drawn, 128 champions with them; on 2026-11-23 the sixty-four's
 student continued to 4,096 updates read: keeps it, 0.77 of the gains in 33,280 duels a deck, the rest +0.5 ± 0.2
 (holds), the sixteen decks not told apart from the student of sixteen where it stopped;
@@ -854,6 +856,16 @@ clusters' order, clusters 0 to 5:
 round's other ten, clusters 6 to 15: `game-0018`, `game-0402`, `game-0275`, `game-0331`,
 `game-0312`, `game-0474`, `game-0087`, `game-0199`, `game-0260`, `game-0077`.
 
+Agreed on 2026-11-25: once the exploiters of batch seven's network are made and measured
+there, the development machine goes on overnight with the third round's other ten, then
+the first ten of a fourth round, drawn the same way (368 decks before it, 352 after; the
+earlier draws reproduced exactly), in the clusters' order, clusters 0 to 9: `game-0131`,
+`game-0477`, `game-0311`, `game-0095`, `game-0132`, `game-0377`, `game-0042`,
+`game-0425`, `game-0280`, `game-0362`. The round's other six, clusters 10 to 15:
+`game-0327`, `reptilianne`, `game-0004`, `game-0266`, `game-0345`, `game-0137`. The
+RTX 5070 made the second round and the third round's first six, twenty-two champions,
+in 21.6 hours; twenty take some fifteen.
+
 ## A hundred and twenty-eight teachers, and a student twice as wide (design and readings fixed on 2026-11-24, before it ran)
 
 Agreed on 2026-11-24: the pool's next distillation takes the 128 champions made by then,
@@ -910,10 +922,10 @@ the same evening, before it ran, to a record of its own: [Exploiters of the pool
 network](2026-11-24-pool-exploiters.md), FUTURE beside this one, the first measure of the
 pool's network that is not relative.
 
-**Current next step:** the champions of the section above, the CUDA machine's fourth to
-sixth lots and the development machine's second round, then the third round's first six
-on the development machine, begun as its second round ends; then the hundred and
-twenty-eight teachers' two students, queued once the champions are measured, with the
-exploiters of batch seven's network beside them on the development machine (a record of
-their own); the record kept open
-until the distillation has been tried at hundreds of decks.
+**Current next step:** the hundred and twenty-eight teachers' two students, begun on the
+CUDA machine on 2026-11-25 at some 19 and 20 seconds an update, their 4,096 updates by
+reckoning made on the morning of 2026-11-26, then their measures; beside them on the
+development machine the exploiters of batch seven's network (a record of their own),
+then the third round's other ten and the fourth round's first ten, taken in on the CUDA
+machine after the students; the record kept open until the distillation has been tried
+at hundreds of decks.
