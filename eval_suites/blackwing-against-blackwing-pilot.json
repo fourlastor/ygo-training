@@ -1,0 +1,12 @@
+{
+  "name": "blackwing-against-blackwing-pilot",
+  "primary": "blackwing-vs-blackwing",
+  "cases": [
+    {
+      "name": "blackwing-vs-blackwing",
+      "learner": "blackwing",
+      "opponent": "blackwing",
+      "games": 2048
+    }
+  ]
+}

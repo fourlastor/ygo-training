@@ -1,0 +1,12 @@
+{
+  "name": "crystal-against-crystal-pilot",
+  "primary": "crystal-vs-crystal",
+  "cases": [
+    {
+      "name": "crystal-vs-crystal",
+      "learner": "crystal",
+      "opponent": "crystal",
+      "games": 2048
+    }
+  ]
+}

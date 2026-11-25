@@ -1,0 +1,12 @@
+{
+  "name": "gishki-against-gishki-pilot",
+  "primary": "gishki-vs-gishki",
+  "cases": [
+    {
+      "name": "gishki-vs-gishki",
+      "learner": "gishki",
+      "opponent": "gishki",
+      "games": 2048
+    }
+  ]
+}

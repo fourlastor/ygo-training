@@ -1,0 +1,12 @@
+{
+  "name": "spellcaster-against-spellcaster-pilot",
+  "primary": "spellcaster-vs-spellcaster",
+  "cases": [
+    {
+      "name": "spellcaster-vs-spellcaster",
+      "learner": "spellcaster",
+      "opponent": "spellcaster",
+      "games": 2048
+    }
+  ]
+}

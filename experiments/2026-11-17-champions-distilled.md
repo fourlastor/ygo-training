@@ -924,7 +924,9 @@ network](2026-11-24-pool-exploiters.md), the first measure of the pool's network
 not relative. Read and closed on 2026-11-25: a hole in five of the six decks' mirrors,
 57.0% ± 0.2% of the games pooled, the exploiters still gaining at 240 updates. Whether
 the hundred and twenty-eight teachers' students close the holes is left to be decided
-once they are read.
+once they are read. What the exploiters found, whether they play their decks better
+overall and whether their holes are batch seven's own, has a record of its own, FUTURE
+until read: [What the exploiters found](2026-11-25-exploiters-found.md).
 
 ## Champions twice as wide
 

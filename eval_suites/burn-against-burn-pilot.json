@@ -1,0 +1,12 @@
+{
+  "name": "burn-against-burn-pilot",
+  "primary": "burn-vs-burn",
+  "cases": [
+    {
+      "name": "burn-vs-burn",
+      "learner": "burn",
+      "opponent": "burn",
+      "games": 2048
+    }
+  ]
+}

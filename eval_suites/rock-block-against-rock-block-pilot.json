@@ -1,0 +1,12 @@
+{
+  "name": "rock-block-against-rock-block-pilot",
+  "primary": "rock-block-vs-rock-block",
+  "cases": [
+    {
+      "name": "rock-block-vs-rock-block",
+      "learner": "rock-block",
+      "opponent": "rock-block",
+      "games": 2048
+    }
+  ]
+}
