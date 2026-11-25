@@ -1,12 +1,12 @@
 # Champions twice as wide
 
-**Status:** FUTURE
+**Status:** COMPLETED (read on 2026-11-26)
 
 **Proposed:** 2026-11-25. Its design and readings were fixed and confirmed that evening,
 before anything was built or run, the measure at half the run added to what is told
 beside when it was confirmed.
 
-**Last updated:** 2026-11-25 (proposed, its design and readings fixed and confirmed)
+**Last updated:** 2026-11-26 (read and closed: not told apart, a quarter of a point at 960 updates; the champions stay at the network's width)
 
 Whether a deck's champion is short of room: the champions' recipe from batch seven's
 network made twice as wide, against the champion of the same recipe at the network's
@@ -82,6 +82,48 @@ Told beside, without a mark:
   champions reached 0.64 of their gain at 960 by 240 updates and 0.83 by 480, about a
   point a doubling.
 
-**Current next step:** made on the development machine as the exploiters of batch seven's
-network end on 2026-11-25, before the twenty champions agreed that day, which then begin;
-read by the marks above (`analysis/wide-champions/report.txt`).
+## Results (read on 2026-11-26)
+
+Made on the development machine's card through MPS. The four wide champions trained at
+once from 18:35 on 2026-11-25, beside the exploiters' readings for part of the evening, and
+ended between 23:19 and 00:34; their measures ran from 00:34 to 00:49. No run or case
+failed. The wide champions took 15.5 to 23.6 seconds an update (each run's median), four at
+once; the standard ones took 13.3 to 21.7, six at once. Width cost about 1.7 times the
+card's time an update.
+
+Points over batch seven's network on the same deals, each cluster of the pool alike
+(`analysis/wide-champions/report.txt`):
+
+| Deck | Standard, 480 | Standard, 960 | Wide, 480 | Wide, 960 | Wide less standard, 960 |
+| --- | --- | --- | --- | --- | --- |
+| `game-0045` | +4.69 ± 0.46 | +6.69 ± 0.51 | +5.31 ± 0.49 | +7.13 ± 0.50 | +0.44 ± 0.42 |
+| `game-0468` | +2.30 ± 0.46 | +3.21 ± 0.48 | +2.50 ± 0.44 | +3.97 ± 0.49 | +0.76 ± 0.44 |
+| `game-0303` | +7.97 ± 0.52 | +11.23 ± 0.59 | +9.38 ± 0.55 | +11.17 ± 0.59 | −0.06 ± 0.48 |
+| `game-0234` | +2.84 ± 0.42 | +3.69 ± 0.47 | +3.19 ± 0.44 | +3.52 ± 0.43 | −0.17 ± 0.42 |
+| The four pooled | +4.45 ± 0.23 | +6.21 ± 0.26 | +5.10 ± 0.24 | +6.45 ± 0.25 | **+0.24 ± 0.22** |
+
+**Reading: not told apart.** At 960 updates the wide champion is 0.24 ± 0.22 points over
+the standard one. By two standard errors that is at most 0.68, under the point at which
+width pays and over the half point at which it does not. No deck alone is told apart: the
+four lie from −0.17 to +0.76, each ± 0.42 to 0.48.
+
+Told beside, without a mark:
+- At 480 updates the wide champion is ahead by two standard errors, +0.65 ± 0.21.
+- Doubling the updates from 480 to 960 adds less twice as wide, +1.35 ± 0.21, than at the
+  network's width, +1.75 ± 0.22.
+- By 480 updates the standard champions reach 0.72 of their gain at 960, the wide ones
+  0.79. The sixteen's champions reached 0.83.
+- At its cost, width is not a shorter road either. The wide champion at 480 updates takes
+  some 0.85 of the standard one's card time at 960. It gains 5.10 ± 0.24 over the start,
+  against the standard one's 6.21 ± 0.26.
+
+## Closed (2026-11-26)
+
+Read and closed on 2026-11-26, as its measures ended.
+- A deck's champion is not shown to be short of room at the network's width. Twice as wide,
+  it gains a quarter of a point more at 960 updates, not told apart and at most 0.68 by two
+  standard errors, for about 1.7 times the card's time.
+- The champions to come stay at the network's width.
+- Whether a network of many decks needs more room is the question of the hundred and
+  twenty-eight's wide student
+  ([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md)).

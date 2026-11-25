@@ -934,15 +934,22 @@ duel an update in their mirrors, so distilling them is not expected to close the
 ## Champions twice as wide
 
 Fixed and confirmed on 2026-11-25, before it ran, in a record of its own: [Champions twice
-as wide](2026-11-25-wide-champions.md), FUTURE beside this one. Whether a deck's champion
-is short of room, which the hundred and twenty-eight's wide student does not tell: four
-decks' champions made again from batch seven's network twice as wide, on the development
-machine before the twenty champions agreed that day.
+as wide](2026-11-25-wide-champions.md). Whether a deck's champion is short of room, which
+the hundred and twenty-eight's wide student does not tell: four decks' champions made
+again from batch seven's network twice as wide, on the development machine before the
+twenty champions agreed that day.
+
+Read and closed on 2026-11-26: not told apart. At 960 updates the wide champion is
+0.24 ± 0.22 points over the standard one, the four decks pooled, at most 0.68 by two
+standard errors, for about 1.7 times the card's time an update; it was ahead at 480
+updates, +0.65 ± 0.21. The champions to come stay at the network's width. Whether a
+network of many decks needs more room is the hundred and twenty-eight's wide student's
+question.
 
 **Current next step:** the hundred and twenty-eight teachers' two students, begun on the
 CUDA machine on 2026-11-25 at some 19 and 20 seconds an update, their 4,096 updates by
-reckoning made on the morning of 2026-11-26, then their measures; beside them on the
-development machine the exploiters of batch seven's network and the champions twice as
-wide (each a record of its own), then the third round's other ten and the fourth round's
-first ten, taken in on the CUDA machine after the students; the record kept open until the distillation has been tried
-at hundreds of decks.
+reckoning made on the morning of 2026-11-26, then their measures. Beside them on the
+development machine, since 00:49 on 2026-11-26, the third round's other ten champions and
+the fourth round's first ten, six at a time, taken in on the CUDA machine after the
+students. The record is kept open until the distillation has been tried at hundreds of
+decks.
