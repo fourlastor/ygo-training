@@ -9,9 +9,10 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-25 (active; champions twice as wide fixed in a record of their
-own, to be made before the development machine's next twenty champions, agreed and
-drawn the same day, the third round's other ten and a fourth round's first ten; on
+**Last updated:** 2026-11-26 (active; champions twice as wide read and closed, not told
+apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
+before the development machine's next twenty champions, agreed and drawn the same day,
+the third round's other ten and a fourth round's first ten; on
 2026-11-24 champions go on being made, two more rounds of one
 deck of each cluster drawn, 128 champions with them; on 2026-11-23 the sixty-four's
 student continued to 4,096 updates read: keeps it, 0.77 of the gains in 33,280 duels a deck, the rest +0.5 ± 0.2
@@ -946,10 +947,6 @@ updates, +0.65 ± 0.21. The champions to come stay at the network's width. Wheth
 network of many decks needs more room is the hundred and twenty-eight's wide student's
 question.
 
-**Current next step:** the hundred and twenty-eight teachers' two students, begun on the
-CUDA machine on 2026-11-25 at some 19 and 20 seconds an update, their 4,096 updates by
-reckoning made on the morning of 2026-11-26, then their measures. Beside them on the
-development machine, since 00:49 on 2026-11-26, the third round's other ten champions and
-the fourth round's first ten, six at a time, taken in on the CUDA machine after the
-students. The record is kept open until the distillation has been tried at hundreds of
-decks.
+**Current next step:** the hundred and twenty-eight teachers' two students, read by the
+readings fixed for them; champions go on being made for a larger pool. The record is kept
+open until the distillation has been tried at hundreds of decks.
