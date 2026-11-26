@@ -1048,25 +1048,27 @@ goes. It measures speed only. On the same machine, 44,651 decisions:
 
 The model is built as its checkpoint says (its widths, and its card table from format 16),
 so a network of the pool's is timed as its runs train it. `--profile` watches one more
-pass with PyTorch's profiler; `--unfilled` and `--nondeterministic` measure all of it
-again with the deterministic algorithms training asks for, but without the filling of
-the memory they hand out (`torch.utils.deterministic.fill_uninitialized_memory`), and
-with them off, each saying how far apart the weights a pass leaves are. On the CUDA
-machine alone on 2026-11-19, batch seven's network, `game-0482` against the pool, 520
-games and 71,360 decisions, minibatches of 512 as the runs take
-(`analysis/update-timing/pool-512.txt`):
+pass with PyTorch's profiler; `--filled` and `--nondeterministic` measure all of it
+again with the memory the deterministic algorithms hand out filled first
+(`torch.utils.deterministic.fill_uninitialized_memory`), as training did until
+2026-11-26, and with them off, each saying how far apart the weights a pass leaves are.
+On the CUDA machine alone on 2026-11-19, while training still filled the memory, batch
+seven's network, `game-0482` against the pool, 520 games and 71,360 decisions,
+minibatches of 512 as the runs take (`analysis/update-timing/pool-512.txt`):
 
 | | A pass | A step | The card at work, watched | Launches on the card | Weights after a pass |
 |---|---|---|---|---|---|
-| As training makes it | 2.83 s | 20.2 ms | 53% | 317,793 | |
+| As training made it, the memory filled | 2.83 s | 20.2 ms | 53% | 317,793 | |
 | Memory not filled | 2.79 s | 20.0 ms | 54% | 185,859 | the same |
 | Deterministic algorithms off | 2.67 s | 19.1 ms | 52% | 178,579 | 0.01 apart at most |
 
-- The filling is some 940 small launches a step, but costs a pass 1.4%: the profiler,
-  which slows each launch, made it look larger (3.71 s watched against 3.25 s).
-  Determinism costs 5.7%, most of it in the embeddings' gradient (its sum and scatter
-  took 258 ms of the card's time and 122 ms without it), and a run made twice is then
-  not the same run. Neither is worth changing.
+- The filling is some 940 small launches a step, but costs a pass alone 1.4%: the
+  profiler, which slows each launch, made it look larger (3.71 s watched against 3.25 s).
+  Six champions at once it cost far more, 8.7% of their updates an hour, and training
+  has not filled the memory since 2026-11-26 (a watched update, below). Determinism
+  costs 5.7%, most of it in the embeddings' gradient (its sum and scatter took 258 ms
+  of the card's time and 122 ms without it), and a run made twice is then not the same
+  run: not worth changing.
 - Of a step's 20 ms, the batch takes 4.3 ms, its way to the card 1.6, the model's
   answer 6.1, the gradient 9.3 and the optimizer 1.4. Half the time the card waits for
   the processor, which launches some 2,300 pieces of the card's work a step.
@@ -1259,7 +1261,7 @@ A suite is a JSON file:
 
 `games` is even: the learner goes first in half of them.
 
-**A watched update** (prepared on 2026-11-26, not yet run). On the development
+**A watched update** (prepared and run on 2026-11-26). On the development
 machine's card six champions at once make 1,337 updates an hour where three make 1,089:
 each run's pass takes 2.2 times as long as alone (3.2 s to 7.2 s for `game-0109`), and so do
 the model's calls in its games (1.1 s to 2.4 s), while the processors are 59% busy. The card
@@ -1282,7 +1284,7 @@ sets the pace. What it waits for is measured before anything is built to shorten
   5070's timing. Every run has four engine threads, so that the watched games and pass are
   the same work in all three, piece for piece. It samples the card every half second and
   the processors every second, and ends with `tools/card_profile_report.py`, into
-  `analysis/card-profile/report.txt`. Some 15 minutes, the machine to itself;
+  `analysis/card-profile/report.txt`. Five minutes, the machine to itself;
   `cluster-champions.sh` gives one run `PROFILE_ARGS` where `PROFILE_RUN` names it.
 - The report takes the watched pass and games apart on the card's clock: the run's own
   work running there; handed over and waiting for the card (behind the other runs' work, or
@@ -1302,6 +1304,53 @@ Reading, fixed before it runs, from the watched pass at six:
 - Otherwise the run waits on its processor's side. Fewer synchronizations (a step reads
   its losses back one by one, each a wait: reading them once an update changes no number)
   and fewer launches (a step as a graph) pay.
+
+Read on 2026-11-26 (`runs/card-profile/20261126-1958`, `analysis/card-profile/report.txt`):
+the second reading. At six the watched pass's 6.98 s are 30% the run's own work on the
+card, 37% waiting for the card and 33% not yet handed over; its pieces take 1.30 times as
+long as alone through MPS, those under 5 us 1.63 times and the rest 1.21. The card was busy
+92% of the watched update, the performance cores 86% of the setting and the efficient ones
+49%. The watched phases took what the updates around them did (the pass alone 3.33 s,
+against 2.68 to 3.81 s).
+
+- A pass is some 320,000 pieces of the card's work, 2,700 a step of 512 decisions, four in
+  five of them under 5 us. Over half are the embeddings' gradient: a step looks a card up
+  in ten tables at each of its four places (the board, the context, the answers and their
+  members), and in eight more the history, the decision and the answers' kinds, 48
+  lookups; PyTorch works each one's gradient out in 31 to 35 pieces that sort the rows
+  and sum them (0.49 s of the pass's 1.62 s of the card's time alone).
+- 37.6% of the pass's pieces, and 34.2% of the games', filled the memory the deterministic
+  algorithms hand out, 14 of each embedding's gradient among them.
+- The padding is at most 47% of the pass's card time: the answers' members are 99.3%
+  padding and take 19% of it, the context 92.6% (6%), the answers' cards 80.7% (8%), the
+  board's cards 56.8% (19%), the earlier answers 27.3% (20%).
+- A call of the games synchronizes 51 times, every array going to the card by a copy of its
+  own from memory that is not pinned: six at once that blocks the calls 1.05 s an update,
+  against 0.10 s alone. A step of the pass synchronizes 16 times, besides its 51 copies: 12
+  of them its losses and their parts read back one by one, the first before its gradient is
+  launched (`PpoOptimizer.update`), so that the card runs dry twice a step; 0.89 s blocked
+  an update, against 0.12 s.
+- Six at once the main thread ran on the performance cores in 43% of its samples (100%
+  alone), the gradient's thread in 50%, the duels' threads in 91%.
+
+**Without the filling** (measured the same day, `analysis/card-profile/fill-ab.txt`): six
+champions at once, the decks and threads of the profile's six, 16 updates with the memory
+filled and 16 without (`fill_uninitialized_memory` set off as each process starts), the same
+games in both, each update paired with itself from the third on (84 pairs). Without it an
+update takes 6.8 ± 1.0% less, its pass 14.1 ± 1.4% and the games' calls 13.7 ± 0.9% less;
+the games themselves no less (−0.0 ± 1.1%), their engine threads setting the pace (the
+trainer waits on them 14.5 ± 2.9% longer). After the 16 updates the weights and the
+optimizer of all six runs are the same to the bit, as is every number the updates report
+but the memory's peaks. Six at once make 1,476 updates an hour without it where they made
+1,358 with it, 8.7% more: training has not filled the memory since
+(`configure_reproducible_torch`), and `tools/update_timing.py --filled` measures it filled.
+
+Left by the same reading: fewer pieces in the embeddings' gradient (the four places' cards
+looked up together, which sums the gradient in another order in its last digits, or a
+card's small tables joined into one, to be checked to the bit); a step's or a call's arrays
+taken to the card in one copy from pinned memory, and the losses read once an update, which
+change no number; and less padding where the members, the context and the answers' cards
+are mostly empty.
 
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.

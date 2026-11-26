@@ -82,5 +82,6 @@ def test_reproducible_torch_configures_strict_cuda_determinism(monkeypatch):
 
     assert os.environ["CUBLAS_WORKSPACE_CONFIG"] == ":4096:8"
     assert torch.are_deterministic_algorithms_enabled()
+    assert torch.utils.deterministic.fill_uninitialized_memory is False
     assert torch.backends.cudnn.benchmark is False
     assert torch.backends.cudnn.deterministic is True

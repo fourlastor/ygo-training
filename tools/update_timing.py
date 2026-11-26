@@ -22,10 +22,10 @@ profiler: how long the card was at work in it, and the operations and the
 card's work that took the most.  With ``--nondeterministic`` all of it is
 measured again with PyTorch's deterministic algorithms off, which training
 asks for so that a run made twice is the same run: what they cost, and how
-far apart the weights a pass leaves are without them.  With ``--unfilled``
-it is measured again with them on, but without the filling of the memory
-they hand out that they do unless told: if no operation reads memory before
-writing it, the same numbers, for less.  The model is built
+far apart the weights a pass leaves are without them.  With ``--filled``
+it is measured again with them on and the memory they hand out filled first,
+which they do unless told and training did until 2026-11-26: if no operation
+reads memory before writing it, the same numbers, for more.  The model is built
 as the checkpoint says (its widths, and from format 16 its card table), so
 that a checkpoint of the pool's is timed as its runs train it.
 
@@ -251,10 +251,10 @@ def main() -> None:
         help="where one pass at the first size spends its time, by PyTorch's profiler",
     )
     parser.add_argument(
-        "--unfilled",
+        "--filled",
         action="store_true",
-        help="all of it again with the deterministic algorithms, but the memory they hand out "
-        "not filled first",
+        help="all of it again with the memory the deterministic algorithms hand out filled "
+        "first, as training did until 2026-11-26",
     )
     parser.add_argument(
         "--nondeterministic",
@@ -435,26 +435,32 @@ def main() -> None:
                 f"{apart[0]:.1e} in an answer's score and {apart[1]:.1e} in the value"
             )
         variants = []
-        if args.unfilled:
-            unfilled = (
-                "with PyTorch's deterministic algorithms, but the memory they hand out not "
-                "filled first, which they do unless told "
+        if args.filled:
+            with_filling = (
+                "with PyTorch's deterministic algorithms and the memory they hand out filled "
+                "first, which they do unless told and training did until 2026-11-26 "
                 "(`torch.utils.deterministic.fill_uninitialized_memory`)"
             )
-            variants.append((unfilled, True, False))
+            variants.append((with_filling, True, True))
         if args.nondeterministic:
             off = (
                 "with PyTorch's deterministic algorithms off, which training asks for "
                 "(`configure_reproducible_torch`)"
             )
             variants.append((off, False, False))
+        # As training makes it: what `configure_reproducible_torch` set when the
+        # trainer was built.
+        training = (
+            torch.are_deterministic_algorithms_enabled(),
+            torch.utils.deterministic.fill_uninitialized_memory,
+        )
         for told, deterministic, filled in variants:
             # A pass at the first size from the same weights on the same games
             # twice as training makes it, then once this way: how far apart the
             # weights each leaves are.
             trainer.config.minibatch = sizes[0]
             left = []
-            for setting in ((True, True), (True, True), (deterministic, filled)):
+            for setting in (training, training, (deterministic, filled)):
                 determinism(*setting)
                 again()
                 one_pass(trainer, trajectories)

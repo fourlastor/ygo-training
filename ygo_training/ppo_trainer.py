@@ -89,6 +89,14 @@ def configure_reproducible_torch(requested_device: str) -> None:
         # model or optimizer tensor reaches the device.
         os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
     torch.use_deterministic_algorithms(True)
+    # Without filling the memory they hand out, which deterministic algorithms
+    # do unless told, so that an operation reading memory it never wrote would
+    # give the same numbers twice. None of training's does: six champions'
+    # sixteen updates at once leave the weights and the optimizer the same to
+    # the bit either way. The filling was over a third of the pieces of the
+    # card's work, and six champions at once make 8.7% more updates an hour
+    # without it (docs/commands.md, a watched update).
+    torch.utils.deterministic.fill_uninitialized_memory = False
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
 
