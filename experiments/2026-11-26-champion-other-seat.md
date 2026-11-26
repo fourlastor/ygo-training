@@ -9,7 +9,7 @@ champions it compares are designed once that reading is read.
 better than batch seven, its deck winning 2.48 ± 0.21 points less against it; arm (b)
 likely of no use; the second reading read: the opponent a champion trains against is
 stronger than batch seven at its first choice and grows stronger over the run; the third
-reading, the other seat in general or counterplay, fixed before it ran)
+reading read: the champion plays the other seat better in general, not counterplay)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -147,3 +147,20 @@ six pooled; **worse in general** where more by two; otherwise the two are **not 
 apart**, and what it plays better against its own deck is counterplay to that deck's
 play. Told beside, without a mark: how much of the first reading's 2.48 points that keeps,
 and each deck alone.
+
+## Third reading: results (read on 2026-11-26)
+
+Played on the CUDA machine in five minutes (`analysis/champion-opponents/report.txt`):
+**better in general**. Batch seven's deck wins 3.02 ± 0.21 points less against the champion
+in the other seat than against batch seven there, the six pooled, every deck alone by two
+standard errors: `game-0010` −3.53 ± 0.51, `game-0368` −3.88 ± 0.51, `game-0387`
+−1.36 ± 0.52, `malefic` −4.10 ± 0.52, `game-0089` −2.82 ± 0.51, `game-0344` −2.42 ± 0.53.
+That is 1.21 of the first reading's difference: what the champion plays better in the
+other seat is the pool's decks played better, not counterplay to its own deck's play.
+
+With the first two readings: learning the other seat makes the champion's network a
+better player of the pool's decks against its deck, whoever plays that deck, and the
+opponent it trains against grows stronger as it goes. A champion's measure against
+itself in the other seat is then a fair measure against a stronger opponent than batch
+seven's network, which arm (c) can be measured by beside it. The distillation holds those
+decisions to batch seven's network, not to the champion that plays them better.
