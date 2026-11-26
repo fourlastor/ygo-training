@@ -7,7 +7,9 @@ champions it compares are designed once that reading is read.
 
 **Last updated:** 2026-11-26 (the first reading read: the champion plays the other seat
 better than batch seven, its deck winning 2.48 ± 0.21 points less against it; arm (b)
-likely of no use; the second reading, the opponent drawing its answers, fixed before it ran)
+likely of no use; the second reading read: the opponent a champion trains against is
+stronger than batch seven at its first choice and grows stronger over the run; the third
+reading, the other seat in general or counterplay, fixed before it ran)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -114,3 +116,34 @@ standard errors):
 
 Told beside, without a mark: what drawing costs each network in the other seat against
 its first choice, and each deck alone.
+
+## Second reading: results (read on 2026-11-26)
+
+Played on the CUDA machine in nine minutes (`analysis/champion-opponents/report.txt`):
+
+1. *The champion drawing against batch seven at its first choice*: **better**, the deck
+   winning 1.80 ± 0.21 points less against it, the six pooled; five decks alone by two
+   standard errors, `game-0089` not told apart (−0.34 ± 0.53).
+2. *The champion drawing against batch seven drawing*: over its run the opponent a
+   champion trains against grows **stronger**, by 3.47 ± 0.21 points, every deck alone by
+   two standard errors (−2.36 to −4.95).
+
+Beside it: drawing costs the champion 0.69 ± 0.19 points in the other seat and batch seven
+1.67 ± 0.20. The opponent a champion trains against at the end of its run is stronger than
+batch seven's network at its first choice, arm (c)'s opponent; at its beginning, batch
+seven drawing, it is the weaker. Its first choice in the other seat during training would
+make it at most some 0.7 points stronger and stop it learning, which gains it some 3.5.
+
+## Third reading: the other seat in general, or counterplay? (fixed on 2026-11-26, before it ran)
+
+What the champion plays better in the other seat, by the first reading, can be the pool's
+decks played better in general, or counterplay learnt against its own deck's play, which
+it met in every duel there. Agreed the same evening: the six champions in the other seat,
+both seats at their first choice, against batch seven's network playing the deck, as
+batch seven played both in its measure of the deck's suite, on the same deals. The
+champion plays the other seat **better in general** where batch seven's deck wins less
+against it than against batch seven there, by two standard errors, each cluster alike, the
+six pooled; **worse in general** where more by two; otherwise the two are **not told
+apart**, and what it plays better against its own deck is counterplay to that deck's
+play. Told beside, without a mark: how much of the first reading's 2.48 points that keeps,
+and each deck alone.

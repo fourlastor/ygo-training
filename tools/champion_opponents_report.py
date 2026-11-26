@@ -26,6 +26,14 @@ and at its beginning: it grows **stronger** over the run where the deck wins les
 the champion drawing by two standard errors, **weaker** where more by two, and the two are
 **not told apart** otherwise. Beside it, without a mark: what drawing costs each network
 in the other seat, and each deck alone.
+
+The third reading, where its measures are made: the start playing the deck at its first
+choice and the champion the other seat (OUT/DECK/start-against-champion.json), against the
+start playing both (CHAMPIONS/DECK/start.json), on the same deals. The champion plays the
+other seat **better in general** where the start's deck wins less against it by two
+standard errors, **worse in general** where more by two; otherwise the two are **not told
+apart**, and what it plays better against its own deck is counterplay to that deck's play.
+Beside it: how much of the first reading's difference that keeps, and each deck alone.
 """
 
 from __future__ import annotations
@@ -91,6 +99,31 @@ def drawn_report(
     return told
 
 
+# The third reading's marks, of the champion's play of the other seat in general.
+GENERAL = {"better": "better in general", "worse": "worse in general"}
+
+
+def general_report(
+    found: dict[str, Any], champions: Path, out: Path, decks: list[str]
+) -> dict[str, Any] | None:
+    """The third reading, where every deck's measure of it is made."""
+    name = "start-against-champion"
+    if not all((out / deck / f"{name}.json").is_file() for deck in decks):
+        return None
+    clusters, held = found["clusters"], set(found["held"])
+    told: dict[str, Any] = {"decks": {}}
+    gaps = []
+    for deck in decks:
+        start = shares(champions / deck / "start.json")
+        met = [o for o in start if o not in held]
+        gap = gain(shares(out / deck / f"{name}.json"), start, clusters, met, True)
+        told["decks"][deck] = gap
+        gaps.append(gap)
+    told["pooled"] = pooled(gaps)
+    told["reading"] = GENERAL.get(reading(*told["pooled"]), "not told apart")
+    return told
+
+
 def report(
     found: dict[str, Any], champions: Path, out: Path, decks: list[str], check: str | None
 ) -> dict[str, Any]:
@@ -119,6 +152,12 @@ def report(
     drawn = drawn_report(found, champions, out, decks)
     if drawn is not None:
         result["drawn"] = drawn
+    general = general_report(found, champions, out, decks)
+    if general is not None:
+        general["keeps"] = (
+            general["pooled"][0] / result["pooled"][0] if result["pooled"][0] else 0.0
+        )
+        result["general"] = general
     return result
 
 
@@ -182,6 +221,23 @@ def shown(result: dict[str, Any]) -> str:
                 f"    {deck}: {points(made['against_first'])}; {points(made['over_the_run'])}; "
                 f"{points(made['drawing_itself'])}; {points(made['drawing_start'])}"
             )
+    general = result.get("general")
+    if general is not None:
+        lines.append(
+            f"Third reading, the start playing the deck and the champion the other seat, "
+            f"against the start in both: the start's deck wins {points(general['pooled'])} "
+            f"points more against the champion: "
+            + (
+                "not told apart, what the champion plays better against its own deck is "
+                "counterplay to that deck's play."
+                if general["reading"] == "not told apart"
+                else f"the champion plays the other seat {general['reading']}."
+            )
+        )
+        lines.append(
+            f"  Beside it: {general['keeps']:.2f} of the first reading's difference; each deck: "
+            + "; ".join(f"{deck} {points(gap)}" for deck, gap in general["decks"].items())
+        )
     return "\n".join(lines)
 
 

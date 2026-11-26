@@ -9,7 +9,10 @@
 # the champion and START each drawing its answers at TEMPERATURE, as a network draws in
 # the games it trains on (`evaluate-suite --opponent-temperature`). With the settings the
 # champions were measured at (cluster-champions.sh), AT_ONCE at a time through MPS; then
-# tools/champion_opponents_report.py, into OUT/report.txt.
+# tools/champion_opponents_report.py, into OUT/report.txt. The third reading: START playing
+# the deck at its first choice and the champion the other seat, as START plays itself in
+# CHAMPIONS/DECK/start.json: whether what the champion plays better there is of the other
+# seat in general, or counterplay against its own deck's play.
 #
 # On the CUDA machine, from the repository root:
 #
@@ -80,6 +83,7 @@ for deck in $DECKS; do
     "$TEMPERATURE"
   played "$OUT/$deck/start-drawn" "$CHAMPIONS/$deck/suite.json" "$champion" "$START" \
     "$TEMPERATURE"
+  played "$OUT/$deck/start-against-champion" "$CHAMPIONS/$deck/suite.json" "$START" "$champion"
 done
 played "$OUT/$CHECK/start-again" "$CHAMPIONS/$CHECK/suite.json" "$RUNS/$CHECK-clusters-mean/960.pt" \
   "$START"

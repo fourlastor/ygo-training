@@ -87,3 +87,20 @@ def test_the_second_reading_reads_the_opponent_drawing_its_answers(tmp_path: Pat
     assert drawn["reading over_the_run"] == "stronger"
     assert drawn["drawing_itself"][0] > 0 and drawn["drawing_start"][0] > 0
     assert "grows stronger" in tool.shown(result)
+
+
+def test_the_third_reading_tells_counterplay_from_play_in_general(tmp_path: Path) -> None:
+    itself = {opponent: 50 - index for index, opponent in enumerate(OPPONENTS)}
+    made(tmp_path, 50, 56, itself)
+    out, champions = tmp_path / "out", tmp_path / "champions"
+    found = {"clusters": OPPONENTS, "held": []}
+    # The start's deck wins as much against the champion as against itself.
+    against = {o: 50 + (1 if index % 2 else -1) for index, o in enumerate(OPPONENTS)}
+    measure(out / "x" / "start-against-champion.json", against)
+    result = tool.report(found, champions, out, ["x"], "x")
+    assert result["general"]["reading"] == "not told apart"
+    assert "counterplay" in tool.shown(result)
+    # And where it wins less against the champion, the champion plays better in general.
+    measure(out / "x" / "start-against-champion.json", {o: 46 - i for i, o in enumerate(OPPONENTS)})
+    result = tool.report(found, champions, out, ["x"], "x")
+    assert result["general"]["reading"] == "better in general"
