@@ -1,0 +1,63 @@
+# A champion's other seat
+
+**Status:** FUTURE
+
+**Proposed:** 2026-11-26. Its first reading was fixed that evening, before it ran; the
+champions it compares are designed once that reading is read.
+
+**Last updated:** 2026-11-26 (proposed; the first reading fixed and queued on the CUDA
+machine)
+
+Whether a deck's champion is better made learning only its own seat. Every duel of a
+champion is against itself, its deck in one seat and a deck of the pool in the other as
+the clusters' weights draw them, and every decision of both seats is learned from
+(`cluster-champions.sh`, `train --self-play-duels`), a recipe kept from the pool's
+batches, where both seats teach the network so that its older decks go on being trained.
+A champion is never asked the other seat's decisions: the distillation holds each
+decision of a champion's deck to that champion and every other to batch seven's network.
+What the other seat learns can only help the champion through its opponent, which is the
+champion's own network.
+
+## Hypotheses
+
+- Learning the other seat does not keep the opponent good: trained for the deck it is
+  made to play, the champion plays the other seat worse than the network it began from,
+  and its opponent weakens as its updates go.
+- A champion trained against the network it began from, held as it is in the other seat,
+  learning only its own seat, comes out stronger than one of the current recipe.
+- A champion that learns only its own seat with its own network still in the other seat
+  weakens its opponent faster still.
+
+## The arms, agreed on 2026-11-26
+
+- **(a)** the current recipe: the champions made already, measured on their decks'
+  suites against batch seven's network; none made again.
+- **(b)** its own seat only, the other seat played by the champion's own network and not
+  learned from.
+- **(c)** its own seat only, the other seat held to batch seven's network as it is.
+
+Both new arms want a change of the trainer: the network held in the other seat plays
+only the learner's own deck there now (`schedules.allocate_other_seats`), and every step of
+a duel against itself is learned from. Their decks, length, measures and readings are
+fixed after the first reading, before anything of them is built.
+
+## First reading: does the champion play the other seat better or worse? (fixed on 2026-11-26, before it ran)
+
+- **The champions**: one deck's champion in each of six clusters drawn at random (seed
+  2012) among the 128 teachers, one deck of each at random: `game-0010` (cluster 3),
+  `game-0368` (5), `game-0387` (7), `malefic` (9), `game-0089` (13), `game-0344` (15).
+  Each is the mean of its last six checkpoints at 960 updates.
+- **Measured**: each on its deck's suite with the champion in the other seat as well, both
+  at their first choice, on the deals its measure against batch seven was played on
+  (`analysis/many-teachers/champions/DECK`), at the settings of that measure
+  (`experiments/commands/champion-opponents.sh`). The deck's play is the champion's in
+  both, so that what differs is who plays the other seat. The engine, scripts and pilots
+  are at the pins the champions were measured at; `game-0010`'s measure against batch
+  seven is played again beside, to be the same game for game.
+- **The reading** (`tools/champion_opponents_report.py`): what the champion's deck wins
+  more against itself than against batch seven, each cluster of the pool alike, with its
+  standard error over the opponents, the six pooled. The champion plays the other seat
+  **worse** than batch seven where its deck wins more against itself by two standard
+  errors, **better** where less by two, and the two are **not told apart** otherwise.
+  Told beside, without a mark: each deck alone, and each champion's own gain over batch
+  seven on its deck.
