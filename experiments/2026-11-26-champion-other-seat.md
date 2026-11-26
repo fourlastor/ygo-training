@@ -34,12 +34,19 @@ champion's own network.
   suites against batch seven's network; none made again.
 - **(b)** its own seat only, the other seat played by the champion's own network and not
   learned from.
-- **(c)** its own seat only, the other seat held to batch seven's network as it is.
+- **(c)** its own seat only, the other seat held to batch seven's network as it is,
+  answering at its first choice while the learner draws its answers, as a held network
+  answers in the trainer already (agreed on 2026-11-26): the opponent at its best.
 
 Both new arms want a change of the trainer: the network held in the other seat plays
-only the learner's own deck there now (`schedules.allocate_other_seats`), and every step of
-a duel against itself is learned from. Their decks, length, measures and readings are
-fixed after the first reading, before anything of them is built.
+only the learner's own deck there now (`schedules.allocate_other_seats`), the duels kept
+in flight from update to update, the champions' setting, take no held network at all
+(`pool.Stream`), and every step of a duel against itself is learned from. A champion of
+(c) is trained against the very opponent it would be measured against, at the same first
+choice, so its measures take a second opponent beside batch seven's network, to tell a
+better champion from one that has learnt that network's habits. Their decks, length,
+measures and readings are fixed after the first reading, before anything of them is
+built.
 
 ## First reading: does the champion play the other seat better or worse? (fixed on 2026-11-26, before it ran)
 
