@@ -1367,6 +1367,26 @@ the model's calls no shorter (+0.4 ± 1.1%: what a call waits for is its answers
 update not told apart (−0.8 ± 0.9%, 1,508 updates an hour against 1,482). Six champions at
 once, the processors now set the pace as much as the card.
 
+**A card's small tables at once** (`model._LookedUp`, since 2026-11-26): a card's kind,
+attribute, race, level, set codes, location, position and controller are looked up as
+before, each in its own table, at each of the four places, and the history's location and
+kind likewise; in training their gradients are worked out as one table's, every table's
+rows one after another in a table as tall as all of them and as wide as the widest. PyTorch
+sums a table's gradient on a card one of two ways: up to 3,072 rows looked up a chunk at a
+time as they come, past that by sorting them and adding each row's in the order they were
+looked up, in the same chunks however many rows come before (`SORTED_PAST`, measured by
+the card's kernels at 3,072 and 3,073 rows). Where every lookup is past it the join is to
+the bit what each lookup alone gives; at fewer, and wherever no gradient is asked, each
+table is looked up alone as before; on a processor the rows are always added in the order
+they come. A step of 512 decisions then asks the card for 955 pieces of work for its answer
+and gradient where it asked 1,419. The weights and the gradients of every part are the same
+to the bit on the processor and the card, from the same weights, at sizes past it and under
+it (`tests/test_model_rows.py`; against the earlier encoder by a copy of it). Six champions
+at once against the trainer before it, the same 84 pairs of updates
+(`analysis/card-profile/join-ab.txt`): the weights and the optimizer of all six runs the same
+to the bit; the pass 6.5 ± 1.8% shorter, an update 2.4 ± 1.1%, 1,541 updates an hour against
+1,475; the model's calls 8.7 ± 1.4% longer, the card busier with the others' shorter passes.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 

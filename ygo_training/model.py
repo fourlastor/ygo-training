@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 import torch
 from torch import Tensor, nn
@@ -30,6 +31,60 @@ from .schema import (
 # The environment's numbers for the two zones of the field.
 MONSTER_ZONE = 3
 SPELL_TRAP_ZONE = 4
+
+# A table's gradient on a card is summed one of two ways (PyTorch's
+# `embedding_dense_backward`, measured on 2026-11-26): for this many rows looked
+# up or fewer, by a kernel that adds them a chunk at a time as they come; for
+# more, by sorting them and adding each row's in the order they were looked up.
+SORTED_PAST = 3072
+
+
+class _LookedUp(torch.autograd.Function):
+    """The rows of several tables, each looked up as its own lookup looks it
+    up, and the gradients of all of them worked out as one table's: the rows
+    looked up of every table, table after table, in a table as tall as all of
+    them and as wide as the widest. Each row of a table is then given what it
+    was given in the order its own lookup gives it, and summed in the same
+    chunks: past `SORTED_PAST` rows, each table's gradient is to the bit what
+    its own lookup's is, for the card's work of one gradient where each table
+    had one (docs/commands.md, a watched update)."""
+
+    @staticmethod
+    def forward(ctx: Any, count: int, *given: Tensor) -> tuple[Tensor, ...]:
+        indices, weights = given[:count], given[count:]
+        joined, start = [], 0
+        for index, weight in zip(indices, weights, strict=True):
+            flat = index.reshape(-1)
+            joined.append(flat + start if start else flat)
+            start += weight.shape[0]
+        ctx.save_for_backward(torch.cat(joined))
+        ctx.looked = [
+            (index.numel(), weight.shape[0], weight.shape[1])
+            for index, weight in zip(indices, weights, strict=True)
+        ]
+        return tuple(
+            nn.functional.embedding(index, weight)
+            for index, weight in zip(indices, weights, strict=True)
+        )
+
+    @staticmethod
+    def backward(ctx: Any, *grads: Tensor | None) -> tuple[Tensor | None, ...]:
+        (joined,) = ctx.saved_tensors
+        given = next(grad for grad in grads if grad is not None)
+        width = max(columns for _, _, columns in ctx.looked)
+        rows = sum(height for _, height, _ in ctx.looked)
+        whole = given.new_zeros((joined.shape[0], width))
+        start = 0
+        for grad, (count, _, columns) in zip(grads, ctx.looked, strict=True):
+            if grad is not None:
+                whole[start : start + count, :columns] = grad.reshape(count, columns)
+            start += count
+        summed = torch.ops.aten.embedding_dense_backward(whole, joined, rows, -1, False)
+        weights, start = [], 0
+        for _, height, columns in ctx.looked:
+            weights.append(summed[start : start + height, :columns])
+            start += height
+        return (None, *([None] * len(ctx.looked)), *weights)
 
 
 class CardIdentityEmbedding(nn.Module):
@@ -93,6 +148,10 @@ class PolicyValueNet(nn.Module):
         self.leave_out = left_out(leave_out)
         self.embedding_dim = embedding_dim
         self.hidden_dim = hidden_dim
+        # Whether a card's small tables have their gradients worked out at once
+        # where that gives the same bits (`_rows`); off, each its own, as the
+        # tests compare.
+        self.rows_at_once = True
         self.card_identity = CardIdentityEmbedding(embedding_dim)
         self.card_kind_embedding = nn.Embedding(4, 8)
         self.attribute_embedding = nn.Embedding(16, 8)
@@ -252,45 +311,92 @@ class PolicyValueNet(nn.Module):
     def _present(lengths: Tensor, width: int) -> Tensor:
         return torch.arange(width, device=lengths.device).unsqueeze(0) < lengths.unsqueeze(1)
 
+    def _rows(self, looked: list[tuple[nn.Embedding, Tensor]]) -> list[Tensor]:
+        """Each index's rows of its table, as the table's own lookup gives
+        them. Where they are learnt, their gradients are worked out at once
+        (`_LookedUp`) wherever that gives the same bits: on a card, every
+        lookup past `SORTED_PAST` rows; on a processor, which adds every row
+        in the order it was looked up, always."""
+        tables = [table for table, _ in looked]
+        indices = [index for _, index in looked]
+        if (
+            self.rows_at_once
+            and torch.is_grad_enabled()
+            and any(table.weight.requires_grad for table in tables)
+            and (
+                indices[0].device.type == "cpu"
+                or all(index.numel() > SORTED_PAST for index in indices)
+            )
+        ):
+            return list(_LookedUp.apply(len(looked), *indices, *(table.weight for table in tables)))
+        return [table(index) for table, index in looked]
+
     def _card_representation(
-        self, card: Tensor, categories: Tensor, numeric: Tensor, described: Tensor | None = None
+        self,
+        card: Tensor,
+        categories: Tensor,
+        numeric: Tensor,
+        described: Tensor | None = None,
+        rows: list[Tensor] | None = None,
     ) -> Tensor:
-        """Combine the identity index with structured, public card metadata."""
+        """Combine the identity index with structured, public card metadata:
+        ``rows`` its kind's, attribute's, race's, level's and set codes' rows,
+        where they are looked up already (`_placed_cards`)."""
         if categories.shape[-1] != CATEGORY_COUNT or numeric.shape[-1] != NUMERIC_COUNT:
             raise ValueError("Unexpected card metadata schema")
         setcodes = categories[..., 4:8]
+        if rows is None:
+            rows = self._rows(self._card_tables(categories))
+        kind, attribute, race, level, set_embedding = rows
         set_mask = (setcodes != 0).unsqueeze(-1)
-        set_embedding = self.setcode_embedding(setcodes)
         set_embedding = (set_embedding * set_mask).sum(-2) / set_mask.sum(-2).clamp_min(1)
         return torch.cat(
             (
                 self._identity(card, described),
-                self.card_kind_embedding(categories[..., 0]),
-                self.attribute_embedding(categories[..., 1]),
-                self.race_embedding(categories[..., 2]),
-                self.level_embedding(categories[..., 3]),
+                kind,
+                attribute,
+                race,
+                level,
                 set_embedding,
                 self.card_numeric(numeric),
             ),
             dim=-1,
         )
 
+    def _card_tables(self, categories: Tensor) -> list[tuple[nn.Embedding, Tensor]]:
+        """A card's printed data, by the table each part of it is looked up in."""
+        return [
+            (self.card_kind_embedding, categories[..., 0]),
+            (self.attribute_embedding, categories[..., 1]),
+            (self.race_embedding, categories[..., 2]),
+            (self.level_embedding, categories[..., 3]),
+            (self.setcode_embedding, categories[..., 4:8]),
+        ]
+
     def _placed_cards(
         self, tensor: dict[str, Tensor], prefix: str, described: Tensor | None = None
     ) -> Tensor:
         """Encode the cards under ``prefix``, each where it lies and as it is."""
+        categories = tensor[f"{prefix}categories"]
+        rows = self._rows(
+            [
+                *self._card_tables(categories),
+                (self.location_embedding, tensor[f"{prefix}location"]),
+                (self.position_embedding, tensor[f"{prefix}position"]),
+                (self.controller_embedding, tensor[f"{prefix}controller"]),
+            ]
+        )
         return self.placed_card_encoder(
             torch.cat(
                 (
                     self._card_representation(
                         tensor[f"{prefix}card"],
-                        tensor[f"{prefix}categories"],
+                        categories,
                         tensor[f"{prefix}numeric"],
                         described,
+                        rows[:5],
                     ),
-                    self.location_embedding(tensor[f"{prefix}location"]),
-                    self.position_embedding(tensor[f"{prefix}position"]),
-                    self.controller_embedding(tensor[f"{prefix}controller"]),
+                    *rows[5:],
                     tensor[f"{prefix}status"],
                 ),
                 dim=-1,
@@ -314,11 +420,17 @@ class PolicyValueNet(nn.Module):
 
     def _history_steps(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
         """What the history's LSTM reads at each of a row's steps."""
+        location, kind = self._rows(
+            [
+                (self.location_embedding, tensor["history_location"]),
+                (self.action_kind_embedding, tensor["history_kind"]),
+            ]
+        )
         return torch.cat(
             (
                 self._identity(tensor["history_card"], described),
-                self.location_embedding(tensor["history_location"]),
-                self.action_kind_embedding(tensor["history_kind"]),
+                location,
+                kind,
                 tensor["history_scalars"],
             ),
             dim=-1,
