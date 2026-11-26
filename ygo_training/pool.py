@@ -432,6 +432,41 @@ def _first_choices(
     return logits.argmax(-1).cpu().numpy()
 
 
+# What sets a held seat's draws apart from every other draw of its game.
+HELD_DRAWS = 0x48454C44
+
+
+def held_draw_seed(seed: int, decision: int) -> int:
+    """The seed of the answer a held seat draws at its ``decision``-th decision
+    of the game dealt by ``seed``: of the game alone, whatever is played
+    beside it and however its calls are batched."""
+    return ((int(seed) << 24) ^ (int(decision) << 4) ^ HELD_DRAWS) & 0xFFFF_FFFF_FFFF_FFFF
+
+
+def _drawn_choices(
+    network: Any,
+    arrays: dict[str, np.ndarray],
+    rows: np.ndarray,
+    device: str,
+    seeds: list[int],
+    temperature: float,
+) -> np.ndarray:
+    """The answers ``network`` draws at ``temperature`` at the decisions of
+    ``rows`` of a round's arrays, each by its seed."""
+    import torch
+
+    from .inference import _sample_with_seeds
+
+    if network is None:
+        raise DuelError("a duel has a checkpoint in the other seat, and none is held")
+    with torch.no_grad():
+        logits, _ = apart.answered(
+            network, {name: array[rows] for name, array in arrays.items()}, device
+        )
+        drawn = _sample_with_seeds(logits, seeds, temperature)
+    return drawn.cpu().numpy()
+
+
 def _setups(
     learner: str,
     games: list[dict[str, Any]],
@@ -1202,6 +1237,7 @@ def evaluate_games(
     limit: int,
     pilot: bool = False,
     held: Any = None,
+    held_temperature: float | None = None,
     learner_list: str | None = None,
     observe: Callable[[Round, np.ndarray, np.ndarray], None] | None = None,
     forbid: Callable[[Round, np.ndarray], np.ndarray] | None = None,
@@ -1212,8 +1248,11 @@ def evaluate_games(
     The learner's seat takes the model's first choice at every decision, or
     with ``pilot`` is played by the pilot of its deck.  The other seat is the
     pilot of the deck there, or in a game that says so (``other`` is
-    ``checkpoint``) the network ``held``, by its first choice too: what is
-    told of a game's decisions is of the learner's seat alone.  With
+    ``checkpoint``) the network ``held``, by its first choice too, or with
+    ``held_temperature`` by the answer it draws at that temperature, each
+    draw seeded by the game's seed and its place among that seat's decisions
+    (`held_draw_seed`): what is told of a game's decisions is of the
+    learner's seat alone.  With
     ``learner_list`` the learner's seat plays the deck list of that ``.ydk``
     file in place of its deck's own, and its deck's pilot is the one that
     plays it or is asked alongside.  ``observe`` is shown each round once it
@@ -1264,6 +1303,8 @@ def evaluate_games(
     first = pool.submit(
         setups, about=[{**assignment, "learner": learner} for assignment in assignments]
     )
+    # How many answers the held seat of each game has drawn.
+    drawn = [0] * len(assignments)
     answers: Any = ()
     while True:
         round_ = pool.step(answers)
@@ -1279,8 +1320,17 @@ def evaluate_games(
         theirs = _held_rows(assignments, places, round_.player.tolist())
         mine = np.flatnonzero(~theirs)
         chosen = np.zeros(count, dtype=np.int64)
-        if len(mine) < count:
+        if len(mine) < count and held_temperature is None:
             chosen[theirs] = _first_choices(held, round_.arrays, theirs, device)
+        elif len(mine) < count:
+            seeds = []
+            for row in np.flatnonzero(theirs).tolist():
+                place = places[row]
+                seeds.append(held_draw_seed(int(assignments[place]["seed"]), drawn[place]))
+                drawn[place] += 1
+            chosen[theirs] = _drawn_choices(
+                held, round_.arrays, theirs, device, seeds, held_temperature
+            )
         if len(mine):
             # A round with none of a checkpoint's decisions is given whole.
             given = (

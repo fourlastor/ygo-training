@@ -6,8 +6,8 @@
 champions it compares are designed once that reading is read.
 
 **Last updated:** 2026-11-26 (the first reading read: the champion plays the other seat
-better than batch seven, its deck winning 2.48 ± 0.21 points less against it; the arms to
-be designed)
+better than batch seven, its deck winning 2.48 ± 0.21 points less against it; arm (b)
+likely of no use; the second reading, the opponent drawing its answers, fixed before it ran)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -88,3 +88,29 @@ by some two fifths of what its own deck gained. The first hypothesis is not born
 What a champion trains against is its network drawing its answers in that seat, not its
 first choice; batch seven's at its first choice, arm (c)'s opponent, is 2.48 points weaker
 than the champion's first choice there.
+
+## Second reading: how strong is the opponent a champion trains against? (fixed on 2026-11-26, before it ran)
+
+The first reading measured the other seat at its first choice; in the games a champion
+trains on that seat draws its answers. Agreed the same evening, before arms (b) and (c)
+are designed: the six champions again, each on its deck's suite at its first choice as
+before, and in the other seat each drawing its answers at temperature 1, the champions'
+own, each draw seeded by its game and its place among that seat's decisions so that the
+games are the same however they are played (`evaluate-suite --opponent-temperature`):
+
+- the champion itself drawing, the opponent it trains against at the end of its run;
+- batch seven's network drawing, the opponent at its beginning, a champion beginning as
+  that network.
+
+Readings, each by the first reading's marks (each cluster alike, the six pooled, two
+standard errors):
+
+1. *The champion drawing against batch seven at its first choice*, arm (c)'s opponent: it
+   plays the other seat **better** where the deck wins less against it, **worse** where
+   more, otherwise **not told apart**.
+2. *The champion drawing against batch seven drawing*: over its run the opponent a
+   champion trains against grows **stronger** where the deck wins less against the
+   champion drawing, **weaker** where more, otherwise **not told apart**.
+
+Told beside, without a mark: what drawing costs each network in the other seat against
+its first choice, and each deck alone.

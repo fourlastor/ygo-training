@@ -69,3 +69,21 @@ def test_the_same_play_in_the_other_seat_is_not_told_apart(tmp_path: Path) -> No
     itself = {opponent: 56 + (1 if index % 2 else -1) for index, opponent in enumerate(OPPONENTS)}
     result = made(tmp_path, 50, 56, itself)
     assert result["reading"] == "not told apart"
+
+
+def test_the_second_reading_reads_the_opponent_drawing_its_answers(tmp_path: Path) -> None:
+    itself = {opponent: 50 - index for index, opponent in enumerate(OPPONENTS)}
+    made(tmp_path, 50, 56, itself)
+    out = tmp_path / "out"
+    # Drawing costs the champion: its deck wins more against it, and more still
+    # against the start drawing.
+    measure(out / "x" / "itself-drawn.json", {o: 58 + index for index, o in enumerate(OPPONENTS)})
+    measure(out / "x" / "start-drawn.json", {o: 64 + index for index, o in enumerate(OPPONENTS)})
+    champions = tmp_path / "champions"
+    found = {"clusters": OPPONENTS, "held": []}
+    result = tool.report(found, champions, out, ["x"], "x")
+    drawn = result["drawn"]
+    assert drawn["reading against_first"] == "worse"
+    assert drawn["reading over_the_run"] == "stronger"
+    assert drawn["drawing_itself"][0] > 0 and drawn["drawing_start"][0] > 0
+    assert "grows stronger" in tool.shown(result)

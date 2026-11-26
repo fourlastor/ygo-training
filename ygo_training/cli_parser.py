@@ -682,6 +682,14 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         ),
     )
     _opponent_checkpoint_argument(parser)
+    parser.add_argument(
+        "--opponent-temperature",
+        type=float,
+        help=(
+            "the checkpoint in the other seat draws its answers at this temperature, each "
+            "by a seed of its game and its place there, in place of its first choice"
+        ),
+    )
     parser.add_argument("--output", type=Path)
     parser.set_defaults(func=command)
 

@@ -18,6 +18,7 @@ from ygo_training.pool import (
     DuelPool,
     _setups,
     evaluate_games,
+    held_draw_seed,
     imitation_games,
     sampled_games,
     taught_games,
@@ -1996,3 +1997,38 @@ def test_a_duel_the_engine_stops_ends_as_the_limit_ends_one_and_is_reported(
     assert (report["setup"]["seed"], report["setup"]["decks"]) == (7, ["blackwing", "monarch"])
     assert report["decisions"] > 0
     assert len(report["record"]["responses"]) == report["decisions"]
+
+
+def test_a_held_seat_that_draws_its_answers_plays_the_same_games_again():
+    """`evaluate-suite --opponent-temperature`: the network held in the other seat
+    draws each answer by a seed of its game and its place there, so the games are
+    the same however they are played, and they are not those of its first choice."""
+    import torch
+
+    from ygo_training.model import PolicyValueNet
+
+    torch.set_num_threads(2)
+    torch.manual_seed(3)
+    model, held = PolicyValueNet().eval(), PolicyValueNet().eval()
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 91)
+    ]
+
+    def played(temperature: float | None, threads: int) -> list[dict[str, Any]]:
+        with DuelPool(ROOT, threads=threads, slots=3) as pool:
+            return evaluate_games(
+                pool,
+                model,
+                "cpu",
+                learner="blackwing",
+                assignments=games,
+                limit=4096,
+                held=held,
+                held_temperature=temperature,
+            )
+
+    drawn = played(1.0, 2)
+    assert drawn == played(1.0, 1)
+    assert drawn != played(None, 2)
+    seeds = {held_draw_seed(seed, decision) for seed in (7, 8) for decision in range(50)}
+    assert len(seeds) == 100

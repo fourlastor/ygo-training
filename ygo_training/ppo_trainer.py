@@ -896,6 +896,7 @@ class PpoTrainer(Trainer):
                     limit=self.config.limit,
                     pilot=pilot,
                     held=self.held,
+                    held_temperature=self.config.opponent_temperature,
                     learner_list=learner_list,
                 )
             except Exception:

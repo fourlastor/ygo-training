@@ -4,9 +4,12 @@
 # its champion at 960 updates (RUNS/DECK-clusters-mean/960.pt) on its deck's suite with
 # the champion in the other seat as well, at its first choice, on the deals its measure
 # against START was played on (CHAMPIONS/DECK: suite.json, clusters-960.json); and CHECK's
-# measure against START played again beside it, to be the same game for game. With the
-# settings the champions were measured at (cluster-champions.sh), AT_ONCE at a time
-# through MPS; then tools/champion_opponents_report.py, into OUT/report.txt.
+# measure against START played again beside it, to be the same game for game. Then the
+# second reading: the champion's deck at its first choice as before, and in the other seat
+# the champion and START each drawing its answers at TEMPERATURE, as a network draws in
+# the games it trains on (`evaluate-suite --opponent-temperature`). With the settings the
+# champions were measured at (cluster-champions.sh), AT_ONCE at a time through MPS; then
+# tools/champion_opponents_report.py, into OUT/report.txt.
 #
 # On the CUDA machine, from the repository root:
 #
@@ -26,6 +29,7 @@ WORKERS=${WORKERS:-24}
 THREADS=${THREADS:-6}
 SLOTS=${SLOTS:-64}
 SEED=${SEED:-2012}
+TEMPERATURE=${TEMPERATURE:-1.0}
 PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
@@ -35,14 +39,17 @@ source "$(dirname "${BASH_SOURCE[0]}")/at-once.sh"
 failed() {
   grep -q '"error_type"' "$1"
 }
-# playing FILE SUITE NETWORK OTHER: NETWORK on the suite against OTHER in the other seat,
-# each at its first choice, with how each game ended, into FILE.json.
+# playing FILE SUITE NETWORK OTHER [DRAWN]: NETWORK on the suite against OTHER in the other
+# seat, each at its first choice, or OTHER drawing its answers at DRAWN, with how each game
+# ended, into FILE.json.
 playing() {
-  local file=$1 suite=$2 network=$3 other=$4
+  local file=$1 suite=$2 network=$3 other=$4 drawn=${5:-}
+  local by=()
+  [ -z "$drawn" ] || by=(--opponent-temperature "$drawn")
   mkdir -p "$(dirname "$file")"
   "${python[@]}" -m ygo_training evaluate-suite "$network" --opponent-checkpoint "$other" \
-    --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS" --pool-slots "$SLOTS" \
-    --seed "$SEED" --suite "$suite" --output "$file.json.part" > /dev/null
+    "${by[@]}" --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS" \
+    --pool-slots "$SLOTS" --seed "$SEED" --suite "$suite" --output "$file.json.part" > /dev/null
   if failed "$file.json.part"; then
     echo "A case of $file failed: $file.json.part" >&2
     return 1
@@ -69,6 +76,10 @@ done
 for deck in $DECKS; do
   champion=$RUNS/$deck-clusters-mean/960.pt
   played "$OUT/$deck/itself" "$CHAMPIONS/$deck/suite.json" "$champion" "$champion"
+  played "$OUT/$deck/itself-drawn" "$CHAMPIONS/$deck/suite.json" "$champion" "$champion" \
+    "$TEMPERATURE"
+  played "$OUT/$deck/start-drawn" "$CHAMPIONS/$deck/suite.json" "$champion" "$START" \
+    "$TEMPERATURE"
 done
 played "$OUT/$CHECK/start-again" "$CHAMPIONS/$CHECK/suite.json" "$RUNS/$CHECK-clusters-mean/960.pt" \
   "$START"

@@ -273,6 +273,12 @@ class TrainerConfig:
     # evaluation suite that ask for it.
     opponent_checkpoint: str | None = None
     opponent_checkpoint_duels: int = 0
+    # Where named, that checkpoint in the other seat of an evaluation's games
+    # draws its answers at this temperature, each by a seed of its duel and of
+    # its place among that seat's decisions, in place of its first choice
+    # (`evaluate-suite --opponent-temperature`): how strong it plays drawing its
+    # answers, as a network does in the games it trains on.
+    opponent_temperature: float | None = None
     # What an update of PPO trains with at each decision of its games: those
     # the game was answered with (`kept`, the default since 2026-10-20); or
     # the chances and the value the model gives it when worked out again
@@ -431,6 +437,8 @@ class TrainerConfig:
                 raise ValueError("distill_teacher_decks are among the distill_decks")
         if self.rollout_temperature <= 0.0:
             raise ValueError("rollout_temperature must be positive")
+        if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
+            raise ValueError("opponent_temperature must be positive")
         if not self.learner_deck:
             raise ValueError("learner_deck must name a deck")
         if self.opponent_decks is not None and not self.opponent_decks:

@@ -15,6 +15,17 @@ more against it by two standard errors, **better** where less by two, and the tw
 **not told apart** otherwise. Beside it, without a mark: each deck alone, the champion's own
 gain over the start on its deck, and whether CHECK's measure against the start, played
 again (OUT/CHECK/start-again.json), is the same game for game.
+
+The second reading, where its measures are made: the champion's deck at its first choice
+as before, and in the other seat the champion and the start each drawing its answers as a
+network draws in the games it trains on (OUT/DECK/itself-drawn.json, start-drawn.json).
+The champion drawing against the start at its first choice, the opponent of a champion
+made against it held: **better** or **worse** by the same marks. The champion drawing
+against the start drawing, the opponent a champion trains against at the end of its run
+and at its beginning: it grows **stronger** over the run where the deck wins less against
+the champion drawing by two standard errors, **weaker** where more by two, and the two are
+**not told apart** otherwise. Beside it, without a mark: what drawing costs each network
+in the other seat, and each deck alone.
 """
 
 from __future__ import annotations
@@ -35,6 +46,49 @@ def reading(value: float, error: float) -> str:
     if value + ERRORS * error < 0.0:
         return "better"
     return "not told apart"
+
+
+# The second reading's measures, each deck's.
+DRAWN = ("itself-drawn", "start-drawn")
+# What the second reading's second mark says of the opponent over the run.
+GROWS = {"better": "stronger", "worse": "weaker", "not told apart": "not told apart"}
+
+
+def drawn_report(
+    found: dict[str, Any], champions: Path, out: Path, decks: list[str]
+) -> dict[str, Any] | None:
+    """The second reading, where every deck's measures of it are made."""
+    if not all((out / deck / f"{name}.json").is_file() for deck in decks for name in DRAWN):
+        return None
+    clusters, held = found["clusters"], set(found["held"])
+    told: dict[str, Any] = {"decks": {}}
+    parts: dict[str, list[tuple[float, float]]] = {
+        "against_first": [],
+        "over_the_run": [],
+        "drawing_itself": [],
+        "drawing_start": [],
+    }
+    for deck in decks:
+        start = shares(champions / deck / "start.json")
+        against_start = shares(champions / deck / "clusters-960.json")
+        itself = shares(out / deck / "itself.json")
+        itself_drawn = shares(out / deck / "itself-drawn.json")
+        start_drawn = shares(out / deck / "start-drawn.json")
+        met = [o for o in start if o not in held]
+        made = {
+            "against_first": gain(itself_drawn, against_start, clusters, met, True),
+            "over_the_run": gain(itself_drawn, start_drawn, clusters, met, True),
+            "drawing_itself": gain(itself_drawn, itself, clusters, met, True),
+            "drawing_start": gain(start_drawn, against_start, clusters, met, True),
+        }
+        told["decks"][deck] = made
+        for name, value in made.items():
+            parts[name].append(value)
+    for name, values in parts.items():
+        told[name] = pooled(values)
+    told["reading against_first"] = reading(*told["against_first"])
+    told["reading over_the_run"] = GROWS[reading(*told["over_the_run"])]
+    return told
 
 
 def report(
@@ -62,6 +116,9 @@ def report(
             "deck": check,
             "same": games_of(again) == games_of(champions / check / "clusters-960.json"),
         }
+    drawn = drawn_report(found, champions, out, decks)
+    if drawn is not None:
+        result["drawn"] = drawn
     return result
 
 
@@ -87,6 +144,44 @@ def shown(result: dict[str, Any]) -> str:
             f"{check['deck']}'s measure against the start played again: "
             + ("the same game for game." if check["same"] else "NOT the same games.")
         )
+    drawn = result.get("drawn")
+    if drawn is not None:
+        against = drawn["reading against_first"]
+        grows = drawn["reading over_the_run"]
+        lines.append(
+            "Second reading, the other seat drawing its answers as in the games a champion "
+            "trains on:"
+        )
+        lines.append(
+            f"  The champion drawing against the start at its first choice: its deck wins "
+            f"{points(drawn['against_first'])} points more against it: the champion drawing "
+            f"plays the other seat {against}"
+            + ("" if against == "not told apart" else " than the start at its first choice")
+            + "."
+        )
+        lines.append(
+            f"  The champion drawing against the start drawing: its deck wins "
+            f"{points(drawn['over_the_run'])} points more against the champion: "
+            + (
+                "not told apart."
+                if grows == "not told apart"
+                else f"over its run the opponent it trains against grows {grows}."
+            )
+        )
+        lines.append(
+            f"  Beside it, what drawing costs in the other seat: the champion "
+            f"{points(drawn['drawing_itself'])} points, the start "
+            f"{points(drawn['drawing_start'])}."
+        )
+        lines.append(
+            "  Each deck (the champion drawing less the start's first choice; less the start "
+            "drawing; drawing's cost to the champion; to the start):"
+        )
+        for deck, made in drawn["decks"].items():
+            lines.append(
+                f"    {deck}: {points(made['against_first'])}; {points(made['over_the_run'])}; "
+                f"{points(made['drawing_itself'])}; {points(made['drawing_start'])}"
+            )
     return "\n".join(lines)
 
 
