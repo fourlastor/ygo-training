@@ -9,8 +9,10 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-26 (active; champions twice as wide read and closed, not told
-apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
+**Last updated:** 2026-11-26 (active; the hundred and twenty-eight teachers read: batch
+seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
+more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
+and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
 before the development machine's next twenty champions, agreed and drawn the same day,
 the third round's other ten and a fourth round's first ten; on
 2026-11-24 champions go on being made, two more rounds of one
@@ -917,6 +919,40 @@ priority once the 128 champions are measured, the sixth lot and the development
 machine's second round taken in; some 1.5 days of updates by reckoning, two students at
 once not timed there, and some 7 hours of measures.
 
+## A hundred and twenty-eight teachers: results (read on 2026-11-26)
+
+Both students made to 4,096 updates together through MPS on the CUDA machine, 23.7 hours
+of updates for `standard` and 25.0 for `wide` (some 21 and 22 seconds an update), and
+measured at 2,048 and 4,096 updates (`analysis/many-teachers-128`: `standard/report.txt`,
+`wide/report.txt`; reading 2 paired by `tools/deck_clusters.py`'s gains, deck by deck).
+
+Reading 1, at 4,096 updates, the 128 decks pooled:
+
+- `standard`: **not told apart**. Its gain is 0.34 ± 0.04 points under three quarters of
+  the champions' and 1.12 ± 0.03 over half: 0.69 of the gains, the clusters 0.59 to 0.74.
+  The rest of the pool **holds**, +0.57 ± 0.20 points against the start.
+- `wide`: **keeps it**, 0.53 ± 0.03 points over three quarters: 0.84 of the gains, the
+  clusters 0.78 to 0.89. The rest **holds**, +0.17 ± 0.17.
+
+Reading 2, on the same deals: the wider student **keeps more**, +0.87 ± 0.04 points over
+`standard`, 0.84 of the champions' gains against 0.69 (+0.15 ± 0.01). On the rest of the
+pool it is **lower**, 0.40 ± 0.19 points under `standard`, by two standard errors and
+little more.
+
+Told beside, without a mark: at 2,048 updates the same readings, `standard` not told
+apart (0.63 of the gains, the rest +0.56 ± 0.19) and `wide` keeping it (0.80, the rest
++0.18 ± 0.17), the wide one +1.04 ± 0.04 points over `standard`, the rest −0.38 ± 0.19.
+On the sixty-four's decks, `standard` at 4,096 updates is 0.19 ± 0.05 points under the
+student of sixty-four at its 2,048, both at 16,640 duels a deck: twice the teachers lower
+it a little at the same duels a deck, the student still rising (0.63 to 0.69 of the gains
+from 2,048 updates to 4,096).
+
+At 128 decks the network of batch seven's width no longer keeps three quarters of what
+the champions gained, where the sixty-four's student kept 0.73 at the same duels a deck;
+the network twice as wide keeps 0.84, the rest of the pool held, though 0.4 points under
+the network of its width there. A network of many decks is short of room at batch
+seven's width.
+
 ## Exploiters of the pool's network
 
 Fixed and confirmed on 2026-11-24 as a section of this record, and moved word for word
@@ -947,6 +983,7 @@ updates, +0.65 ± 0.21. The champions to come stay at the network's width. Wheth
 network of many decks needs more room is the hundred and twenty-eight's wide student's
 question.
 
-**Current next step:** the hundred and twenty-eight teachers' two students, read by the
-readings fixed for them; champions go on being made for a larger pool. The record is kept
-open until the distillation has been tried at hundreds of decks.
+**Current next step:** decided on the hundred and twenty-eight's reading: whether a
+student goes on, and at which width the pool's network is distilled from here; champions
+go on being made for a larger pool. The record is kept open until the distillation has
+been tried at hundreds of decks.

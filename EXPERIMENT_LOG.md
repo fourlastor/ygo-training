@@ -59,8 +59,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   Fixed the same day: the 128 distilled into two students at once, batch seven's network
   and the same twice as wide (made to play as it does when it begins), 4,096 updates
   each; whether the wider keeps more of the gains, paired by deal, beside each student's
-  reading by the design's marks. Beside it, the exploiters of batch seven's network
-  ([a record of their own](experiments/2026-11-24-pool-exploiters.md), FUTURE).
+  reading by the design's marks. Read on 2026-11-26: batch seven's network not told apart
+  (0.69 of the gains), the same twice as wide keeps it (0.84), more by +0.87 ± 0.04
+  points paired; the rest of the pool held by both (+0.57 ± 0.20 and +0.17 ± 0.17), the
+  wide one 0.40 ± 0.19 under the other there. At 128 decks the network is short of room
+  at batch seven's width.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
