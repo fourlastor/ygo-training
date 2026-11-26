@@ -5,8 +5,9 @@
 **Proposed:** 2026-11-26. Its first reading was fixed that evening, before it ran; the
 champions it compares are designed once that reading is read.
 
-**Last updated:** 2026-11-26 (proposed; the first reading fixed and queued on the CUDA
-machine)
+**Last updated:** 2026-11-26 (the first reading read: the champion plays the other seat
+better than batch seven, its deck winning 2.48 ± 0.21 points less against it; the arms to
+be designed)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -68,3 +69,22 @@ built.
   errors, **better** where less by two, and the two are **not told apart** otherwise.
   Told beside, without a mark: each deck alone, and each champion's own gain over batch
   seven on its deck.
+
+## First reading: results (read on 2026-11-26)
+
+Played on the CUDA machine in six minutes (`analysis/champion-opponents/report.txt`):
+**better**. Each champion's deck wins 2.48 ± 0.21 points less against the champion in the
+other seat than against batch seven's network there, the six pooled; every deck alone the
+same way by two standard errors: `game-0010` −1.98 ± 0.52, `game-0368` −2.67 ± 0.49,
+`game-0387` −1.17 ± 0.50, `malefic` −5.62 ± 0.50, `game-0089` −1.69 ± 0.52, `game-0344`
+−1.78 ± 0.54. Beside it, the champions' own gains over batch seven on their decks,
++6.00 ± 0.22 pooled. `game-0010`'s measure against batch seven played again differs from
+the one kept in one game of 10,272, by 0.02 ± 0.01 points: the measures kept stand for
+those of today's trainer.
+
+Learning the other seat did not weaken the opponent: at its first choice the champion
+plays the decks of the pool against its own deck better than the network it began from,
+by some two fifths of what its own deck gained. The first hypothesis is not borne out.
+What a champion trains against is its network drawing its answers in that seat, not its
+first choice; batch seven's at its first choice, arm (c)'s opponent, is 2.48 points weaker
+than the champion's first choice there.
