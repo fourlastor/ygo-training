@@ -324,6 +324,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
             else json.loads(args.self_play_weights.read_text(encoding="utf8"))
         ),
         self_play_pairs=args.self_play_pairs,
+        self_play_held=args.self_play_held,
         opponent_checkpoint=(
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),

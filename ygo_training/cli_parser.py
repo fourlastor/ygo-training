@@ -550,6 +550,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--self-play-held",
+        action="store_true",
+        help=(
+            "in those duels, --opponent-checkpoint in the other seat at its first choice in "
+            "place of the learner's own network, each pair of decks as ever: only the "
+            "learner's own seat is learned from"
+        ),
+    )
+    parser.add_argument(
         "--self-play-weights",
         type=Path,
         help=(

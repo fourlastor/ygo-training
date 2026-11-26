@@ -273,6 +273,11 @@ class TrainerConfig:
     # evaluation suite that ask for it.
     opponent_checkpoint: str | None = None
     opponent_checkpoint_duels: int = 0
+    # The duels against itself of a learner of several decks, each pair of
+    # its decks as ever, with that checkpoint in the other seat at its first
+    # choice in place of its own network, and only the learner's own seat
+    # learned from (`train --self-play-held`, experiments/2026-11-26-champion-other-seat.md).
+    self_play_held: bool = False
     # Where named, that checkpoint in the other seat of an evaluation's games
     # draws its answers at this temperature, each by a seed of its duel and of
     # its place among that seat's decisions, in place of its first choice
@@ -439,6 +444,11 @@ class TrainerConfig:
             raise ValueError("rollout_temperature must be positive")
         if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
             raise ValueError("opponent_temperature must be positive")
+        if self.self_play_held and (not self.opponent_checkpoint or not self.self_play_duels):
+            raise ValueError(
+                "self_play_held puts opponent_checkpoint in the other seat of the duels "
+                "against itself: it needs both"
+            )
         if not self.learner_deck:
             raise ValueError("learner_deck must name a deck")
         if self.opponent_decks is not None and not self.opponent_decks:
@@ -567,9 +577,15 @@ class TrainerConfig:
             if not any(float(weight) > 0 for weight in self.self_play_weights.values()):
                 raise ValueError("self_play_weights are not all zero")
         # Against itself a learner of several decks plays any two of them; a
-        # checkpoint held in the other seat plays one deck.
-        if self.opponent_checkpoint and len(self.learners) > 1:
+        # checkpoint held in the other seat plays one deck, but in those duels
+        # (self_play_held), where it plays any deck the pairs put there.
+        if self.opponent_checkpoint and len(self.learners) > 1 and not self.self_play_held:
             raise ValueError("a checkpoint in the other seat plays one learner deck")
+        if self.self_play_held and self.opponent_checkpoint_duels:
+            raise ValueError(
+                "self_play_held seats the checkpoint in the duels against itself, not in "
+                "duels of their own"
+            )
         if self.rollout_estimates not in ROLLOUT_ESTIMATES:
             raise ValueError(f"rollout_estimates must be one of {ROLLOUT_ESTIMATES}")
         if self.duels_in_flight:
@@ -587,7 +603,8 @@ class TrainerConfig:
                 raise ValueError("duels_in_flight needs as many slots in the pool")
             if self.opponent_checkpoint_duels or self.teacher_imitation_weight:
                 raise ValueError(
-                    "duels in flight are played against the pilots and the model itself alone"
+                    "duels in flight are played against the pilots and the model itself alone, "
+                    "or with a checkpoint held in its seat (self_play_held)"
                 )
         if self.overlap:
             if self.overlap not in OVERLAPS:

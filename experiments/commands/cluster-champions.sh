@@ -28,6 +28,8 @@
 # mean. Only each arm's mean of its last MEAN_KEPT checkpoints at each of POINTS, for
 # the runs that have reached it, as measure makes them; nothing is measured.
 #
+# TRAIN_ARGS are given to every run's training besides (as `--self-play-held
+# --opponent-checkpoint START`: experiments/commands/champion-held.sh).
 # With PROFILE_RUN naming a run (DECK-ARM), that run alone is given PROFILE_ARGS besides
 # (as `--profile-updates 4`: experiments/commands/card-profile.sh).
 #
@@ -130,6 +132,8 @@ if [[ " $PARTS " == *" run "* ]]; then
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
       [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
+      # shellcheck disable=SC2206
+      arguments+=(${TRAIN_ARGS:-})
       # shellcheck disable=SC2206
       [ "$run" != "${PROFILE_RUN:-}" ] || arguments+=($PROFILE_ARGS)
       # shellcheck disable=SC2206

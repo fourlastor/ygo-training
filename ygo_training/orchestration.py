@@ -205,6 +205,10 @@ class Coordinator:
                 pairs=self.config.self_play_pairs,
                 weights=self.config.pair_weights,
             )
+            if self.config.self_play_held and not imitation_only:
+                # The same duels, the network held in the other seat of each
+                # that was the learner's own: only its own seat is learnt.
+                other_seats = ["checkpoint" if seat == "self" else seat for seat in other_seats]
         elif itself or held:
             opponent_assignments, other_seats = allocate_other_seats(
                 allocate_balanced_opponents(

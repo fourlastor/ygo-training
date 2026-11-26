@@ -671,6 +671,7 @@ class PpoTrainer(Trainer):
                 limit=self.config.limit,
                 temperature=self.config.rollout_temperature,
                 graphs=self.graphs,
+                opponent=self.held,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with

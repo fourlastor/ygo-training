@@ -169,3 +169,57 @@ def test_an_update_of_duels_in_flight_trains_on_the_next_to_end():
             trainer.evaluate_games(
                 "blackwing", [{"opponent": "monarch", "learner_player": 0, "seed": 1}]
             )
+
+
+def test_duels_in_flight_against_a_held_network_are_those_played_to_their_end(model):
+    """`train --self-play-held`: the network held in the other seat answers there
+    at its first choice, as in the games played to their end, and only the
+    learner's seat is a step."""
+    import torch
+
+    from ygo_training.model import PolicyValueNet
+
+    torch.manual_seed(46)
+    held = PolicyValueNet().eval()
+
+    def against(index: int) -> tuple[list[dict], int]:
+        games, seed = block(index)
+        return [{**game, "other": "checkpoint"} for game in games], seed
+
+    handed, asked = [], []
+    with DuelPool(ROOT, threads=2, slots=6, groups=2) as pool:
+        stream = Stream(
+            pool, "cpu", learner="blackwing", limit=4096, temperature=1.0, opponent=held
+        )
+        for index in range(2):
+            trajectories, told = stream.play(model, against, index, 1, GAMES)
+            handed.append(trajectories)
+            asked.append(told)
+            stream.trained()
+    for trajectories in handed:
+        for trajectory in trajectories:
+            assert trajectory["other"] == "checkpoint" and trajectory["steps"]
+            assert {step["player"] for step in trajectory["steps"]} == {
+                trajectory["learner_player"]
+            }
+    assert all(told["held_decisions"] > 0 for told in asked)
+
+    alone = []
+    for index in range(3):
+        games, seed = against(index)
+        with DuelPool(ROOT, threads=2, slots=6) as pool:
+            trajectories, _ = sampled_games(
+                pool,
+                model,
+                "cpu",
+                learner="blackwing",
+                games=games,
+                limit=4096,
+                rollout_seed=seed,
+                temperature=1.0,
+                held=held,
+            )
+        alone.extend(played(trajectory) for trajectory in trajectories)
+    ours = [played(trajectory) for trajectories in handed for trajectory in trajectories]
+    assert len(set(ours)) == len(ours) == 2 * GAMES
+    assert sum(duel not in alone for duel in ours) <= 2

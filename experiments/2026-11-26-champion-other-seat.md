@@ -9,7 +9,8 @@ champions it compares are designed once that reading is read.
 better than batch seven, its deck winning 2.48 ± 0.21 points less against it; arm (b)
 likely of no use; the second reading read: the opponent a champion trains against is
 stronger than batch seven at its first choice and grows stronger over the run; the third
-reading read: the champion plays the other seat better in general, not counterplay)
+reading read: the champion plays the other seat better in general, not counterplay; arm (b)
+dropped, arm (c) fixed before it ran and queued on the CUDA machine)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -164,3 +165,36 @@ opponent it trains against grows stronger as it goes. A champion's measure again
 itself in the other seat is then a fair measure against a stronger opponent than batch
 seven's network, which arm (c) can be measured by beside it. The distillation holds those
 decisions to batch seven's network, not to the champion that plays them better.
+
+## Arm (c): design and reading (fixed on 2026-11-26, before it ran)
+
+Agreed the same evening, arm (b) dropped as of no use after the first reading: tested
+for what it takes out of the making, the other seat's draws and its learning, though the
+first two readings expect a weaker champion.
+
+- **The champions**: the six decks of the readings, by the champions' recipe
+  (`cluster-champions.sh`, the `clusters` arm: from batch seven's network at 1e-4, 960
+  updates of 520 duels shared out by the clusters' weights, seed 2012, six at once with
+  four threads each), with batch seven's network held in the other seat of every duel at
+  its first choice and only the champion's own seat learned from (`train
+  --self-play-held --opponent-checkpoint`); each the mean of its last six checkpoints at
+  960 updates (`experiments/commands/champion-held.sh`, `runs/champion-held`). The pairings
+  and the deals are those of the current recipe's champions of the same decks, their
+  weights the same to the bit.
+- **Measured** on each deck's suite, both seats at their first choice, on the deals the
+  current recipe's champion was measured on: against the current recipe's champion of the
+  deck in the other seat, set beside that champion's own measure against itself
+  (`analysis/champion-opponents/DECK/itself.json`); and against batch seven's network
+  there, set beside the current recipe's champion's measure against it.
+- **The reading** (`tools/champion_held_report.py`): (c) is **stronger** where its deck wins
+  more against the current recipe's champion than that champion's own play of the deck
+  does, by two standard errors, each cluster alike, the six pooled; **weaker** where less
+  by two; otherwise the two are **not told apart**. Told beside, without a mark: the same
+  against batch seven's network, which (c) was trained against and may have learnt the
+  habits of; each deck alone; each arm's seconds an update.
+- **The option**: off, every duel as before; on the processor duels kept in flight against
+  a held network are the games played to their end against it (`tests/test_stream.py`),
+  and with no network held the trainer's answers are those of the trainer before the
+  change, to the bit.
+- **Where**: the CUDA machine's queue at high priority, some 5 hours of updates and half an
+  hour of measures.

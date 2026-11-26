@@ -284,3 +284,10 @@ def test_a_network_in_the_other_seat_plays_some_of_an_updates_duels():
         None,
         0,
     )
+
+
+def test_a_held_network_in_the_duels_against_itself_needs_the_network_and_the_duels():
+    with pytest.raises(ValueError, match="self_play_held"):
+        TrainerConfig(device="cpu", self_play_held=True, self_play_duels=4)
+    with pytest.raises(ValueError, match="self_play_held"):
+        TrainerConfig(device="cpu", self_play_held=True, opponent_checkpoint="x.pt")

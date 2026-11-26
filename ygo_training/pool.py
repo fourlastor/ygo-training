@@ -831,8 +831,11 @@ class Stream:
     an update is the same duels played the same way.  A duel's draws are
     seeded by its own game, as in `sampled_games`; the duels of an update,
     and the weights each decision is answered by, are others than those of
-    updates played to their end.  Neither a checkpoint in the other seat nor
-    the pilot's answers kept beside the model's are taken.
+    updates played to their end.  A network held in the other seat of a duel
+    that names it (``other`` is ``checkpoint``, `train --self-play-held`)
+    answers there by its first choice, ``opponent``: those decisions are no
+    steps, as in `sampled_games`.  The pilot's answers kept beside the
+    model's are not taken.
     """
 
     def __init__(
@@ -844,6 +847,7 @@ class Stream:
         limit: int,
         temperature: float,
         graphs: Any = None,
+        opponent: Any = None,
     ) -> None:
         self.pool = pool
         self.device = device
@@ -851,6 +855,7 @@ class Stream:
         self.limit = limit
         self.temperature = temperature
         self.graphs = graphs
+        self.opponent = opponent
         # Each duel in flight, or ended and not yet handed over: its game,
         # with the seed of its rollout and the update it began in, its steps,
         # and every row it is kept under.
@@ -960,7 +965,8 @@ class Stream:
 
     def _answered(self, round_: Round, model: Any, asked: dict[str, float]) -> Any:
         """The answers to a round's decisions, drawn as `sampled_games`
-        draws them, and their steps kept."""
+        draws them, and their steps kept; those of a network held in the
+        other seat its first choices, no steps."""
         import torch
 
         from . import copies
@@ -971,18 +977,42 @@ class Stream:
             return np.zeros(0, dtype=np.int64)
         started = time.perf_counter()
         duels = round_.duel.tolist()
+        # The decisions the network held in the other seat answers, and the
+        # model's own.
+        theirs = np.fromiter(
+            (
+                self.games[duel].get("other") == "checkpoint"
+                and player != int(self.games[duel]["learner_player"])
+                for duel, player in zip(duels, round_.player.tolist(), strict=True)
+            ),
+            dtype=bool,
+            count=count,
+        )
+        chosen = np.zeros(count, dtype=np.int64)
+        if theirs.any():
+            chosen[theirs] = _first_choices(self.opponent, round_.arrays, theirs, self.device)
+            asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(theirs.sum())
+        mine = np.flatnonzero(~theirs)
+        if not len(mine):
+            asked["inference_seconds"] += time.perf_counter() - started
+            return chosen
+        given = (
+            round_.arrays
+            if len(mine) == count
+            else {name: array[mine] for name, array in round_.arrays.items()}
+        )
         seeds = [
             duel_sample_seed(
                 int(self.games[duel]["rollout_seed"]),
                 int(self.games[duel]["episode_index"]),
                 len(self.steps[duel]),
             )
-            for duel in duels
+            for duel in (duels[row] for row in mine.tolist())
         ]
-        made = None if self.graphs is None else self.graphs.answer(round_.arrays)
+        made = None if self.graphs is None else self.graphs.answer(given)
         with torch.no_grad():
             if made is None:
-                logits, values = apart.answered(model, round_.arrays, self.device)
+                logits, values = apart.answered(model, given, self.device)
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, self.temperature)
@@ -991,23 +1021,23 @@ class Stream:
             )
         # The answers, their chances and the values, read in one wait.
         drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
-        chosen = drawn.numpy()
+        chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
-        asked["prompts"] += count
+        asked["prompts"] += len(mine)
         asked["batches"] += 1
-        asked["max_batch"] = max(asked["max_batch"], float(count))
+        asked["max_batch"] = max(asked["max_batch"], float(len(mine)))
         if self.graphs is not None:
             asked["pool_graph_batches"] += float(made is not None)
-        kinds = round_.arrays["action_kind"][np.arange(count), chosen]
+        kinds = round_.arrays["action_kind"][mine, chosen[mine]]
         for duel, row, answer, log_prob, value, player, transaction, question, kind in zip(
-            duels,
-            round_.row.tolist(),
-            chosen.tolist(),
+            [duels[row] for row in mine.tolist()],
+            round_.row[mine].tolist(),
+            chosen[mine].tolist(),
             log_probs.tolist(),
             values.tolist(),
-            round_.player.tolist(),
-            round_.transaction.tolist(),
-            round_.arrays["decision_kind"].tolist(),
+            round_.player[mine].tolist(),
+            round_.transaction[mine].tolist(),
+            round_.arrays["decision_kind"][mine].tolist(),
             kinds.tolist(),
             strict=True,
         ):
