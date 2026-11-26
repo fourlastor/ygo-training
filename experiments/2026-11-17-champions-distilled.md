@@ -983,7 +983,8 @@ updates, +0.65 ± 0.21. The champions to come stay at the network's width. Wheth
 network of many decks needs more room is the hundred and twenty-eight's wide student's
 question.
 
-**Current next step:** decided on the hundred and twenty-eight's reading: whether a
-student goes on, and at which width the pool's network is distilled from here; champions
-go on being made for a larger pool. The record is kept open until the distillation has
-been tried at hundreds of decks.
+**Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
+the pool's network is distilled twice as wide from here, as `wide` was, width paying more
+than twice the updates did (`wide` at 2,048 updates kept 0.80 of the gains where
+`standard` kept 0.69 at 4,096). Champions go on being made for a larger pool. The record
+is kept open until the distillation has been tried at hundreds of decks.

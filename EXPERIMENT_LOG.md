@@ -63,7 +63,8 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   (0.69 of the gains), the same twice as wide keeps it (0.84), more by +0.87 ± 0.04
   points paired; the rest of the pool held by both (+0.57 ± 0.20 and +0.17 ± 0.17), the
   wide one 0.40 ± 0.19 under the other there. At 128 decks the network is short of room
-  at batch seven's width.
+  at batch seven's width; agreed the same day, the pool's network is distilled twice as
+  wide from here.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
