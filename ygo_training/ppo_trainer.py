@@ -8,7 +8,7 @@ import os
 import random
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -16,6 +16,7 @@ from typing import Any, Self
 
 import numpy as np
 import torch
+from torch.profiler import record_function
 
 from . import managed
 from .card_head import PREFIX, CardHead
@@ -38,6 +39,7 @@ from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
 from .orchestration import Coordinator, evaluation_assignments
 from .pool import DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
 from .pool import evaluate_games as pooled_games
+from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
 from .trainer import Trainer
 
@@ -306,6 +308,9 @@ class PpoTrainer(Trainer):
         # How long an update's minibatches took to come from the pool, where
         # its decisions are kept.
         self._kept_seconds = 0.0
+        # Told of every minibatch's arrays as the pool gives them, while an
+        # update is watched by the profiler (`profiling.Watch`).
+        self.batches_seen: Callable[[dict[str, np.ndarray]], None] | None = None
         self.policy_optimizer.kept = self._kept
         self.policy_optimizer.widths = lambda rows: self._pool().widths(rows)
         self.policy_optimizer.teachers = self.teachers
@@ -688,6 +693,8 @@ class PpoTrainer(Trainer):
         among those trained on."""
         started = time.perf_counter()
         arrays = self._pool().batch(rows)
+        if self.batches_seen is not None:
+            self.batches_seen(arrays)
         if self._hidden is not None:
             self._shown(arrays)
         batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
@@ -970,7 +977,8 @@ class PpoTrainer(Trainer):
                 )
         else:
             self._playing_with = None
-            trajectories, metrics = self.collect()
+            with record_function(GAMES):
+                trajectories, metrics = self.collect()
         self._let_go()
         metrics.update(hidden)
         metrics["recomputed_rollout_estimates"] = float(
@@ -1025,10 +1033,11 @@ class PpoTrainer(Trainer):
             metrics.update(self._begin_ahead())
         update_started = time.perf_counter()
         self.policy_optimizer.begin_update(step)
-        if has_teacher_steps:
-            metrics.update(self.imitation_update(trajectories))
-        else:
-            metrics.update(self.update(trajectories, metrics["teacher_imitation_weight"]))
+        with record_function(PASS):
+            if has_teacher_steps:
+                metrics.update(self.imitation_update(trajectories))
+            else:
+                metrics.update(self.update(trajectories, metrics["teacher_imitation_weight"]))
         metrics["board_representation"] = self.config.board_representation
         if self.config.leave_out:
             metrics["leave_out"] = list(self.config.leave_out)

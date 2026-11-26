@@ -527,6 +527,9 @@ recording is a folder, `records/champions/DECK/KIND/CHUNK.jsonl.gz` and
   it is there does not begin the next one's games. `--continue` goes on
   from it, the file gone. A run keeps its latest checkpoint whatever
   `--keep-checkpoints` says, so nothing made is lost.
+- `--profile-updates PLACES` has PyTorch's profiler watch those updates of
+  the process, kept in `--profile-output` (default `RUN/profile`): the
+  section on a watched update.
 
 A checkpoint is `model-NNNNN.pt-tmp` until it is written whole and its
 update has been evaluated, where an evaluation is due; its row in
@@ -1255,6 +1258,50 @@ A suite is a JSON file:
 ```
 
 `games` is even: the learner goes first in half of them.
+
+**A watched update** (prepared on 2026-11-26, not yet run). On the development
+machine's card six champions at once make 1,337 updates an hour where three make 1,089:
+each run's pass takes 2.2 times as long as alone (3.2 s to 7.2 s for `game-0109`), and so do
+the model's calls in its games (1.1 s to 2.4 s), while the processors are 59% busy. The card
+sets the pace. What it waits for is measured before anything is built to shorten it.
+
+- `train --profile-updates PLACES` has PyTorch's profiler watch those updates of the
+  process (1 its first; by commas, a range as FIRST-LAST), kept in `--profile-output`
+  (default RUN/profile) as `update-PLACE.npz` and `.json` (`ygo_training/profiling.py`):
+  every piece of the card's work with when it ran and the call that launched it, the
+  processor's calls into CUDA (launches, synchronizations), the update's games and pass
+  (`ygo::games`, `ygo::pass`, which the trainer always marks), the model's parts while
+  watched (the cards of the board, the context, the answers and their members, the earlier
+  answers, the board's attention), the operations that link the gradient's work to its
+  part, how much of each batch the model is given only pads (`profiling.padded`), and
+  which processors the threads ran on. Nothing else of the update changes. The profiler
+  slows the processor's side of what it watches; the card's times are its own.
+- `experiments/commands/card-profile.sh` makes the champions' recipe watch the update at
+  PLACE (4) of `game-0109`'s run in three settings: alone, the card to itself; alone
+  through an MPS server; and six at once through it, with the five other decks of the
+  5070's timing. Every run has four engine threads, so that the watched games and pass are
+  the same work in all three, piece for piece. It samples the card every half second and
+  the processors every second, and ends with `tools/card_profile_report.py`, into
+  `analysis/card-profile/report.txt`. Some 15 minutes, the machine to itself;
+  `cluster-champions.sh` gives one run `PROFILE_ARGS` where `PROFILE_RUN` names it.
+- The report takes the watched pass and games apart on the card's clock: the run's own
+  work running there; handed over and waiting for the card (behind the other runs' work, or
+  the card's latency in starting a piece); not yet handed over (the processor launching,
+  building, deciding, or blocked in a synchronization). Then the run's pieces at six
+  against alone through MPS, piece for piece; the card's time in the pass by part, forward
+  and gradient, beside how much of each part's batch pads it, with the most of it the
+  padding could be; and the machine.
+
+Reading, fixed before it runs, from the watched pass at six:
+
+- Its pieces take 1.5 times as long as alone through MPS or more: the card's arithmetic
+  is shared and full. Less work an update pays (the padding); fewer launches would not.
+- Otherwise, waiting for the card at least as long as not yet handed over: the run waits
+  for the card busy with the others' work. Less of the card's time an update pays for all
+  six: the padding, and the pieces under 5 us (fused, or a step recorded as a graph).
+- Otherwise the run waits on its processor's side. Fewer synchronizations (a step reads
+  its losses back one by one, each a wait: reading them once an update changes no number)
+  and fewer launches (a step as a graph) pay.
 
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.

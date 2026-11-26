@@ -49,6 +49,7 @@ from .metrics import (
     read,
 )
 from .ppo_trainer import PpoTrainer
+from .profiling import Watch, places
 from .revisions import duel_revisions, trainer_revision
 from .run_repository import RunRepository, checkpoint_version
 from .training_logging import CompositeLogger, JsonlLogger, StdoutLogger
@@ -553,8 +554,14 @@ def train(args: argparse.Namespace) -> None:
     # What an update's games are played with: the checkpoint the run goes on
     # from, then each one an update leaves.
     played_with = resume
+    # The updates PyTorch's profiler watches, by their place among those this
+    # process makes (`profiling.Watch`).
+    watch = Watch(
+        places(getattr(args, "profile_updates", None)),
+        getattr(args, "profile_output", None) or repository.run_dir / "profile",
+    )
     try:
-        for version in range(start, start + args.updates):
+        for place, version in enumerate(range(start, start + args.updates), start=1):
             wall_started = time.perf_counter()
             checkpoint = repository.ensure_checkpoint_available(
                 version, allow_overwrite=args.allow_overwrite
@@ -565,12 +572,13 @@ def train(args: argparse.Namespace) -> None:
             # before and makes the update again: none is there without its
             # row and the evaluation due to it.
             # A run asked to stop does not begin the next update's games.
-            metrics = trainer.train_update(
-                checkpoint,
-                version + 1,
-                finish=False,
-                ahead=version + 1 < start + args.updates and not _stop_asked(args),
-            )
+            with watch.update(place, version, trainer):
+                metrics = trainer.train_update(
+                    checkpoint,
+                    version + 1,
+                    finish=False,
+                    ahead=version + 1 < start + args.updates and not _stop_asked(args),
+                )
             failed = [
                 {**report, "played_with": None if played_with is None else str(played_with)}
                 for report in trainer.failed_duels()

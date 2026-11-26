@@ -28,6 +28,9 @@
 # mean. Only each arm's mean of its last MEAN_KEPT checkpoints at each of POINTS, for
 # the runs that have reached it, as measure makes them; nothing is measured.
 #
+# With PROFILE_RUN naming a run (DECK-ARM), that run alone is given PROFILE_ARGS besides
+# (as `--profile-updates 4`: experiments/commands/card-profile.sh).
+#
 # With STOP_FILE naming a file, a run stops once the update it is making is made, its
 # checkpoint written (`train --stop-file`), and no run begins, while the file is there;
 # the script then ends after its runs, measuring nothing. Started again with the file
@@ -127,6 +130,8 @@ if [[ " $PARTS " == *" run "* ]]; then
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
       [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
+      # shellcheck disable=SC2206
+      [ "$run" != "${PROFILE_RUN:-}" ] || arguments+=($PROFILE_ARGS)
       # shellcheck disable=SC2206
       [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
       if ! ls "$RUNS/$run"/checkpoints/model-*.pt > /dev/null 2>&1; then

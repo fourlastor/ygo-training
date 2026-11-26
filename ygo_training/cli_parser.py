@@ -312,6 +312,21 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--profile-updates",
+        metavar="PLACES",
+        help=(
+            "updates PyTorch's profiler watches, by their place among those this process "
+            "makes (1 its first), by commas, a range as FIRST-LAST: where their time goes "
+            "on the card and the processor, kept in --profile-output for "
+            "tools/card_profile_report.py (ygo_training/profiling.py)"
+        ),
+    )
+    parser.add_argument(
+        "--profile-output",
+        type=Path,
+        help="where the watched updates are kept (default: RUN/profile)",
+    )
+    parser.add_argument(
         "--eval-suite",
         type=Path,
         help="held-out evaluation suite JSON (default: the learner deck's screen)",
