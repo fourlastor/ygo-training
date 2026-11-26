@@ -1406,6 +1406,17 @@ for the card, which CUDA by default keeps spinning on a core while they wait
 (`cudaDeviceScheduleAuto`, with one context a process and 24 processors), where the engines
 would take it; which threads run on the performance cores; and the engines' own work.
 
+**Waiting asleep** (tried on 2026-11-26, not kept): the card's contexts told to have a thread
+that waits for it sleep until it is done (`cuDevicePrimaryCtxSetFlags` with
+`CU_CTX_SCHED_BLOCKING_SYNC`, through the driver before or after PyTorch makes its
+context); a wait of 0.36 s then takes no processor time where it took 0.36 s. Six champions
+at once against the trainer whose threads spin, the same 84 pairs of updates
+(`analysis/card-profile/sleep-ab.txt`): the weights the same to the bit, the performance
+cores less busy (86% against 92%), but the engines' threads no faster (−0.5 ± 0.7%) and the
+waiting ones slower to wake on processors that busy: the games' calls 8.3 ± 1.2% longer,
+the pass 6.3 ± 1.9%, an update 2.4 ± 0.7% (1,510 updates an hour against 1,551). The spin
+buys the call its answers the moment they are ready.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 
