@@ -986,5 +986,8 @@ question.
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
 than twice the updates did (`wide` at 2,048 updates kept 0.80 of the gains where
-`standard` kept 0.69 at 4,096). Champions go on being made for a larger pool. The record
-is kept open until the distillation has been tried at hundreds of decks.
+`standard` kept 0.69 at 4,096). Champions go on being made for a larger pool. Agreed the
+same day: when the pool has 256 champions, their distillation carries a network wider
+still beside the twice-as-wide one, paired as the 128's were; where the wider one at
+2,048 updates passes the other at 4,096, the shorter distillation is weighed, in half the
+time. The record is kept open until the distillation has been tried at hundreds of decks.
