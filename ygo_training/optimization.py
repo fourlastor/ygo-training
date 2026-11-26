@@ -13,7 +13,7 @@ from typing import Any, NamedTuple
 
 import torch
 
-from . import apart
+from . import apart, copies
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .config import GAE_UNIT, TrainerConfig
 from .ppo import (
@@ -309,15 +309,19 @@ class PpoOptimizer:
         # The decisions far wider than the others, a card to name, each
         # batched apart (``apart``).
         metrics["wide_decisions"] = float(len(self._broad([sample.step for sample in samples])))
-        observed: dict[str, list[float]] = defaultdict(list)
+        # What the steps come to is kept where it is worked out, on the card,
+        # and read back once the update is made (`copies.floats`): read at
+        # each step it made the card run dry twice a step. The floats, and the
+        # sums of them below, are the same.
+        observed: dict[str, list[Any]] = defaultdict(list)
         imitation_samples = 0
-        distill_divergence = 0.0
+        distill_sums: list[Any] = []
         distill_decisions = 0
         # Of those, the decisions held to the second network.
-        second_divergence = 0.0
+        second_sums: list[Any] = []
         second_decisions = 0
         # And for each frozen network by its index, where the run has teachers.
-        network_divergence: dict[int, float] = defaultdict(float)
+        network_sums: dict[int, list[Any]] = defaultdict(list)
         network_decisions: dict[int, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
         # the rollout policy is measured before its step; the update ends
@@ -326,7 +330,7 @@ class PpoOptimizer:
         stopped = False
         optimizer_steps = 0
         completed_epochs = 0.0
-        epoch_kls: list[float] = []
+        epoch_kls: list[Any] = []
 
         # What each frozen network answers at the decisions held to it, asked once
         # for the update, before its minibatches (`_frozen_answers`).
@@ -374,23 +378,21 @@ class PpoOptimizer:
                         total_loss = (
                             total_loss + self.config.distill_weight * objective.distill_loss
                         )
-                        observed["distill_loss"].append(float(objective.distill_loss.detach()))
-                        distill_divergence += float(objective.distill_divergences.sum())
+                        observed["distill_loss"].append(objective.distill_loss.detach())
+                        distill_sums.append(objective.distill_divergences.sum())
                         distill_decisions += len(objective.distill_divergences)
                         if objective.distill_second_divergences is not None:
                             second = objective.distill_second_divergences
-                            second_divergence += float(second.sum())
+                            second_sums.append(second.sum())
                             second_decisions += len(second)
                         for index, part in (objective.distill_by_network or {}).items():
-                            network_divergence[index] += float(part.sum())
+                            network_sums[index].append(part.sum())
                             network_decisions[index] += len(part)
                     if objective.imitation_loss is not None:
                         total_loss = (
                             total_loss + teacher_imitation_weight * objective.imitation_loss
                         )
-                        observed["teacher_imitation_loss"].append(
-                            float(objective.imitation_loss.detach())
-                        )
+                        observed["teacher_imitation_loss"].append(objective.imitation_loss.detach())
                         imitation_samples += objective.imitation_count
                     for name in (
                         "policy",
@@ -400,16 +402,20 @@ class PpoOptimizer:
                         "clip_fraction",
                         "total",
                     ):
-                        observed[f"duel_{name}"].append(float(components[name].detach()))
-                    kl = float(components["approximate_kl"].detach())
-                    epoch_kls.append(kl)
-                    if target_kl is not None and kl > 1.5 * target_kl:
-                        stopped = True
-                        completed_epochs += position / len(chunks)
-                        break
+                        observed[f"duel_{name}"].append(components[name].detach())
+                    if target_kl is not None:
+                        # Read at each step where it can stop the update.
+                        kl = float(components["approximate_kl"].detach())
+                        epoch_kls.append(kl)
+                        if kl > 1.5 * target_kl:
+                            stopped = True
+                            completed_epochs += position / len(chunks)
+                            break
+                    else:
+                        epoch_kls.append(components["approximate_kl"].detach())
                     self._step(total_loss)
                     optimizer_steps += 1
-                    observed["optimization_loss"].append(float(total_loss.detach()))
+                    observed["optimization_loss"].append(total_loss.detach())
                 if stopped:
                     break
                 completed_epochs += 1.0
@@ -420,6 +426,22 @@ class PpoOptimizer:
             self._builder = None
             self._ahead = {}
             self._answers = None
+
+        # Every number the steps left on the card, read in one wait.
+        lists = [*observed.values(), epoch_kls, distill_sums, second_sums, *network_sums.values()]
+        read = iter(copies.floats([value for values in lists for value in values]))
+        for values in lists:
+            values[:] = [next(read) for _ in values]
+        distill_divergence = 0.0
+        for value in distill_sums:
+            distill_divergence += value
+        second_divergence = 0.0
+        for value in second_sums:
+            second_divergence += value
+        network_divergence: dict[int, float] = defaultdict(float)
+        for index, values in network_sums.items():
+            for value in values:
+                network_divergence[index] += value
 
         for name, values in observed.items():
             metrics[name] = sum(values) / max(1, len(values))
@@ -940,7 +962,7 @@ class PpoOptimizer:
                 logits, values = apart.called(self.model, batch, apart.SCORES)
             else:
                 logits, values = self.forward_steps(self.model, chunk)
-            actions = torch.tensor([step["chosen"] for step in chunk], device=self.device)
+            actions = copies.tensor([step["chosen"] for step in chunk], self.device)
         else:
             # The network's own parts, which the head that learns how cards
             # work reads, from the same pass.
@@ -948,7 +970,7 @@ class PpoOptimizer:
             logits, values, state, tokens, action = apart.called(
                 self.model.parts, batch, apart.PARTS
             )
-            actions = torch.tensor([step["chosen"] for step in chunk], device=self.device)
+            actions = copies.tensor([step["chosen"] for step in chunk], self.device)
             labels = labels_of(batch)
             if labels is not None:
                 weight = self.card_head_weight
@@ -956,15 +978,17 @@ class PpoOptimizer:
                 card = card_loss(
                     self.card_head, scaled(state, weight), scaled(tokens, weight), answers, labels
                 )
-        old = torch.tensor([step["log_prob"] for step in chunk], device=self.device)
+        # Each of the step's numbers to the card without waiting for it
+        # (`copies`).
+        old = copies.tensor([step["log_prob"] for step in chunk], self.device)
         # What the value head is taught: PPO's return, or the duel's result.
         result = self.config.ppo_value_target == "result"
-        returns = torch.tensor(
+        returns = copies.tensor(
             [
                 samples[index].terminal_return if result else samples[index].return_
                 for index in indices
             ],
-            device=self.device,
+            self.device,
         )
         ppo_config = PpoConfig(
             clip_epsilon=self.config.clip_epsilon,
@@ -974,18 +998,18 @@ class PpoOptimizer:
         group_ids, root_positions, root_indices = self._joint_groups(chunk, indices)
         value_roots = None
         if value_carrying is not None:
-            value_roots = torch.tensor(
+            value_roots = copies.tensor(
                 [
                     place
                     for place, index in enumerate(root_indices.tolist())
                     if index in value_carrying
                 ],
-                dtype=torch.long,
-                device=self.device,
+                self.device,
+                torch.long,
             )
-        group_ids = group_ids.to(self.device)
-        root_positions = root_positions.to(self.device)
-        root_indices = root_indices.to(self.device)
+        group_ids = copies.moved(group_ids, self.device)
+        root_positions = copies.moved(root_positions, self.device)
+        root_indices = copies.moved(root_indices, self.device)
         components = joint_ppo_loss_components(
             logits,
             actions,
@@ -1011,9 +1035,9 @@ class PpoOptimizer:
         ]
         imitation_loss = None
         if teacher_targets and teacher_imitation_weight > 0.0:
-            positions = torch.tensor([item[0] for item in teacher_targets], device=self.device)
-            targets = torch.tensor([item[1] for item in teacher_targets], device=self.device)
-            teacher_steps = [chunk[int(position)] for position in positions]
+            positions = copies.tensor([item[0] for item in teacher_targets], self.device)
+            targets = copies.tensor([item[1] for item in teacher_targets], self.device)
+            teacher_steps = [chunk[item[0]] for item in teacher_targets]
             imitation_loss = self._joint_imitation_loss(logits[positions], targets, teacher_steps)
         distill_loss = divergences = second = None
         by_network: dict[int, torch.Tensor] | None = None
@@ -1033,13 +1057,16 @@ class PpoOptimizer:
                 held = [place for place in distilled if chunk[place].get("_held_to", 0) == held_to]
                 if not held or network is None:
                     continue
-                places = torch.tensor(held, device=self.device)
+                places = copies.tensor(held, self.device)
                 with torch.no_grad():
                     if self._answers is not None:
                         # Asked before the update's minibatches (`_frozen_answers`).
-                        taught = self._answers.gathered(
-                            [indices[place] for place in held], logits.shape[1]
-                        ).to(self.device, non_blocking=True)
+                        taught = copies.moved(
+                            self._answers.gathered(
+                                [indices[place] for place in held], logits.shape[1]
+                            ),
+                            self.device,
+                        )
                     else:
                         # The network is asked those decisions alone: each array
                         # of the input has a decision in each of its rows.

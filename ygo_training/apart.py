@@ -163,19 +163,20 @@ def answered(network: Any, arrays: dict[str, np.ndarray], device: Any) -> tuple[
     answers a decision does not offer are minus infinity either way."""
     import torch
 
+    from . import copies
+
+    # Each batch to the card in one copy, not waited for (`copies`).
     split = parts(arrays)
     if split is None:
-        given = {name: torch.from_numpy(array).to(device) for name, array in arrays.items()}
-        return network(given)
+        return network(copies.sent(arrays, device))
     count, width = arrays["action_mask"].shape
     logits = values = None
     for rows, part in split:
-        given = {name: torch.from_numpy(array).to(device) for name, array in part.items()}
-        some, worth = network(given)
+        some, worth = network(copies.sent(part, device))
         if logits is None:
             logits = some.new_full((count, width), float("-inf"))
             values = worth.new_zeros((count, *worth.shape[1:]))
-        index = torch.from_numpy(rows).to(some.device)
+        index = copies.moved(torch.from_numpy(rows), some.device)
         logits[index, : some.shape[1]] = some
         values[index] = worth
     return logits, values
@@ -203,6 +204,8 @@ def called(
     first dimension is not its decisions' is given to every part whole."""
     import torch
 
+    from . import copies
+
     mask = given["action_mask"]
     count, width = mask.shape
     if width <= WIDE and slots(count, width, given["action_member_mask"].shape[2]) <= SLOTS:
@@ -215,7 +218,7 @@ def called(
         return function(given)
     made: list[Any] | None = None
     for rows in found:
-        index = torch.from_numpy(rows).to(mask.device)
+        index = copies.moved(torch.from_numpy(rows), mask.device)
         part = trimmed(
             {
                 name: value[index] if value.shape[:1] == (count,) else value

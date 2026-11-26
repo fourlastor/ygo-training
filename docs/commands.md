@@ -1352,6 +1352,21 @@ taken to the card in one copy from pinned memory, and the losses read once an up
 change no number; and less padding where the members, the context and the answers' cards
 are mostly empty.
 
+**One copy, one wait** (`ygo_training/copies.py`, since 2026-11-26): a minibatch of the
+pass and a call of the games go to the card in one copy from pinned memory, each array a
+view of one buffer there beginning where a buffer of its own would; a step's small tensors
+go from pinned memory, and the numbers the steps come to are read once the update is made,
+the KL at each step only where `--target-kl` can stop the update; a call's answers, their
+chances and the values come back after one wait. Measured the same day as the filling,
+the trainer before it against the trainer with it, the same 84 pairs of updates
+(`analysis/card-profile/copies-ab.txt`): the weights and the optimizer of all six runs the
+same to the bit after 16 updates, as is every number the updates report but the memory's
+peaks. The pass is 8.5 ± 1.4% shorter; the games 4.8 ± 1.0% longer, their engine threads
+slower (+5.4 ± 1.0%) as the performance cores grow busier (89% of the setting against 87%),
+the model's calls no shorter (+0.4 ± 1.1%: what a call waits for is its answers); an
+update not told apart (−0.8 ± 0.9%, 1,508 updates an hour against 1,482). Six champions at
+once, the processors now set the pace as much as the card.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 

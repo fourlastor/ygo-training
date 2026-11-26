@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 import torch
 
-from . import apart
+from . import apart, copies
 
 if TYPE_CHECKING:
     from .environment import Environment
@@ -32,10 +32,9 @@ def _sample_with_seeds(
     if len(seeds) != logits.shape[0]:
         raise ValueError("Each sampled inference request requires one sample seed.")
     probabilities = torch.softmax(logits / temperature, dim=-1)
-    uniforms = torch.tensor(
-        [_seed_uniform(seed) for seed in seeds],
-        dtype=probabilities.dtype,
-        device=probabilities.device,
+    # To the card without waiting for it (`copies`).
+    uniforms = copies.tensor(
+        [_seed_uniform(seed) for seed in seeds], probabilities.device, probabilities.dtype
     )
     chosen = (probabilities.cumsum(dim=-1) < uniforms.unsqueeze(-1)).sum(dim=-1)
     # The running sum can end a digit under 1 and the uniform, as a float32,

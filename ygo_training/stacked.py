@@ -26,7 +26,7 @@ import torch
 import torch.nn.functional as F
 from torch.func import functional_call, stack_module_state, vmap
 
-from . import apart
+from . import apart, copies
 from .graphs import Graphs, counts
 
 
@@ -120,7 +120,7 @@ class Stacked:
                 found = self.answer(part, decks[some])
                 if logits is None:
                     logits = found.new_full((count, width), float("-inf"))
-                logits[torch.from_numpy(some).to(found.device), : found.shape[1]] = found
+                logits[copies.moved(torch.from_numpy(some), found.device), : found.shape[1]] = found
             return logits
         rows = {deck: np.flatnonzero(decks == deck) for deck in sorted(set(decks.tolist()))}
         missing = [deck for deck in rows if deck not in self.place]
@@ -145,9 +145,8 @@ class Stacked:
                 }
             )
         if made is None:
-            tensors = {
-                name: torch.from_numpy(whole).to(self.device) for name, whole in laid.items()
-            }
+            # In one copy, not waited for (`copies`).
+            tensors = copies.sent(laid, self.device)
             with torch.no_grad():
                 logits, _ = self.call(self.params, self.buffers, tensors)
         else:
@@ -159,6 +158,6 @@ class Stacked:
             (len(decks), logits.shape[-1]), dtype=logits.dtype, device=logits.device
         )
         for deck, found in rows.items():
-            places = torch.from_numpy(found).to(logits.device)
+            places = copies.moved(torch.from_numpy(found), logits.device)
             answered[places] = logits[self.place[deck], : len(found)]
         return answered

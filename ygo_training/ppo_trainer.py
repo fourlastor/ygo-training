@@ -18,7 +18,7 @@ import numpy as np
 import torch
 from torch.profiler import record_function
 
-from . import managed
+from . import copies, managed
 from .card_head import PREFIX, CardHead
 from .card_table import CardTable
 from .champion_records import Recordings
@@ -452,9 +452,7 @@ class PpoTrainer(Trainer):
         }
         self._kept_seconds += time.perf_counter() - started
         if self.device != "cpu":
-            labels = {
-                name: value.to(self.device, non_blocking=True) for name, value in labels.items()
-            }
+            labels = {name: copies.moved(value, self.device) for name, value in labels.items()}
         return {**batch, **labels}
 
     def _credit(self, trajectories: list[dict[str, Any]], step: int) -> dict[str, float]:
@@ -705,11 +703,13 @@ class PpoTrainer(Trainer):
             self.batches_seen(arrays)
         if self._hidden is not None:
             self._shown(arrays)
-        batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
-        self._kept_seconds += time.perf_counter() - started
         if self.device == "cpu":
-            return batch
-        return {name: value.to(self.device, non_blocking=True) for name, value in batch.items()}
+            batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
+        else:
+            # In one copy from pinned memory, not waited for (`copies`).
+            batch = copies.sent(arrays, self.device)
+        self._kept_seconds += time.perf_counter() - started
+        return batch
 
     def _kept_whole(self, rows: list[int]) -> dict[str, torch.Tensor]:
         """The same decisions with nothing hidden, as `_kept` gives them:
@@ -718,11 +718,13 @@ class PpoTrainer(Trainer):
         arrays = self._pool().batch(rows, whole=True)
         if self._hidden is not None:
             self._shown(arrays)
-        batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
-        self._kept_seconds += time.perf_counter() - started
         if self.device == "cpu":
-            return batch
-        return {name: value.to(self.device, non_blocking=True) for name, value in batch.items()}
+            batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
+        else:
+            # In one copy from pinned memory, not waited for (`copies`).
+            batch = copies.sent(arrays, self.device)
+        self._kept_seconds += time.perf_counter() - started
+        return batch
 
     def _hide(self, step: int) -> dict[str, float]:
         """Hide the identities of a share of the table's cards for update

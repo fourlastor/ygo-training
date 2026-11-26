@@ -564,6 +564,7 @@ def sampled_games(
     """
     import torch
 
+    from . import copies
     from .inference import _sample_with_seeds
 
     first = pool.submit(
@@ -631,7 +632,9 @@ def sampled_games(
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, temperature)
             log_probs = torch.distributions.Categorical(logits=logits / temperature).log_prob(drawn)
-        chosen[mine] = drawn.cpu().numpy()
+        # The answers, their chances and the values, read in one wait.
+        drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)
         asked["batches"] += 1
@@ -925,6 +928,7 @@ class Stream:
         draws them, and their steps kept."""
         import torch
 
+        from . import copies
         from .inference import _sample_with_seeds
 
         count = len(round_)
@@ -950,7 +954,9 @@ class Stream:
             log_probs = torch.distributions.Categorical(logits=logits / self.temperature).log_prob(
                 drawn
             )
-        chosen = drawn.cpu().numpy()
+        # The answers, their chances and the values, read in one wait.
+        drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        chosen = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += count
         asked["batches"] += 1
