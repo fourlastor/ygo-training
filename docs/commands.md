@@ -1387,6 +1387,25 @@ at once against the trainer before it, the same 84 pairs of updates
 to the bit; the pass 6.5 ± 1.8% shorter, an update 2.4 ± 1.1%, 1,541 updates an hour against
 1,475; the model's calls 8.7 ± 1.4% longer, the card busier with the others' shorter passes.
 
+**Only the cards there encoded** (tried on 2026-11-26, kept on the local branch
+`encode-only-there`, not in the trainer): an option of the model that encodes only the
+board's cards there, the context's present, the answers offered and their members there,
+found on the card in one wait at the start of a call, the other slots zeros. Its answers are
+the same in their last digits. Six champions at once against the trainer encoding every slot
+(`analysis/card-profile/there-ab.txt`): the games the same through the second update, and
+apart after, as another seed's would be; the pass 12.5 ± 1.6% shorter and the games' calls
+5.0 ± 1.1%, but the games 7.9 ± 1.3% longer, their engine threads slower; an update not told
+apart (−0.2 ± 1.1%, 1,564 updates an hour against 1,538).
+
+Six champions at once on the development machine, the four together: 1,358 updates an
+hour with the memory filled, some 1,540 with the three changes that keep every number
+(the filling, one copy and one wait, the small tables at once), 13% more. Every saving on
+the card past them went to the games: their engine threads slow as the performance cores
+reach some 89%. What is left to shorten is on the processors' side: the threads that wait
+for the card, which CUDA by default keeps spinning on a core while they wait
+(`cudaDeviceScheduleAuto`, with one context a process and 24 processors), where the engines
+would take it; which threads run on the performance cores; and the engines' own work.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 
