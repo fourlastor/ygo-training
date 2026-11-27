@@ -6,7 +6,7 @@
 confirmed before the first.
 
 **Last updated:** 2026-11-27 (proposed; the site's agreed rules added: surrenders, errors,
-zones)
+zones; the six decks named, the most played in the format's tournaments)
 
 How the network fares against persons who play the format: a rate with a stated error,
 the first measure of the network that is not relative to another network or a pilot.
@@ -37,9 +37,18 @@ the first measure of the network that is not relative to another network or a pi
     never learnt to; in this format a zone seldom changes a duel.
   - Where the network gives no answer, the game stops with an error. The pilot never
     answers in its place.
-- **The decks**: six of the 71 tournament decks that the format's players know. They are
-  named here before the first game, chosen to include pairings the network wins and
-  pairings it loses against the decks' pilots.
+- **The decks**: the six of the 71 tournament decks most played in the format's
+  tournaments (`analysis/meta-decks-2011`: 432 lists of 70 events, September 2010 to
+  September 2011). They are counted by the lists that hold at least half of the pool's own
+  list of the deck, so that players meet the version they know:
+  - `quickdraw-plant` (47 lists),
+  - `six-samurai` (29),
+  - `blackwing` (25),
+  - `gravekeeper` (20),
+  - `agents` (18),
+  - `machina` (10).
+
+  They may be changed before the first game, where the format's players ask for others.
 - **The deals**: a list drawn before play, each one a pairing of two of the six decks
   (mirrors included) and an engine seed, the pairings in equal shares. Each deal is
   played twice, with its whole order the same in both games, by two different persons:
