@@ -1417,6 +1417,24 @@ waiting ones slower to wake on processors that busy: the games' calls 8.3 ± 1.2
 the pass 6.3 ± 1.9%, an update 2.4 ± 0.7% (1,510 updates an hour against 1,551). The spin
 buys the call its answers the moment they are ready.
 
+**The held network's answers in the same wait** (`pool._first_choices`, since 2026-11-27):
+where a network is held in the other seat (`train --self-play-held`, the games against an
+`--opponent-checkpoint`, a measure against a checkpoint), its answers are no longer waited
+for alone before the model's call. They are read with the model's own, in its one wait.
+Six champions at once by the champions' recipe from their fifth round
+(`cluster-champions.sh`, `HELD=1`), the decks and deals of the profile's six, the trainer
+before it against the trainer with it, 84 pairs of updates
+(`analysis/card-profile/held-ab.txt`):
+- the weights and the optimizer of all six runs are the same to the bit after 16 updates,
+  as is every number the updates report but the memory's peaks;
+- the model's calls are 5.6 ± 0.5% shorter, an update 1.6 ± 0.5% (1,879 updates an hour
+  against 1,826).
+
+The same six by the recipe before it, both seats learned, made 1,541 updates an hour
+(`code-ab-20261126-2105`, `joined`). Learning only their own seat, they make some 22% more:
+an update's pass is a third as long, and its games are a fifth longer, the held network
+answering its seat in a call of its own.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 

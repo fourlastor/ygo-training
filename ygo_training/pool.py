@@ -418,9 +418,10 @@ def _seat_decks(
 
 def _first_choices(
     network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, device: str
-) -> np.ndarray:
+) -> Any:
     """The first choice of ``network`` at the decisions of ``rows`` of a
-    round's arrays."""
+    round's arrays, on the network's device and not waited for: read with the
+    round's other answers, in one wait (`copies.fetched`)."""
     import torch
 
     if network is None:
@@ -429,7 +430,7 @@ def _first_choices(
         logits, _ = apart.answered(
             network, {name: array[rows] for name, array in arrays.items()}, device
         )
-    return logits.argmax(-1).cpu().numpy()
+    return logits.argmax(-1)
 
 
 # What sets a held seat's draws apart from every other draw of its game.
@@ -450,9 +451,10 @@ def _drawn_choices(
     device: str,
     seeds: list[int],
     temperature: float,
-) -> np.ndarray:
+) -> Any:
     """The answers ``network`` draws at ``temperature`` at the decisions of
-    ``rows`` of a round's arrays, each by its seed."""
+    ``rows`` of a round's arrays, each by its seed, not waited for, as
+    `_first_choices` gives them."""
     import torch
 
     from .inference import _sample_with_seeds
@@ -463,8 +465,7 @@ def _drawn_choices(
         logits, _ = apart.answered(
             network, {name: array[rows] for name, array in arrays.items()}, device
         )
-        drawn = _sample_with_seeds(logits, seeds, temperature)
-    return drawn.cpu().numpy()
+        return _sample_with_seeds(logits, seeds, temperature)
 
 
 def _setups(
@@ -639,10 +640,14 @@ def sampled_games(
         theirs = _held_rows(games, places, round_.player.tolist())
         mine = np.flatnonzero(~theirs)
         chosen = np.zeros(count, dtype=np.int64)
+        # The checkpoint's answers, read with the model's in one wait.
+        held_chosen = None
         if len(mine) < count:
-            chosen[theirs] = _first_choices(held, round_.arrays, theirs, device)
+            held_chosen = _first_choices(held, round_.arrays, theirs, device)
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(count - len(mine))
         if not len(mine):
+            (held_chosen,) = copies.fetched(held_chosen)
+            chosen[theirs] = held_chosen.numpy()
             asked["inference_seconds"] += time.perf_counter() - started
             return chosen
         seeds = [
@@ -667,8 +672,15 @@ def sampled_games(
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, temperature)
             log_probs = torch.distributions.Categorical(logits=logits / temperature).log_prob(drawn)
-        # The answers, their chances and the values, read in one wait.
-        drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        # The answers, their chances and the values, read in one wait, the
+        # checkpoint's with them.
+        if held_chosen is None:
+            drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        else:
+            held_chosen, drawn, log_probs, values = copies.fetched(
+                held_chosen, drawn, log_probs, values
+            )
+            chosen[theirs] = held_chosen.numpy()
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)
@@ -989,11 +1001,15 @@ class Stream:
             count=count,
         )
         chosen = np.zeros(count, dtype=np.int64)
+        # The held network's answers, read with the model's in one wait.
+        held_chosen = None
         if theirs.any():
-            chosen[theirs] = _first_choices(self.opponent, round_.arrays, theirs, self.device)
+            held_chosen = _first_choices(self.opponent, round_.arrays, theirs, self.device)
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(theirs.sum())
         mine = np.flatnonzero(~theirs)
         if not len(mine):
+            (held_chosen,) = copies.fetched(held_chosen)
+            chosen[theirs] = held_chosen.numpy()
             asked["inference_seconds"] += time.perf_counter() - started
             return chosen
         given = (
@@ -1019,8 +1035,15 @@ class Stream:
             log_probs = torch.distributions.Categorical(logits=logits / self.temperature).log_prob(
                 drawn
             )
-        # The answers, their chances and the values, read in one wait.
-        drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        # The answers, their chances and the values, read in one wait, the
+        # held network's with them.
+        if held_chosen is None:
+            drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+        else:
+            held_chosen, drawn, log_probs, values = copies.fetched(
+                held_chosen, drawn, log_probs, values
+            )
+            chosen[theirs] = held_chosen.numpy()
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)
@@ -1298,6 +1321,8 @@ def evaluate_games(
     """
     import torch
 
+    from . import copies
+
     games = []
     setups = []
     for assignment in assignments:
@@ -1350,16 +1375,22 @@ def evaluate_games(
         theirs = _held_rows(assignments, places, round_.player.tolist())
         mine = np.flatnonzero(~theirs)
         chosen = np.zeros(count, dtype=np.int64)
+        # The answers of the round, each seat's where it is worked out, read in
+        # one wait: the held checkpoint's, then the model's.
+        pending: list[tuple[Any, Any]] = []
         if len(mine) < count and held_temperature is None:
-            chosen[theirs] = _first_choices(held, round_.arrays, theirs, device)
+            pending.append((theirs, _first_choices(held, round_.arrays, theirs, device)))
         elif len(mine) < count:
             seeds = []
             for row in np.flatnonzero(theirs).tolist():
                 place = places[row]
                 seeds.append(held_draw_seed(int(assignments[place]["seed"]), drawn[place]))
                 drawn[place] += 1
-            chosen[theirs] = _drawn_choices(
-                held, round_.arrays, theirs, device, seeds, held_temperature
+            pending.append(
+                (
+                    theirs,
+                    _drawn_choices(held, round_.arrays, theirs, device, seeds, held_temperature),
+                )
             )
         if len(mine):
             # A round with none of a checkpoint's decisions is given whole.
@@ -1377,7 +1408,11 @@ def evaluate_games(
                     changed = (logits.argmax(-1) != first_choices).cpu().numpy()
                     for place, row in enumerate(mine.tolist()):
                         games[places[row]]["barred"] += int(changed[place])
-                chosen[mine] = logits.argmax(-1).cpu().numpy()
+                pending.append((mine, logits.argmax(-1)))
+        for (rows, _), read in zip(
+            pending, copies.fetched(*(given_back for _, given_back in pending)), strict=True
+        ):
+            chosen[rows] = read.numpy()
         kinds = round_.arrays["action_kind"][mine, chosen[mine]]
         for kind, row in zip(kinds.tolist(), mine.tolist(), strict=True):
             game = games[places[row]]
