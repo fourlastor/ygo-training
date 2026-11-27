@@ -1,12 +1,11 @@
 # Champions against a stronger opponent
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-11-27. Its design and readings were written and confirmed that day,
 before anything was built.
 
-**Last updated:** 2026-11-27 (proposed; its design and readings confirmed, to run on the
-development machine that night)
+**Last updated:** 2026-11-27 (read: not told apart, -0.21 ± 0.13 points; closed)
 
 Whether a champion trained against a stronger opponent comes out stronger. The opponent
 here is a network that plays each opposing deck near the level of that deck's own
@@ -94,6 +93,49 @@ Told beside, without a mark:
 
 Made by `experiments/commands/stronger-opponent.sh`, read by
 `tools/stronger_opponent_report.py` (`tests/test_stronger_opponent_report.py`).
+
+## Results (read on 2026-11-27)
+
+Every measure is 1,024 deals a yardstick deck, half from each seat, the same deals for every
+network. Each arm's champion is the mean of its last six checkpoints at 960 updates.
+
+**Against the yardstick decks' own champions, B over A, the six decks pooled: -0.21 ± 0.13
+points: not told apart.** By two standard errors it lies between -0.47 and +0.05.
+
+| Deck | B over A, against the champions | against batch seven | against the student | A, B and (c) against the champions |
+|---|---|---|---|---|
+| `game-0010` | -2.98 ± 0.35 (weaker) | -2.52 ± 0.33 | -3.09 ± 0.35 | 69.8%, 66.8%, 65.8% |
+| `game-0368` | -0.20 ± 0.32 | -0.91 ± 0.33 | -0.20 ± 0.32 | 37.1%, 36.9%, 36.4% |
+| `game-0387` | -0.40 ± 0.31 | -0.54 ± 0.29 | -0.40 ± 0.31 | 73.4%, 73.0%, 72.3% |
+| `malefic` | +0.52 ± 0.31 | -0.23 ± 0.29 | +0.12 ± 0.30 | 72.8%, 73.3%, 72.7% |
+| `game-0089` | +0.41 ± 0.32 | -0.49 ± 0.32 | +0.35 ± 0.32 | 55.7%, 56.1%, 56.5% |
+| `game-0344` | +1.40 ± 0.34 (stronger) | +0.95 ± 0.32 | +0.99 ± 0.34 | 63.1%, 64.5%, 63.5% |
+| **pooled** | **-0.21 ± 0.13** | -0.63 ± 0.13 | -0.37 ± 0.13 | |
+
+Told beside:
+- The opponent was as much stronger as the design meant. A's champions win against the
+  student some 1 point more than against the yardstick decks' own champions (0.7 to 1.3 a
+  deck), and against batch seven 3.6 to 7.3 points more.
+- B does no better than A against its own training opponent: against the student B wins
+  0.37 ± 0.13 points less. Against batch seven, A's opponent, it wins 0.63 ± 0.13 less.
+- Arm (c)'s champions, trained against every deck of the pool with batch seven held, win
+  0.76 ± 0.14 points less than A's and 0.55 ± 0.13 less than B's against the yardstick
+  decks' champions. Keeping the opponents to the 128's decks, among which the yardstick
+  lies, is worth some two thirds of a point there.
+- Seconds an update: A 12.0 to 13.0, B 8.6 to 9.3. They are not comparable: B's runs were
+  made three at a time on the card, A's six at a time.
+
+## Conclusion
+
+Not told apart. A champion trained against an opponent that plays its opposing decks
+within a point of their own champions comes out no stronger than one trained against batch
+seven, which plays them some five points worse. As fixed before it ran, a second
+generation's worth rests on its start, not on its opponent. It starts from each deck's own
+champion (agreed beside the reading), and batch seven held, the 7M network, serves as its
+opponent as well as the 16M student would.
+
+Next step: what further updates from a deck's own champion add. How many generations are
+worth making rests on that.
 
 ## Where and when
 
