@@ -2,10 +2,11 @@
 
 **Status:** FUTURE
 
-**Proposed:** 2026-11-27. Its design and readings were written before anything was built,
-to be confirmed before it runs.
+**Proposed:** 2026-11-27. Its design and readings were written and confirmed that day,
+before anything was built.
 
-**Last updated:** 2026-11-27 (proposed)
+**Last updated:** 2026-11-27 (proposed; its design and readings confirmed, to run on the
+development machine that night)
 
 Whether a champion trained against a stronger opponent comes out stronger. The opponent
 here is a network that plays each opposing deck near the level of that deck's own
@@ -33,7 +34,7 @@ champion.
   champion's level, comes out stronger than one trained against batch seven on the same
   opponents. It is measured against each opposing deck played by its own champion.
 
-## Design (written on 2026-11-27, to be confirmed before it runs)
+## Design (written and confirmed on 2026-11-27, before anything was built)
 
 - **The decks**: the six decks of [A champion's other seat](2026-11-26-champion-other-seat.md):
   `game-0010`, `game-0368`, `game-0387`, `malefic`, `game-0089`, `game-0344`. All six are
@@ -83,15 +84,20 @@ Told beside, without a mark:
 - **Stronger**: a second generation of champions, made against the distilled pool
   network, is worth making, and the champions' loop with it.
 - **Not told apart**: a stronger opponent does not make a stronger champion, even at this
-  distance. A second generation's worth would then rest on its start, the distilled
-  network, and not on its opponent.
+  distance. A second generation's worth would then rest on its start, not on its opponent.
+  Agreed the same day, beside the reading: a second generation would start from each
+  deck's own champion, which keeps the whole of its gain, where the distilled network
+  keeps some 0.84 of it.
 - **Weaker**: B learnt the student's habits rather than its deck's play. A second
   generation would be made against batch seven, or against several opponents.
 
+Made by `experiments/commands/stronger-opponent.sh`, read by
+`tools/stronger_opponent_report.py` (`tests/test_stronger_opponent_report.py`).
+
 ## Where and when
 
-On the CUDA machine, behind [Exploiters outside the mirror](2026-11-27-exploiters-outside-the-mirror.md):
+On the development machine, the night of 2026-11-27 (agreed that day):
 - the six of arm A at once, then the six of arm B;
 - then the measures.
 
-By reckoning, some nine to ten hours.
+By reckoning, some eight to nine hours.

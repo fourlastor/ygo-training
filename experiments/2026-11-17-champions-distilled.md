@@ -1017,11 +1017,14 @@ it, 336 after; the third and fourth rounds reproduced exactly), in the clusters'
 `data/deck-clusters/batch-seven-champions-8.json` to `-10.json` (clusters 0 to 5, 6 to 11
 and 12 to 15). With it, 176 champions: the 128, the third and fourth rounds made by the
 recipe before it, and the fifth. The sixth round, drawn the same way on 2026-11-27 (336
-decks before it, 320 after; the third to fifth rounds reproduced exactly), goes to the
-development machine by the same recipe: `game-0218`, `game-0341`, `game-0097`,
+decks before it, 320 after; the third to fifth rounds reproduced exactly), was drawn for the
+development machine, by the same recipe: `game-0218`, `game-0341`, `game-0097`,
 `game-0118`, `game-0172`, `game-0433`, `game-0062`, `game-0445`, `game-0388`, `game-0405`,
 `game-0359`, `game-0190`, `game-0101`, `game-0294`, `game-0372`, `game-0197`; 192
-champions with it. Agreed on 2026-11-26: when the pool has 256 champions,
+champions with it. Made in the end on the CUDA machine, as
+`data/deck-clusters/batch-seven-champions-11.json` to `-13.json` (clusters 0 to 5, 6 to 11
+and 12 to 15), the development machine taking
+[Champions against a stronger opponent](2026-11-27-stronger-opponent.md) that night. Agreed on 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
 shorter distillation is weighed, in half the time. The record is kept open until the distillation has been tried at hundreds of decks.
