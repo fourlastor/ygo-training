@@ -24,6 +24,12 @@ and is compared that far.
 - The pilot asked alongside places the cards, and breaks its ties by its
   seed: it is made here with the seed the page made it with.  Zones are no
   part of the network's input.
+- A duel the page played with the network answering alone (`alone`, as the
+  challenges of Beat the Model are) has no pilot alongside: every decision
+  with more than one answer is the network's, the zone a card goes to
+  included, and it is played again so here.  Its file names the deck the
+  network plays (`pilot`, a deck of the pool), and `--learner` is not read
+  for it.
 - A deck of the player's that is no list of the pool is told to the network
   here in the order it was dealt, and on the page in the order of its list:
   a deck is read as the mean of its cards, so the two differ in the last
@@ -99,6 +105,8 @@ def again(
     """
     duel = saved["duel"]
     network = 1 - int(duel["human"])
+    # The network answering alone, the zones a card goes to included.
+    alone = bool(saved.get("alone"))
     told = [[int(player), answer] for player, answer in duel["responses"]]
     replay = kept(saved, flags)
     try:
@@ -108,9 +116,11 @@ def again(
     if [[int(player), answer] for player, answer in record["responses"]] != told:
         return {"left": "its answers are given by another player here than on the page"}
     names = [matched(environment, cards["main"])[0] for cards in replay["decks"]]
-    if names[network] != learner:
+    # A duel the network answered alone names the deck it played.
+    playing = str(saved["pilot"]) if alone else learner
+    if names[network] != playing:
         return {
-            "left": f"the network's seat plays {names[network] or 'no deck of the pool'}, not {learner}"
+            "left": f"the network's seat plays {names[network] or 'no deck of the pool'}, not {playing}"
         }
     asked = checkpoint_asked(model, environment, [seat == network for seat in (0, 1)])
     setup = {
@@ -120,14 +130,25 @@ def again(
         # A seat needs the name of a deck of the pool; its cards are the record's.
         "decks": [name or min(environment.decks) for name in names],
         "seats": [
-            {"control": "caller"} if seat == network else {"control": "record", "alone": True}
+            {"control": "caller", "alone": alone}
+            if seat == network
+            else {"control": "record", "alone": True}
             for seat in (0, 1)
         ],
         "record": record,
         "keep_record": True,
         "limit": len(told),
     }
-    found: dict[str, Any] = {"network": network, "decks": names, "kept": len(told), "decisions": 0}
+    if alone:
+        # No zone is left to a pilot: the network is shown where a card goes.
+        setup["options"] = {"delegate_placement": False}
+    found: dict[str, Any] = {
+        "network": network,
+        "decks": names,
+        "kept": len(told),
+        "decisions": 0,
+        "alone": alone,
+    }
     try:
         with environment.start(setup) as episode:
             while True:
@@ -166,7 +187,8 @@ def said(name: str, found: dict[str, Any]) -> list[str]:
     lines = [
         (
             f"{name}: {other} against the network, which went "
-            f"{'first' if found['network'] == 0 else 'second'}; {found['kept']} answers kept, "
+            f"{'first' if found['network'] == 0 else 'second'}"
+            f"{' and answered alone' if found.get('alone') else ''}; {found['kept']} answers kept, "
             f"{found['answers']} of them its seat's, {found['decisions']} of those its own decisions"
         )
     ]
@@ -179,6 +201,8 @@ def said(name: str, found: dict[str, Any]) -> list[str]:
     )
     for place, here, there in differing[:5]:
         lines.append(f"    answer {place}: here {here}, the page {there}")
+    if found.get("alone"):
+        return lines
     if all(placed(here) and placed(there) for _, here, there in differing):
         lines.append(
             "  All of them place a card in another zone, which is the pilot's choice and no "
@@ -191,7 +215,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("saved", type=Path, nargs="+", help="duels as the web client saved them")
-    parser.add_argument("--learner", default="blackwing", help="the deck the checkpoint plays")
+    parser.add_argument(
+        "--learner",
+        default="blackwing",
+        help="the deck the checkpoint plays, where a duel does not name it (one it answered alone does)",
+    )
     parser.add_argument(
         "--flags",
         type=lambda text: int(text, 0),

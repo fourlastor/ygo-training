@@ -51,22 +51,31 @@ def network(seed: int) -> PolicyValueNet:
 
 
 def saved_by_a_page(
-    environment: Environment, model: PolicyValueNet, *, seat: int, seed: int = 31
+    environment: Environment,
+    model: PolicyValueNet,
+    *,
+    seat: int,
+    seed: int = 31,
+    alone: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """A duel as the page plays and saves one, and the record it is made
-    from: the network in `seat` with its deck's pilot alongside, a pilot in
-    the other, stopped part of the way as a save is taken."""
+    from: the network in `seat` with its deck's pilot alongside, or answering
+    alone, the zones its cards go to included; a pilot in the other, stopped
+    part of the way as a save is taken."""
     decks = DECKS if seat == 0 else DECKS[::-1]
     asked = checkpoint_asked(model, environment, [player == seat for player in (0, 1)])
     setup = {
         "seed": seed,
         "decks": decks,
         "seats": [
-            {"control": "caller"} if player == seat else {"control": "pilot"} for player in (0, 1)
+            {"control": "caller", "alone": alone} if player == seat else {"control": "pilot"}
+            for player in (0, 1)
         ],
         "keep_record": True,
         "limit": 150,
     }
+    if alone:
+        setup["options"] = {"delegate_placement": False}
     with environment.start(setup) as episode:
         while True:
             event = episode.advance()
@@ -75,7 +84,7 @@ def saved_by_a_page(
             if event["over"] is not None:
                 record = event["over"]["record"]
                 break
-    return {
+    saved = {
         "opponent": "model",
         "player_name": "Tester",
         "player_deck_name": None,
@@ -91,7 +100,11 @@ def saved_by_a_page(
             "responses": record["responses"],
             "started_at": 0,
         },
-    }, record
+    }
+    if alone:
+        # The page names the deck the network plays when it answers alone.
+        saved.update({"alone": True, "pilot": decks[seat]})
+    return saved, record
 
 
 def test_a_saved_duel_is_read_as_the_engine_gives_it_or_as_the_tab_keeps_it(tmp_path):
@@ -151,6 +164,11 @@ def test_what_was_found_is_said():
     other = tool.said("duel.json", {**found, "differing": mixed})
     assert "the page's seed" not in other[-1]
 
+    # Answering alone, a zone is the network's own answer, no pilot's.
+    alone = tool.said("duel.json", {**found, "alone": True, "differing": [(3, "000801", "000800")]})
+    assert "which went first and answered alone;" in alone[0]
+    assert not any("seed" in line for line in alone)
+
     left = tool.said("duel.json", {"left": "it is not played again here"})
     assert left == ["duel.json: it is not played again here"]
 
@@ -183,6 +201,26 @@ def test_the_trainers_seat_gives_the_answers_a_page_kept(environment, seat):
 
     # The seat that plays another deck than the checkpoint's is not it.
     assert "not monarch" in tool.again(environment, model, saved, learner="monarch")["left"]
+
+
+@pytest.mark.integration
+@needs_the_environment
+@pytest.mark.parametrize("seat", [0, 1])
+def test_a_duel_the_network_answered_alone_is_played_again_alone(environment, seat):
+    model = network(3)
+    saved, _ = saved_by_a_page(environment, model, seat=seat, alone=True)
+
+    # The file names the network's deck: the deck asked for is not read.
+    found = tool.again(environment, model, saved, learner="monarch")
+
+    assert "left" not in found and found["differing"] == []
+    assert found["alone"] and found["answers"] > found["decisions"] > 10
+    another = tool.again(environment, network(4), saved)
+    assert "left" in another or another["differing"]
+
+    # A file whose deck is not the cards its network played is not it.
+    named = {**saved, "pilot": "monarch" if saved["pilot"] == "blackwing" else "blackwing"}
+    assert "the network's seat plays" in tool.again(environment, model, named)["left"]
 
 
 @pytest.mark.integration

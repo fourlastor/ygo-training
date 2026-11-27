@@ -3510,6 +3510,13 @@ to the last. It ends with 1 when a duel is not that.
 - **The pilot is made with the page's seed.** It places the cards and
   breaks its ties by its seed. With another seed a card goes to another
   zone and nothing else differs; zones are no part of the network's input.
+- **A duel the network answered alone** (the file's `alone`, as the
+  challenges of Beat the Model are played) has no pilot alongside: every
+  decision with more than one answer is the network's, the zone a card goes
+  to included (`delegate_placement` off), and it is played again so here.
+  The file names the deck the network played (`pilot`), and `--learner` is
+  not read for it. Its first two duels, played on 2026-11-27 with batch
+  seven's network, gave all 600 answers of the network's seat the same.
 - **A duel is kept up to the last question its player was asked**, and is
   compared that far.
 - A deck of the player's that is no list of the pool is told to the network
