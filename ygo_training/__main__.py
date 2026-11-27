@@ -467,6 +467,9 @@ def train(args: argparse.Namespace) -> None:
         else str(args.self_play_weights.resolve()),
         "opponent_checkpoint": trainer.held_description,
         "opponent_checkpoint_duels": config.opponent_checkpoint_duels,
+        # Whether that checkpoint sits in the other seat of the duels against
+        # itself, the learner's own seat alone learned from.
+        "self_play_held": config.self_play_held,
         "teacher_imitation_weight": args.teacher_imitation_weight,
         "teacher_imitation_decay_updates": args.teacher_imitation_decay_updates,
         "policy_loss_weight": args.policy_loss_weight,
