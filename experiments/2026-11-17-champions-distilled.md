@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-26 (active; the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-11-27 (active; a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -983,11 +983,40 @@ updates, +0.65 ± 0.21. The champions to come stay at the network's width. Wheth
 network of many decks needs more room is the hundred and twenty-eight's wide student's
 question.
 
+## A champion's other seat
+
+Fixed on 2026-11-26 in a record of its own, each reading and arm before it ran:
+[A champion's other seat](2026-11-26-champion-other-seat.md). Every duel of a champion is
+against itself and both seats are learned from, though the distillation asks a champion
+only its own deck's decisions; whether a champion is better made learning only its own
+seat.
+
+Read and closed on 2026-11-27. A champion plays the other seat better than batch seven's
+network, the pool's decks played better in general, and the opponent it trains against
+grows stronger over its run. A champion made with batch seven's network held in the other
+seat at its first choice, learning only its own seat (`train --self-play-held`), is not
+told apart from one of the current recipe: +0.22 ± 0.20 points against the current
+recipe's champion, the six decks pooled. It learns from half the decisions an update and
+takes about 12% less time an update for as many decisions played on the CUDA machine. On
+the development machine, over the same first sixteen updates of the same six decks, it
+makes 22% more updates an hour, its held network's answers read with the learner's in
+one wait (`docs/commands.md`). Agreed the same day: the champions to come are made so,
+from the fifth round (`cluster-champions.sh`, `HELD=1`).
+
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
 than twice the updates did (`wide` at 2,048 updates kept 0.80 of the gains where
-`standard` kept 0.69 at 4,096). Champions go on being made for a larger pool. Agreed the
-same day: when the pool has 256 champions, their distillation carries a network wider
-still beside the twice-as-wide one, paired as the 128's were; where the wider one at
-2,048 updates passes the other at 4,096, the shorter distillation is weighed, in half the
-time. The record is kept open until the distillation has been tried at hundreds of decks.
+`standard` kept 0.69 at 4,096). Champions go on being made for a larger pool, from the
+fifth round learning only their own seat, batch seven's network held in the other
+(agreed on 2026-11-27, [A champion's other seat](2026-11-26-champion-other-seat.md)). The
+fifth round, drawn on 2026-11-27 the same way as the rounds before it (352 decks before
+it, 336 after; the third and fourth rounds reproduced exactly), in the clusters' order:
+`game-0144`, `game-0481`, `game-0074`, `game-0115`, `game-0158`, `game-0424`,
+`game-0057`, `game-0437`, `game-0328`, `game-0382`, `game-0339`, `worm`, `game-0029`,
+`game-0284`, `game-0358`, `game-0155`; on the CUDA machine as
+`data/deck-clusters/batch-seven-champions-8.json` to `-10.json` (clusters 0 to 5, 6 to 11
+and 12 to 15). With it, 176 champions: the 128, the third and fourth rounds made by the
+recipe before it, and the fifth. Agreed on 2026-11-26: when the pool has 256 champions,
+their distillation carries a network wider still beside the twice-as-wide one, paired as
+the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
+shorter distillation is weighed, in half the time. The record is kept open until the distillation has been tried at hundreds of decks.

@@ -64,7 +64,12 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   points paired; the rest of the pool held by both (+0.57 ± 0.20 and +0.17 ± 0.17), the
   wide one 0.40 ± 0.19 under the other there. At 128 decks the network is short of room
   at batch seven's width; agreed the same day, the pool's network is distilled twice as
-  wide from here.
+  wide from here. Agreed on 2026-11-27, when
+  [A champion's other seat](experiments/2026-11-26-champion-other-seat.md) was read and
+  closed: the champions to come learn only their own seat, batch seven's network held in
+  the other, not told apart from those of the recipe before (+0.22 ± 0.20 points) for
+  some 12% to 18% less time an update (the CUDA machine's runs and the development
+  machine's); the fifth round drawn, 176 champions with it.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

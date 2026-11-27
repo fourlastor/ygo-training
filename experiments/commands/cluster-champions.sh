@@ -28,8 +28,11 @@
 # mean. Only each arm's mean of its last MEAN_KEPT checkpoints at each of POINTS, for
 # the runs that have reached it, as measure makes them; nothing is measured.
 #
-# TRAIN_ARGS are given to every run's training besides (as `--self-play-held
-# --opponent-checkpoint START`: experiments/commands/champion-held.sh).
+# With HELD=1, START sits in the other seat of every run's duels at its first choice and
+# only the test deck's seat is learned from (`train --self-play-held --opponent-checkpoint
+# START`): the champions' recipe from the fifth round of champions, agreed on 2026-11-27
+# (experiments/2026-11-26-champion-other-seat.md, arm (c)). TRAIN_ARGS are given to every
+# run's training besides.
 # With PROFILE_RUN naming a run (DECK-ARM), that run alone is given PROFILE_ARGS besides
 # (as `--profile-updates 4`: experiments/commands/card-profile.sh).
 #
@@ -52,6 +55,7 @@ DUELS=${DUELS:-520}
 PARTS=${PARTS:-run measure report}
 STOP_FILE=${STOP_FILE:-}
 START=${START:-runs/expanded-pool/batch-seven-mean/3840.pt}
+HELD=${HELD:-}
 FIRST=${FIRST:-82800}
 CLUSTERS=${CLUSTERS:-data/deck-clusters/batch-seven.json}
 RUNS=${RUNS:-runs/cluster-champions}
@@ -132,6 +136,7 @@ if [[ " $PARTS " == *" run "* ]]; then
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
       [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
+      [ -z "$HELD" ] || arguments+=(--self-play-held --opponent-checkpoint "$START")
       # shellcheck disable=SC2206
       arguments+=(${TRAIN_ARGS:-})
       # shellcheck disable=SC2206

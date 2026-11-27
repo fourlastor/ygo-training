@@ -248,3 +248,10 @@ Read and closed on 2026-11-27, as arm (c)'s measures ended.
   the decisions an update. Neither the current recipe's stronger opponent nor its learning
   of the other seat is shown to help the champion's deck.
 - Arm (b) was dropped before it was built.
+- Agreed on 2026-11-27, on this reading: the champions to come are made as arm (c) made
+  them, from the fifth round of
+  [Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
+  for its cost. Those made before keep the current recipe. Measured the same day on the
+  development machine, six champions at once over the same first sixteen updates of the
+  same decks: 22% more updates an hour than the current recipe (1,879 against 1,541), the
+  held network's answers read with the learner's in one wait (`docs/commands.md`).
