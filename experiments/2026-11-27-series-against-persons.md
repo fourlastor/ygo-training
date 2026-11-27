@@ -5,7 +5,8 @@
 **Proposed:** 2026-11-27. Its protocol was written before any game was played, to be
 confirmed before the first.
 
-**Last updated:** 2026-11-27 (proposed)
+**Last updated:** 2026-11-27 (proposed; the site's agreed rules added: surrenders, errors,
+zones)
 
 How the network fares against persons who play the format: a rate with a stated error,
 the first measure of the network that is not relative to another network or a pilot.
@@ -28,8 +29,14 @@ the first measure of the network that is not relative to another network or a pi
 ## Protocol (written on 2026-11-27, to be confirmed before the first game)
 
 - **The network**: the release that plays the format's decks when play begins, named
-  here before the first game. Today that is `seventy-one-champions`. It answers at its
-  first choice, through the web client's seat, the policy a checkpoint is seated with.
+  here and in the deal list before the first game. Today that is `seventy-one-champions`.
+  It answers at its first choice, through the web client's seat, the policy a checkpoint
+  is seated with.
+  - It chooses the zones its cards go to as well (agreed for the site on 2026-11-27). In
+    training and in every measure here the deck's pilot chooses them, and the network
+    never learnt to; in this format a zone seldom changes a duel.
+  - Where the network gives no answer, the game stops with an error. The pilot never
+    answers in its place.
 - **The decks**: six of the 71 tournament decks that the format's players know. They are
   named here before the first game, chosen to include pairings the network wins and
   pairings it loses against the decks' pilots.
@@ -44,7 +51,13 @@ the first measure of the network that is not relative to another network or a pi
 - **What counts**:
   - A game that ends by the rules, with a win, a loss or a draw, and whose saved record
     plays again to the same duel (`tools/web_client_duels.py`, byte for byte).
-  - A game a person leaves is counted beside as abandoned and kept out of the rate.
+  - Kept out of the rate, each counted beside apart from the others and from losses:
+    - a game the person surrenders;
+    - a game the person leaves;
+    - a game stopped by an error.
+
+    Its half of the deal goes back to be handed to another person: at once for a
+    surrender or an error, after two hours for a game left unfinished.
   - At most ten counted games for any one person, so that the rate is not one person's.
 - **The reading**, once, at 100 counted games:
   - The rate is the network's share of a deal's counted games, each deal alike, a draw
@@ -54,7 +67,8 @@ the first measure of the network that is not relative to another network or a pi
 - **Told beside, without a mark**:
   - the rate by deck, by seat, and by a person's first game against later ones, to see
     whether persons learn the network's habits;
-  - the abandoned games;
+  - the surrendered, abandoned and stopped games, and the network's rate with every
+    surrender counted as the person's loss;
   - the same deals played by the network against the decks' pilots, and by the pilots
     against each other. Persons and pilots are then compared on identical deals.
 - **What is kept of a person**:
