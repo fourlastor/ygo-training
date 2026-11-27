@@ -22,15 +22,16 @@ champion.
   ([A champion's other seat](2026-11-26-champion-other-seat.md)). The current recipe's
   opponent grew 3.47 ± 0.21 points stronger over a run. Yet its champions were not told
   apart from those trained against batch seven held as it is (+0.22 ± 0.20 points).
-- The wide student of the hundred and twenty-eight teachers is distilled from 128
-  champions and kept 0.84 of their gains
+- The gen 2 student of 128 champions, 16M (the *wide* student of the hundred and
+  twenty-eight teachers; the names are the index's, agreed the same day), kept 0.84 of
+  their gains
   ([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md)).
   It plays each of those 128 decks some 5 points over batch seven: a far stronger
   opponent there than any tried, and the kind a second generation would meet.
 
 ## Hypothesis
 
-- A champion trained against the wide student, which plays each opposing deck near its
+- A champion trained against that student, which plays each opposing deck near its
   champion's level, comes out stronger than one trained against batch seven on the same
   opponents. It is measured against each opposing deck played by its own champion.
 
@@ -46,7 +47,7 @@ champion.
   champion's own seat is learned from. The opponents are the 128's decks alone, each of
   their clusters alike. Both arms have the same pairings and deals.
   - **A**: batch seven's network held in the other seat.
-  - **B**: the 128's wide student held in the other seat
+  - **B**: the gen 2 student of 128 champions, 16M, held in the other seat
     (`runs/many-teachers-128/wide/student-mean/4096.pt`).
 - **The yardstick**: sixteen of the 128's decks, one in each cluster, drawn at random
   (seed 2012, in the clusters' order), none of the six: `flamvell`, `game-0482`,
