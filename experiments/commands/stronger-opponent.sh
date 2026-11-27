@@ -12,8 +12,9 @@
 # Run from the repository root on a machine with a card. PARTS names what is made, in its
 # order:
 #
-# run. Arm a's champions AT_ONCE at a time, then arm b's (an interrupted run goes on from
-# its last checkpoint), and each one's mean at POINTS.
+# run. Arm b's champions AT_ONCE at a time, then arm a's (an interrupted run goes on from
+# its last checkpoint), and each one's mean at POINTS: b first, whose held network is the
+# wider, so that what the card cannot hold shows at the start.
 #
 # measure. Each champion of arm a, arm b and BESIDE (arm (c) of
 # experiments/2026-11-26-champion-other-seat.md, BESIDE/DECK-clusters-mean/960.pt) on its
@@ -125,7 +126,7 @@ for deck in decks:
 PY
 
 if [[ " $PARTS " == *" run "* ]]; then
-  for arm in a b; do
+  for arm in b a; do
     [ -z "$STOP_FILE" ] || [ ! -e "$STOP_FILE" ] || break
     env PYTHON="${PYTHON:-}" DEVICE="$DEVICE" CLUSTERS="$OUT/opponents.json" ARMS=clusters \
       AT_ONCE="$AT_ONCE" THREADS="$THREADS" POINTS="$POINTS" UPDATES="$POINTS" START="$START" \

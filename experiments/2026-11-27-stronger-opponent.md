@@ -97,7 +97,7 @@ Made by `experiments/commands/stronger-opponent.sh`, read by
 ## Where and when
 
 On the development machine, the night of 2026-11-27 (agreed that day):
-- the six of arm A at once, then the six of arm B;
+- the six of arm B at once, then the six of arm A (B first: its held network is the wider);
 - then the measures.
 
 By reckoning, some eight to nine hours.
