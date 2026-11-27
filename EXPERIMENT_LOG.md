@@ -98,7 +98,9 @@ into their paths (`runs/gen3-champions`, for one).
 
     A run's `run.json` says which (`self_play_held`).
   - **Gen 3**: the next generation, agreed on 2026-11-27 and not yet made. Each starts
-    from its deck's gen 2 champion and trains against the gen 2 student.
+    from its deck's gen 2 champion. Its opponent is left open (agreed the same day): a
+    stronger one was not told apart from batch seven held
+    ([Champions against a stronger opponent](experiments/2026-11-27-stronger-opponent.md)).
 - **Students**, the networks champions are distilled into, are named by their generation,
   their number of champions and their size. *The gen 2 student of 128 champions, 16M* is
   the *wide* student of the hundred and twenty-eight teachers
