@@ -1,16 +1,13 @@
 # A champion's other seat
 
-**Status:** FUTURE
+**Status:** COMPLETED (read on 2026-11-27)
 
 **Proposed:** 2026-11-26. Its first reading was fixed that evening, before it ran; the
 champions it compares are designed once that reading is read.
 
-**Last updated:** 2026-11-26 (the first reading read: the champion plays the other seat
-better than batch seven, its deck winning 2.48 ± 0.21 points less against it; arm (b)
-likely of no use; the second reading read: the opponent a champion trains against is
-stronger than batch seven at its first choice and grows stronger over the run; the third
-reading read: the champion plays the other seat better in general, not counterplay; arm (b)
-dropped, arm (c) fixed before it ran and queued on the CUDA machine)
+**Last updated:** 2026-11-27 (arm (c) read and the record closed: a champion learning
+only its own seat against batch seven held is not told apart from one of the current
+recipe, +0.22 ± 0.20 points, with half the decisions learned an update)
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -198,3 +195,56 @@ first two readings expect a weaker champion.
   change, to the bit.
 - **Where**: the CUDA machine's queue at high priority, some 5 hours of updates and half an
   hour of measures.
+
+## Arm (c): results (read on 2026-11-27)
+
+Made on the CUDA machine, six at once, at the design's commit, and measured there
+(`analysis/champion-held/report.txt`). No run or case failed. The table gives the points
+by which the deck of (c)'s champion wins more than that of the current recipe's champion.
+Each cluster of the pool counts alike, the deals are the same, and both seats play at their
+first choice:
+
+| Deck | Against the current recipe's champion | Against batch seven's network |
+| --- | --- | --- |
+| `game-0010` | −0.22 ± 0.50 | +1.09 ± 0.48 |
+| `game-0368` | −0.04 ± 0.50 | +0.61 ± 0.46 |
+| `game-0387` | −0.69 ± 0.48 | −0.58 ± 0.46 |
+| `malefic` | +1.09 ± 0.48 | +0.04 ± 0.48 |
+| `game-0089` | +1.34 ± 0.50 | +2.51 ± 0.50 |
+| `game-0344` | −0.16 ± 0.52 | +0.48 ± 0.50 |
+| The six pooled | **+0.22 ± 0.20** | +0.69 ± 0.20 |
+
+**Reading: not told apart.** With the current recipe's champion in the other seat, (c)'s
+champion's deck wins 0.22 ± 0.20 points more than the current recipe's champion's own
+play does, the six pooled. By two standard errors, that is between 0.18 points less and
+0.62 more. Two decks alone are stronger by two standard errors, `malefic` and `game-0089`;
+no deck alone is weaker.
+
+Told beside, without a mark:
+- Against batch seven's network, which (c) was trained against, (c)'s champion's deck
+  wins 0.69 ± 0.20 points more than the current recipe's. Some of that may be batch
+  seven's habits learnt.
+- (c)'s updates took 14.4 to 15.8 seconds each, six at once (each run's median from its
+  third update). The current recipe's champions of the same decks took 14.4 to 19.4
+  seconds, and `game-0387`'s 41.3. Those were made at earlier commits beside other work,
+  so they do not compare. Lot seven's six champions, the current recipe on other decks at
+  the same commit and setting, took 15.5 to 30.3 seconds.
+- Per update, (c) learns from about half the decisions: 35,000 to 45,000, against 75,000
+  to 86,000 for the same decks. Its pass of learning takes 2.7 to 3.5 seconds against 6.7
+  to 8.8.
+- (c)'s duels take some 30% longer for as many decisions: 0.12 to 0.14 seconds a thousand,
+  against 0.09 to 0.11 for lot seven. The held network answers each round in a pass of its
+  own.
+
+## Closed (2026-11-27)
+
+Read and closed on 2026-11-27, as arm (c)'s measures ended.
+- The first hypothesis is not borne out. Learning the other seat makes a champion's
+  network a better player of the pool's decks against its deck, in general. The opponent it
+  trains against grows stronger over its run.
+- The second is not borne out either. A champion that learns only its own seat, with
+  batch seven's network held in the other seat, is not told apart from one of the current
+  recipe: +0.22 ± 0.20 points against the current recipe's champion. It learns from half
+  the decisions an update. Neither the current recipe's stronger opponent nor its learning
+  of the other seat is shown to help the champion's deck.
+- Arm (b) was dropped before it was built.
