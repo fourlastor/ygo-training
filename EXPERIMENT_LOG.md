@@ -74,6 +74,38 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
 
+## Names
+
+Agreed on 2026-11-27, for records and reports from that day. Earlier records keep the
+names they were written with, and paths already made keep theirs. New runs take the names
+into their paths (`runs/gen3-champions`, for one).
+
+- **A network's size** is its count of parameters, with its widths given once beside it:
+  - **7M**: embedding 96, hidden 192, 7,243,755 parameters. Earlier records call it
+    *standard*, or *the network's width*.
+  - **16M**: embedding 192, hidden 384, 15,731,883 parameters. Earlier records call it
+    *wide*, or *twice as wide*.
+- **Champions** are named by generation:
+  - **Gen 1**: the 71 champions that `seventy-one-champions` was copied from
+    ([A network of the seventy-one decks](experiments/2026-10-28-seventy-one-champions.md)).
+  - **Gen 2**: the pool's champions, made from batch seven's network against the pool by
+    cluster (`cluster-champions.sh`, `runs/cluster-champions`). One is made for each of
+    the 512 decks neither held out nor filling the engine's memory. They have two
+    recipes:
+    - to the fourth round, both seats learned;
+    - from the fifth, the champion's own seat alone, batch seven held in the other
+      ([A champion's other seat](experiments/2026-11-26-champion-other-seat.md)).
+
+    A run's `run.json` says which (`self_play_held`).
+  - **Gen 3**: the next generation, agreed on 2026-11-27 and not yet made. Each starts
+    from its deck's gen 2 champion and trains against the gen 2 student.
+- **Students**, the networks champions are distilled into, are named by their generation,
+  their number of champions and their size. *The gen 2 student of 128 champions, 16M* is
+  the *wide* student of the hundred and twenty-eight teachers
+  (`runs/many-teachers-128/wide`); *the gen 2 student of 128 champions, 7M* is the
+  *standard* one. The pool's network goes from batch seven to the gen 2 student, then to
+  the gen 3 student.
+
 ## Standing notes on the trainer and the checkpoints
 
 **Since 2026-10-13 the trainer gives the LSTM a packed batch and, on a
