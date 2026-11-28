@@ -1,11 +1,12 @@
 # A cap on the champions' backrow
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-11-28, from what the pairing exploiters change. Its design was written and
 agreed that day, before it ran. Its reading is told without a mark.
 
-**Last updated:** 2026-11-28 (proposed and agreed)
+**Last updated:** 2026-11-28 (read: the cap costs the champions against the pool, −4.78 ± 0.11
+points at one card and −1.33 ± 0.07 at two; no deck gains; closed)
 
 Whether a gen 2 champion would play better against batch seven if it kept spells and traps in
 hand rather than set them, tried by a rule at play, with no training.
@@ -67,3 +68,52 @@ through MPS with four threads a measure. By reckoning, some forty minutes.
 
 Made by `experiments/commands/backrow-cap.sh`, read by `tools/backrow_cap.py report`
 (`tests/test_backrow_cap.py`).
+
+## Results (read on 2026-11-28)
+
+Each uncapped measure came out game for game as the champion's own measure by evaluate-suite,
+10,272 games a deck (`analysis/backrow-cap/report.txt`).
+- For twelve of the sixteen, that is the CUDA machine's measure, the one each champion was
+  made with.
+- For four (`game-0348`, `game-0471`, `game-0125`, `game-0008`), the CUDA machine's measure
+  differs in one game of 10,272. Each of the four was measured again by evaluate-suite on
+  the development machine. That measure came out game for game as the tool's uncapped games,
+  and differs from the CUDA machine's in the same one game. The two machines part where the
+  networks score a decision as near as their arithmetic tells apart.
+- The report holds those four to the development machine's measures. That rule was added
+  once the four games were found, for that reason.
+
+The sixteen pooled, each alike, in points, each capped champion less itself uncapped on the
+same deals:
+
+| | A cap of 1 | A cap of 2 |
+| --- | --- | --- |
+| The decks met, each cluster alike | −4.78 ± 0.11 | −1.33 ± 0.07 |
+| The decks held out, each deck alike | −4.43 ± 0.22 | −1.26 ± 0.16 |
+| Bites a game | 5.63 | 2.54 |
+
+Beside, the champions' own gain over batch seven on the same suites is +6.28 ± 0.14.
+
+- **A cap of 1**: fourteen of the sixteen lose by more than two standard errors, from
+  −0.74 ± 0.23 (`game-0391`) to −29.99 ± 0.75 (`game-0226`). The two not told apart,
+  `game-0446` (−0.09 ± 0.19) and `game-0471` (−0.27 ± 0.23), are those the cap bites least
+  (0.78 and 1.42 bites a game).
+- **A cap of 2**: nine of the sixteen lose by more than two standard errors, and seven are not
+  told apart. None gains: the most is `game-0446`'s +0.11 ± 0.07.
+- **The loss follows the bites**: the decks it bites most lose most. At a cap of 1,
+  `game-0226` is bitten 10.2 times a game and loses 30.0 points, `game-0348` 10.3 times and
+  6.0, `game-0125` 10.0 times and 3.1.
+
+## Conclusion
+
+Kept from setting spells and traps past one or two, the champions play worse against the
+pool: 4.78 ± 0.11 points worse at one card and 1.33 ± 0.07 at two. No deck gains by two
+standard errors at either cap.
+
+By this cap, the champions' setting of spells and traps is not a habit that costs them across
+the pool. The pairing exploiters kept some spells and traps in hand against decks with Heavy
+Storm or Giant Trunade. That was play of their pairings, or a choice of which card and when
+finer than a count of the cards set, and the cap stands for neither. By the cases fixed before
+it ran: no gain, a loss.
+
+Next step: none designed.

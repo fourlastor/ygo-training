@@ -136,3 +136,19 @@ def test_the_capped_measure_is_read_against_the_uncapped_one(tmp_path: Path) -> 
 def test_uncapped_games_that_are_not_the_champions_own_measure_are_refused(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="evaluate-suite's games"):
         made(tmp_path, {"a": 9, "b": 8, "c": 8, "h": 8})
+
+
+def test_a_measure_made_again_here_is_the_one_held_to(tmp_path: Path) -> None:
+    """Where the CUDA machine's measure parts from the uncapped games, the same champion
+    measured again here by evaluate-suite is the one they are held to."""
+    with pytest.raises(SystemExit, match="evaluate-suite's games"):
+        made(tmp_path, {"a": 9, "b": 8, "c": 8, "h": 8})
+    start = tmp_path / "runs" / "b7" / "3840.pt"
+    champions = tmp_path / "runs" / "cluster-champions"
+    champion = champions / "x-clusters-mean" / "960.pt"
+    out = tmp_path / "analysis" / "cap"
+    write(out / "x" / "evaluate-suite.json", champion, start, {"a": 8, "b": 8, "c": 8, "h": 8})
+    result = tool.report(
+        out, tmp_path / "analysis" / "measured", FOUND, ["x"], [1], start, champions
+    )
+    assert result["decks"]["x"]["held_to"].endswith("cap/x/evaluate-suite.json")

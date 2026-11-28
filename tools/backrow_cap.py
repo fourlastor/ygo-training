@@ -23,8 +23,11 @@ measure's (each case's outcomes and its games by opponent), with the bites.
 same deals, the decks it meets each cluster alike and those held out each alike
 (tools/deck_clusters.py gain), the decks pooled each alike; the bites a game. Beside, the
 champion's own gain over the start on the same suite. Each uncapped measure must be the
-champion's own measure there (MEASURED/DECK/clusters-960.json) game for game: that `play`
-plays evaluate-suite's games.
+champion's own evaluate-suite measure there game for game, that `play` plays evaluate-suite's
+games: this machine's where one was made here (OUT/DECK/evaluate-suite.json), the one it was
+made with otherwise (MEASURED/DECK/clusters-960.json). Two machines can part at a decision
+their networks score as near as their arithmetic tells apart, so a deck's own measure is made
+again here where they do.
 """
 
 from __future__ import annotations
@@ -254,11 +257,18 @@ def report(
         champion = champions / f"{deck}-clusters-mean" / "960.pt"
         uncapped = out / deck / "uncapped.json"
         deals, base = measure(uncapped, champion, start)
-        differ, count = same_games(uncapped, measured / deck / "clusters-960.json")
+        # The champion's evaluate-suite measure: this machine's where one was made here
+        # (OUT/DECK/evaluate-suite.json), the measure it was made with otherwise.
+        here = out / deck / "evaluate-suite.json"
+        own = here if here.is_file() else measured / deck / "clusters-960.json"
+        own_deals, _ = measure(own, champion, start)
+        if own_deals != deals:
+            raise SystemExit(f"{own}: not the uncapped measure's deals")
+        differ, count = same_games(uncapped, own)
         if differ:
             raise SystemExit(
                 f"{deck}: {differ} of {count} uncapped games are not the champion's own measure "
-                "of them: `play` does not play evaluate-suite's games"
+                f"of them ({own}): `play` does not play evaluate-suite's games"
             )
         start_deals, begun = measure(measured / deck / "start.json", start, start)
         if relative(start_deals[1]) != relative(deals[1]) or start_deals[0] != deals[0]:
@@ -267,6 +277,7 @@ def report(
         out_held = [o for o in base if o in held_out]
         told: dict[str, Any] = {
             "games": count,
+            "held_to": relative(own),
             "champion": gain(base, begun, clusters, met, True),
             "caps": {},
         }
@@ -305,7 +316,7 @@ def shown(result: dict[str, Any]) -> str:
             "A cap on the backrow: each champion kept from setting a spell or trap where it "
             "holds the cap of them face-down, on its deck's suite against batch seven, less the "
             "same champion uncapped on the same deals, in points; the decks pooled, each alike. "
-            "Every uncapped game was the champion's own measure of it."
+            "Every uncapped game was the champion's own evaluate-suite measure of it."
         ),
         f"Beside, the champions' own gain over batch seven there: {points_of(result['champion'])}",
     ]
