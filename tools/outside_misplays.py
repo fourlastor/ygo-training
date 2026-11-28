@@ -44,7 +44,7 @@ COMMANDS = ("Idle", "Battle")
 APART = 6
 # A deck of the pool in whose place a list was played: the record holds its cards.
 PLACEHOLDER = "blackwing"
-HAND, MONSTERS, SPELLS = 2, 3, 4
+HAND, MONSTERS, SPELLS, GRAVE = 2, 3, 4, 5
 POSITIONS = {1: "ATK", 2: "set", 4: "DEF", 8: "set"}
 
 
@@ -149,7 +149,7 @@ def _branch(task: tuple[str, int, str, int | None, dict[str, Any]]) -> tuple[tup
 
 
 def board(view: dict[str, Any], names: dict[int, str]) -> dict[str, Any]:
-    """The decision as the seat saw it: life points, hands, fields."""
+    """The decision as the seat saw it: life points, hands, fields, Graveyards."""
 
     def card(c: dict[str, Any]) -> str:
         name = names.get(int(c["code"]), "a hidden card") if int(c["code"]) else "a hidden card"
@@ -161,9 +161,12 @@ def board(view: dict[str, Any], names: dict[int, str]) -> dict[str, Any]:
 
     sides: dict[str, dict[str, list[str]]] = {"theirs": {}, "ours": {}}
     for c in view["cards"]:
-        where = {HAND: "hand", MONSTERS: "monsters", SPELLS: "spells and traps"}.get(
-            int(c["location"])
-        )
+        where = {
+            HAND: "hand",
+            MONSTERS: "monsters",
+            SPELLS: "spells and traps",
+            GRAVE: "graveyard",
+        }.get(int(c["location"]))
         if where:
             side = "theirs" if int(c["controller"]) == 0 else "ours"
             sides[side].setdefault(where, []).append(card(c))
