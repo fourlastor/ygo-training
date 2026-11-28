@@ -3563,6 +3563,42 @@ the one the page played.
 - Read so on 2026-10-25, a person's Gladiator Beasts mirror turned on one
   Yes or No: declining Gyzarus's effect on turn 3 left 0 of 64 playouts won,
   where the champion's Yes won 61.
+- A duel of Beat the Model, where the network answered alone, is played on
+  alone: no pilot places a card. A person's answer that no choice of the
+  seat leads to, a card they picked and unpicked again, is given to the
+  engine as recorded by a recorded seat with no pilot beside it.
+
+## A duel AI of another project
+
+```sh
+uv run python tools/outside_duels.py play OUT.json --bridge PATH/tools/edopro_ai_bridge.mjs \
+    --checkpoint CHECKPOINT --decks A.ydk B.ydk ...
+uv run python tools/outside_duels.py report OUT.json
+```
+
+A seat of an episode can be played by a program outside it (`"control":
+"outside"`): at each of its seat's prompts `advance` hands it, as `outside`,
+the engine's messages to the seat since its last prompt and the board of both
+players, queried for the fields an EDOPro front end forwards to a duel AI.
+Both are redacted for its seat as a server redacts them for a client
+(`ygo_policies_ocgcore::redact`): it never sees the other player's hand or
+face-down cards, nor either Deck but by its size. It answers with the
+engine's own bytes (`Episode.answer`), and is asked every prompt of its seat.
+A pilot told only that plays the duel two pilots play
+(`crates/ygo-env/tests/duels.rs`).
+
+`play` seats so the CPU opponent of Rogue Duelist
+(github.com/Thronior/ygo-rogue-duelist, its `android/web/` folder,
+`data/cards.json` and `tools/edopro_ai_bridge.mjs`), a scoring AI tuned for
+the cards of 2004 and 2005, against CHECKPOINT at its first choice (the
+generic pilot placing its cards for a list) or the pilots (`--pilot`): every
+pairing of the decks named, `--games` deals each, half with each side first.
+The bridge needs `android/web/system-strings.js`, which its repository's build
+makes; one holding `export const systemStrings={};` does. `report` tells our
+side's share of the games won in all, by deck and by seat, and the games that
+failed apart. Read on 2026-11-28 on its 35 strongest decks, every pairing
+twice (2,450 duels, about 14 minutes): batch seven's network won 62.7 ± 1.0%,
+69.4% first and 55.9% second, and no game failed.
 
 ## Moving the pin
 

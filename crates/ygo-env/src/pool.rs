@@ -219,8 +219,11 @@ fn round<'a>(
         }
         let entry = &mut running[index];
         let duel = entry.duel;
-        let Event { samples, decision, whole, labels, over } =
+        let Event { samples, decision, whole, labels, outside, over } =
             entry.episode.advance().map_err(|e| format!("duel {duel}: {e}"))?;
+        if outside.is_some() {
+            return Err(format!("duel {duel}: a pool's duels seat no outside program"));
+        }
         if entry.keep {
             for sample in &samples {
                 report.samples.push(shown(environment, entry, sample, None)?);

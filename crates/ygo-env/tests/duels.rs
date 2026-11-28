@@ -493,6 +493,112 @@ fn a_record_with_a_card_a_person_unpicked_plays_again() {
     assert!(changed > 0, "a selection of these duels offers a card picked back");
 }
 
+/// The flags of every field of a location's query, as the engine writes
+/// one: a `u32` size, then each card's fields, each a `u16` size, a `u32`
+/// flag and its value, closed by `QUERY_END`; an empty place a lone `u16` 0.
+fn fields_of(zone: &[u8]) -> Vec<u32> {
+    let (mut flags, mut at) = (Vec::new(), 4);
+    while at + 2 <= zone.len() {
+        let size = u16::from_le_bytes([zone[at], zone[at + 1]]) as usize;
+        at += 2;
+        if size == 0 {
+            continue;
+        }
+        flags.push(u32::from_le_bytes(zone[at..at + 4].try_into().unwrap()));
+        at += size;
+    }
+    flags
+}
+
+fn unhex(written: &str) -> Vec<u8> {
+    (0..written.len()).step_by(2).map(|at| u8::from_str_radix(&written[at..at + 2], 16).unwrap()).collect()
+}
+
+/// The message a duel's server sends `player` before the duel begins, for
+/// the deal of `policy-bench` with this seed.
+fn start_message(environment: &Environment, seed: u64, ids: [&str; 2], player: u8) -> Vec<u8> {
+    let core = Core::open(None, &cards(), &root().join("vendor/CardScripts")).unwrap();
+    let list = |id: &str| {
+        let entry = environment.catalog().iter().find(|entry| entry.id == id).unwrap();
+        Deck { main: entry.main.clone(), extra: entry.extra.clone() }
+    };
+    let duel = core.deal(&DuelOptions::seeded(seed), &[list(ids[0]), list(ids[1])]).unwrap();
+    duel.start_message(player)
+}
+
+#[test]
+fn an_outside_seat_answered_by_its_pilot_plays_the_pilots_duel() {
+    let environment = environment();
+    let db: Arc<dyn CardDatabase> = Arc::new(SqliteCards::open(cards()).unwrap());
+    for (seed, ids) in DUELS {
+        let pilots = setup(seed, ids, [seat(Control::Pilot, false, false), seat(Control::Pilot, false, false)]);
+        let (_, _, theirs) = play(&environment, &pilots, |_| unreachable!());
+        for outside in 0..2usize {
+            let mut seats = [seat(Control::Pilot, false, false), seat(Control::Pilot, false, false)];
+            seats[outside] = seat(Control::Outside, true, false);
+            let mut episode = environment.start(&setup(seed, ids, seats)).unwrap();
+            // Outside the episode, the pilot of the seat's deck, seeded as the
+            // episode seeds it, told only what the seat is handed: the
+            // messages, the board before the prompt, as a client is sent it,
+            // and the prompt.
+            let policy = registry::create_seeded(ids[outside], db.clone(), seed + outside as u64).unwrap();
+            let mut pilot = Seat::new(policy, db.clone(), Some(outside as u8));
+            pilot.feed(&start_message(&environment, seed, ids, outside as u8)).unwrap();
+            let (mut prompts, mut redacted) = (0, 0);
+            let over = loop {
+                let event = episode.advance().unwrap();
+                assert!(event.decision.is_none());
+                if let Some(request) = event.outside {
+                    prompts += 1;
+                    assert_eq!(request.player as usize, outside);
+                    let messages: Vec<Vec<u8>> = request.messages.iter().map(|message| unhex(message)).collect();
+                    let (prompt, before) = messages.split_last().expect("a prompt ends what the seat is handed");
+                    for message in before {
+                        assert!(pilot.feed(message).unwrap().is_none(), "seed {seed}: one prompt at a time");
+                    }
+                    for (key, zone) in &request.zones {
+                        let (player, place) = key.split_once(',').unwrap();
+                        let (player, place) = (player.parse::<u8>().unwrap(), place.parse::<u8>().unwrap());
+                        let bytes = unhex(zone);
+                        if place == 1 {
+                            // A Deck is shown by its size alone, even the seat's own.
+                            redacted += 1;
+                            assert!(!fields_of(&bytes).contains(&1), "seed {seed}: a card of a Deck named");
+                            continue;
+                        }
+                        let mut update = vec![msg::UPDATE_DATA, player, place];
+                        update.extend_from_slice(&bytes);
+                        assert!(pilot.feed(&update).unwrap().is_none());
+                    }
+                    let answer = pilot.feed(prompt).unwrap().expect("the pilot answers its seat's prompt");
+                    episode.answer(&answer).unwrap();
+                }
+                if let Some(over) = event.over {
+                    break over;
+                }
+            };
+            assert!(prompts > 20 && redacted == 2 * prompts, "seed {seed}: {prompts} prompts");
+            assert_eq!(played(&over), played(&theirs), "seed {seed}, {ids:?}, outside seat {outside}");
+        }
+    }
+}
+
+#[test]
+fn an_outside_seat_is_answered_only_at_its_prompt() {
+    let environment = environment();
+    let mut episode = environment
+        .start(&setup(7, ["blackwing", "monarch"], [seat(Control::Outside, true, false), seat(Control::Pilot, false, false)]))
+        .unwrap();
+    let refused = episode.choose(0);
+    assert!(refused.is_err());
+    assert!(episode.answer(&[0, 0, 0, 0]).is_err_and(|error| error.contains("no outside seat's prompt")));
+    let event = episode.advance().unwrap();
+    assert!(event.outside.is_some() && event.decision.is_none());
+    // A caller's choice is no answer to it, and the duel waits for one.
+    assert!(episode.choose(0).is_err());
+    assert!(episode.advance().is_err_and(|error| error.contains("not been answered")));
+}
+
 #[test]
 fn a_record_shows_where_it_left_the_pilot() {
     let environment = environment();

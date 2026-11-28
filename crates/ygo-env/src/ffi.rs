@@ -158,6 +158,29 @@ pub unsafe extern "C" fn ygo_env_choose(session: *mut Session, index: u32) -> i3
     })
 }
 
+/// Answer the prompt of an outside seat an [`Event`](crate::Event) handed
+/// out, with the engine's own bytes written in hex.  0, or -1 on failure.
+///
+/// # Safety
+/// `session` comes from [`ygo_env_start`]; `response` is a NUL-terminated
+/// string.
+#[no_mangle]
+pub unsafe extern "C" fn ygo_env_answer(session: *mut Session, response: *const c_char) -> i32 {
+    guarded(-1, || {
+        let session = session.as_mut().ok_or("session is null")?;
+        let written = read(response, "response")?;
+        if written.len() % 2 != 0 {
+            return Err(format!("response: {} hex digits, not whole bytes", written.len()));
+        }
+        let bytes = (0..written.len())
+            .step_by(2)
+            .map(|at| u8::from_str_radix(&written[at..at + 2], 16).map_err(|e| format!("response: {e}")))
+            .collect::<std::result::Result<Vec<u8>, String>>()?;
+        session.episode.answer(&bytes)?;
+        Ok(0)
+    })
+}
+
 /// End a duel, finished or not.
 ///
 /// # Safety

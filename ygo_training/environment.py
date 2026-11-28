@@ -62,6 +62,8 @@ def _load(path: str) -> ctypes.CDLL:
     lib.ygo_env_advance.restype = ctypes.c_char_p
     lib.ygo_env_choose.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     lib.ygo_env_choose.restype = ctypes.c_int32
+    lib.ygo_env_answer.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
+    lib.ygo_env_answer.restype = ctypes.c_int32
     lib.ygo_env_finish.argtypes = [ctypes.c_void_p]
     lib.ygo_env_finish.restype = None
     lib.ygo_env_close.argtypes = [ctypes.c_void_p]
@@ -303,6 +305,12 @@ class Episode:
     def choose(self, index: int) -> None:
         """Answer the pending decision with one of its ``choices``."""
         if self._lib.ygo_env_choose(self._session, int(index)) != 0:
+            raise self._environment._error("the answer was refused")
+
+    def answer(self, response: bytes) -> None:
+        """Answer the prompt of an outside seat (``outside`` of an event)
+        with the engine's own bytes."""
+        if self._lib.ygo_env_answer(self._session, bytes(response).hex().encode()) != 0:
             raise self._environment._error("the answer was refused")
 
     def close(self) -> None:

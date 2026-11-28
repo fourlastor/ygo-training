@@ -8,13 +8,16 @@
 //! * the **caller** decides (a network): [`Episode::advance`] stops at each
 //!   decision and [`Episode::choose`] answers it, while the deck's pilot,
 //!   asked alongside, gives the answer to imitate;
-//! * a **record** is played again, answer by answer.
+//! * a **record** is played again, answer by answer;
+//! * a program **outside** the episode plays its seat (another duel AI): it
+//!   is given what an EDOPro client would be given, the engine's messages
+//!   to that seat and the board, and answers with the engine's own bytes.
 //!
 //! Decisions that are not a network's to take never reach the caller: where
 //! a card is placed is the pilot's choice, and a decision with one answer
 //! takes it.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -23,6 +26,8 @@ use ygo_policies::agent::Policy;
 use ygo_policies::cards::CardDatabase;
 use ygo_policies::registry;
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State};
+use ygo_policies_ocgcore::query::read_location;
+use ygo_policies_ocgcore::redact::redact;
 use ygo_policies_ocgcore::wire::{location, msg, query};
 use ygo_policies_ocgcore::{message, Message, SqliteCards};
 
@@ -52,7 +57,47 @@ pub enum Control {
     Pilot,
     Caller,
     Record,
+    /// A program outside the episode, another duel AI: at each of the
+    /// seat's prompts [`Episode::advance`] hands it what an EDOPro client
+    /// would have been sent since its last ([`Request`]), and
+    /// [`Episode::answer`] gives the engine its answer, in the engine's own
+    /// bytes.  It is asked every prompt of its seat, those with one answer
+    /// too, and has no pilot beside it.
+    Outside,
 }
+
+/// What an outside seat is handed at one of its prompts: the engine's
+/// messages to it since its last, the prompt last, redacted as a server
+/// redacts them for a client (`ygo_policies_ocgcore::redact`), the field's
+/// refreshes left out; and the board of both players as it stands, a
+/// location at a time, as `OCG_DuelQueryLocation` writes it for
+/// [`OUTSIDE_QUERY`] and redacted the same way, keyed `"player,location"`.
+/// Bytes are written in hex, as a record writes answers.
+#[derive(Serialize, Clone, Debug)]
+pub struct Request {
+    pub player: u8,
+    pub messages: Vec<String>,
+    pub zones: BTreeMap<String, String>,
+}
+
+/// What an outside seat's board is queried for: what an EDOPro front end
+/// forwards to a duel AI (card, position, level, attribute, race, ATK, DEF,
+/// equip target, counters, status and whether it is public).
+pub const OUTSIDE_QUERY: u32 = query::CODE
+    | query::POSITION
+    | query::LEVEL
+    | query::ATTRIBUTE
+    | query::RACE
+    | query::ATTACK
+    | query::DEFENSE
+    | query::EQUIP_CARD
+    | query::COUNTERS
+    | query::STATUS
+    | query::IS_PUBLIC;
+
+/// The locations an outside seat is shown the board of, both players'.
+const OUTSIDE_LOCATIONS: [u8; 7] =
+    [location::DECK, location::HAND, location::MZONE, location::SZONE, location::GRAVE, location::REMOVED, location::EXTRA];
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct SeatSetup {
@@ -169,6 +214,8 @@ pub struct Event {
     /// seat's next decision of another transaction with no chain open, the
     /// end of the turn or of the duel, whichever came first.
     pub labels: Vec<Label>,
+    /// A prompt of an outside seat: [`Episode::answer`] answers it.
+    pub outside: Option<Request>,
     /// The end of the duel.
     pub over: Option<Over>,
 }
@@ -303,7 +350,7 @@ impl Environment {
                 return Err(format!("seat {player} is handed over to a caller, and only a recorded seat is"));
             }
             let id = seat.policy.as_deref().unwrap_or(self.pilot(&setup.decks[player]));
-            let pilot = if seat.control == Control::Pilot || !seat.alone {
+            let pilot = if seat.control == Control::Pilot || (!seat.alone && seat.control != Control::Outside) {
                 // The bench seeds seat `p` with `seed + p`.
                 let seed = setup.seed.wrapping_add(player as u64);
                 Some(registry::create_seeded(id, self.db.clone(), seed).ok_or_else(|| format!("no policy {id:?}"))?)
@@ -329,6 +376,7 @@ impl Environment {
                 trail: Trail::default(),
                 sight,
                 followers: Vec::new(),
+                heard: Vec::new(),
             });
         }
         let seats: [Seat; 2] = seats.try_into().map_err(|_| "a duel has two seats".to_owned())?;
@@ -352,6 +400,7 @@ impl Environment {
             departures: 0,
             over: None,
             refreshes: Refreshes::default(),
+            request: None,
         })
     }
 }
@@ -372,6 +421,9 @@ struct Seat {
     /// The cards of its decisions followed to their horizon, where the
     /// setup asks for it: of a transaction, its last decision's.
     followers: Vec<Follower>,
+    /// An outside seat's messages since its last prompt, as the seat's
+    /// client would receive them.
+    heard: Vec<Vec<u8>>,
 }
 
 /// The field as it was last refreshed, a location at a time: the bytes of its
@@ -445,6 +497,8 @@ pub struct Episode<'a> {
     departures: usize,
     over: Option<Over>,
     refreshes: Refreshes,
+    /// An outside seat's prompt to hand out.
+    request: Option<Request>,
 }
 
 impl Episode<'_> {
@@ -455,7 +509,7 @@ impl Episode<'_> {
             if let Some(over) = &self.over {
                 let samples = std::mem::take(&mut self.samples);
                 let labels = std::mem::take(&mut self.labels);
-                return Ok(Event { samples, decision: None, whole: None, labels, over: Some(over.clone()) });
+                return Ok(Event { samples, decision: None, whole: None, labels, outside: None, over: Some(over.clone()) });
             }
             if self.pending.is_none() {
                 self.run()?;
@@ -464,7 +518,19 @@ impl Episode<'_> {
             if let Some(decision) = self.settle()? {
                 let samples = std::mem::take(&mut self.samples);
                 let labels = std::mem::take(&mut self.labels);
-                return Ok(Event { samples, decision: Some(decision), whole: self.whole.take(), labels, over: None });
+                return Ok(Event {
+                    samples,
+                    decision: Some(decision),
+                    whole: self.whole.take(),
+                    labels,
+                    outside: None,
+                    over: None,
+                });
+            }
+            if let Some(request) = self.request.take() {
+                let samples = std::mem::take(&mut self.samples);
+                let labels = std::mem::take(&mut self.labels);
+                return Ok(Event { samples, decision: None, whole: None, labels, outside: Some(request), over: None });
             }
         }
     }
@@ -489,6 +555,20 @@ impl Episode<'_> {
         Ok(())
     }
 
+    /// Answer the prompt of an outside seat that [`Episode::advance`] handed
+    /// out, with the engine's own bytes.  An answer the engine does not take
+    /// stops the duel at the next [`Episode::advance`]: the engine rejects it.
+    pub fn answer(&mut self, response: &[u8]) -> Result<()> {
+        let waiting = self.pending.as_ref().is_some_and(|pending| {
+            self.seats[pending.player].control == Control::Outside && pending.shown.is_some()
+        });
+        if !waiting {
+            return Err("no outside seat's prompt is waiting for an answer".into());
+        }
+        self.respond(response.to_vec());
+        Ok(())
+    }
+
     /// Let the engine run until it asks a seat or the duel ends.
     fn run(&mut self) -> Result<()> {
         let stepped = self.duel.step();
@@ -506,6 +586,15 @@ impl Episode<'_> {
         let mut pending = None;
         let mut unanswered = None;
         'messages: for sent in &step.messages {
+            if !sent.refresh {
+                for (player, seat) in self.seats.iter_mut().enumerate() {
+                    if seat.control == Control::Outside {
+                        if let Some(heard) = redact(&sent.bytes, Some(player as u8)).map_err(|e| e.to_string())? {
+                            seat.heard.push(heard.into_owned());
+                        }
+                    }
+                }
+            }
             if !sent.refresh {
                 match sent.bytes.first() {
                     Some(&msg::RETRY) => return Err("the engine rejected an answer".into()),
@@ -600,6 +689,13 @@ impl Episode<'_> {
             seat.control = Control::Caller;
         }
         let response = match seat.control {
+            Control::Outside => {
+                let heard = std::mem::take(&mut seat.heard);
+                self.request = Some(outside_request(&self.duel, pending.player as u8, heard)?);
+                // Waiting for its answer: nothing for a caller to choose.
+                pending.shown = Some(Vec::new());
+                return Ok(None);
+            }
             Control::Pilot => loop {
                 let pilot = seat.pilot.as_mut().expect("a pilot's seat has its pilot");
                 let choice = ask(pilot.as_mut(), &pending.asked);
@@ -777,6 +873,49 @@ impl Episode<'_> {
         self.decisions += 1;
         self.seats[1 - pending.player].trail.interrupt();
     }
+}
+
+/// What an outside seat is handed at its prompt: what it heard since its
+/// last, and both players' board as an EDOPro front end queries it for a
+/// duel AI, redacted for the seat.
+fn outside_request(duel: &Duel, viewer: u8, heard: Vec<Vec<u8>>) -> Result<Request> {
+    // The engine's own refresh says which places of each location hold a
+    // card; each is queried again for what an outside AI reads.
+    let mut places: HashMap<(u8, u8), Vec<bool>> = HashMap::new();
+    for refresh in duel.field() {
+        let records = read_location(refresh.get(3..).unwrap_or_default()).map_err(|e| e.to_string())?;
+        places.insert((refresh[1], refresh[2]), records.iter().map(Option::is_some).collect());
+    }
+    let mut zones = BTreeMap::new();
+    for player in 0..2u8 {
+        for place in OUTSIDE_LOCATIONS {
+            let held = match places.get(&(player, place)) {
+                Some(held) => held.clone(),
+                None => vec![true; duel.count(player, u32::from(place))? as usize],
+            };
+            let mut payload = Vec::new();
+            for (sequence, held) in held.iter().enumerate() {
+                let card = if *held { duel.card(OUTSIDE_QUERY, player, u32::from(place), sequence as u32)? } else { Vec::new() };
+                if card.is_empty() {
+                    payload.extend_from_slice(&0u16.to_le_bytes());
+                } else {
+                    payload.extend_from_slice(&card);
+                }
+            }
+            let mut update = vec![msg::UPDATE_DATA, player, place];
+            update.extend_from_slice(&(payload.len() as u32).to_le_bytes());
+            update.extend_from_slice(&payload);
+            let shown = redact(&update, Some(viewer))
+                .map_err(|e| e.to_string())?
+                .ok_or("a board's update is not delivered to its seat")?;
+            zones.insert(format!("{player},{place}"), hex(&shown[3..]));
+        }
+    }
+    Ok(Request { player: viewer, messages: heard.iter().map(|message| hex(message)).collect(), zones })
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// The codes of the next `count` cards of `player`'s Deck, top first: the
