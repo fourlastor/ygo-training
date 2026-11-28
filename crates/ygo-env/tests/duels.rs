@@ -9,7 +9,8 @@ use std::sync::Arc;
 
 use ygo_env::{Control, Environment, Options, Over, SeatSetup, Setup, View};
 use ygo_policies::{cards::CardDatabase, registry};
-use ygo_policies_duel::{Core, Deck, DuelOptions, Recorded, State};
+use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State, Step};
+use ygo_policies_ocgcore::message::{parse, Cards, Message, Offered};
 use ygo_policies_ocgcore::{wire::msg, Seat, SqliteCards};
 
 const IDLE: u8 = 1;
@@ -372,6 +373,124 @@ fn a_record_with_a_persons_answers_plays_again() {
         assert_eq!(outline(&replayed), outline(&samples));
     }
     assert!(rewritten > 20, "{rewritten} selections of cards in these duels");
+}
+
+/// An answer to `MSG_SELECT_UNSELECT_CARD` that toggles the card at
+/// `index`: of the cards offered to pick, then of those already picked.
+fn toggled(index: usize) -> Vec<u8> {
+    [1i32.to_le_bytes(), (index as i32).to_le_bytes()].concat()
+}
+
+/// The selection the engine waits on after `step`, where it is one of
+/// cards to pick and unpick.
+fn unselect_prompt(step: &Step) -> Option<Cards> {
+    match parse(&step.messages.last()?.bytes) {
+        Ok(Message::SelectUnselect(cards)) => Some(cards),
+        _ => None,
+    }
+}
+
+/// The next step the engine waits on an answer at, or is over at.
+fn awaited(duel: &mut Duel) -> Step {
+    loop {
+        let step = duel.step().unwrap();
+        if !matches!(step.state, State::Running) {
+            return step;
+        }
+    }
+}
+
+/// `record` with a person's change of mind written into it, played on the
+/// engine alone: at the first selection of cards to pick and unpick where a
+/// card just picked is offered back, it is unpicked and picked again, as a
+/// person clicks a card twice in their client, and the duel goes on as
+/// recorded.  The record so written and the place of the unpicking, or
+/// `None` where the duel has no such selection.
+fn changed_mind(record: &serde_json::Value) -> Option<(serde_json::Value, usize)> {
+    let recorded = Recorded::from_json(record).unwrap();
+    let core = Core::open(None, &cards(), &root().join("vendor/CardScripts")).unwrap();
+    let mut duel = recorded.duel(&core).unwrap();
+    let mut answers = recorded.responses.iter();
+    let mut written: Vec<(u8, Vec<u8>)> = Vec::new();
+    let (mut unpicked, mut picked) = (None, None);
+    loop {
+        let step = awaited(&mut duel);
+        if matches!(step.state, State::Over(_)) {
+            break;
+        }
+        let asked = unselect_prompt(&step);
+        if let (None, Some((player, card)), Some(cards)) = (unpicked, picked, &asked) {
+            let card: Offered = card;
+            if let Some(back) = cards.fixed.iter().position(|other| *other == card) {
+                let unpick = toggled(cards.cards.len() + back);
+                duel.respond(&unpick);
+                unpicked = Some(written.len());
+                written.push((player, unpick));
+                let again = unselect_prompt(&awaited(&mut duel)).expect("the selection is asked again");
+                let index = again.cards.iter().position(|other| *other == card).expect("the card is offered again");
+                let pick = toggled(index);
+                duel.respond(&pick);
+                written.push((player, pick));
+                // The engine asks again what it asked after the first pick,
+                // which the record answers.
+                continue;
+            }
+        }
+        let (player, answer) = answers.next().expect("the record answers every question");
+        picked = match &asked {
+            Some(cards) if unpicked.is_none() => (0..cards.cards.len())
+                .find(|index| toggled(*index) == *answer)
+                .map(|index| (*player, cards.cards[index])),
+            _ => None,
+        };
+        duel.respond(answer);
+        written.push((*player, answer.clone()));
+    }
+    let at = unpicked?;
+    let mut changed = record.clone();
+    changed["responses"] = written
+        .iter()
+        .map(|(player, answer)| {
+            serde_json::json!([player, answer.iter().map(|byte| format!("{byte:02x}")).collect::<String>()])
+        })
+        .collect();
+    Some((changed, at))
+}
+
+#[test]
+fn a_record_with_a_card_a_person_unpicked_plays_again() {
+    let environment = environment();
+    let mut changed = 0;
+    for (seed, ids) in DUELS {
+        let mut first = setup(seed, ids, [seat(Control::Pilot, false, false), seat(Control::Pilot, false, false)]);
+        first.keep_record = true;
+        let (_, _, over) = play(&environment, &first, |_| unreachable!());
+        let Some((record, at)) = changed_mind(over.record.as_ref().unwrap()) else { continue };
+        changed += 1;
+        // Recorded seats with no pilot beside them: the unpicking, which no
+        // choice leads to, is given to the engine as recorded, and the duel
+        // is the same, two answers longer.
+        let mut again = setup(seed, ids, [seat(Control::Record, true, true), seat(Control::Record, true, true)]);
+        again.record = Some(record.clone());
+        let (_, _, end) = play(&environment, &again, |_| unreachable!());
+        assert_eq!((end.winner, end.turns, end.decisions), (over.winner, over.turns, over.decisions + 2), "seed {seed}");
+        // A seat with its pilot beside it, kept in step with every answer,
+        // still refuses it.
+        let player = record["responses"][at][0].as_u64().unwrap() as usize;
+        let mut seats = [seat(Control::Record, true, false), seat(Control::Record, true, false)];
+        seats[player] = seat(Control::Record, false, false);
+        let mut piloted = setup(seed, ids, seats);
+        piloted.record = Some(record);
+        let mut episode = environment.start(&piloted).unwrap();
+        let refused = loop {
+            match episode.advance() {
+                Err(error) => break error,
+                Ok(event) => assert!(event.over.is_none(), "seed {seed}: a seat with a pilot took the unpicking"),
+            }
+        };
+        assert!(refused.contains("does not fit"), "seed {seed}: {refused}");
+    }
+    assert!(changed > 0, "a selection of these duels offers a card picked back");
 }
 
 #[test]

@@ -61,7 +61,10 @@ pub struct SeatSetup {
     /// written for the seat's deck when left out.
     #[serde(default)]
     pub policy: Option<String>,
-    /// For a caller's or a recorded seat: no pilot alongside.
+    /// For a caller's or a recorded seat: no pilot alongside.  A recorded
+    /// seat with none gives the engine an answer of its record that no
+    /// choice leads to as it was recorded: a person's, as a card they
+    /// picked and unpicked again.
     #[serde(default)]
     pub alone: bool,
     /// Report the seat's decisions (a caller is shown its own anyway).
@@ -605,6 +608,23 @@ impl Episode<'_> {
                     break response;
                 }
             },
+            // An answer that no choice of the selection leads to, recorded of a
+            // seat with no pilot beside it: a person's, which their client let
+            // them give and no seat offers, as a card they picked unselected
+            // again.  The engine is given it as it was given then, and nothing
+            // of it is reported or remembered: the engine asks again, or goes
+            // on, and the record with it.  An answer that fits no question of
+            // the duel is still found out: the engine rejects it.  A pilot
+            // beside the seat is kept in step with every answer, so a seat
+            // with one still refuses it.
+            Control::Record
+                if seat.pilot.is_none()
+                    && self.answers[pending.player]
+                        .front()
+                        .is_some_and(|recorded| pending.asked.toward(recorded).is_none()) =>
+            {
+                self.answers[pending.player].pop_front().expect("the recorded answer looked at")
+            }
             Control::Record => {
                 let player = pending.player;
                 let recorded = self.answers[player].pop_front().ok_or("the record ends before the duel does")?;
