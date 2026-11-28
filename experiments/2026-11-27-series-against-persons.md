@@ -6,8 +6,7 @@
 before any game was played: the games persons play on a site of its own, on decks of their
 own, each saved as it comes.
 
-**Last updated:** 2026-11-27 (rewritten before any game: batch seven's network on fifteen of
-the tournament decks, the persons' own decks, every game saved; no reading fixed yet)
+**Last updated:** 2026-11-28 (its reading fixed, before any person's game was read)
 
 How the network fares against persons who play the format: the first measure of the network
 that is not relative to another network or a pilot.
@@ -75,9 +74,28 @@ that is not relative to another network or a pilot.
   duel. The surrendered, unfinished and stopped games are counted beside it, apart from
   any rate.
 
-## Reading
+## Reading (fixed on 2026-11-28, before any person's game was read)
 
-None is fixed yet. One is written before the saved games are read, and read once.
+Read once, when 100 games are counted. Read earlier, the record says so and why. It is told
+without a mark.
+
+- **Counted**: the games of persons that end by the rules and whose record plays again to
+  the same duel (`tools/web_client_duels.py`, byte for byte). A person is a browser id.
+  - The runs made in testing the site are left out, named by their browser ids in a list
+    kept outside the repository's files.
+  - Surrendered, unfinished and stopped games are counted beside, apart from any rate.
+- **The network's rate**: its share of the counted games won, each person alike, with its
+  standard error over persons. Beside, the same by the network's deck and by the seat it
+  played.
+- **Where the games turn**: in every counted game, the person's decisions where the
+  network's first choice is another answer and the two answers' playouts are a sixth of
+  them apart or more (`tools/web_client_reading.py what-if`: 64 playouts of each answer,
+  the network then at both seats). They are counted by kind of decision: an attack, a
+  summon, a set, an activation, a pass, any other. Each is told with the playouts the
+  person's answer won and the network's, beside by the network's deck.
+  - The network plays the person's deck in those playouts, cards it never met among them.
+    What a playout says of a person's answer is what it is worth as the network plays on,
+    not as the person would.
 
 ## Where and when
 
