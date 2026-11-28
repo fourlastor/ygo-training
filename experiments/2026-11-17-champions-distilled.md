@@ -1029,7 +1029,14 @@ seventh round, drawn the same way on 2026-11-27 (320 decks before it, 304 after;
 to sixth rounds reproduced exactly), is made on the development machine by the same recipe:
 `game-0226`, `game-0348`, `game-0106`, `game-0153`, `game-0179`, `game-0449`, `game-0104`,
 `game-0446`, `game-0471`, `game-0413`, `game-0140`, `game-0207`, `game-0125`, `game-0307`,
-`game-0391`, `game-0008`; 208 champions with it. Agreed on 2026-11-26: when the pool has 256 champions,
+`game-0391`, `game-0008`; 208 champions with it. The eighth round, drawn the same way on
+2026-11-28 (304 decks before it, 288 after; the third to seventh rounds reproduced
+exactly), is made on the CUDA machine after the sixth by the same recipe, as
+`data/deck-clusters/batch-seven-champions-14.json` to `-16.json` (clusters 0 to 5, 6 to 11
+and 12 to 15): `game-0241`, `game-0353`, `game-0120`, `game-0160`, `game-0180`,
+`game-0453`, `game-0136`, `spirit`, `game-0141`, `game-0225`, `game-0196`, `game-0044`,
+`game-0204`, `game-0431`, `game-0079`, `game-0349`; 224 champions with it. Agreed on
+2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
 shorter distillation is weighed, in half the time. The record is kept open until the distillation has been tried at hundreds of decks.
