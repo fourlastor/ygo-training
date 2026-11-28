@@ -113,7 +113,9 @@ judged on. Sampled training rollouts are diagnostics.
 ## License
 
 The code of this repository is licensed under the
-[Apache License 2.0](LICENSE).
+[Apache License 2.0](LICENSE). So are the models it trains: the checkpoints
+and their exports, such as the releases' `.pt` and `.safetensors` files, are
+free for anyone to use, change and share under the same terms.
 
 The duel engine, a fork of [ygopro-core](https://github.com/fourlastor/ygopro-core),
 and ProjectIgnis' [card scripts](https://github.com/ProjectIgnis/CardScripts),
@@ -123,3 +125,9 @@ Affero General Public License v3. The environment library
 the library, and anything distributed with it built in, falls under the
 AGPL-3.0. The card database comes from ProjectIgnis'
 [BabelCdb](https://github.com/ProjectIgnis/BabelCdb), under its own terms.
+The AGPL covers the engine and the scripts, not the models: a checkpoint
+seated in another engine keeps the Apache License.
+
+Yu-Gi-Oh! and the names of its cards are trademarks of Konami. This project
+is not affiliated with or endorsed by Konami, and holds none of the game's
+artwork.
