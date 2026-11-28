@@ -27,7 +27,10 @@ Then at each of the person's decisions (Main and Battle Phase commands, or
 every kind with `--every-kind`) where CHECKPOINT's first choice is another
 answer, it is played on twice, with the person's answer and with the
 checkpoint's, the checkpoint then answering both seats: once by its first
-choices and PLAYOUTS times sampled from its probabilities. The checkpoint
+choices and PLAYOUTS times sampled from its probabilities. A duel the
+network answered alone (the challenges of Beat the Model) is played on
+alone: no pilot places a card, at the person's seat either once it is
+handed over. The checkpoint
 plays the person's deck after a cut, so it should be one that plays both
 decks. Each branch tells the person's wins of each answer's playouts, and
 is marked where they are a sixth of the playouts apart or more.
@@ -112,9 +115,12 @@ def played(
         kept_record["responses"] = [
             given for at, given in enumerate(responses) if int(given[0]) != human or at < cut
         ]
+    # The network answering alone on the page (the challenges of Beat the Model), the zone a
+    # card goes to included: so it answers here, at the person's seat too once it is theirs.
+    alone = bool(saved.get("alone"))
     seats: list[dict[str, Any]] = [{}, {}]
-    seats[human] = {"control": "record", "handover": True, "observe": True}
-    seats[network] = {"control": "caller"}
+    seats[human] = {"control": "record", "handover": True, "observe": True, "alone": alone}
+    seats[network] = {"control": "caller", "alone": alone}
     setup: dict[str, Any] = {
         # The page makes its pilot with its policy seed and one more; an
         # episode makes a seat's pilot with this seed and the seat's number.
@@ -125,6 +131,9 @@ def played(
         "record": kept_record,
         "keep_record": True,
     }
+    if alone:
+        # No zone is left to a pilot: the network is shown where a card goes.
+        setup["options"] = {"delegate_placement": False}
     if cut is None and record["winner"] is None:
         # A duel saved before its end is played to its last answer kept.
         setup["limit"] = len(responses)

@@ -82,6 +82,25 @@ def test_a_duel_played_on_from_a_cut_is_the_persons_to_it_and_then_the_answer_na
 
 @pytest.mark.integration
 @needs_the_environment
+def test_a_duel_the_network_answered_alone_is_played_on_alone(environment):
+    model = network(3)
+    saved, record = saved_by_a_page(environment, model, seat=1, alone=True)
+    # The network places its own cards, as it did on the page: played whole, the duel saved.
+    views, over = tool.played(environment, model, saved)
+    assert over["record"]["responses"] == record["responses"]
+    found = tool.departures(environment, model, views)
+    assert found, "the pilot and the network part at a command of the pilot's"
+    cut = found[0]["answer"]
+    _, theirs = tool.played(
+        environment, model, saved, cut=cut, answer="person", shown=found[0]["view"]
+    )
+    _, its = tool.played(environment, model, saved, cut=cut, answer="network")
+    assert theirs["record"]["responses"][: cut + 1] == record["responses"][: cut + 1]
+    assert its["record"]["responses"][cut] != record["responses"][cut]
+
+
+@pytest.mark.integration
+@needs_the_environment
 def test_both_readings_are_said(environment, tmp_path, capsys):
     # A checkpoint is loaded at the network's own sizes.
     torch.manual_seed(5)
