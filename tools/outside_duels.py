@@ -13,7 +13,8 @@ AI is a program speaking the JSON lines of Rogue Duelist's EDOPro bridge
 (`tools/edopro_ai_bridge.mjs` of github.com/Thronior/ygo-rogue-duelist): `start` with its seat,
 deck, life points and seed, then `decide` with the messages and board an outside seat is handed
 (`Control::Outside` of `crates/ygo-env`: what an EDOPro client is sent, redacted for its seat),
-answered with the engine's raw bytes. `.ydk` lists are played as lists (`Setup.lists`); a deck
+answered with the engine's raw bytes. With `--records`, each game's replay goes to a file
+of its own there: the game's result and the engine's record of it (`Recorded`). `.ydk` lists are played as lists (`Setup.lists`); a deck
 of the pool (`--pool-decks`) as itself. Each game's deck pair, seats, seed, winner, turns and
 answers go to OUT.json, a game the outside AI could not finish (an error, an answer the engine
 refused) apart from the results.
@@ -114,6 +115,7 @@ def played(
     seed: int,
     pilot: bool,
     device: str,
+    keep: bool = False,
 ) -> dict[str, Any]:
     """One duel, the outside AI in seat `outside` (seat 0 goes first)."""
     from ygo_training.environment import DuelError
@@ -140,7 +142,7 @@ def played(
         "limit": LIMIT,
         "life_points": None,
         "record": None,
-        "keep_record": False,
+        "keep_record": keep,
         "options": {"delegate_placement": True, "skip_single": True, "history": 32},
         "whole": False,
         "whole_deck": 0,
@@ -189,6 +191,7 @@ def played(
                     turns=over["turns"],
                     answers=over["decisions"],
                     asked=asked,
+                    record=over.get("record"),
                     limit=over["limit"],
                     failure=over.get("failure"),
                 )
@@ -229,7 +232,17 @@ def play(args: argparse.Namespace) -> None:
                         seed,
                         args.pilot,
                         args.device,
+                        keep=args.records is not None,
                     )
+                    record = found.pop("record", None)
+                    if args.records is not None and record is not None:
+                        # A replay a game: both decks as the engine was given them, the
+                        # engine's seed and every answer with who gave it (`Recorded`).
+                        args.records.mkdir(parents=True, exist_ok=True)
+                        name = f"{ours['name']}~{theirs['name']}~{outside}~{seed}.json"
+                        (args.records / name).write_text(
+                            json.dumps({**found, "record": record}) + "\n"
+                        )
                     games.append(found)
                     args.output.write_text(
                         json.dumps(
@@ -298,6 +311,9 @@ def main() -> None:
     playing.add_argument("--seed", type=int, default=2012)
     playing.add_argument("--device", default="cpu")
     playing.add_argument("--threads", type=int, default=4)
+    playing.add_argument(
+        "--records", type=Path, help="a folder for each game's replay, with the record"
+    )
     reading = commands.add_parser("report")
     reading.add_argument("output", type=Path)
     args = parser.parse_args()

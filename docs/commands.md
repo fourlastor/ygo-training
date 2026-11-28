@@ -3598,7 +3598,21 @@ makes; one holding `export const systemStrings={};` does. `report` tells our
 side's share of the games won in all, by deck and by seat, and the games that
 failed apart. Read on 2026-11-28 on its 35 strongest decks, every pairing
 twice (2,450 duels, about 14 minutes): batch seven's network won 62.7 ± 1.0%,
-69.4% first and 55.9% second, and no game failed.
+69.4% first and 55.9% second, and no game failed. Played again with
+`--records DIR`, every duel came out the same, each kept there as a replay.
+
+```sh
+uv run python tools/outside_misplays.py OUT.json --replays DIR --checkpoint CHECKPOINT \
+    --lost 30 --playouts 64
+```
+
+Where the outside AI's choices cost it a game, read as a person's duel is
+(`what-if` above): `--lost` of its lost games, each played again exactly from
+its replay, both seats recorded; at each of its Main and Battle Phase commands
+where CHECKPOINT's first choice is another answer, played on with its answer
+and with the checkpoint's, the checkpoint then at both seats, the zones
+included: once by first choices and PLAYOUTS times sampled. Each branch goes
+to OUT.json with the decision as the outside AI's seat saw it.
 
 ## Moving the pin
 
