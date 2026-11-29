@@ -1,0 +1,325 @@
+"""`tools/network_search.py`: the worlds of a decision, the answers played on and the one taken,
+on numbers whose answers are known, and the report; through the pool, a search that never leaves
+its first choice plays the plain games, every game played on from a decision comes to it, and a
+search is the same every time."""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from tests.test_web_client_duels import needs_the_environment, network
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location("network_search", ROOT / "tools/network_search.py")
+assert SPEC is not None and SPEC.loader is not None
+tool = importlib.util.module_from_spec(SPEC)
+sys.modules["network_search"] = tool
+SPEC.loader.exec_module(tool)
+
+
+def test_a_worlds_seed_is_the_decisions_and_the_worlds() -> None:
+    seeds = {tool.world_seed(7, answer, world) for answer in range(50) for world in range(50)}
+    assert len(seeds) == 2500
+    assert all(0 <= seed < 2**64 for seed in seeds)
+    assert tool.world_seed(7, 3, 4) == tool.world_seed(7, 3, 4)
+    assert tool.world_seed(7, 3, 4) != tool.world_seed(8, 3, 4)
+
+
+def test_how_a_game_ended_for_a_seat() -> None:
+    assert tool.result({"winner": 1}, 1) == 1.0
+    assert tool.result({"winner": 0}, 1) == 0.0
+    assert tool.result({"winner": 2}, 0) == 0.5
+    assert tool.result({"winner": None, "limit": True}, 0) == 0.5
+    assert tool.result({"winner": 1, "failure": "a world cannot be dealt"}, 1) is None
+
+
+def choice(kind: int, code: int | None) -> dict:
+    card = None if code is None else {"code": code, "controller": 0, "location": 2}
+    return {"kind": kind, "description": 0, "card": card, "members": []}
+
+
+def test_the_likeliest_answers_count_copies_of_a_card_once() -> None:
+    # Two copies of a card in hand to summon, another card, and the end of the turn.
+    view = {"choices": [choice(1, 100), choice(1, 100), choice(1, 200), choice(10, None)]}
+    scores = np.array([2.0, 2.5, -1.0, 0.5])
+    assert tool.candidates(view, scores, 6) == [1, 3, 2]
+    assert tool.candidates(view, scores, 2) == [1, 3]
+    # An answer of next to no chance is one; one not offered is none.
+    assert tool.candidates(view, np.array([0.0, 0.0, -80.0, -1e9]), 6) == [0, 2, 3]
+    assert tool.candidates(view, np.array([1.0, -np.inf, 0.0, -np.inf]), 6) == [0, 2]
+
+
+def test_a_decision_is_searched_unless_a_card_is_banished_unknown() -> None:
+    cards = [{"location": 2, "code": 5}, {"location": 6, "code": 7}]
+    # A Main and a Battle Phase command, a chain window, a yes-or-no question.
+    for kind in (1, 2, 3, 4):
+        assert tool.searchable({"step": 0, "cards": cards}, kind)
+    # An option, the second step of a transaction, a card banished face-down.
+    assert not tool.searchable({"step": 0, "cards": cards}, 5)
+    assert not tool.searchable({"step": 1, "cards": cards}, 3)
+    assert not tool.searchable({"step": 0, "cards": [*cards, {"location": 6, "code": 0}]}, 1)
+
+
+def test_paired_gaps_and_their_error() -> None:
+    gap, error, count = tool.paired([1.0, 0.0, None, 1.0], [0.0, 0.0, 1.0, None])
+    assert (gap, count) == (0.5, 2)
+    assert error == pytest.approx(0.5)
+    assert tool.paired([None], [1.0]) == (0.0, math.inf, 0)
+
+
+def test_the_answers_a_later_stage_plays() -> None:
+    first, better, level = [0.0, 1.0, 0.0, 0.0], [1.0, 1.0, 0.0, 1.0], [0.0, 0.0, 1.0, 0.0]
+    worse, best = [0.0] * 4, [1.0] * 4
+    results = {0: first, 1: better, 2: level, 3: worse, 4: best}
+    assert tool.staged(results, 0, 2) == [0, 4, 1]
+    assert tool.staged(results, 0, 1) == [0, 4]
+    # None did better than the first choice: no later stage.
+    assert tool.staged({0: first, 2: level, 3: worse}, 0, 2) == []
+    # A world without a result counts in none.
+    assert tool.staged({0: [None, 0.0], 1: [1.0, None]}, 0, 2) == [0, 1]
+
+
+def test_the_answer_taken() -> None:
+    worlds = 32
+    first = [0.0] * worlds
+    ahead = [float(world % 2) for world in range(worlds)]
+    # One world better in 32: a lead of one standard error.
+    slightly = [float(world == 0) for world in range(worlds)]
+    always = [1.0] * worlds
+    assert tool.decided({0: first, 1: ahead, 2: slightly}, 0, 1.645) == (1, 0.5)
+    assert tool.decided({0: first, 2: slightly}, 0, 1.645) == (0, 0.0)
+    assert tool.decided({0: first, 2: slightly}, 0, 0.9) == (2, 1 / 32)
+    # The one that leads most, a lead the same in every world among them.
+    assert tool.decided({0: first, 1: ahead, 3: always}, 0, 1.645) == (3, 1.0)
+    assert tool.decided({0: first, 1: ahead}, 0, math.inf) == (0, 0.0)
+
+
+def test_the_report() -> None:
+    found = {
+        "checkpoint": "a.pt",
+        "opponent": "b.pt",
+        "compare": "c.pt",
+        "case": "x-vs-met",
+        "candidates": 6,
+        "stages": [8, 32],
+        "judge": 32,
+        "z": 1.645,
+        "seconds": {"plain": 60.0, "searched": 3600.0},
+        "played": {"branches": 10, "decisions": 500, "strayed": 0, "failed": 1, "undealt": 1},
+        "games": [
+            {"index": 0, "searched": 1.0, "plain": 0.0},
+            {"index": 1, "searched": 1.0, "plain": 1.0},
+            {"index": 2, "searched": 0.5, "plain": 0.0},
+            {"index": 3, "searched": None, "plain": 1.0},
+        ],
+        "decisions": [
+            {
+                "game": 0,
+                "kind": "Idle",
+                "first": 0,
+                "chosen": 2,
+                "compare": 2,
+                "judged": {"lead": 0.25, "error": 0.1, "worlds": 32},
+                "candidates": [
+                    {
+                        "answer": 0,
+                        "chance": 0.9,
+                        "kind": "EndTurn",
+                        "results": [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
+                    },
+                    {
+                        "answer": 2,
+                        "chance": 0.03,
+                        "kind": "Activate",
+                        "results": [1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0],
+                    },
+                ],
+            },
+            {
+                "game": 1,
+                "kind": "Battle",
+                "first": 1,
+                "chosen": 1,
+                "compare": 1,
+                "judged": None,
+                "candidates": [
+                    {"answer": 1, "chance": 0.6, "kind": "Attack", "results": [1.0] * 8}
+                ],
+            },
+        ],
+    }
+    measured = {
+        "records": [
+            {
+                "checkpoint": "a.pt",
+                "evaluation_suite": {"x-vs-met": {"outcomes": ["loss", "win", "loss", "loss"]}},
+            }
+        ]
+    }
+    told = tool.report(found, measured)
+    assert "worlds 8/32, judged in 32 fresh, z 1.645" in told
+    assert "won: plain 33.3%, searched 83.3%" in told
+    assert "+50.00 ± 28.87 points (3 games)" in told
+    assert "searched 2 decisions (0.5 a game); the first choice left at 1 (50.0%)" in told
+    assert "Idle: 1 searched, left at 1" in told
+    assert "Battle: 1 searched, left at 0" in told
+    assert "under 0.01 0, under 0.05 1, under 0.2 0, under 0.5 0, 0.5 or more 0" in told
+    assert "EndTurn -> Activate 1" in told
+    # One game of four found a quarter of a result: the game the unit.
+    assert (
+        "judged in 32 fresh worlds: the answers taken lead the first choice by +6.25 ± 6.25 "
+        "points a game (4 games), +12.500 a searched decision; 100% of it in answers under a "
+        "chance of 5%"
+    ) in told
+    assert (
+        "by the chance of the answer taken, points a game: under 0.01 +0.00 (0), under 0.05 "
+        "+6.25 (1), under 0.2 +0.00 (0), under 0.5 +0.00 (0), 0.5 or more +0.00 (0)"
+    ) in told
+    assert "by the kind of decision, points a game: Idle +6.25 (1)" in told
+    assert "+2500.000 points for each 1,000 games played on" in told
+    assert (
+        "every other answer in the first 8 worlds, its lead over the first choice by its chance, "
+        "points a decision: under 0.05 +25.0 (1)"
+    ) in told
+    assert "left 1 of 1; the first choice where it was kept 1 of 1;" in told
+    assert "the search took it 1 of 1" in told
+    assert "10 games from their decisions, 500 decisions; 0 came to another" in told
+    assert (
+        "1 stopped by the engine, 1 of them where the world could not be dealt; 1.00 h searching"
+    ) in told
+    assert "ended as in the measure 3 of 4 times" in told
+
+
+def searched(leads: list[list[float]], chance: float = 0.03) -> dict:
+    """A search whose game `g` had decisions whose answers taken were judged at `leads[g]`."""
+    decisions = [
+        {
+            "game": game,
+            "kind": "Idle",
+            "first": 0,
+            "chosen": 1,
+            "judged": {"lead": lead, "error": 0.1, "worlds": 32},
+            "candidates": [
+                {"answer": 0, "chance": 1 - chance, "kind": "EndTurn", "results": [0.0] * 8},
+                {"answer": 1, "chance": chance, "kind": "Activate", "results": [0.0] * 8},
+            ],
+        }
+        for game, game_leads in enumerate(leads)
+        for lead in game_leads
+    ]
+    games = [{"index": game} for game in range(len(leads))]
+    return {"checkpoint": "x.pt", "games": games, "decisions": decisions}
+
+
+def test_the_leads_a_game_take_the_game_as_their_unit() -> None:
+    told = tool.readings(searched([[0.1, 0.1], [], [], []]))
+    assert told["lead"] == pytest.approx(0.05)
+    assert told["error"] == pytest.approx(0.05)
+    assert (told["games"], told["decisions"]) == (4, 2)
+    assert told["per_decision"] == pytest.approx(0.1)
+    assert told["under_5"] == pytest.approx(1.0)
+    # A lead in an answer of 30%, and a lead that is no lead.
+    assert tool.readings(searched([[0.1], [0.1]], chance=0.3))["under_5"] == 0.0
+    assert tool.readings(searched([[-0.1], [0.0]]))["under_5"] is None
+
+
+def test_the_rules_of_the_record() -> None:
+    steady, half = searched([[0.03]] * 8), searched([[0.02]] * 8)
+    told = tool.decide(steady, half)
+    assert "x.pt: +3.00 ± 0.00 points a game, 100% under 5%" in told
+    assert "a teacher worth its next gate" in told
+    assert "a floor worth an arm" in told
+    assert "shift only" not in told and "route closed" not in told
+    # Most of the lead in likely answers, and gone at the long champion's.
+    likely, gone = searched([[0.03]] * 8, chance=0.3), searched([[0.005]] * 8)
+    told = tool.decide(likely, gone)
+    assert "a shift only" in told
+    assert "teacher" not in told and "floor" not in told
+    # Under a point, not told from nothing.
+    noise = searched([[0.01], [-0.01], [0.0], [0.01]])
+    assert "route closed" in tool.decide(noise, noise)
+    # Between the marks.
+    assert "not decided" in tool.decide(searched([[0.015]] * 8, chance=0.3), steady)
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision() -> None:
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    # One network at both seats of a mirror: games the deal decides, where an answer's worlds
+    # differ, so that some answer leads another. (Two untrained networks, one wins every world.)
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+    with DuelPool(ROOT, threads=2, slots=4) as pool:
+        plain = evaluate_games(
+            pool, model, "cpu", learner="blackwing", assignments=games, limit=4096, held=held
+        )
+
+    def search(z: float) -> tuple:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=z, most=4, limit=4096
+        )
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=64, groups=2) as pool,
+        ):
+            return tool.search_games(
+                pool,
+                (model, held),
+                held,
+                "cpu",
+                "blackwing",
+                games,
+                args,
+                describer(environment),
+                pool.choice_names,
+            )
+
+    # Never leaving its first choice, the search plays the plain games, and judges nothing.
+    ends, decisions, stats = search(math.inf)
+    outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
+    assert [end["searched"] for end in ends] == [outcomes[game["outcome"]] for game in plain]
+    assert 0 < len(decisions) <= 4 * len(games)
+    assert all(decision["chosen"] == decision["first"] for decision in decisions)
+    assert all(decision["judged"] is None for decision in decisions)
+    # Every game played on from a decision came to it, and every world of every answer has
+    # its result but one the engine could not deal, which has none.
+    assert stats["strayed"] == 0
+    assert stats["failed"] == stats["undealt"]
+    assert stats["branches"] >= 2 * sum(len(decision["candidates"]) for decision in decisions)
+    first_worlds = [
+        value
+        for decision in decisions
+        for candidate in decision["candidates"]
+        for value in candidate["results"][:2]
+    ]
+    assert first_worlds.count(None) <= stats["undealt"] < len(first_worlds) / 2
+    assert all("compare" in decision for decision in decisions)
+    # A search that leaves its first choice for any lead: the same every time, and where it
+    # left it, the answer taken and the first choice judged in fresh worlds, each with a result.
+    once = search(-math.inf)
+    assert search(-math.inf) == once
+    left = [decision for decision in once[1] if decision["chosen"] != decision["first"]]
+    assert left
+    for decision in left:
+        assert decision["judged"]["worlds"] == 2
+        assert set(decision["fresh"]) == {str(decision["first"]), str(decision["chosen"])}
+        assert all(value is not None for values in decision["fresh"].values() for value in values)
+    assert all(
+        decision["judged"] is None
+        for decision in once[1]
+        if decision["chosen"] == decision["first"]
+    )

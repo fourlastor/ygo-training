@@ -117,8 +117,9 @@ struct Queued {
 
 enum Command {
     /// Duels to queue, then the answers to this thread's waiting duels: those
-    /// of `group`, or all of them.
-    Run { group: Option<usize>, queued: Vec<Queued>, answers: Vec<(usize, u32)> },
+    /// of `group`, or all of them, each with the seed of the world dealt
+    /// before it is given where one is ([`Pool::deal`]).
+    Run { group: Option<usize>, queued: Vec<Queued>, answers: Vec<(usize, u32, Option<u64>)> },
     Stop,
 }
 
@@ -182,18 +183,24 @@ fn round<'a>(
     slots: usize,
     groups: usize,
     group: Option<usize>,
-    answers: &[(usize, u32)],
+    answers: &[(usize, u32, Option<u64>)],
 ) -> Result<Report> {
     let taken = |entry: &Running| group.map_or(true, |group| entry.group == group);
     let waiting = running.iter().filter(|entry| taken(entry)).count();
     if answers.len() != waiting {
         return Err(format!("{} answers for {waiting} waiting duels", answers.len()));
     }
-    for (duel, answer) in answers {
+    for (duel, answer, world) in answers {
         let entry = running
             .iter_mut()
             .find(|entry| entry.duel == *duel && taken(entry))
             .ok_or(format!("duel {duel} does not wait"))?;
+        // A duel the world cannot be dealt for ends there, unanswered.
+        if let Some(seed) = world {
+            if !entry.episode.deal(*seed).map_err(|e| format!("duel {duel}: {e}"))? {
+                continue;
+            }
+        }
         entry.episode.choose(*answer as usize).map_err(|e| format!("duel {duel}: {e}"))?;
     }
     let mut report = Report::default();
@@ -332,6 +339,9 @@ pub struct Pool {
     awaiting: HashMap<(usize, usize, usize), u64>,
     forgotten: usize,
     held: usize,
+    /// The worlds to deal before the next answers to waiting duels are
+    /// given ([`Pool::deal`]): each its seed, by its duel.
+    worlds: HashMap<usize, u64>,
 }
 
 impl Pool {
@@ -419,6 +429,7 @@ impl Pool {
             awaiting: HashMap::new(),
             forgotten: 0,
             held: 0,
+            worlds: HashMap::new(),
         })
     }
 
@@ -448,6 +459,20 @@ impl Pool {
     /// Duels submitted and not yet ended.
     pub fn in_flight(&self) -> usize {
         self.in_flight
+    }
+
+    /// Deal a world of the decision the duel `duel` waits on, from `seed`
+    /// ([`Episode::deal`]), before the answer the next round gives it: what
+    /// its seat cannot see dealt again, to play on in another world from
+    /// there.  A duel the world cannot be dealt for ends there, unanswered,
+    /// as one the engine stops.
+    pub fn deal(&mut self, duel: usize, seed: u64) -> Result<()> {
+        let waits = self.asked.contains(&duel) || self.asked_of.iter().any(|asked| asked.contains(&duel));
+        if !waits {
+            return Err(format!("duel {duel} does not wait for an answer"));
+        }
+        self.worlds.insert(duel, seed);
+        Ok(())
     }
 
     /// Give the last round's decisions their answers, each one of its
@@ -541,9 +566,9 @@ impl Pool {
     /// Send a round to the threads: the duels of `group`, or all of them,
     /// each with its answer.
     fn send(&mut self, group: Option<usize>, asked: &[usize], owners: &[usize], answers: &[u32]) -> Result<()> {
-        let mut given: Vec<Vec<(usize, u32)>> = vec![Vec::new(); self.workers.len()];
+        let mut given: Vec<Vec<(usize, u32, Option<u64>)>> = vec![Vec::new(); self.workers.len()];
         for ((duel, owner), answer) in asked.iter().zip(owners).zip(answers) {
-            given[*owner].push((*duel, *answer));
+            given[*owner].push((*duel, *answer, self.worlds.remove(duel)));
         }
         for ((worker, queued), answers) in self.workers.iter().zip(&mut self.queued).zip(given) {
             worker

@@ -3321,6 +3321,57 @@ The bench numbers the games of a matchup from the run's `--seed` on, so two
 runs share deals unless their seeds lie further apart than their games per
 matchup.
 
+### A search with the network as its judge
+
+```sh
+.venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \
+    --opponent runs/expanded-pool/batch-seven-mean/3840.pt \
+    --suite analysis/many-teachers/champions/DECK/suite.json [--compare OTHER]
+.venv/bin/python tools/network_search.py report OUT.json --measured MEASURE.json
+.venv/bin/python tools/network_search.py decide SHORT.json LONG.json
+```
+
+A duel can be played on from one of its decisions in another world: what the
+seat whose decision waits cannot see is dealt again, as the policies' staged
+search deals a world (`Episode.deal` for an episode, `DuelPool.deal` for a
+pool's duel, before its answer; `Episode::deal` in `crates/ygo-env`). Its own
+Deck's order, and the other player's Deck, hand, Set Spells and Traps and the
+Set monsters it does not know are dealt from the cards that can be there, the
+cards its view knows stay where they are, and the engine's chance from there
+is drawn again, all from one seed. The deciding seat is shown the same (tested
+on the seat's own view), and the same seed plays the same duel on. A duel so
+dealt is not the duel of its seed any more: its record does not play again.
+Where the engine will not deal the world (it refuses to move a Set monster
+touched since it was Set, or a card something points at; a face-down banished
+card the seat does not know is never dealt), the duel ends there unanswered,
+as one the engine stops, and the search gives that world no result and counts
+it apart.
+
+`play` measures what a one-step search on CHECKPOINT gains over its first
+choice, against OPPONENT held: of the suite's case against the decks met, one
+game against each deck (`--per-opponent`) on the measure's deals, played at the
+first choice and with CHECKPOINT's seat searched. At each of its Main and
+Battle Phase commands, chain windows and yes-or-no questions (the first
+decision of a transaction), its six likeliest answers are played on in worlds,
+both networks at their first choice, 8 worlds each and then 32 for the first
+choice and the two best that did better than it; the first choice is left
+only for a lead of 1.645 standard errors over the same worlds. Where it is
+left, the answer taken and the first choice are played again in 32 worlds no
+stage dealt (`--judge`): the worlds that chose an answer flatter it, so its
+lead is read in fresh ones. The games and the worlds share one pool in two
+groups: a game waits at its decision while the games played on from it come
+to it by its own answers, the world dealt there. `report` tells the searched
+games against the plain ones game by game; how often and for answers of what
+chance the first choice was left; the leads judged in fresh worlds summed game
+by game (the game the unit), by the chance of the answer taken and by the
+kind of decision; every other answer's lead in the first worlds by its
+chance; OTHER's first choice beside the search's (`--compare`); and with the
+suite's measure of CHECKPOINT how many plain games ended as there. `decide`
+reads the experiment's rules on a short champion's search and a long one's.
+`experiments/commands/network-search.sh` runs both of `game-0104`'s at the
+lowest priority (`THREADS`, and `CORES` to keep it to some processors). The
+experiment is `experiments/2026-11-29-network-search.md`.
+
 ## Changing the model's input
 
 The model's input has one definition: the crates of `native/ygo-model-input`

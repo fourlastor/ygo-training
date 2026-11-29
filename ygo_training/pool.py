@@ -273,6 +273,14 @@ class DuelPool:
         ):
             raise self._error("cannot forget those decisions")
 
+    def deal(self, duel: int, seed: int) -> None:
+        """Deal a world of the decision ``duel`` waits on, from ``seed``, before the next
+        round gives it its answer (``Pool::deal`` in ``crates/ygo-env``): what its seat cannot
+        see dealt again, to play on in another world.  A duel the world cannot be dealt for
+        ends there unanswered, as one the engine stops (its ``failure`` says why)."""
+        if self._lib.ygo_pool_deal(self._handle, int(duel), int(seed) & 0xFFFF_FFFF_FFFF_FFFF) != 0:
+            raise self._error(f"cannot deal a world for duel {duel}")
+
     def step(self, answers: Any = ()) -> Round:
         """Answer the last round's decisions, each with one of its choices and
         in the order of that round, and take every duel to its next decision

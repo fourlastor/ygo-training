@@ -64,6 +64,8 @@ def _load(path: str) -> ctypes.CDLL:
     lib.ygo_env_choose.restype = ctypes.c_int32
     lib.ygo_env_answer.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
     lib.ygo_env_answer.restype = ctypes.c_int32
+    lib.ygo_env_deal.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+    lib.ygo_env_deal.restype = ctypes.c_int32
     lib.ygo_env_finish.argtypes = [ctypes.c_void_p]
     lib.ygo_env_finish.restype = None
     lib.ygo_env_close.argtypes = [ctypes.c_void_p]
@@ -143,6 +145,8 @@ def _load(path: str) -> ctypes.CDLL:
         ctypes.c_size_t,
     ]
     lib.ygo_pool_begin.restype = ctypes.c_int32
+    lib.ygo_pool_deal.argtypes = [ctypes.c_void_p, ctypes.c_uint64, ctypes.c_uint64]
+    lib.ygo_pool_deal.restype = ctypes.c_int32
     lib.ygo_pool_finish.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     lib.ygo_pool_finish.restype = ctypes.c_void_p
     lib.ygo_pool_round_layout.argtypes = [ctypes.c_void_p]
@@ -312,6 +316,16 @@ class Episode:
         with the engine's own bytes."""
         if self._lib.ygo_env_answer(self._session, bytes(response).hex().encode()) != 0:
             raise self._environment._error("the answer was refused")
+
+    def deal(self, seed: int) -> bool:
+        """Deal again what the seat whose decision waits cannot see, from ``seed``, before
+        the decision is answered (``Episode::deal`` in ``crates/ygo-env``): to play on from
+        it in another world.  False where the world cannot be dealt: the duel ends there, as
+        one the engine stops."""
+        dealt = self._lib.ygo_env_deal(self._session, int(seed) & 0xFFFF_FFFF_FFFF_FFFF)
+        if dealt < 0:
+            raise self._environment._error("the world could not be dealt")
+        return bool(dealt)
 
     def close(self) -> None:
         if self._session is not None:

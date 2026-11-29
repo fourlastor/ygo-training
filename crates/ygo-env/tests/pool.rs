@@ -616,3 +616,48 @@ fn a_group_is_begun_once_and_finished_once() {
     assert_eq!(whole.step(&[]).unwrap().duels.len(), 4);
     assert!(whole.begin(0, &[]).unwrap_err().contains("wait together"));
 }
+
+#[test]
+fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
+    let [cards, scripts, decks] = paths();
+    let environment = Environment::open(&cards, &scripts, &decks).unwrap();
+    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false };
+    let duel = Setup { seats: [caller(), caller()], ..setups(1).remove(0) };
+    // Every answer the first offered, a world dealt from 3 at seat 0's first
+    // Main Phase command of the duel's third turn.
+    let third = |view: &serde_json::Value| {
+        view["player"] == 0 && view["question"]["kind"] == 1 && view["turn"].as_u64() >= Some(3)
+    };
+    let mut through = pool(1, 1);
+    through.submit(vec![duel.clone()], false, true);
+    let (mut answers, mut dealt) = (Vec::new(), false);
+    let over = loop {
+        let round = through.step(&answers).unwrap();
+        if let Some(finished) = round.finished.first() {
+            break finished.over.clone();
+        }
+        if !dealt && third(round.views[0].as_ref().unwrap()) {
+            assert!(through.deal(round.duels[0] + 1, 3).unwrap_err().contains("does not wait"));
+            through.deal(round.duels[0], 3).unwrap();
+            dealt = true;
+        }
+        answers = vec![0];
+    };
+    assert!(dealt);
+    let mut episode = environment.start(&duel).unwrap();
+    let mut dealt = false;
+    let alone = loop {
+        let event = episode.advance().unwrap();
+        if let Some(over) = event.over {
+            break over;
+        }
+        let view = event.decision.unwrap();
+        if !dealt && third(&serde_json::to_value(&view).unwrap()) {
+            assert!(episode.deal(3).unwrap());
+            dealt = true;
+        }
+        episode.choose(0).unwrap();
+    };
+    assert_eq!(over.failure, None);
+    assert_eq!((over.digest, over.winner, over.turns), (alone.digest, alone.winner, alone.turns));
+}

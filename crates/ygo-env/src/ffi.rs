@@ -181,6 +181,20 @@ pub unsafe extern "C" fn ygo_env_answer(session: *mut Session, response: *const 
     })
 }
 
+/// Deal a world of the decision the episode waits on, from `seed`
+/// ([`Episode::deal`](crate::Episode::deal)): 1, or 0 where it cannot be
+/// dealt and the duel ends there; -1 on failure.
+///
+/// # Safety
+/// `session` comes from [`ygo_env_start`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_env_deal(session: *mut Session, seed: u64) -> i32 {
+    guarded(-1, || {
+        let session = session.as_mut().ok_or("session is null")?;
+        Ok(i32::from(session.episode.deal(seed)?))
+    })
+}
+
 /// End a duel, finished or not.
 ///
 /// # Safety
@@ -387,6 +401,21 @@ pub unsafe extern "C" fn ygo_pool_begin(pool: *mut Pool, group: u32, answers: *c
     guarded(-1, || {
         let pool = pool.as_mut().ok_or("pool is null")?;
         pool.begin(group as usize, given(answers, count)?)?;
+        Ok(0)
+    })
+}
+
+/// Deal a world of the decision the pool's duel `duel` waits on, from
+/// `seed`, before the next round gives it its answer ([`Pool::deal`]).  0,
+/// or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_deal(pool: *mut Pool, duel: u64, seed: u64) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.deal(duel as usize, seed)?;
         Ok(0)
     })
 }

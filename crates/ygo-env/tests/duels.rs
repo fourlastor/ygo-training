@@ -728,3 +728,69 @@ fn a_card_worth_two_tributes_pays_them_alone() {
     assert_eq!(over.failure, None);
     assert!(over.decisions > 136, "{} answers", over.decisions);
 }
+
+/// Blackwing against Monarch between two callers, every decision answered at
+/// random from one seed, a world dealt from `world` at seat 0's first Main
+/// Phase command of the duel's third turn: whether it was dealt, and how the
+/// duel ended, played on in it or, where it could not be dealt, there.
+fn dealt_on_the_third_turn(environment: &Environment, world: u64) -> (bool, Over) {
+    let caller = || seat(Control::Caller, false, false);
+    let mut episode = environment.start(&setup(7, ["blackwing", "monarch"], [caller(), caller()])).unwrap();
+    let mut decide = at_random(5);
+    let mut dealt = false;
+    loop {
+        let event = episode.advance().unwrap();
+        if let Some(over) = event.over {
+            assert!(dealt, "the duel ended before its third turn");
+            return (true, over);
+        }
+        let decision = event.decision.unwrap();
+        if !dealt && decision.player == 0 && decision.question.kind == IDLE && decision.turn >= 3 {
+            if !episode.deal(world).unwrap() {
+                let over = episode.advance().unwrap().over.expect("a duel whose world cannot be dealt ends");
+                return (false, over);
+            }
+            dealt = true;
+        }
+        episode.choose(decide(&decision)).unwrap();
+    }
+}
+
+#[test]
+fn a_world_dealt_from_a_seed_plays_the_same_duel_every_time_and_other_seeds_others() {
+    let environment = environment();
+    let (dealt, once) = dealt_on_the_third_turn(&environment, 3);
+    assert!(dealt);
+    assert_eq!(once.failure, None);
+    assert_eq!(played(&dealt_on_the_third_turn(&environment, 3).1), played(&once));
+    // Of the other worlds, those dealt play other duels; one the engine
+    // cannot deal (here it refuses to move a card a world would move) ends
+    // there, unanswered, with why as its failure.
+    let (mut others, mut undealt) = (Vec::new(), 0);
+    for world in 4..10 {
+        match dealt_on_the_third_turn(&environment, world) {
+            (true, over) => {
+                assert_eq!(over.failure, None);
+                others.push(played(&over));
+            }
+            (false, over) => {
+                let failure = over.failure.expect("a world not dealt is a failure");
+                assert!(failure.starts_with("a world cannot be dealt: "), "{failure}");
+                undealt += 1;
+            }
+        }
+    }
+    assert!(others.len() >= 2, "{undealt} of six worlds not dealt");
+    assert!(others.iter().any(|other| *other != played(&once)), "every world plays the same duel");
+}
+
+#[test]
+fn a_world_is_dealt_only_from_a_callers_decision_that_waits() {
+    let environment = environment();
+    let caller = || seat(Control::Caller, false, false);
+    let mut episode = environment.start(&setup(7, ["blackwing", "monarch"], [caller(), caller()])).unwrap();
+    assert!(episode.deal(3).is_err());
+    assert!(episode.advance().unwrap().decision.is_some());
+    episode.choose(0).unwrap();
+    assert!(episode.deal(3).is_err());
+}

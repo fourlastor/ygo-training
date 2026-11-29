@@ -24,12 +24,14 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use ygo_policies::agent::Policy;
 use ygo_policies::cards::CardDatabase;
+use ygo_policies::model::{Location, Observation};
 use ygo_policies::registry;
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State};
 use ygo_policies_ocgcore::query::read_location;
 use ygo_policies_ocgcore::redact::redact;
 use ygo_policies_ocgcore::wire::{location, msg, query};
 use ygo_policies_ocgcore::{message, Message, SqliteCards};
+use ygo_policies_search::worlds::HiddenWorlds;
 
 use crate::features::{self, Features};
 
@@ -569,6 +571,59 @@ impl Episode<'_> {
         Ok(())
     }
 
+    /// Deal again what the seat whose decision waits cannot see, as the
+    /// policies' staged search deals a world of a decision
+    /// (`ygo_policies_search::worlds::HiddenWorlds`): the order of its own
+    /// Deck, and the other player's Deck, hand, Set Spells and Traps and the
+    /// Set monsters the seat does not know, each from the cards that can be
+    /// there; a card the seat's view knows stays where it is.  The engine's
+    /// chance from here is drawn again as well, both from `seed`.  Both seats
+    /// are shown the field as it is dealt, which shows the deciding seat the
+    /// same, its decision waiting as it was.
+    ///
+    /// Only a duel played on from one of its decisions to look ahead is
+    /// dealt: it is no longer the duel of its seed and answers, and its
+    /// record does not play again.  `false` where the world cannot be dealt
+    /// (a face-down banished card the seat does not know, which a world
+    /// leaves where it is; too few cards to deal; a swap the engine refuses):
+    /// the duel ends there unanswered, as one the engine stops, with that as
+    /// its failure.
+    pub fn deal(&mut self, seed: u64) -> Result<bool> {
+        let pending = self.pending.as_ref().ok_or("no decision waits to deal a world from")?;
+        if pending.shown.is_none() || self.seats[pending.player].control != Control::Caller {
+            return Err("a world is dealt from a caller's decision that waits for its answer".into());
+        }
+        let viewer = pending.player;
+        let observation = &pending.asked.observation;
+        let banished = observation.cards.iter().any(|card| {
+            card.at.location == Location::Banished && !card.position.face_up && card.code.is_none()
+        });
+        let (known, monsters) = (known_slots(observation), unknown_set_monsters(observation, viewer as u8));
+        if banished {
+            self.cut_off("a world cannot be dealt: a face-down banished card the seat does not know".into());
+            return Ok(false);
+        }
+        let dealt = self.duel.snapshot().and_then(|root| {
+            HiddenWorlds::with_known(known).with_monsters(monsters).restore(&mut self.duel, &root, viewer as u8, seed)
+        });
+        if let Err(failure) = dealt.and_then(|()| self.duel.reseed(seed ^ RESEEDED)) {
+            self.cut_off(format!("a world cannot be dealt: {failure}"));
+            return Ok(false);
+        }
+        // The field refreshed, as before every selection: the other seat sees
+        // its cards as dealt, and what moved is hidden from the deciding one.
+        for update in self.duel.field() {
+            let decoded = self.refreshes.decode(&update)?;
+            for seat in &mut self.seats {
+                if let Some(sight) = &mut seat.sight {
+                    sight.update(&decoded);
+                }
+                seat.table.update(decoded.clone(), &mut seat.followers)?;
+            }
+        }
+        Ok(true)
+    }
+
     /// Let the engine run until it asks a seat or the duel ends.
     fn run(&mut self) -> Result<()> {
         let stepped = self.duel.step();
@@ -914,6 +969,47 @@ fn outside_request(duel: &Duel, viewer: u8, heard: Vec<Vec<u8>>) -> Result<Reque
     Ok(Request { player: viewer, messages: heard.iter().map(|message| hex(message)).collect(), zones })
 }
 
+/// What sets the engine's chance in a world dealt from a seed apart from the
+/// dealing, as the policies' staged search reseeds its worlds.
+const RESEEDED: u64 = 0x94D0_49BB_1331_11EB;
+
+/// The cards a world would deal again that a seat's view knows, each by its
+/// controller, location and place, as the policies' search reads them from
+/// a seat's observation (`ygo_policies_search::known_slots`): a card once
+/// revealed that went back face-down.  A world leaves them where they are.
+fn known_slots(observation: &Observation) -> Vec<(u8, u32, u32)> {
+    observation
+        .cards
+        .iter()
+        .filter(|card| card.code.is_some())
+        .filter_map(|card| {
+            let place = match card.at.location {
+                Location::Deck => location::DECK,
+                Location::Hand => location::HAND,
+                Location::SpellTrapZone => location::SZONE,
+                _ => return None,
+            };
+            Some((card.at.controller, u32::from(place), card.at.sequence))
+        })
+        .collect()
+}
+
+/// The other player's face-down monsters a seat's view does not know, by
+/// zone: a world deals each again from the monsters that could be Set there.
+fn unknown_set_monsters(observation: &Observation, viewer: u8) -> Vec<u32> {
+    observation
+        .cards
+        .iter()
+        .filter(|card| {
+            card.at.location == Location::MonsterZone
+                && card.at.controller != viewer
+                && !card.position.face_up
+                && card.code.is_none()
+        })
+        .map(|card| card.at.sequence)
+        .collect()
+}
+
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
@@ -1033,5 +1129,76 @@ mod tests {
         }
         // One kept a location: each player's hand and a Graveyard.
         assert_eq!(refreshes.last.len(), 3);
+    }
+
+    fn environment() -> super::Environment {
+        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies");
+        super::Environment::open(&root.join("vendor/BabelCdb/cards.cdb"), &root.join("vendor/CardScripts"), &root.join("decks"))
+            .unwrap()
+    }
+
+    /// The cards `player` holds in hand as `seat`'s table shows them.
+    fn hand(episode: &super::Episode, seat: usize, player: u8) -> Vec<Option<u32>> {
+        let mut codes: Vec<_> = (episode.seats[seat].table.observation().cards.into_iter())
+            .filter(|card| card.at.location == super::Location::Hand && card.at.controller == player)
+            .map(|card| card.code)
+            .collect();
+        codes.sort_unstable();
+        codes
+    }
+
+    #[test]
+    fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
+        let environment = environment();
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false };
+        let setup = super::Setup {
+            seed: 7,
+            decks: ["blackwing".to_owned(), "monarch".to_owned()],
+            lists: [None, None],
+            seats: [caller.clone(), caller],
+            limit: 4096,
+            life_points: None,
+            record: None,
+            keep_record: false,
+            options: super::Options::default(),
+            whole: false,
+            whole_deck: 0,
+            follow: false,
+        };
+        let mut changed = 0;
+        for seed in 1..=6 {
+            // Seat 0's first Main Phase command of the duel's third turn, every
+            // answer before it the first offered.
+            let mut episode = environment.start(&setup).unwrap();
+            loop {
+                let event = episode.advance().unwrap();
+                assert!(event.over.is_none(), "the duel ended before its third turn");
+                let decision = event.decision.expect("a duel of two callers stops at their decisions");
+                if decision.player == 0 && decision.question.kind == 1 && decision.turn >= 3 {
+                    break;
+                }
+                episode.choose(0).unwrap();
+            }
+            let (seen, theirs) = (episode.seats[0].table.observation(), hand(&episode, 1, 1));
+            assert!(episode.deal(seed).unwrap());
+            // The deciding seat is shown the same, the field refreshed as dealt;
+            // the other player holds as many cards, in some worlds others.
+            assert_eq!(episode.seats[0].table.observation(), seen);
+            let dealt = hand(&episode, 1, 1);
+            assert_eq!(dealt.len(), theirs.len());
+            assert!(dealt.iter().all(Option::is_some));
+            changed += usize::from(dealt != theirs);
+            // The decision waits as it was, and the duel plays on to its end.
+            episode.choose(0).unwrap();
+            let over = loop {
+                let event = episode.advance().unwrap();
+                if let Some(over) = event.over {
+                    break over;
+                }
+                episode.choose(0).unwrap();
+            };
+            assert_eq!(over.failure, None);
+        }
+        assert!(changed > 0, "no world dealt the other player another hand");
     }
 }
