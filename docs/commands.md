@@ -3269,6 +3269,32 @@ file it has (a deck with a file there that differs is named and left as it
 is), and measures those not measured as `many-teachers.sh` measures its
 champions (`analysis/many-teachers/champions/DECK`).
 
+### A champion's step, forked from 960
+
+```sh
+ARM=control UPDATES=1440 PARTS=run bash experiments/commands/step-fork.sh
+ARM=report bash experiments/commands/step-fork.sh
+```
+
+Champions made before, continued another way: `cluster-champions.sh` with
+`FROM` naming a folder of runs begins each run where the run of its name
+there stood after `FROM_POINT` updates, from that checkpoint and its
+optimizer's state, instead of at `START` (which with `HELD=1` still sits in
+the other seat), its checkpoints counted on from theirs; `TRAIN_SEED` seeds
+the training apart from the measures' deals (`SEED`). `step-fork.sh` makes
+the arms of `experiments/2026-11-29-step-fork.md` so, each from the
+champions' 960th update (`CHAMPIONS`, the decks of
+`data/deck-clusters/step-fork.json`) to 1,920: `control` (the recipe),
+`seed` (its training seeded 2013), `low` (a rate of 3e-5), `small`
+(minibatches of 128) and `drop` (the control's run to 1,440, its checkpoint
+there kept, then 3e-5). `UPDATES` names the update a job goes to, so that an
+arm goes in parts of a few hours; each arm's mean at 1,920 is measured on the
+deals of its champion's own measure (`MEASURED/DECK`, its suite and batch
+seven's measure copied beside the arm's), and `ARM=report` reads them
+(`tools/step_fork.py report`: each arm over batch seven, over its champion at
+960 and over the control, deck by deck and pooled, and the record's rules).
+`MADE`, `HALF` and `POINT` set the three lengths for a smoke test.
+
 ## `status`
 
 ```sh

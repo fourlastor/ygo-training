@@ -41,6 +41,13 @@
 # the script then ends after its runs, measuring nothing. Started again with the file
 # gone, the runs go on from where they stood.
 #
+# With FROM naming a folder of runs, each run begins where the run of its name there
+# stood after FROM_POINT updates, from that checkpoint and its optimizer's state, instead
+# of at START (which, with HELD=1, still sits in the other seat): a fork of runs made
+# before, its checkpoints counted on from theirs, so that POINTS and UPDATES count from
+# START as theirs do. TRAIN_SEED seeds the runs' training (SEED by default), SEED the
+# measures' deals.
+#
 #   AT_ONCE=3 bash experiments/commands/cluster-champions.sh
 set -euo pipefail
 DEVICE=${DEVICE:-cuda}
@@ -73,6 +80,9 @@ KEEP_FROM=${KEEP_FROM:-$((FIRST + earliest - (MEAN_KEPT - 1) * STEP - 1))}
 RATE=${RATE:-1e-4}
 WIDTHS=${WIDTHS:-}
 SEED=${SEED:-2012}
+TRAIN_SEED=${TRAIN_SEED:-$SEED}
+FROM=${FROM:-}
+FROM_POINT=${FROM_POINT:-0}
 IN_FLIGHT=${IN_FLIGHT:-1040}
 # The pool's slots hold every duel in flight: THREADS of them a thread, in an even
 # number for its two groups (16 threads would give 65 a thread, which they cannot
@@ -131,7 +141,7 @@ if [[ " $PARTS " == *" run "* ]]; then
         --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS"
         --run "$RUNS/$run" --learner "$decks" --opponents "$THIRTEEN" --duels "$DUELS"
         --eval-every 0 --keep-checkpoints "$STEP" --keep-checkpoints-from "$KEEP_FROM"
-        --seed "$SEED" --ppo-epochs 1 --pool-slots "$FAST_SLOTS" --rollout-estimates kept
+        --seed "$TRAIN_SEED" --ppo-epochs 1 --pool-slots "$FAST_SLOTS" --rollout-estimates kept
         --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH" --inference-graphs 0 --pool-groups 2
         --self-play-duels "$DUELS" --self-play-weights "$weights"
       )
@@ -144,8 +154,16 @@ if [[ " $PARTS " == *" run "* ]]; then
       # shellcheck disable=SC2206
       [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
       if ! ls "$RUNS/$run"/checkpoints/model-*.pt > /dev/null 2>&1; then
-        at_once "$run" "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$START" \
-          --resume-learning-rate "$RATE" --updates "$UPDATES"
+        begin=$START
+        if [ -n "$FROM" ]; then
+          begin=$(RUNS=$FROM checkpoint "$run" "$FROM_POINT")
+          if [ ! -f "$begin" ]; then
+            echo "Missing $begin" >&2
+            exit 1
+          fi
+        fi
+        at_once "$run" "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$begin" \
+          --resume-learning-rate "$RATE" --updates $((UPDATES - FROM_POINT))
       elif [ ! -f "$(checkpoint "$run" "$UPDATES")" ]; then
         latest=$(basename "$(ls "$RUNS/$run"/checkpoints/model-*.pt | sort | tail -1)" .pt)
         at_once "$run" "${python[@]}" -m ygo_training train "${arguments[@]}" --continue \
