@@ -1035,7 +1035,17 @@ exactly), is made on the CUDA machine after the sixth by the same recipe, as
 `data/deck-clusters/batch-seven-champions-14.json` to `-16.json` (clusters 0 to 5, 6 to 11
 and 12 to 15): `game-0241`, `game-0353`, `game-0120`, `game-0160`, `game-0180`,
 `game-0453`, `game-0136`, `spirit`, `game-0141`, `game-0225`, `game-0196`, `game-0044`,
-`game-0204`, `game-0431`, `game-0079`, `game-0349`; 224 champions with it. Agreed on
+`game-0204`, `game-0431`, `game-0079`, `game-0349`; 224 champions with it. The ninth
+and tenth rounds, drawn the same way on 2026-11-29 (288 decks before the ninth, 272 after
+it and 256 after the tenth; the third to eighth rounds reproduced exactly), are made on the
+CUDA machine after the eighth by the same recipe, as
+`data/deck-clusters/batch-seven-champions-17.json` to `-19.json` and `-20.json` to
+`-22.json`: the ninth `game-0249`, `game-0365`, `game-0126`, `game-0168`, `game-0184`,
+`game-0466`, `game-0142`, `game-0242`, `game-0162`, `game-0245`, `crystal`, `game-0135`,
+`game-0406`, `game-0181`, `game-0091`, `game-0287`; the tenth `game-0250`, `game-0367`,
+`game-0138`, `game-0244`, `game-0210`, `game-0469`, `game-0161`, `game-0238`,
+`game-0150`, `game-0232`, `game-0384`, `game-0047`, `game-0281`, `game-0324`,
+`game-0023`, `game-0442`; 256 champions with them. Agreed on
 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
