@@ -5,9 +5,11 @@
 **Proposed:** 2026-11-26. Its first reading was fixed that evening, before it ran; the
 champions it compares are designed once that reading is read.
 
-**Last updated:** 2026-11-27 (arm (c) read and the record closed: a champion learning
-only its own seat against batch seven held is not told apart from one of the current
-recipe, +0.22 ± 0.20 points, with half the decisions learned an update)
+**Last updated:** 2026-11-30 (arm (c) read again against batch seven drawing: its edge over
+the current recipe holds, +0.50 ± 0.21 points, no sign of batch seven's habits learnt).
+Closed on 2026-11-27: a champion learning only its own seat against batch seven held is not
+told apart from one of the current recipe, +0.22 ± 0.20 points, with half the decisions
+learned an update.
 
 Whether a deck's champion is better made learning only its own seat. Every duel of a
 champion is against itself, its deck in one seat and a deck of the pool in the other as
@@ -255,3 +257,59 @@ Read and closed on 2026-11-27, as arm (c)'s measures ended.
   development machine, six champions at once over the same first sixteen updates of the
   same decks: 22% more updates an hour than the current recipe (1,879 against 1,541), the
   held network's answers read with the learner's in one wait (`docs/commands.md`).
+
+## Arm (c) against batch seven drawing (read on 2026-11-30)
+
+Agreed on 2026-11-30 as a check on the recipe. Arm (c)'s champions are trained against
+batch seven's network held at its first choice, which plays the same line wherever the same
+position comes back. Against that network their decks win 0.69 ± 0.20 points more than the
+current recipe's champions' decks do, and some of that may be its habits learnt. Here both
+arms' champions play batch seven drawing its answers at temperature 1, so that its play
+varies.
+
+- **Measured**: each of (c)'s six champions on its deck's suite at its first choice, with
+  batch seven drawing in the other seat. The deals and the draws, seeded by game and place,
+  are those of the current recipe's champions' measure of 2026-11-26 against the same
+  opponent (the second reading, `analysis/champion-opponents/DECK/start-drawn.json`). They
+  were played on the development machine, where `game-0010`'s measure of 2026-11-26 played
+  again gave the same games, all 10,272.
+- **The readings**, fixed before the measures were read, each cluster alike and the six
+  pooled:
+  - against varied play, (c) is **hurt** where its decks win less than the current recipe's
+    against batch seven drawing, by two standard errors, and **helped** where they win more
+    by two; otherwise the two are not told apart;
+  - its edge at first choice is **batch seven's habits** where it shrinks against batch
+    seven drawing by two standard errors, opponent by opponent.
+
+The table gives the points by which (c)'s deck wins more than the current recipe's, each
+cluster alike:
+
+| Deck | Batch seven at its first choice | Batch seven drawing | Change |
+| --- | --- | --- | --- |
+| `game-0010` | +1.09 ± 0.48 | +1.02 ± 0.48 | −0.07 ± 0.54 |
+| `game-0368` | +0.61 ± 0.46 | −0.08 ± 0.49 | −0.68 ± 0.59 |
+| `game-0387` | −0.58 ± 0.46 | −0.70 ± 0.48 | −0.12 ± 0.59 |
+| `malefic` | +0.04 ± 0.48 | +0.83 ± 0.44 | +0.79 ± 0.54 |
+| `game-0089` | +2.51 ± 0.50 | +1.60 ± 0.58 | −0.91 ± 0.65 |
+| `game-0344` | +0.48 ± 0.50 | +0.30 ± 0.55 | −0.18 ± 0.65 |
+| The six pooled | +0.69 ± 0.20 | **+0.50 ± 0.21** | −0.19 ± 0.24 |
+
+- **Helped**, by the rule: against batch seven drawing, (c)'s decks win 0.50 ± 0.21 points
+  more than the current recipe's.
+- **Not batch seven's habits**: the edge changes by −0.19 ± 0.24 from its first choice to
+  drawing, not told apart from none, and no deck alone changes by two standard errors.
+- Both arms' decks win more against batch seven drawing than at its first choice, by about
+  as much: (c)'s by 1.48 ± 0.19 points, the current recipe's by 1.67 ± 0.20.
+- The engine stopped one duel of `malefic`'s measure without giving a reason. A suite scores
+  such a duel as a draw.
+
+What it does not reach: batch seven drawing varies its play only where its network is
+unsure, so a habit that the network keeps at temperature 1 goes untested. Against the
+current recipe's champion, a network of its own, (c)'s edge was +0.22 ± 0.20. Holding the
+opponent at its first choice is not shown to cost the champions anything against a varied
+batch seven.
+
+Made by `analysis/champion-held-drawn/held-drawn.sh` (`evaluate-suite
+--opponent-temperature 1.0`, seed 2012) and read by `held_drawn_report.py` beside it, with
+the clusters' means and errors of `tools/deck_clusters.py` (`gain`, `spread`), into
+`analysis/champion-held-drawn/report.txt`.
