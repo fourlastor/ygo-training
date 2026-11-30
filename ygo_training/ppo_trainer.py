@@ -642,6 +642,7 @@ class PpoTrainer(Trainer):
                 limit=self.config.limit,
                 rollout_seed=rollout_seed,
                 temperature=self.config.rollout_temperature,
+                floor=self.config.floor,
                 labels=labels,
                 label_fraction=self.config.teacher_label_fraction,
                 held=self.held,
@@ -672,6 +673,7 @@ class PpoTrainer(Trainer):
                 temperature=self.config.rollout_temperature,
                 graphs=self.graphs,
                 opponent=self.held,
+                floor=self.config.floor,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with

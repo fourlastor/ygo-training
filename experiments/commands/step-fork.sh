@@ -10,6 +10,12 @@
 #   small    minibatches of 128: four times the optimizer's steps a duel;
 #   drop     the control to 1,440 updates, then a rate of 3e-5 to 1,920.
 #
+# Beside them, a floor on the network's confidence (experiments/2026-11-30-confidence-floor.md),
+# each run otherwise the control's, its HALF-th update kept as the control's is:
+#
+#   floor1   at 1% of the learner's searched kinds of decision, an answer forced (`train --floor`);
+#   floor3   at 3%.
+#
 # ARM names one (or report), UPDATES the update it goes to (POINT by default; a part of it
 # for a shorter job), PARTS what cluster-champions.sh makes of it (run, measure, mean). MADE,
 # HALF and POINT are 960, 1,440 and 1,920 (others for a smoke test, with cluster-champions.sh's
@@ -17,12 +23,15 @@
 # checkpoints at 1,920 is measured on its deck's suite against batch
 # seven at its first choice, on the deals of its champion's own measure (MEASURED/DECK, its
 # suite and batch seven's measure copied beside the arm's). ARM=report reads them
-# (tools/step_fork.py report, into OUT/report.txt and OUT/report.json). Run from the
-# repository root on the CUDA machine:
+# (tools/step_fork.py report, into OUT/report.txt and OUT/report.json). The floors' single
+# checkpoint at HALF, and the control's, are measured with POINT=$HALF MEAN_KEPT=1 PARTS=measure;
+# ARM=floor-report reads the floors (tools/confidence_floor.py report, into
+# OUT/floor-report.txt and OUT/floor-report.json). Run from the repository root on the CUDA
+# machine:
 #
 #   ARM=control UPDATES=1440 PARTS=run bash experiments/commands/step-fork.sh
 set -euo pipefail
-ARM=${ARM:?ARM names control, seed, low, small, drop or report}
+ARM=${ARM:?ARM names control, seed, low, small, drop, floor1, floor3, report or floor-report}
 MADE=${MADE:-960}
 HALF=${HALF:-1440}
 POINT=${POINT:-1920}
@@ -46,6 +55,11 @@ if [ "$ARM" = report ]; then
     --champions "$CHAMPIONS" --runs "$RUNS" --start "$START" | tee "$OUT/report.txt"
   exit 0
 fi
+if [ "$ARM" = floor-report ]; then
+  "${python[@]}" tools/confidence_floor.py report "$CLUSTERS" "$OUT" --measured "$MEASURED" \
+    --champions "$CHAMPIONS" --runs "$RUNS" --start "$START" | tee "$OUT/floor-report.txt"
+  exit 0
+fi
 
 # The recipe, from the champion's 960th update, and what the arm changes of it.
 settings=(RATE=1e-4 MINIBATCH=512 TRAIN_SEED=2012 FROM="$CHAMPIONS" FROM_POINT="$MADE")
@@ -56,8 +70,10 @@ case $ARM in
   low) settings+=(RATE=3e-5) ;;
   small) settings+=(MINIBATCH=128) ;;
   drop) settings+=(RATE=3e-5 FROM="$RUNS/control" FROM_POINT="$HALF") ;;
+  floor1) settings+=(TRAIN_ARGS="--floor 0.01" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  floor3) settings+=(TRAIN_ARGS="--floor 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
   *)
-    echo "ARM names control, seed, low, small, drop or report, not $ARM" >&2
+    echo "ARM names control, seed, low, small, drop, floor1, floor3, report or floor-report, not $ARM" >&2
     exit 1
     ;;
 esac

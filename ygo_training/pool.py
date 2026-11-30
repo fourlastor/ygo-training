@@ -563,6 +563,7 @@ def sampled_games(
     whole: bool = False,
     whole_deck: int = 0,
     follow: bool = False,
+    floor: float = 0.0,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with the model in the
     learner's seat, an answer drawn at each of its decisions: the
@@ -604,7 +605,10 @@ def sampled_games(
     other draws.  With ``labels`` the pilot's answer is kept beside the
     model's, at the fraction of the decisions ``label_fraction`` says.  With
     ``whole`` and ``follow`` the pool keeps what ``_setups`` says beside the
-    model's decisions; neither changes the games.
+    model's decisions; neither changes the games.  A ``floor`` over 0 forces
+    another answer at that share of the model's decisions of the kinds the
+    network search searches (`floor`), told as ``floor_covered`` and
+    ``floor_forced``.
     """
     import torch
 
@@ -670,6 +674,13 @@ def sampled_games(
             if len(mine) == count
             else {name: array[mine] for name, array in round_.arrays.items()}
         )
+        # The decisions a floor on the network's confidence may force (`floor`).
+        floored = None
+        if floor > 0.0:
+            from . import floor as floors
+
+            floored, covered = floors.coins(given, seeds, floor)
+            asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
         # From a graph of fixed sizes where the call is one of those: the
         # answer is read before the next call, which is written over it.
         made = None if graphs is None else graphs.answer(given)
@@ -680,15 +691,22 @@ def sampled_games(
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, temperature)
             log_probs = torch.distributions.Categorical(logits=logits / temperature).log_prob(drawn)
+            beside = []
+            if floored is not None and len(floored):
+                beside = [logits[copies.moved(torch.from_numpy(floored), logits.device)]]
         # The answers, their chances and the values, read in one wait, the
-        # checkpoint's with them.
+        # checkpoint's with them, and the scores of the decisions a floor may force.
         if held_chosen is None:
-            drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+            drawn, log_probs, values, *beside = copies.fetched(drawn, log_probs, values, *beside)
         else:
-            held_chosen, drawn, log_probs, values = copies.fetched(
-                held_chosen, drawn, log_probs, values
+            held_chosen, drawn, log_probs, values, *beside = copies.fetched(
+                held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
+        if beside:
+            asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
+                drawn, log_probs, beside[0], floored, given, seeds, temperature
+            )
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)
@@ -855,7 +873,8 @@ class Stream:
     that names it (``other`` is ``checkpoint``, `train --self-play-held`)
     answers there by its first choice, ``opponent``: those decisions are no
     steps, as in `sampled_games`.  The pilot's answers kept beside the
-    model's are not taken.
+    model's are not taken.  A ``floor`` over 0 forces answers as it does in
+    `sampled_games`.
     """
 
     def __init__(
@@ -868,6 +887,7 @@ class Stream:
         temperature: float,
         graphs: Any = None,
         opponent: Any = None,
+        floor: float = 0.0,
     ) -> None:
         self.pool = pool
         self.device = device
@@ -876,6 +896,7 @@ class Stream:
         self.temperature = temperature
         self.graphs = graphs
         self.opponent = opponent
+        self.floor = floor
         # Each duel in flight, or ended and not yet handed over: its game,
         # with the seed of its rollout and the update it began in, its steps,
         # and every row it is kept under.
@@ -1033,6 +1054,13 @@ class Stream:
             )
             for duel in (duels[row] for row in mine.tolist())
         ]
+        # The decisions a floor on the network's confidence may force (`floor`).
+        floored = None
+        if self.floor > 0.0:
+            from . import floor as floors
+
+            floored, covered = floors.coins(given, seeds, self.floor)
+            asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
         made = None if self.graphs is None else self.graphs.answer(given)
         with torch.no_grad():
             if made is None:
@@ -1043,15 +1071,22 @@ class Stream:
             log_probs = torch.distributions.Categorical(logits=logits / self.temperature).log_prob(
                 drawn
             )
+            beside = []
+            if floored is not None and len(floored):
+                beside = [logits[copies.moved(torch.from_numpy(floored), logits.device)]]
         # The answers, their chances and the values, read in one wait, the
-        # held network's with them.
+        # held network's with them, and the scores of the decisions a floor may force.
         if held_chosen is None:
-            drawn, log_probs, values = copies.fetched(drawn, log_probs, values)
+            drawn, log_probs, values, *beside = copies.fetched(drawn, log_probs, values, *beside)
         else:
-            held_chosen, drawn, log_probs, values = copies.fetched(
-                held_chosen, drawn, log_probs, values
+            held_chosen, drawn, log_probs, values, *beside = copies.fetched(
+                held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
+        if beside:
+            asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
+                drawn, log_probs, beside[0], floored, given, seeds, self.temperature
+            )
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)

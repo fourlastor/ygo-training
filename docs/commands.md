@@ -3295,6 +3295,26 @@ seven's measure copied beside the arm's), and `ARM=report` reads them
 960 and over the control, deck by deck and pooled, and the record's rules).
 `MADE`, `HALF` and `POINT` set the three lengths for a smoke test.
 
+```sh
+ARM=floor1 UPDATES=1440 PARTS=run bash experiments/commands/step-fork.sh
+ARM=floor1 POINT=1440 MEAN_KEPT=1 PARTS=measure bash experiments/commands/step-fork.sh
+ARM=floor-report bash experiments/commands/step-fork.sh
+```
+
+Beside them, the arms of `experiments/2026-11-30-confidence-floor.md`, each
+the control with a floor on the network's confidence (`train --floor`, in
+`TRAIN_ARGS`): `floor1` and `floor3` force another answer at 1% and 3% of the
+learner's Main and Battle Phase commands, chain windows and yes-or-no
+questions (the first of their transactions), drawn uniformly from the
+network's second to sixth likeliest distinct answers and learned from as a
+drawn answer is (`ygo_training/floor.py`; the metrics' `floor_covered` and
+`floor_forced`). Each keeps its 1,440th checkpoint as the control does; that
+single checkpoint, theirs and the control's, is measured with `POINT=1440
+MEAN_KEPT=1 PARTS=measure` (into `OUT/ARM/DECK/clusters-1440.json`), and
+`ARM=floor-report` reads the floors (`tools/confidence_floor.py report`: each
+as the step fork's arms are read, its lead at 1,440, its forced answers a duel
+and its own duels won beside the control's, and the record's rules).
+
 ## `status`
 
 ```sh

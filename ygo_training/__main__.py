@@ -305,6 +305,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         clip_epsilon=args.clip,
         upgo=args.upgo,
         rollout_temperature=args.rollout_temperature,
+        floor=args.floor,
         duel_gae_lambda=args.duel_gae_lambda,
         board_representation=args.board_representation,
         embedding_dim=args.embedding_dim,
@@ -527,6 +528,8 @@ def train(args: argparse.Namespace) -> None:
     }
     if config.identity_learning_rate_scale != 1.0:
         run_config["identity_learning_rate_scale"] = config.identity_learning_rate_scale
+    if config.floor > 0.0:
+        run_config["floor"] = config.floor
     if trainer.reference_description is not None:
         run_config["distill"] = trainer.reference_description
     # A run goes on with the model asked another way than it began with: it

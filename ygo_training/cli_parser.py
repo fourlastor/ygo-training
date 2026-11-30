@@ -209,6 +209,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help="PPO rollout sampling temperature",
     )
     parser.add_argument(
+        "--floor",
+        type=float,
+        default=0.0,
+        help=(
+            "a floor on the network's confidence: at this share of the learner's Main and "
+            "Battle Phase commands, chain windows and yes-or-no questions, an answer drawn "
+            "uniformly from its second to sixth likeliest, learned from as a drawn one is "
+            "(experiments/2026-11-30-confidence-floor.md); 0, the default: none"
+        ),
+    )
+    parser.add_argument(
         "--updates",
         type=int,
         default=100,

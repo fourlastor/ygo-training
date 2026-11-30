@@ -201,6 +201,10 @@ class TrainerConfig:
     policy_loss_weight: float = 1.0
     teacher_label_fraction: float = 1.0
     rollout_temperature: float = 1.0
+    # A floor on the network's confidence (`floor.py`): at this share of the
+    # learner's decisions of the kinds the network search searches, another
+    # answer than the one drawn, learned from as a drawn one is.  0: none.
+    floor: float = 0.0
     duel_gae_lambda: float = 1.0
     board_representation: str = "mean-pool"
     # How wide the network is: a card's identity and what its answers are told
@@ -442,6 +446,8 @@ class TrainerConfig:
                 raise ValueError("distill_teacher_decks are among the distill_decks")
         if self.rollout_temperature <= 0.0:
             raise ValueError("rollout_temperature must be positive")
+        if not 0.0 <= self.floor < 1.0:
+            raise ValueError("floor is a share of decisions: at least 0 and under 1")
         if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
             raise ValueError("opponent_temperature must be positive")
         if self.self_play_held and (not self.opponent_checkpoint or not self.self_play_duels):
