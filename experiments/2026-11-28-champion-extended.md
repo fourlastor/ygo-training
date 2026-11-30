@@ -6,8 +6,9 @@
 was read. Its design was written and agreed that day, before it ran. Its reading is told
 without a mark.
 
-**Last updated:** 2026-11-29 (read: about 1.75 points a doubling from 960 to 15,360 updates,
-against the decks met and those held out alike, with no bend; closed)
+**Last updated:** 2026-11-30 (its deck-out wins read: the champion beating stall decks, its
+passivity kept to those matchups; read on 2026-11-29: about 1.75 points a doubling from 960 to
+15,360 updates, against the decks met and those held out alike, with no bend; closed)
 
 Whether a champion goes on gaining as it has, about a point for each doubling of its
 training, when it is trained sixteen times as long: to 15,360 updates, some 15,500 duels
@@ -140,6 +141,66 @@ Beside the reading, how the games ended, on the suite against the decks met (8,2
 - The champion's passes at chain windows rose from 29.1 a game at 960 to 38.8 at 15,360,
   about 2.4 a doubling.
 
+## The deck-out wins (read on 2026-11-30)
+
+Whether the champion's deck-out wins come from a stall that works only against batch seven:
+waiting a game out, which an opponent who used the time would punish.
+
+They lie in the slowest matchups. By the length of batch seven's own games with `game-0104`
+(its measure before the champion), on the deals of the measure:
+
+| Batch seven's games with `game-0104` | Decks | Games | Deck-out wins, 960 → 15,360 | Wins, 960 → 15,360 | Turns a game, 960 → 15,360 |
+| --- | --- | --- | --- | --- | --- |
+| under 14 turns | 308 | 4,928 | 37 → 40 | 1,613 → 1,883 | 11.4 → 11.8 |
+| 14 to 16 | 79 | 1,264 | 7 → 20 | 522 → 615 | 14.4 → 15.0 |
+| 16 to 18 | 51 | 816 | 16 → 35 | 336 → 396 | 16.7 → 17.4 |
+| 18 to 20 | 26 | 416 | 17 → 21 | 188 → 210 | 18.9 → 19.7 |
+| 20 to 22 | 11 | 176 | 6 → 24 | 81 → 109 | 20.4 → 22.0 |
+| 22 or more | 39 | 624 | 92 → 190 | 311 → 393 | 27.9 → 31.9 |
+
+- The 39 slowest are stall decks: Destiny Board, stone walls behind Canyon, Machina behind
+  Draining Shield and Sakuretsu Armor, turtles behind Messenger of Peace and Gravity Bind,
+  burn and lock with D.D. Borderline and Nightmare Wheel. Against them the whole gain from 960
+  is deck-out wins. Against the 308 fastest the deck-out wins did not grow, while the wins
+  rose by 270.
+- Five of the 15,360's deck-out wins against the slowest, each on a deal it lost at 960, were
+  played again and watched, each decision beside the answers offered and both networks'
+  probabilities (`analysis/deckout-games`). The stall decks' cards stop or punish attacks,
+  and the champion stopped attacking into them. The other Deck ran out by batch seven's own
+  draw spells (Destiny Board) or by draws the champion forced in the other four: Card
+  Destruction while the other player's hand outnumbered its Deck, Cyber Jar, Morphing Jar.
+  Batch seven misplayed in them: Destiny Boards Set and activated after the Spirit Messages
+  they need were in the Graveyard, a Time Machine bringing back the champion's monster.
+- The attacks it declines lose against batch seven. In the search's games, one against each
+  deck met ([A search with the network as its judge](2026-11-29-network-search.md)), at Battle
+  Phase commands where the champion declined an attack on offer, attacking instead, played on
+  by both networks in the same worlds, lost on average: against the 39 slowest, −5.0 ± 1.2
+  points where the network gave the attack under 5% and −1.0 ± 1.4 where it gave 5% to 50%;
+  against the others −7.0 ± 0.9 and −2.9 ± 1.0. At 960 it was −1.6 to −6.2 alike.
+- It declines more of them against the slowest than it did: 35% of the attacks on offer at
+  15,360 (at 138 of 395 Battle Phase commands), 23% at 960 (73 of 318). Against the others,
+  11% at both (351 of 3,160; 361 of 3,293). On the same decisions of the watched games, the
+  960 attacked where the 15,360 does not: Elemental HERO Dark Neos against a Destiny Board that
+  could no longer win, 88% to 98% at 960 and under 10% from 3,840; Elemental HERO Flare Neos
+  against two Draining Shields, Sakuretsu Armor and Waboku, 99.9% at 960 and 0.5% at 15,360.
+- The size of its Deck does not make them. `game-0104` holds 42 cards and 29 of the 39
+  slowest decks 40. Batch seven, playing `game-0104` in the same matchups, won 37 deck-outs
+  against those 40-card decks and lost 48; the champion at 15,360 won 141 and lost 6. Against
+  the ten of 42 cards or more it wins by the other player's deck-out as often: 49 of 160
+  games, 31%, against 141 of 464, 30%.
+- The trainer's returns are not discounted (`gamma` 1.0 in `ygo_training/ppo.py`): a win on
+  turn 38 counts as one on turn 21. Where the champion is sure of a game (it rated its chances
+  at 95% to 100% in the watched games), nothing in its training makes it end the game sooner.
+  In one it held for two turns a Card Destruction that would have decked the other player.
+
+This reads as the champion learning to beat stall decks, whose cards punish an attack and gain
+nothing from time: it stops attacking into them and runs their Decks out, much of it by draws
+it forces, helped by batch seven's misplays. Its passivity stays in those matchups. Agreed on
+2026-11-30 as no cause for concern while it stays there, since persons seldom play such decks.
+It would show spreading as the attacks declined against the other decks rising above 11% of
+those on offer, or as deck-out wins growing against the decks whose games with batch seven
+last under 14 turns.
+
 ## Conclusion
 
 A champion's gain goes on growing with the logarithm of its training to sixteen times the
@@ -151,7 +212,8 @@ past 960 updates, a doubling of its training for each step. For this deck the st
 suggests that a champion learns faster once its duels against each deck reach the thousands
 from which the exploiters learn a pairing. About a quarter of the gain against the decks met
 is in games won by the other player's deck-out, a share that held from 960 on. Against the
-decks held out it is about an eighth.
+decks held out it is about an eighth. Those wins are the champion beating stall decks, its
+passivity kept to those matchups (read on 2026-11-30, above).
 
 Next step: whether a look ahead at the champion's own decisions finds what the longer training
 found, at 960 and at 15,360 updates
