@@ -1,6 +1,6 @@
 # A search with the network as its judge
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-11-29, while [A champion sixteen times as long](2026-11-28-champion-extended.md)
 ran, when the question was what exploration that counters a network's confidence might find.
@@ -10,7 +10,9 @@ day, before anything ran, after a review of the champions' growth
 judged in fresh worlds, the leads are read decision by decision, chain windows and yes-or-no
 questions are searched too, and the rules below are fixed.
 
-**Last updated:** 2026-11-29 (proposed and agreed; amended and agreed the same day)
+**Last updated:** 2026-11-30 (read: a look ahead finds about nine points a game at 960 and at
+15,360 alike, four fifths of it behind answers the network gives under 5%; a floor worth an arm
+and a teacher worth its next gate; closed)
 
 The questions:
 - Does a look ahead at a champion's own decisions find better play than its first choice, in
@@ -151,3 +153,108 @@ errors.
 - **Not decided**: none of these.
 
 `tools/network_search.py decide` reads them. One deck tells of one deck.
+
+## Results (read on 2026-11-30)
+
+Each champion's 514 games against batch seven held, one against each deck met on its measure's
+deals, in points. L is judged in 32 fresh worlds at each decision where the first choice was
+left, summed game by game.
+
+| | 960 | 15,360 |
+| --- | --- | --- |
+| Plain games won | 37.5% | 43.1% |
+| Searched games won | 45.7% | 51.8% |
+| Searched over plain, game by game | +8.17 ± 1.87 | +8.75 ± 1.90 |
+| L, a game | +9.32 ± 0.93 | +8.83 ± 0.94 |
+| Of L in answers under 5% (F) | 79% | 79% |
+| Of L in answers under 1% | 68% | 64% |
+| Decisions searched, a game | 61.1 | 68.7 |
+| The first choice left | 1,071 (3.4%) | 1,262 (3.6%) |
+| Games holding a decision left | 376 | 391 |
+
+- **The look ahead finds as much at 15,360 as at 960.** The long champion's L is 95% of the short
+  one's. The searched games' results say the same more coarsely: 8.2 and 8.8 points over the
+  plain games.
+- **Behind answers the network is sure against.**
+  - L by the chance of the answer taken, points a game:
+
+    | Chance | 960 | 15,360 |
+    | --- | --- | --- |
+    | under 1% | +6.31 (789) | +5.68 (928) |
+    | 1–5% | +1.06 (105) | +1.28 (140) |
+    | 5–20% | +0.95 (111) | +1.46 (124) |
+    | 20–50% | +1.00 (66) | +0.42 (70) |
+  - Where the search left the first choice, the network had given that first choice over 99%
+    at 467 of 1,071 decisions (960) and 571 of 1,262 (15,360).
+  - The worlds that chose an answer flattered it four to five times: a lead of 17.8 points a
+    decision there, 4.5 judged in fresh worlds (960); 17.2 and 3.6 (15,360).
+  - Every other answer, in the 8 worlds every answer was played in, trails the first choice:
+    under 1%, −3.9 points a decision (52,891 answers) and −4.8 (57,269); 1–5%, −1.0 and −0.8;
+    5–20%, −0.5 and −0.4; 20–50%, −0.5 and −0.3.
+- **Mostly in the Main Phase.**
+  - L by kind, points a game:
+
+    | Kind | 960 | 15,360 |
+    | --- | --- | --- |
+    | Main Phase command | +7.01 (761) | +7.50 (940) |
+    | Chain window | +1.61 (211) | +0.97 (221) |
+    | Battle Phase command | +0.53 (89) | +0.30 (95) |
+    | Yes or no | +0.17 (10) | +0.06 (6) |
+  - The commonest changes:
+    - at chain windows, activating where the network passed (191 and 204);
+    - in the Main Phase, setting a Spell or Trap where it activated, entered the Battle Phase or
+      ended the turn, and setting a monster where it summoned or activated.
+- **Not what longer training found.**
+  - At the 960's decisions where the search left the first choice, the 15,360 plays the answer
+    taken 92 times in 1,071.
+  - Where the search kept it, the 15,360 plays the same 24,879 times in 30,358.
+  - Of the 5,775 decisions where the 15,360 plays otherwise than the 960, the search took the
+    15,360's answer at 92.
+- **Checks.**
+  - The plain games ended as in the measure 514 of 514 times at both lengths.
+  - Played on:
+
+    | | 960 | 15,360 |
+    | --- | --- | --- |
+    | Games played on | 1,322,800 | 1,495,536 |
+    | A game searched | 2,574 | 2,910 |
+    | Stopped by the engine | 15,301 | 26,608 |
+    | Of them, a world it could not deal | 14,893 (1.1%) | 26,382 (1.8%) |
+
+    None came to another decision.
+  - L per 1,000 games played on: +3.62 and +3.04.
+
+Beside the reading, on the same deals:
+- The searched 960 is not told apart from the plain 15,360: +2.63 ± 2.24 points, game by game.
+- The searched 15,360 leads the searched 960 by +6.13 ± 2.16, about as much as the plain 15,360
+  leads the plain 960 (+5.54 ± 2.18 on these games).
+- Of the searched games' net extra wins, +1.0 of +42.0 (960) and +9.0 of +45.0 (15,360) are
+  against the 39 decks whose games with batch seven seated in `game-0104` average 22 turns or
+  more. Against those decks the 15,360's gain over the 960 is all in wins by the other player's
+  deck-out.
+
+What it decides, by the rules fixed before it ran:
+- **A teacher worth its next gate:** L is 2 points a game or more and over zero, and the 15,360's
+  L is at least half the 960's.
+- **A floor worth an arm:** F is at least a half, and L is over zero.
+- Not a shift only, since the 15,360's L is 95% of the 960's. The route is not closed.
+
+## Conclusion
+
+One look ahead, the network then playing both seats in worlds where what the seat cannot see is
+dealt again, finds about nine points a game of better play for `game-0104`'s champion. It finds
+as much after sixteen times the training as after the recipe's 960 updates. Four fifths of it
+lies behind answers the network gives under 5%, two thirds under 1%, often against a first
+choice it holds above 99%. A policy gradient moves such answers in proportion to their chance,
+and the recipe's exploration does not try them. Longer training did not find them: it changed
+other decisions, and on the same deals the search's gain adds to training's. One look ahead at
+960 updates plays about as well as sixteen times the training. By the rules fixed before it ran,
+both a floor on the network's confidence and the search as its teacher are worth their next
+steps. One deck tells of one deck.
+
+Next step: two designs, each to be agreed before anything runs.
+- The teacher's gate: whether a champion fitted to the search's answers in half the games gives
+  them at the other games' decisions. Its labels cost about 2,600 to 2,900 games played on for
+  each game searched.
+- The floor's arm: several decks read at several lengths, the answers it forces learned from at
+  full weight.
