@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import itertools
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -89,3 +91,90 @@ def test_an_outside_seat_is_handed_its_prompt_and_answered_in_the_engines_bytes(
             episode.answer(HUNDREDTH)
             with pytest.raises(DuelError, match="rejected"):
                 episode.advance()
+
+
+def test_against_the_pilots_the_other_side_is_a_pilot_seat() -> None:
+    listed = {"name": "a", "id": tool.PLACEHOLDER, "list": "/a.ydk", "main": [], "extra": []}
+    pooled = {"name": "monarch", "id": "monarch", "list": None, "main": [], "extra": []}
+    seats = tool.seats_of(listed, listed, 1, pilot=False, against="pilot")
+    assert seats[0] == {
+        "control": "caller",
+        "alone": False,
+        "observe": False,
+        "handover": False,
+        "policy": "generic",
+    }
+    assert seats[1]["control"] == "pilot" and seats[1]["policy"] == "generic"
+    # A deck of the pool is played by its own pilot; against the outside AI, as before.
+    assert "policy" not in tool.seats_of(pooled, pooled, 0, pilot=True, against="pilot")[0]
+    outside = tool.seats_of(pooled, listed, 0, pilot=True)
+    assert outside[0]["control"] == "outside" and outside[1]["control"] == "pilot"
+    with pytest.raises(ValueError):
+        tool.seats_of(pooled, pooled, 0, pilot=True, against="nobody")
+
+
+def matches(tmp_path: Path, gap: float, seed: int = 7) -> list[Path]:
+    """The three matches' games drawn from the logistic model: the network 2.0, the AI 1.0
+    and the pilots 0 strong, each deck its own strength, the first seat 0.2, and ``gap``
+    where the network meets the AI."""
+    import random
+
+    drawing = random.Random(seed)
+    decks = [f"d{index}" for index in range(10)]
+    strength = {deck: drawing.gauss(0.0, 0.5) for deck in decks}
+    players = {"network": 2.0, "ai": 1.0, "pilot": 0.0}
+    paths = []
+    for ours, theirs in tool.MATCHES:
+        games = []
+        for mine, other in itertools.product(decks, repeat=2):
+            for game in range(24):
+                outside = game % 2
+                first = outside == 1
+                x = players[ours] + strength[mine] - players[theirs] - strength[other]
+                x += 0.2 if first else -0.2
+                if (ours, theirs) == ("network", "ai"):
+                    x += gap
+                won = drawing.random() < 1.0 / (1.0 + math.exp(-x))
+                seat = 1 - outside
+                games.append(
+                    {
+                        "ours": mine,
+                        "theirs": other,
+                        "outside": outside,
+                        "seed": game,
+                        "winner": seat if won else outside,
+                    }
+                )
+        path = tmp_path / f"{ours}-{theirs}.json"
+        path.write_text(json.dumps({"ours": ours, "games": games}))
+        paths.append(path)
+    return paths
+
+
+def test_the_yardstick_finds_no_gap_where_strength_carries(tmp_path: Path) -> None:
+    result = tool.yardstick(matches(tmp_path, 0.0), resamples=60)
+    assert result["reading"] == "as its strength (not told apart)"
+    assert abs(result["strengths"]["network"] - 2.0) < 0.25
+    assert abs(result["strengths"]["ai"] - 1.0) < 0.25
+    assert abs(result["observed"] - result["foretold"]) < 0.03
+
+
+def test_the_yardstick_finds_the_gap_where_the_network_falls_short(tmp_path: Path) -> None:
+    result = tool.yardstick(matches(tmp_path, -0.6), resamples=60)
+    assert result["reading"] == "less than its strength"
+    assert abs(result["gap"] + 0.6) < 0.25
+    assert result["observed"] < result["foretold"]
+    assert "**less than its strength**" in tool.yardstick_shown(result)
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_duel_against_the_pilots_needs_no_outside_ai() -> None:
+    blackwing = {"name": "blackwing", "id": "blackwing", "list": None, "main": [], "extra": []}
+    monarch = {"name": "monarch", "id": "monarch", "list": None, "main": [], "extra": []}
+    with Environment(ROOT) as environment:
+        game = tool.played(
+            environment, None, None, blackwing, monarch, 1, 7, True, "cpu", against="pilot"
+        )
+    assert "failed" not in game and game["winner"] in (0, 1, None) and game["turns"] > 0
+    assert game["asked"] == 0

@@ -3694,6 +3694,23 @@ uv run python tools/outside_duels.py play OUT.json --bridge PATH/tools/edopro_ai
 uv run python tools/outside_duels.py report OUT.json
 ```
 
+With `--against pilot` the other side is the pilots in place of the outside AI
+(the generic one for a list) and no bridge is started: a third player against
+whom the network and the outside AI are both measured. `yardstick` reads the
+three matches, the network against the AI, the pilots against the AI and the
+network against the pilots, by a logistic model of players' and decks'
+strengths and the first seat, and tells how much more the network wins against
+the AI than its strength foretells, with an error of decks drawn again
+(experiments/2026-12-01-outside-ai-yardstick.md):
+
+```sh
+uv run python tools/outside_duels.py play NETWORK-VS-PILOT.json --checkpoint CHECKPOINT \
+    --against pilot --decks A.ydk B.ydk ...
+uv run python tools/outside_duels.py play PILOT-VS-AI.json --pilot \
+    --bridge PATH/tools/edopro_ai_bridge.mjs --decks A.ydk B.ydk ...
+uv run python tools/outside_duels.py yardstick NETWORK-VS-AI.json PILOT-VS-AI.json NETWORK-VS-PILOT.json
+```
+
 A seat of an episode can be played by a program outside it (`"control":
 "outside"`): at each of its seat's prompts `advance` hands it, as `outside`,
 the engine's messages to the seat since its last prompt and the board of both

@@ -2,8 +2,10 @@
 
     uv run python tools/outside_duels.py play OUT.json --bridge BRIDGE.mjs \\
         [--checkpoint CHECKPOINT | --pilot] --decks A.ydk B.ydk ... [--pool-decks NAME ...] \\
-        [--games 2] [--seed 2012] [--cards CARDS.json] [--node node]
+        [--games 2] [--seed 2012] [--cards CARDS.json] [--node node] [--against outside|pilot]
     uv run python tools/outside_duels.py report OUT.json
+    uv run python tools/outside_duels.py yardstick NETWORK-VS-AI.json PILOT-VS-AI.json \\
+        NETWORK-VS-PILOT.json [--resamples 2000]
 
 `play`: every pairing of the decks named, each deck against each and itself, `--games`
 deals a pairing (half with each side first), our side played by `--checkpoint` at its first
@@ -19,8 +21,23 @@ of the pool (`--pool-decks`) as itself. Each game's deck pair, seats, seed, winn
 answers go to OUT.json, a game the outside AI could not finish (an error, an answer the engine
 refused) apart from the results.
 
+With `--against pilot` the other side is played by the pilots in place of the outside AI (the
+generic one for a list), no outside AI is started, and `--bridge` is not needed: a third
+player against whom both our side and the outside AI are measured. `outside` in OUT.json is
+then the pilots' seat.
+
 `report`: our side's share of the games won, by pairing and in all, draws as half, the games
 that failed told apart.
+
+`yardstick`: what our network should win against the outside AI if its strength carried to it
+as it shows against the pilots (experiments/2026-12-01-outside-ai-yardstick.md). With each
+player's strength and each deck's, and the logistic model of a game's result, the network's
+logit against the AI is its logit against the pilots plus the pilots' logit against the AI,
+every ordered pairing of the decks played in all three, so that the decks' strengths cancel.
+The gap is the network's logit against the AI less that prediction, and its standard error is
+of decks drawn again (`--resamples` times; a pairing weighed by how often both of its decks
+are drawn). The cards our network never played hurt it alike against the pilots and the AI,
+so they do not enter the gap.
 """
 
 from __future__ import annotations
@@ -28,8 +45,11 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import math
+import random
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -105,24 +125,17 @@ def decks_of(args: argparse.Namespace, environment) -> list[dict[str, Any]]:
     return found
 
 
-def played(
-    environment,
-    model,
-    bridge: Bridge,
-    ours: dict,
-    theirs: dict,
-    outside: int,
-    seed: int,
-    pilot: bool,
-    device: str,
-    keep: bool = False,
-) -> dict[str, Any]:
-    """One duel, the outside AI in seat `outside` (seat 0 goes first)."""
-    from ygo_training.environment import DuelError
-    from ygo_training.inference import scored
+AGAINST = ("outside", "pilot")
 
-    decks = [theirs, ours] if outside == 0 else [ours, theirs]
-    # Our side: a deck's own pilot, or the generic one for a list.
+
+def seats_of(
+    ours: dict, theirs: dict, outside: int, pilot: bool, against: str = "outside"
+) -> list[dict[str, Any]]:
+    """The two seats of a duel: our side, played by the network (`caller`) or the pilots,
+    and the other side in seat `outside`, played by the outside AI or, `against` the pilots,
+    by them. A list is played by the generic pilot."""
+    if against not in AGAINST:
+        raise ValueError(f"the other side is one of {AGAINST}, not {against!r}")
     own = {
         "control": "pilot" if pilot else "caller",
         "alone": False,
@@ -131,9 +144,38 @@ def played(
     }
     if ours["list"] is not None:
         own["policy"] = "generic"
+    if against == "outside":
+        other = {"control": "outside", "alone": True, "observe": False, "handover": False}
+    else:
+        other = {"control": "pilot", "alone": False, "observe": False, "handover": False}
+        if theirs["list"] is not None:
+            other["policy"] = "generic"
     seats: list[dict[str, Any]] = [{}, {}]
-    seats[outside] = {"control": "outside", "alone": True, "observe": False, "handover": False}
+    seats[outside] = other
     seats[1 - outside] = own
+    return seats
+
+
+def played(
+    environment,
+    model,
+    bridge: Bridge | None,
+    ours: dict,
+    theirs: dict,
+    outside: int,
+    seed: int,
+    pilot: bool,
+    device: str,
+    keep: bool = False,
+    against: str = "outside",
+) -> dict[str, Any]:
+    """One duel, the other side in seat `outside` (seat 0 goes first): the outside AI, or
+    `against` the pilots, the pilots."""
+    from ygo_training.environment import DuelError
+    from ygo_training.inference import scored
+
+    decks = [theirs, ours] if outside == 0 else [ours, theirs]
+    seats = seats_of(ours, theirs, outside, pilot, against)
     setup = {
         "seed": seed,
         "decks": [deck["id"] for deck in decks],
@@ -149,16 +191,18 @@ def played(
         "follow": False,
     }
     game = {"ours": ours["name"], "theirs": theirs["name"], "outside": outside, "seed": seed}
-    bridge.ask(
-        {
-            "start": {
-                "seat": outside,
-                "deck": {"main": theirs["main"], "extra": theirs["extra"]},
-                "lp": [8000, 8000],
-                "seed": seed,
+    if against == "outside":
+        assert bridge is not None
+        bridge.ask(
+            {
+                "start": {
+                    "seat": outside,
+                    "deck": {"main": theirs["main"], "extra": theirs["extra"]},
+                    "lp": [8000, 8000],
+                    "seed": seed,
+                }
             }
-        }
-    )
+        )
     asked = 0
     with environment.start(setup) as episode:
         while True:
@@ -169,6 +213,7 @@ def played(
                 return game
             request = event.get("outside")
             if request is not None:
+                assert bridge is not None
                 asked += 1
                 messages = [unhex(message) for message in request["messages"]]
                 zones = {key: unhex(zone) for key, zone in request["zones"].items()}
@@ -214,7 +259,11 @@ def play(args: argparse.Namespace) -> None:
     done = {(g["ours"], g["theirs"], g["outside"], g["seed"]) for g in games}
     with Environment(ROOT) as environment:
         decks = decks_of(args, environment)
-        bridge = Bridge(args.node, args.bridge, args.cards)
+        bridge = None
+        if args.against == "outside":
+            if args.bridge is None:
+                raise SystemExit("--bridge names the outside AI's bridge")
+            bridge = Bridge(args.node, args.bridge, args.cards)
         try:
             for ours, theirs in itertools.product(decks, repeat=2):
                 for game in range(args.games):
@@ -233,6 +282,7 @@ def play(args: argparse.Namespace) -> None:
                         args.pilot,
                         args.device,
                         keep=args.records is not None,
+                        against=args.against,
                     )
                     record = found.pop("record", None)
                     if args.records is not None and record is not None:
@@ -248,6 +298,7 @@ def play(args: argparse.Namespace) -> None:
                         json.dumps(
                             {
                                 "ours": "pilots" if args.pilot else str(args.checkpoint),
+                                "against": args.against,
                                 "games": games,
                             },
                             indent=1,
@@ -256,7 +307,8 @@ def play(args: argparse.Namespace) -> None:
                     )
                     print(json.dumps(found), flush=True)
         finally:
-            bridge.close()
+            if bridge is not None:
+                bridge.close()
 
 
 def shares(results: list[float]) -> str:
@@ -280,7 +332,10 @@ def report(args: argparse.Namespace) -> None:
         by["our deck"].setdefault(game["ours"], []).append(won)
         by["their deck"].setdefault(game["theirs"], []).append(won)
         by["our seat"].setdefault("first" if ours == 0 else "second", []).append(won)
-    print(f"Our side: {found['ours']}; games won by our side, draws as half")
+    print(
+        f"Our side: {found['ours']}, against {found.get('against', 'outside')}; "
+        "games won by our side, draws as half"
+    )
     if every:
         print(f"In all: {shares(every)}")
     for kind, groups in by.items():
@@ -294,12 +349,161 @@ def report(args: argparse.Namespace) -> None:
         )
 
 
+# The three matches of the yardstick, by the players of our side and the other.
+MATCHES = (("network", "ai"), ("pilot", "ai"), ("network", "pilot"))
+# The gap is told apart from none at two standard errors.
+ERRORS = 2.0
+
+
+def results_of(path: Path, ours: str, theirs: str) -> list[dict[str, Any]]:
+    """A match's games, each its players, decks, whether our side went first and what it won
+    (draws as half); the games that failed left out."""
+    found = []
+    for game in json.loads(path.read_text(encoding="utf8"))["games"]:
+        if "failed" in game or game.get("failure"):
+            continue
+        seat = 1 - game["outside"]
+        won = 0.5 if game["winner"] is None else float(game["winner"] == seat)
+        found.append(
+            {
+                "players": (ours, theirs),
+                "decks": (game["ours"], game["theirs"]),
+                "first": seat == 0,
+                "won": won,
+            }
+        )
+    return found
+
+
+def fitted(
+    games: list[dict[str, Any]], decks: list[str], weights: list[float] | None = None
+) -> tuple[Any, Any]:
+    """The logistic model of a game's result, fitted by iterated least squares: our side's
+    player less the other's (the pilots fixed at 0), our deck less the other's (the first
+    deck fixed at 0), the first seat's edge, and the gap where the network meets the AI.
+    Its estimates and their covariance."""
+    import numpy as np
+
+    players = ["network", "ai"]
+    columns = len(players) + (len(decks) - 1) + 2
+    rows = np.zeros((len(games), columns))
+    place = {deck: index for index, deck in enumerate(decks[1:])}
+    for row, game in enumerate(games):
+        for player, sign in zip(game["players"], (1.0, -1.0)):
+            if player in players:
+                rows[row, players.index(player)] += sign
+        for deck, sign in zip(game["decks"], (1.0, -1.0)):
+            if deck in place:
+                rows[row, len(players) + place[deck]] += sign
+        rows[row, -2] = 1.0 if game["first"] else -1.0
+        rows[row, -1] = 1.0 if set(game["players"]) == {"network", "ai"} else 0.0
+    won = np.array([game["won"] for game in games])
+    weight = np.ones(len(games)) if weights is None else np.asarray(weights, dtype=float)
+    beta = np.zeros(columns)
+    for _ in range(50):
+        chance = 1.0 / (1.0 + np.exp(-(rows @ beta)))
+        spread = weight * chance * (1.0 - chance)
+        information = rows.T @ (spread[:, None] * rows) + 1e-9 * np.eye(columns)
+        step = np.linalg.solve(information, rows.T @ (weight * (won - chance)))
+        beta += step
+        if np.max(np.abs(step)) < 1e-10:
+            break
+    chance = 1.0 / (1.0 + np.exp(-(rows @ beta)))
+    spread = weight * chance * (1.0 - chance)
+    information = rows.T @ (spread[:, None] * rows) + 1e-9 * np.eye(columns)
+    return beta, np.linalg.inv(information)
+
+
+def yardstick_reading(gap: float, error: float) -> str:
+    if gap + ERRORS * error < 0:
+        return "less than its strength"
+    if gap - ERRORS * error > 0:
+        return "more than its strength"
+    return "as its strength (not told apart)"
+
+
+def yardstick(paths: list[Path], resamples: int = 2000, seed: int = 2012) -> dict[str, Any]:
+    """What the network wins against the AI beside what its strength against the pilots and
+    the pilots' against the AI foretell: the gap in the logistic model, with its error of
+    decks drawn again."""
+    if len(paths) != len(MATCHES):
+        raise SystemExit("the yardstick reads three matches: network-AI, pilots-AI, network-pilots")
+    games = [
+        game
+        for path, (ours, theirs) in zip(paths, MATCHES)
+        for game in results_of(path, ours, theirs)
+    ]
+    decks = sorted({deck for game in games for deck in game["decks"]})
+    beta, covariance = fitted(games, decks)
+    gap = float(beta[-1])
+    drawing = random.Random(seed)
+    gaps = []
+    for _ in range(resamples):
+        drawn = Counter(drawing.choice(decks) for _ in decks)
+        weights = [drawn[game["decks"][0]] * drawn[game["decks"][1]] for game in games]
+        gaps.append(float(fitted(games, decks, weights)[0][-1]))
+    mean = sum(gaps) / len(gaps)
+    error = math.sqrt(sum((value - mean) ** 2 for value in gaps) / max(len(gaps) - 1, 1))
+    shares = {}
+    for ours, theirs in MATCHES:
+        won = [game["won"] for game in games if game["players"] == (ours, theirs)]
+        shares[f"{ours}-{theirs}"] = (sum(won) / len(won), len(won))
+    # The network's share against the AI, and what the model without the gap foretells of
+    # the same games.
+    against = [game for game in games if game["players"] == ("network", "ai")]
+    foretold = []
+    for game in against:
+        x = float(beta[0]) - float(beta[1])
+        for deck, sign in zip(game["decks"], (1.0, -1.0)):
+            if deck in decks[1:]:
+                x += sign * float(beta[2 + decks[1:].index(deck)])
+        x += float(beta[-2]) * (1.0 if game["first"] else -1.0)
+        foretold.append(1.0 / (1.0 + math.exp(-x)))
+    return {
+        "shares": shares,
+        "strengths": {"network": float(beta[0]), "ai": float(beta[1]), "pilots": 0.0},
+        "first": float(beta[-2]),
+        "gap": gap,
+        "gap_model_error": float(math.sqrt(covariance[-1, -1])),
+        "gap_error": error,
+        "observed": shares["network-ai"][0],
+        "foretold": sum(foretold) / len(foretold),
+        "elo": gap * 400.0 / math.log(10.0),
+        "reading": yardstick_reading(gap, error),
+        "decks": len(decks),
+    }
+
+
+def yardstick_shown(result: dict[str, Any]) -> str:
+    shares = result["shares"]
+    lines = [
+        "Matches, our side's share of the games (draws as half):",
+        *(f"  {name}: {share:.1%} of {count}" for name, (share, count) in shares.items()),
+        (
+            f"The network against the AI: {result['observed']:.1%} won where its strength "
+            f"against the pilots foretells {result['foretold']:.1%}."
+        ),
+        (
+            f"The gap: {result['gap']:+.3f} ± {result['gap_error']:.3f} in the logit "
+            f"({result['elo']:+.0f} Elo; the model's own error ± {result['gap_model_error']:.3f}), "
+            f"{result['decks']} decks drawn again: **{result['reading']}**."
+        ),
+    ]
+    return "\n".join(lines)
+
+
+def measured(args: argparse.Namespace) -> None:
+    result = yardstick(args.matches, args.resamples)
+    print(yardstick_shown(result))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
     playing = commands.add_parser("play")
     playing.add_argument("output", type=Path)
-    playing.add_argument("--bridge", type=Path, required=True)
+    playing.add_argument("--bridge", type=Path)
+    playing.add_argument("--against", choices=AGAINST, default="outside")
     playing.add_argument("--cards", type=Path)
     playing.add_argument("--node", default="node")
     side = playing.add_mutually_exclusive_group(required=True)
@@ -316,8 +520,11 @@ def main() -> None:
     )
     reading = commands.add_parser("report")
     reading.add_argument("output", type=Path)
+    measuring = commands.add_parser("yardstick")
+    measuring.add_argument("matches", type=Path, nargs=3)
+    measuring.add_argument("--resamples", type=int, default=2000)
     args = parser.parse_args()
-    {"play": play, "report": report}[args.command](args)
+    {"play": play, "report": report, "yardstick": measured}[args.command](args)
 
 
 if __name__ == "__main__":
