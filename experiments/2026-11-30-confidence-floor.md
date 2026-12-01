@@ -1,13 +1,14 @@
 # A floor on the network's confidence
 
-**Status:** FUTURE
+**Status:** INVALIDATED (withdrawn on 2026-12-01, before it ran: the floor as built is
+unstable; see the last section)
 
 **Proposed:** 2026-11-30, as the next step that
 [A search with the network as its judge](2026-11-29-network-search.md) set for a floor, its
 rules having found one worth an arm. Both next steps were taken up that day, and this design
 was agreed that day, before it ran.
 
-**Last updated:** 2026-11-30 (proposed and agreed)
+**Last updated:** 2026-12-01 (withdrawn before it ran)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -102,3 +103,44 @@ On the CUDA machine, after the step fork's arms, whose control and seed it reads
   1,440, the floors' and the control's, is measured with `POINT=1440 MEAN_KEPT=1
   PARTS=measure`. The arms are read by `ARM=floor-report` (`tools/confidence_floor.py report`,
   `tests/test_confidence_floor.py`).
+
+## Withdrawn before it ran (2026-12-01)
+
+As built, the floor makes the policy sink and then blow up. Its arms were withdrawn before
+they ran. A floor redesigned against this is to be agreed before anything runs.
+
+**Why, from the code.**
+- A forced answer is kept with the drawing network's own chance (`floor.applied`), so its
+  ratio starts at 1 however unlikely the answer.
+- Most forced answers lose. The clip lets each update push a losing one down by up to a fifth
+  of its kept chance, and the next duels keep the lower chance.
+- The floor forces it at the same rate however unlikely it becomes, so nothing ends the fall.
+  By the recipe's own draw, an answer's push fades with its chance.
+- Once chances that small are kept, a losing answer kept an update or two earlier can have a
+  ratio of many powers of ten. The clip bounds the ratio of a negative advantage only from
+  below (`ppo.joint_ppo_loss_components`), so single updates move the policy by a KL in the
+  hundreds and beyond.
+- A loss gone non-finite does not stop a run: scores of NaN draw the first answer
+  (`inference._sample_with_seeds`), and the run goes on.
+
+**Measured** on 2026-12-01, on `game-0104`'s champion from its 960th update, by the recipe
+with `--floor` as built, in a clone of this repository:
+
+| Run | Entropy of its duels | KL of an update |
+|---|---|---|
+| ε = 0.03, one run | 0.31 at the start, 0.20 at 100 updates, 0.15 at 200, 0.095 at 300 | 0.003 at the start, 0.15 at 300; single updates at 119 (the 260th) and 7.6e5 (the 287th) |
+| ε = 0.10, one run | 0.34 at the start, 0.25 at 78 updates | 0.006 to 0.011 |
+| `game-0104`'s own run, no floor ([A champion sixteen times as long](2026-11-28-champion-extended.md)) | 0.27 to 0.28 over the same updates, 0.27 to 0.30 to 15,360 | about 0.002 |
+
+- The two shares sink at the same pace: the clip sets it, not the share.
+- Two runs taking turns at one network's pass, whose duels are staler: the KL passed 1
+  within 49 to 75 updates a run, and the loss reached 1e10 to 1e28 by 119 to 145.
+- ε = 0.01 was not measured.
+
+**Decision.** An arm of 960 updates at ε = 0.03 would blow up in its first half. At ε = 0.01
+nothing in the mechanism keeps it stable. The arms were withdrawn and are not read.
+
+**Next step.** A floor that bounds how far a losing forced answer is pushed down, with a run
+that stops on a loss gone non-finite, designed and agreed before it runs. The question this
+record asked stays open: whether trying the answers the network is sure against buys more of
+a champion's gain over a doubling than the recipe does.
