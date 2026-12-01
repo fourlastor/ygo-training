@@ -1,10 +1,10 @@
 # Another family's AI, on a yardstick
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-01, and agreed the same day before it ran, its readings fixed with it.
 
-**Last updated:** 2026-12-01 (proposed and agreed)
+**Last updated:** 2026-12-01 (proposed, agreed and read the same day: as its strength)
 
 The question: does batch seven's network win as much against a duel AI of another family as
 its strength against a third player foretells?
@@ -67,3 +67,41 @@ twenty minutes each.
 
 Made by `tools/outside_duels.py` (`play --against pilot`, where the other side is the pilots
 in place of the outside AI; `yardstick`), tested in `tests/test_outside_duels.py`.
+
+## Results (read on 2026-12-01)
+
+Made on the development machine's processor by the design's commands. Both new matches
+played every game to its end, with no duel failed or stopped at a limit; one game of the
+pilots against the AI was drawn.
+
+Our side's share of the 2,450 games of each match, as a whole and by the seat it began in:
+
+| Match | Share | Going first | Going second |
+| --- | --- | --- | --- |
+| The network against the AI (2026-11-28) | 62.7% | 69.4% | 55.9% |
+| The pilots against the AI | 34.5% | 38.6% | 30.4% |
+| The network against the pilots | 73.3% | 78.1% | 68.4% |
+
+By the reading fixed before it ran: **as its strength**. The gap is +0.170 ± 0.145 in the
+logit (+30 Elo), under two standard errors of the 35 decks drawn again; the model's own
+error is ± 0.079. The network won 62.7% against the AI, where its strength against the
+pilots and the AI's foretell 59.0%.
+
+Told beside:
+- The strengths, each over the pilots: the network +1.11 in the logit (+193 Elo), the AI
+  +0.71 (+123 Elo). On these decks the AI beats the pilots, and the network beats both.
+- The first seat: +0.26 in the logit, 56.5% of the games between equals.
+- Two standard errors of the gap span −0.12 to +0.46 in the logit (−21 to +80 Elo): from
+  some 56% to 70% against the AI, where 59.0% is foretold.
+
+## Conclusion
+
+Batch seven's network wins against a duel AI of another family what its strength against a
+third player foretells. Its 73.3% against the policies' generic pilot, with the AI's 65.5%
+against the same pilot, foretells 59.0% against the AI, and it won 62.7%. Nothing of its
+strength is shown to stay within the players it was made among: by two standard errors it
+loses no more than some 20 Elo against the other family. The reading holds only where
+strengths add. A style that favours the AI against the pilot and not against the network,
+or the reverse, would sit in the gap too.
+
+Next step: none designed.
