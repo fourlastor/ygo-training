@@ -1185,7 +1185,9 @@ class PpoOptimizer:
         holds decisions of hundreds of them. A network kept off the card
         (`TrainerConfig.resident_teachers`) is brought to it for its decisions. The
         answers are what a call on a minibatch would give, but for the last digits
-        of a batch of other decisions; none where the run holds nothing."""
+        of a batch of other decisions; none where the run holds nothing. Where the
+        duels are played again from a record (`distill_records`), the scores recorded
+        beside each answer, no network asked."""
         if self.reference is None:
             return None
         held: dict[int, list[int]] = defaultdict(list)
@@ -1194,6 +1196,28 @@ class PpoOptimizer:
                 held[int(sample.step.get("_held_to", 0))].append(index)
         if not held:
             return None
+        recorded = [
+            index
+            for indices in held.values()
+            for index in indices
+            if "frozen_scores" in samples[index].step
+        ]
+        if recorded:
+            # Played again from a record (`distill_records`): the scores recorded
+            # beside each answer, no network asked.
+            if len(recorded) != sum(len(indices) for indices in held.values()):
+                raise RuntimeError("an update holds decisions with recorded scores and without")
+            offsets = torch.full((len(samples),), -1, dtype=torch.long)
+            lengths = torch.zeros(len(samples), dtype=torch.long)
+            parts = []
+            filled = 0
+            for index in sorted(recorded):
+                scores = samples[index].step["frozen_scores"].float()
+                parts.append(scores)
+                offsets[index] = filled
+                lengths[index] = len(scores)
+                filled += len(scores)
+            return FrozenAnswers(torch.cat(parts), offsets, lengths, 0)
         networks = {0: self.reference, 1: self.second_reference}
         networks.update({2 + index: teacher for index, teacher in enumerate(self.distill_teachers)})
         parts: list[torch.Tensor] = []

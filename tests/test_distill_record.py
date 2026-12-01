@@ -127,3 +127,15 @@ def test_every_game_is_in_one_part_and_a_part_needs_few_networks(tmp_path):
                 assert other in part["champions"] and not part["reference"]
             else:
                 assert part["reference"]
+
+
+def test_workers_share_the_parts_so_that_each_has_about_as_many_games():
+    sizes = [31_000, 900, 4_000, 31_000, 1_200, 800, 31_000, 2_500, 1_100, 3_000]
+    parts = [{"part": index, "games": list(range(size))} for index, size in enumerate(sizes)]
+    for workers in (1, 2, 3, 4):
+        held = distill_record.shares(parts, workers)
+        assert sorted(part["part"] for mine in held for part in mine) == list(range(len(sizes)))
+        loads = [sum(len(part["games"]) for part in mine) for mine in held]
+        assert max(loads) - min(loads) <= max(sizes)
+    # The same shares each time it is asked, whichever worker asks.
+    assert distill_record.shares(parts, 3) == distill_record.shares(parts, 3)

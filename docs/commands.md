@@ -3355,6 +3355,16 @@ and fifty-six teachers, on-policy and from a record"):
   its network gave the decision's answers, and each game's digest. A part is written whole
   or not at all; processes share the parts by `--worker` and `--workers`.
 
+- **`join`** puts every part together as a student reads them: each game by its deal, and
+  every decision's answer, width and scores, read from the disk as they are asked for.
+
+A run taught from the record (`train --distill-record runs/distill-record-256`, beside the
+run's own arguments) deals its updates as the run would, and plays each duel again by its
+recorded answers (`ygo_training/distill_records.py`). The student is asked at every
+decision, as with `--frozen-play`. Each step keeps the scores recorded beside its answer, and
+the update is held to them; no teacher is loaded or asked. A duel that does not end with its
+recorded digest, after as many decisions, stops the run.
+
 ```sh
 uv run python tools/distill_record.py deals ARGUMENTS.json runs/distill-record-256 \
   --start 82800 --updates 4096
@@ -3363,6 +3373,7 @@ uv run python tools/distill_record.py parts runs/distill-record-256 \
 OMP_NUM_THREADS=8 nice -n 19 ionice -c 3 uv run python tools/distill_record.py record \
   runs/distill-record-256 --champions runs/distill-record-256/champions \
   --reference runs/expanded-pool/batch-seven-mean/3840.pt --worker 0 --workers 3
+uv run python tools/distill_record.py join runs/distill-record-256
 ```
 
 ## Teachers on the card

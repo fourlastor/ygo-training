@@ -216,6 +216,11 @@ class TrainerConfig:
     # the rollout's temperature (`drawn`), the student's chances and values
     # kept beside; none, the student.
     frozen_play: str | None = None
+    # The record a distillation's duels are played again from
+    # (`distill_records.py`, `tools/distill_record.py`): each decision answered as
+    # the network it is held to answered it, held to the scores recorded beside
+    # it, no teacher loaded; none, the duels are played as they are.
+    distill_record: str | None = None
     duel_gae_lambda: float = 1.0
     board_representation: str = "mean-pool"
     # How wide the network is: a card's identity and what its answers are told
@@ -461,6 +466,17 @@ class TrainerConfig:
             raise ValueError("rollout_temperature must be positive")
         if not 0.0 <= self.floor < 1.0:
             raise ValueError("floor is a share of decisions: at least 0 and under 1")
+        if self.distill_record is not None:
+            if not self.distill_reference:
+                raise ValueError(
+                    "distill_record plays a distillation's duels: it needs distill_reference"
+                )
+            if self.frozen_play is not None:
+                raise ValueError("distill_record and frozen_play are one or the other")
+            if self.floor > 0.0:
+                raise ValueError(
+                    "distill_record and floor do not go together: the student plays no answer"
+                )
         if self.frozen_play is not None:
             from .frozen_play import PLAYS
 

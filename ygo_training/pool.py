@@ -441,6 +441,26 @@ def _first_choices(
     return logits.argmax(-1)
 
 
+def _frozen_found(
+    frozen: Any,
+    games: list[dict[str, Any]],
+    players: list[int],
+    learner: str,
+    given: dict[str, np.ndarray],
+    seeds: list[int],
+    temperature: float,
+    device: str,
+) -> tuple[tuple[np.ndarray, Any] | None, dict[int, Any] | None]:
+    """What `_frozen_answers` gives, and where the play is a record's
+    (`distill_records.RecordedPlay`) the scores recorded beside each answer, by
+    its place among ``given``'s decisions: every one of them is recorded."""
+    if frozen.how == "recorded":
+        places, played, scores = frozen.answered(games, players, learner)
+        return (places, played), dict(zip(places.tolist(), scores, strict=True))
+    found = _frozen_answers(frozen, games, players, learner, given, seeds, temperature, device)
+    return found, None
+
+
 def _frozen_answers(
     frozen: Any,
     games: list[dict[str, Any]],
@@ -682,11 +702,15 @@ def sampled_games(
         asked["pool_graph_batches"] = 0.0
 
     def noted(round_: Round) -> Round:
-        """What a round took and which duels ended in it."""
+        """What a round took and which duels ended in it: a recorded duel ends as
+        it was recorded."""
         for part, seconds in round_.seconds.items():
             asked[f"pool_{part}_seconds"] = asked.get(f"pool_{part}_seconds", 0.0) + seconds
         for over in round_.finished:
-            ended[int(over["duel"]) - first] = over
+            place = int(over["duel"]) - first
+            ended[place] = over
+            if frozen is not None and frozen.how == "recorded":
+                frozen.ended(games[place], over["digest"], len(steps[place]))
         return round_
 
     def answered(round_: Round) -> Any:
@@ -727,10 +751,11 @@ def sampled_games(
 
             floored, covered = floors.coins(given, seeds, floor)
             asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
-        # The answers the networks the decisions are held to play (`frozen_play`).
-        frozen_found = None
+        # The answers the networks the decisions are held to play (`frozen_play`),
+        # or their record's, with the scores recorded beside them.
+        frozen_found = recorded = None
         if frozen is not None:
-            frozen_found = _frozen_answers(
+            frozen_found, recorded = _frozen_found(
                 frozen,
                 [games[place] for place in np.asarray(places)[mine].tolist()],
                 round_.player[mine].tolist(),
@@ -785,18 +810,31 @@ def sampled_games(
         if graphs is not None:
             asked["pool_graph_batches"] += float(made is not None)
         kinds = round_.arrays["action_kind"][mine, chosen[mine]]
-        for place, row, answer, log_prob, value, player, transaction, label, question, kind in zip(
-            np.asarray(places)[mine].tolist(),
-            round_.row[mine].tolist(),
-            chosen[mine].tolist(),
-            log_probs.tolist(),
-            values.tolist(),
-            round_.player[mine].tolist(),
-            round_.transaction[mine].tolist(),
-            round_.label[mine].tolist(),
-            round_.arrays["decision_kind"][mine].tolist(),
-            kinds.tolist(),
-            strict=True,
+        for at, (
+            place,
+            row,
+            answer,
+            log_prob,
+            value,
+            player,
+            transaction,
+            label,
+            question,
+            kind,
+        ) in enumerate(
+            zip(
+                np.asarray(places)[mine].tolist(),
+                round_.row[mine].tolist(),
+                chosen[mine].tolist(),
+                log_probs.tolist(),
+                values.tolist(),
+                round_.player[mine].tolist(),
+                round_.transaction[mine].tolist(),
+                round_.label[mine].tolist(),
+                round_.arrays["decision_kind"][mine].tolist(),
+                kinds.tolist(),
+                strict=True,
+            )
         ):
             taken = steps[place]
             step = {
@@ -817,6 +855,9 @@ def sampled_games(
                 and keeps_label(int(games[place]["seed"]), len(taken), label_fraction)
             ):
                 step["teacher_chosen"] = label
+            if recorded is not None:
+                # What the update holds the decision to (`distill_records`).
+                step["frozen_scores"] = recorded[at]
             taken.append(step)
         return chosen
 
@@ -1068,7 +1109,11 @@ class Stream:
         for part, seconds in round_.seconds.items():
             asked[f"pool_{part}_seconds"] = asked.get(f"pool_{part}_seconds", 0.0) + seconds
         for over in round_.finished:
-            self.ended.append((int(over["duel"]), over))
+            duel = int(over["duel"])
+            self.ended.append((duel, over))
+            if self.frozen is not None and self.frozen.how == "recorded":
+                # A recorded duel ends as it was recorded (`distill_records`).
+                self.frozen.ended(self.games[duel], over["digest"], len(self.steps[duel]))
         kept = [(round_.samples.get("duel"), round_.samples.get("row")), (round_.duel, round_.row)]
         for duels, rows in kept:
             if rows is not None:
@@ -1134,10 +1179,11 @@ class Stream:
 
             floored, covered = floors.coins(given, seeds, self.floor)
             asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
-        # The answers the networks the decisions are held to play (`frozen_play`).
-        frozen_found = None
+        # The answers the networks the decisions are held to play (`frozen_play`),
+        # or their record's, with the scores recorded beside them.
+        frozen_found = recorded = None
         if self.frozen is not None:
-            frozen_found = _frozen_answers(
+            frozen_found, recorded = _frozen_found(
                 self.frozen,
                 [self.games[duels[row]] for row in mine.tolist()],
                 round_.player[mine].tolist(),
@@ -1192,31 +1238,45 @@ class Stream:
         if self.graphs is not None:
             asked["pool_graph_batches"] += float(made is not None)
         kinds = round_.arrays["action_kind"][mine, chosen[mine]]
-        for duel, row, answer, log_prob, value, player, transaction, question, kind in zip(
-            [duels[row] for row in mine.tolist()],
-            round_.row[mine].tolist(),
-            chosen[mine].tolist(),
-            log_probs.tolist(),
-            values.tolist(),
-            round_.player[mine].tolist(),
-            round_.transaction[mine].tolist(),
-            round_.arrays["decision_kind"][mine].tolist(),
-            kinds.tolist(),
-            strict=True,
-        ):
-            self.steps[duel].append(
-                {
-                    "row": row,
-                    "chosen": answer,
-                    "log_prob": log_prob,
-                    "value": value,
-                    "player": player,
-                    "transaction": transaction,
-                    # DIAGNOSTIC_STEP_KEYS, as in `sampled_games`.
-                    "prompt_type": self.pool.decision_names[question],
-                    "action_kind": self.pool.choice_names[kind],
-                }
+        for at, (
+            duel,
+            row,
+            answer,
+            log_prob,
+            value,
+            player,
+            transaction,
+            question,
+            kind,
+        ) in enumerate(
+            zip(
+                [duels[row] for row in mine.tolist()],
+                round_.row[mine].tolist(),
+                chosen[mine].tolist(),
+                log_probs.tolist(),
+                values.tolist(),
+                round_.player[mine].tolist(),
+                round_.transaction[mine].tolist(),
+                round_.arrays["decision_kind"][mine].tolist(),
+                kinds.tolist(),
+                strict=True,
             )
+        ):
+            step = {
+                "row": row,
+                "chosen": answer,
+                "log_prob": log_prob,
+                "value": value,
+                "player": player,
+                "transaction": transaction,
+                # DIAGNOSTIC_STEP_KEYS, as in `sampled_games`.
+                "prompt_type": self.pool.decision_names[question],
+                "action_kind": self.pool.choice_names[kind],
+            }
+            if recorded is not None:
+                # What the update holds the decision to (`distill_records`).
+                step["frozen_scores"] = recorded[at]
+            self.steps[duel].append(step)
         return chosen
 
     def _handed(self, duels: int) -> tuple[list[dict[str, Any]], list[int]]:

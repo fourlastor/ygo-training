@@ -32,6 +32,7 @@ from .checkpoints import (
 )
 from .config import TrainerConfig
 from .critic import SightedCritic, drawn, transaction_roots
+from .distill_records import DistillRecord, RecordedPlay, Unasked
 from .environment import listed, pool
 from .frozen_play import FrozenPlay
 from .graphs import Graphs
@@ -237,7 +238,9 @@ class PpoTrainer(Trainer):
         # where they are few, in the machine's memory where they are many, each
         # brought to the card for its decisions of an update
         # (`optimization.PpoOptimizer._frozen_answers`).
-        self.distill_teachers: list[PolicyValueNet] = []
+        # Taught from a record, a teacher is never asked, nor loaded: its scores are
+        # the record's (`distill_records`).
+        self.distill_teachers: list[torch.nn.Module] = []
         if config.distill_teachers:
             assert self.reference_description is not None
             self.reference_description["teachers"] = []
@@ -247,12 +250,18 @@ class PpoTrainer(Trainer):
             for named, decks in zip(
                 config.distill_teachers, config.distill_teacher_decks or [], strict=True
             ):
-                network, described = self._frozen(named, kept)
+                if config.distill_record is not None:
+                    network: torch.nn.Module = Unasked()
+                    described = {"path": str(Path(named).resolve()), "recorded": True}
+                else:
+                    network, described = self._frozen(named, kept)
                 self.distill_teachers.append(network)
                 self.reference_description["teachers"].append({**described, "decks": list(decks)})
         # Where the networks a distillation's decisions are held to play its
         # duels in the student's place (`frozen_play`).
-        self.frozen_play: FrozenPlay | None = None
+        self.frozen_play: FrozenPlay | RecordedPlay | None = None
+        if config.distill_record is not None:
+            self.frozen_play = RecordedPlay(DistillRecord(Path(config.distill_record)))
         if config.frozen_play is not None:
             assert self.reference is not None
             self.frozen_play = FrozenPlay.of(

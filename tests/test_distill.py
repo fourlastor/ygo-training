@@ -391,6 +391,48 @@ def test_answers_asked_before_the_minibatches_are_those_a_minibatch_would_get(mo
         assert torch.allclose(stored.distill_by_network[network], part, atol=1e-5)
 
 
+def test_scores_recorded_beside_the_answers_stand_in_for_the_networks(model):
+    """Played again from a record (`distill_records`), a step keeps the scores its
+    network gave its answers: the update is held to them as to that network's, and
+    no network is asked."""
+    from ygo_training.distill_records import Unasked
+
+    held = taught(model, shaken(model), [shaken(model), shaken(model)])
+    duels = [duel("old", "fresh"), duel("older", "old"), duel("old", "older", decisions=4)]
+    samples, advantages, _ = held.prepare_samples(duels)
+    indices = list(range(len(samples)))
+    live = held._frozen_answers(samples)
+    asked = held.objective(samples, advantages, indices)
+    for index, sample in enumerate(samples):
+        if live.offsets[index] >= 0:
+            start, length = int(live.offsets[index]), int(live.lengths[index])
+            sample.step["frozen_scores"] = live.flat[start : start + length].clone()
+    held.reference = Unasked()
+    held.distill_teachers = [Unasked(), Unasked()]
+    recorded = held._frozen_answers(samples)
+    assert recorded.calls == 0
+    width = 5
+    assert torch.equal(recorded.gathered(indices, width), live.gathered(indices, width))
+    held._answers = recorded
+    stored = held.objective(samples, advantages, indices)
+    held._answers = None
+    assert float(stored.distill_loss) == float(asked.distill_loss)
+    assert torch.equal(stored.distill_divergences, asked.distill_divergences)
+    del samples[0].step["frozen_scores"]
+    with pytest.raises(RuntimeError, match="recorded scores and without"):
+        held._frozen_answers(samples)
+
+
+def test_a_record_plays_a_distillations_duels_and_no_others():
+    with pytest.raises(ValueError, match="distill_record plays a distillation"):
+        TrainerConfig(workers=2, duels=2, device="cpu", seed=45, distill_record="record")
+    with pytest.raises(ValueError, match="one or the other"):
+        config(distill_record="record", frozen_play="first")
+    with pytest.raises(ValueError, match="floor do not go together"):
+        config(distill_record="record", floor=0.1)
+    assert config(distill_record="record").distill_record == "record"
+
+
 def test_an_update_asks_each_frozen_network_once_for_all_its_decisions(model):
     held = taught(model, copy.deepcopy(model), [shaken(model), shaken(model)], minibatch=2)
     metrics = held.update([duel("old", "older"), duel("older", "fresh")])

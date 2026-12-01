@@ -8,6 +8,7 @@ and is held to the recorded scores, no network asked.
     uv run python tools/distill_record.py parts OUT --teachers TEACHERS --group 8
     OMP_NUM_THREADS=8 uv run python tools/distill_record.py record OUT --champions FOLDER \\
         --reference CHECKPOINT [--worker 0 --workers 3]
+    uv run python tools/distill_record.py join OUT
 
 deals. The games the run of the train arguments in ARGUMENTS (a JSON list) deals, as its
 coordinator deals them (`orchestration.Coordinator`): the rollouts from START, the run's
@@ -17,8 +18,9 @@ into OUT/deals.npz, and the arguments beside them.
 parts. The games in parts that each need few networks. A seat is held to the champion of its
 deck where its deck has one (`--teachers`, the run's `distill_teachers` file) and to the
 reference otherwise. The decks with a champion go in groups of `--group`: a part holds the
-games of a group's learners against a group's decks, or against decks with none, so that it
-needs two groups' champions at most, or one and the reference (OUT/parts.json).
+games of a group's learners against a group's decks, or where either deck has no champion
+against the reference, so that it needs two groups' champions at most, or one and the
+reference (OUT/parts.json).
 
 record. The parts not recorded yet, each played by its networks at their first choice through
 the policies' pool (`pool.taught_games`, `scored`), into OUT/parts/K: its games
@@ -26,9 +28,13 @@ the policies' pool (`pool.taught_games`, `scored`), into OUT/parts/K: its games
 (`answers.npy`), how many answers it offered (`widths.npy`) and the scores of those answers
 (`scores.npy`, in the decisions' order). A part is written whole or not at all, so a
 recording stopped goes on from the part it stood at; with `--workers` each process takes
-the parts of its own `--worker`. A recording binds the games to the engine, the scripts, the
+its `--worker`'s share of the parts, shared so that each has about as many games. A recording binds the games to the engine, the scripts, the
 card database, the pilots and the networks it was made with (OUT/about.json): played again
 with others, a game ends with another digest.
+
+join. Every part recorded, put together as a student reads them (`distill_records`): OUT/joined,
+each game by its deal with its digest, its decisions and where they start, and every
+decision's answer, width and scores. Each game listed is there once, or nothing is written.
 """
 
 from __future__ import annotations
@@ -186,11 +192,9 @@ def parts(args: argparse.Namespace) -> None:
     group_of = {deck: index // args.group for index, deck in enumerate(champions)}
     learners = [decks[index] for index in arrays["learner"]]
     opponents = [decks[index] for index in arrays["opponent"]]
-    if any(deck not in taught for deck in learners):
-        raise SystemExit("a learner's deck has no champion")
     keyed: dict[tuple[int, int], list[int]] = {}
     for index, (learner, opponent) in enumerate(zip(learners, opponents, strict=True)):
-        key = (group_of[learner], group_of.get(opponent, -1))
+        key = (group_of.get(learner, -1), group_of.get(opponent, -1))
         keyed.setdefault(key, []).append(index)
     found = []
     for number, (key, games) in enumerate(sorted(keyed.items())):
@@ -202,7 +206,7 @@ def parts(args: argparse.Namespace) -> None:
                 "learners": learner_group,
                 "opponents": opponent_group,
                 "champions": sorted(named),
-                "reference": opponent_group < 0,
+                "reference": min(key) < 0,
                 "games": games,
             }
         )
@@ -215,6 +219,18 @@ def parts(args: argparse.Namespace) -> None:
         f"{len(found)} parts of {len(champions)} champions in groups of {args.group}: "
         f"{sizes[0]} to {sizes[-1]} games, {sum(sizes)} in all"
     )
+
+
+def shares(parts: list[dict[str, Any]], workers: int) -> list[list[dict[str, Any]]]:
+    """The parts each of ``workers`` processes records: the largest first, each to the
+    one with the fewest games so far, so that they end near one another."""
+    held: list[list[dict[str, Any]]] = [[] for _ in range(workers)]
+    loads = [0] * workers
+    for part in sorted(parts, key=lambda part: (-len(part["games"]), part["part"])):
+        least = min(range(workers), key=lambda worker: (loads[worker], worker))
+        held[least].append(part)
+        loads[least] += len(part["games"])
+    return held
 
 
 def record(args: argparse.Namespace) -> None:
@@ -255,7 +271,7 @@ def record(args: argparse.Namespace) -> None:
             fingerprints[str(path)] = value_fingerprint(model.state_dict())
         return loaded[path]
 
-    mine = [part for part in planned["parts"] if part["part"] % args.workers == args.worker]
+    mine = shares(planned["parts"], args.workers)[args.worker]
     started = time.perf_counter()
     played = 0
     with DuelPool(ROOT, threads=args.pool_threads, slots=args.pool_slots) as duels:
@@ -357,6 +373,70 @@ def record(args: argparse.Namespace) -> None:
     del torch
 
 
+def join(args: argparse.Namespace) -> None:
+    from ygo_training.distill_records import JOINED
+
+    out = Path(args.out)
+    arrays, _ = read_deals(out)
+    planned = json.loads((out / "parts.json").read_text(encoding="utf8"))["parts"]
+    folders = [out / "parts" / f"{part['part']:05d}" for part in planned]
+    missing = [folder for folder in folders if not (folder / "games.json").is_file()]
+    if missing:
+        raise SystemExit(f"{len(missing)} parts are not recorded yet, the first {missing[0]}")
+    seeds, digests, decisions, step_start, score_start = [], [], [], [], []
+    steps = scored = 0
+    sizes = []
+    for folder in folders:
+        games = json.loads((folder / "games.json").read_text(encoding="utf8"))["games"]
+        widths = np.load(folder / "widths.npy")
+        if sum(game["decisions"] for game in games) != len(widths):
+            raise SystemExit(f"{folder}: its games' decisions are not its widths'")
+        # Where each decision's scores start among the part's.
+        starts = np.zeros(len(widths) + 1, dtype=np.int64)
+        np.cumsum(widths, out=starts[1:])
+        at = 0
+        for game in games:
+            seeds.append(int(game["seed"]))
+            digests.append(int(game["digest"], 16))
+            decisions.append(int(game["decisions"]))
+            step_start.append(steps + at)
+            score_start.append(scored + int(starts[at]))
+            at += int(game["decisions"])
+        sizes.append((len(widths), int(starts[-1])))
+        steps += len(widths)
+        scored += int(starts[-1])
+    listed = np.sort(arrays["seed"])
+    found = np.asarray(seeds, dtype=np.int64)
+    order = np.argsort(found, kind="stable")
+    if not np.array_equal(found[order], listed):
+        raise SystemExit("the parts do not hold every game listed, each once")
+    part_folder = out / f"{JOINED}.part"
+    part_folder.mkdir(parents=True, exist_ok=True)
+    answers = np.lib.format.open_memmap(part_folder / "answers.npy", "w+", np.int16, (steps,))
+    widths = np.lib.format.open_memmap(part_folder / "widths.npy", "w+", np.int16, (steps,))
+    scores = np.lib.format.open_memmap(part_folder / "scores.npy", "w+", np.float32, (scored,))
+    steps = scored = 0
+    for folder, (count, width) in zip(folders, sizes, strict=True):
+        answers[steps : steps + count] = np.load(folder / "answers.npy")
+        widths[steps : steps + count] = np.load(folder / "widths.npy")
+        scores[scored : scored + width] = np.load(folder / "scores.npy")
+        steps += count
+        scored += width
+    for written in (answers, widths, scores):
+        written.flush()
+    del answers, widths, scores
+    np.savez(
+        part_folder / "games.npz",
+        seed=found[order],
+        digest=np.asarray(digests, dtype=np.uint64)[order],
+        decisions=np.asarray(decisions, dtype=np.int32)[order],
+        step_start=np.asarray(step_start, dtype=np.int64)[order],
+        score_start=np.asarray(score_start, dtype=np.int64)[order],
+    )
+    os.replace(part_folder, out / JOINED)
+    print(f"{len(found)} games, {steps} decisions, {scored} scores joined in {out / JOINED}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -389,6 +469,9 @@ def main() -> None:
     recording.add_argument("--pool-threads", type=int, default=8)
     recording.add_argument("--pool-slots", type=int, default=84)
     recording.set_defaults(func=record)
+    joining = commands.add_parser("join")
+    joining.add_argument("out")
+    joining.set_defaults(func=join)
     args = parser.parse_args()
     if args.command == "record":
         import torch

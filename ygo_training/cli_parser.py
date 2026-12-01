@@ -231,6 +231,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--distill-record",
+        default=None,
+        help=(
+            "a record of a distillation's duels to play them again from "
+            "(tools/distill_record.py, joined): each decision answered as recorded and held "
+            "to the scores recorded beside it, no teacher loaded; each duel ends with its "
+            "recorded digest or the run stops. Unset, the default: the duels are played"
+        ),
+    )
+    parser.add_argument(
         "--frozen-play",
         choices=("first", "drawn"),
         default=None,
