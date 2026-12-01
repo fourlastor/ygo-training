@@ -1,13 +1,13 @@
 # Distillation on the teachers' duels
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-01, as a side experiment of
 [Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
 before its distillation of 256 champions is designed. Its question, the control and its two
 arms were agreed on 2026-12-01, the design and readings fixed before it ran.
 
-**Last updated:** 2026-12-01 (proposed and agreed; the training option built and checked)
+**Last updated:** 2026-12-01 (proposed, agreed and read the same day: not told apart, both questions)
 
 The questions:
 - Does a student distilled on duels its teachers play keep more or less of the champions'
@@ -133,3 +133,64 @@ runs give way on the processor to other work there, so their hours are a range: 
   the seventh digit, each frozen network now answering an update's decisions once. One of
   its measures, its checkpoint at 512 on `game-0213`'s suite, played again here gives the
   same 10,272 games.
+
+## Results (read on 2026-12-01)
+
+Made on the development machine's card by the design's script, the two arms at once. Each
+ran its 512 updates, a duel failing at 6 and 5 of them of some 266,000 duels; every measure
+played its suites with no duel failed (`analysis/teacher-driven/report.txt`).
+
+The sixteen decks pooled, in points over the start against batch seven at its first choice,
+where their champions gain +5.87 ± 0.14:
+
+| | The control | First choice | Drawing |
+| --- | --- | --- | --- |
+| Gain at 256 updates | +4.41 ± 0.13 | +4.32 ± 0.13 | +4.33 ± 0.13 |
+| Share kept at 256 | 0.751 | 0.736 | 0.738 |
+| Gain at 512 updates | +4.63 ± 0.13 | +4.65 ± 0.13 | +4.59 ± 0.13 |
+| Share kept at 512 | 0.789 | 0.793 | 0.782 |
+| The rest of the pool at 512 | +0.43 ± 0.19 | +0.43 ± 0.19 | +0.58 ± 0.19 |
+
+By the readings fixed before it ran, at 512 updates, paired deck by deck on the same deals:
+1. **First choice against the control: not told apart**, +0.02 ± 0.08 points.
+2. **Drawing against the control: not told apart**, −0.04 ± 0.08 points.
+3. **Drawing against first choice: not told apart**, −0.07 ± 0.08 points.
+
+The rest of the pool **holds** in both arms: +0.43 ± 0.19 and +0.58 ± 0.19 points over the
+start, −0.00 ± 0.16 and +0.15 ± 0.16 against the control.
+
+Told beside:
+- At 256 updates, the same readings: −0.09 ± 0.08 and −0.08 ± 0.08 points against the
+  control, +0.01 ± 0.08 drawing against first choice, none told apart. The rest of the pool
+  stands +0.43 ± 0.19 and +0.32 ± 0.19 over the start (holds).
+- Deck by deck, one of the 32 differences against the control is beyond two of its standard
+  errors at each point, a different deck each time: `game-0319` at first choice at 256
+  (−0.74 ± 0.27), `game-0252` drawing at 512 (+0.93 ± 0.35). Chance gives some 1.5 of 32.
+- The divergence at the end, each run on its own duels (the mean of its last 16 updates):
+  - to the teachers, 0.030 to 0.067 at first choice and 0.029 to 0.064 drawing, against the
+    control's 0.028 to 0.075 on its own;
+  - to batch seven's network at the other seat, 0.014 in both.
+- The hours: some 3.5 hours of updates for each arm, the two at once through MPS at the
+  lowest priority beside other work (some 25 seconds an update each), and some 2 hours for
+  both arms' measures. The control's 512 updates took some 1.9 hours alone on the CUDA
+  machine.
+
+## Conclusion
+
+A student taught on duels its teachers play keeps as much of the champions' gains as one
+taught on its own duels. At 512 updates the arms keep 0.79 and 0.78 against the control's
+0.79, within 0.16 points by two standard errors (about 0.03 of the gains), and the rest of
+the pool holds. Whether the teachers play at their first choice or drawing makes no
+difference that can be told. The gap seen in the training of language models (0.94 against
+0.82) does not appear here.
+
+In both arms the student plays no answer, so an update's duels are those a record of the
+champions' games would hold. For the distillation of 256 champions, then, the duels can be
+played once and teach students of every width. Such a record has to keep what the
+distillation reads at each decision: each teacher's chances over the decision's answers, not
+only the answer played. Otherwise the teachers are asked again as it is read. This
+experiment does not choose between the two ways of making it; drawing reaches more
+positions.
+
+Next step: the distillation of the 256 champions, designed on this answer in
+[Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md).

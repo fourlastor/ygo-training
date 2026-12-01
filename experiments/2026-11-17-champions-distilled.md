@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-11-27 (active; a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-01 (active; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1002,6 +1002,21 @@ the development machine, over the same first sixteen updates of the same six dec
 makes 22% more updates an hour, its held network's answers read with the learner's in
 one wait (`docs/commands.md`). Agreed the same day: the champions to come are made so,
 from the fifth round (`cluster-champions.sh`, `HELD=1`).
+
+## Distillation on the teachers' duels
+
+Fixed on 2026-12-01 in a record of its own, before it ran:
+[Distillation on the teachers' duels](2026-12-01-teacher-driven-distillation.md). It asks
+whether a student distilled on duels its teachers play keeps more or less of the champions'
+gains than one distilled on its own duels, this record's way. It was run before the
+distillation of 256 champions is designed.
+
+Read and closed the same day: not told apart. Taught on its teachers' duels, the sixteen
+teachers' student keeps 0.79 of the gains at 512 updates when they play at their first
+choice, and 0.78 when they draw. On its own duels it keeps 0.79. That is +0.02 ± 0.08 and
+−0.04 ± 0.08 points against it, and the rest of the pool holds. The student plays no answer
+there. So the duels of the 256 champions' distillation can be played once, recorded with
+each teacher's chances at each decision, and teach students of every width.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
