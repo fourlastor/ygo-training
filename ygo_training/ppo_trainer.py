@@ -44,15 +44,12 @@ from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
 from .trainer import Trainer
 
-# The teachers a run keeps on the card; more are kept in the machine's memory, each
-# on the card while an update asks it (some 28 MB a network: 32 are under 1 GB).
-RESIDENT_TEACHERS = 32
 
-
-def teachers_device(count: int, device: str) -> str:
-    """Where a run's ``count`` teachers are kept: on its device where they are few,
-    in the machine's memory where they are more than `RESIDENT_TEACHERS`."""
-    return device if count <= RESIDENT_TEACHERS else "cpu"
+def teachers_device(count: int, device: str, resident: int) -> str:
+    """Where a run's ``count`` teachers are kept: on its device where they are no more
+    than ``resident`` (`TrainerConfig.resident_teachers`), in the machine's memory
+    where they are more, each on the card while an update asks it."""
+    return device if count <= resident else "cpu"
 
 
 # The arrays of the model's input that hold cards by their codes.
@@ -244,7 +241,9 @@ class PpoTrainer(Trainer):
         if config.distill_teachers:
             assert self.reference_description is not None
             self.reference_description["teachers"] = []
-            kept = teachers_device(len(config.distill_teachers), self.device)
+            kept = teachers_device(
+                len(config.distill_teachers), self.device, config.resident_teachers
+            )
             for named, decks in zip(
                 config.distill_teachers, config.distill_teacher_decks or [], strict=True
             ):

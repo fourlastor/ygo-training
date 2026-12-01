@@ -3336,6 +3336,25 @@ it niced where the machine is shared:
 nice -n 19 ionice -c 3 bash experiments/commands/teacher-driven.sh
 ```
 
+## Teachers on the card
+
+A distillation keeps its teachers on the card where they are no more than
+`train --resident-teachers` (32, the default). With more, all of them are kept
+in the machine's memory. Each is brought to the card while an update asks it
+and given back after (`frozen_play.on_card`): for an update's answers, and,
+under `--frozen-play`, at every round of the duels it answers. The answers are
+the same either way; the setting trades the card's memory for time.
+
+- **Until 2026-12-01** a teacher brought to the card was never given back: the
+  helper read where it was after moving it. From a run's second update all its
+  teachers sat on the card, 7.4 GB of them at 256, and every timing of a run
+  with more than 32 teachers before that day was made so.
+- **The time it costs**, measured on the development machine's card while
+  other runs used it: a 7M teacher (27.6 MiB in 50 tensors) took 10 to 44 ms
+  to the card and back. That is some 2.5 to 11 seconds an update at 256
+  teachers. Where a run has the card to itself, `--resident-teachers` at the
+  teachers' count keeps them all there, as the runs before the fix did.
+
 ## `status`
 
 ```sh

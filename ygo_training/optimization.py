@@ -5,9 +5,8 @@ from __future__ import annotations
 import math
 import random
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
@@ -16,6 +15,7 @@ import torch
 from . import apart, copies
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .config import GAE_UNIT, TrainerConfig
+from .frozen_play import on_card
 from .ppo import (
     PpoConfig,
     joint_ppo_loss_components,
@@ -140,21 +140,6 @@ class FrozenAnswers:
         within = columns[None, :] < lengths[:, None]
         places = (offsets[:, None] + columns[None, :]).clamp(0, len(self.flat) - 1)
         return torch.where(within, self.flat[places], torch.tensor(float("-inf")))
-
-
-@contextmanager
-def _on_card(network: torch.nn.Module, device: Any) -> Iterator[None]:
-    """``network`` on ``device`` for as long as it is asked, where it is kept off
-    it; given back where it was."""
-    first = next(network.parameters(), None)
-    kept = first is not None and first.device != torch.device(device)
-    if kept:
-        network.to(device)
-    try:
-        yield
-    finally:
-        if kept:
-            network.to(first.device)
 
 
 class PpoOptimizer:
@@ -1198,7 +1183,7 @@ class PpoOptimizer:
         `FROZEN_BATCH` decisions, where a minibatch would ask each network it holds
         a decision of: with a teacher for each of hundreds of decks, a minibatch
         holds decisions of hundreds of them. A network kept off the card
-        (`ppo_trainer.RESIDENT_TEACHERS`) is brought to it for its decisions. The
+        (`TrainerConfig.resident_teachers`) is brought to it for its decisions. The
         answers are what a call on a minibatch would give, but for the last digits
         of a batch of other decisions; none where the run holds nothing."""
         if self.reference is None:
@@ -1219,7 +1204,7 @@ class PpoOptimizer:
             network = networks.get(held_to)
             if network is None:
                 continue
-            with _on_card(network, self.device), torch.no_grad():
+            with on_card(network, self.device), torch.no_grad():
                 for start in range(0, len(indices), FROZEN_BATCH):
                     part = indices[start : start + FROZEN_BATCH]
                     given = self._input([samples[index].step for index in part])

@@ -307,6 +307,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         rollout_temperature=args.rollout_temperature,
         floor=args.floor,
         frozen_play=args.frozen_play,
+        resident_teachers=args.resident_teachers,
         duel_gae_lambda=args.duel_gae_lambda,
         board_representation=args.board_representation,
         embedding_dim=args.embedding_dim,

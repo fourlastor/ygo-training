@@ -159,6 +159,12 @@ class TrainerConfig:
     # of the reference's, at the same weight.
     distill_teachers: list[str] | None = None
     distill_teacher_decks: list[list[str]] | None = None
+    # How many teachers a run keeps on the card. Past it, all are kept in the
+    # machine's memory, each brought to the card while an update asks it and
+    # given back after (some 28 MB a network: 32 are under 1 GB). The answers
+    # are the same either way; only the card's memory and the time to move
+    # them differ.
+    resident_teachers: int = 32
     # The deck the learner plays, and the decks it meets: every other deck of
     # the pool when none is named.
     learner_deck: str = "blackwing"
@@ -439,6 +445,8 @@ class TrainerConfig:
             raise ValueError("distill_second_decks are among the distill_decks")
         if len(self.distill_teachers or []) != len(self.distill_teacher_decks or []):
             raise ValueError("distill_teachers and distill_teacher_decks go together")
+        if self.resident_teachers < 0:
+            raise ValueError("resident_teachers is a count of teachers: at least 0")
         if self.distill_teachers:
             if not self.distill_reference:
                 raise ValueError("distill_teachers hold decisions of duels the run distils")

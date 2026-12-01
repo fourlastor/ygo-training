@@ -251,6 +251,52 @@ def test_duels_in_flight_are_played_by_the_held_to_networks(networks):
     assert told > 0.95 * every
 
 
+class _Placed:
+    """A parameter that tells where its network is: a module's move changes its
+    parameters in place, so one read before a move reads the new place after it."""
+
+    def __init__(self, network: _Moved) -> None:
+        self.network = network
+
+    @property
+    def device(self) -> torch.device:
+        return self.network.where
+
+
+class _Moved:
+    """A network that tells where it is moved, on a machine with no card."""
+
+    def __init__(self, where: str) -> None:
+        self.where = torch.device(where)
+        self.moves: list[torch.device] = []
+
+    def parameters(self):
+        yield _Placed(self)
+
+    def to(self, device: str | torch.device) -> _Moved:
+        self.where = torch.device(device)
+        self.moves.append(self.where)
+        return self
+
+
+def test_a_network_is_given_back_where_it_was_before_it_moved():
+    """Both the duels' frozen networks (`pool.py`) and an update's
+    (`optimization.PpoOptimizer._frozen_answers`) bring them to the card by
+    `on_card`: one read where it was after moving it gave it back to the card."""
+    from ygo_training import optimization
+    from ygo_training.frozen_play import on_card
+
+    assert optimization.on_card is on_card
+    kept = _Moved("cpu")
+    with on_card(kept, "cuda"):
+        assert kept.where == torch.device("cuda")
+    assert kept.moves == [torch.device("cuda"), torch.device("cpu")]
+    resident = _Moved("cuda")
+    with on_card(resident, "cuda"):
+        assert resident.where == torch.device("cuda")
+    assert resident.moves == []
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="a network is brought to a card")
 def test_a_network_kept_off_the_card_is_given_back_after_it_answers():
     from ygo_training.frozen_play import on_card

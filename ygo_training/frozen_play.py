@@ -37,7 +37,7 @@ PLAYS = ("first", "drawn")
 @contextmanager
 def on_card(network: torch.nn.Module, device: Any) -> Iterator[None]:
     """``network`` on ``device`` while it answers, where it is kept off it (a
-    run's teachers past `ppo_trainer.RESIDENT_TEACHERS`); given back after, to
+    run's teachers past `TrainerConfig.resident_teachers`); given back after, to
     where it was. A module's move changes its parameters in place, so where it
     was is read before it moves."""
     first = next(network.parameters(), None)

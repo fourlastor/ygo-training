@@ -220,6 +220,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--resident-teachers",
+        type=int,
+        default=32,
+        help=(
+            "how many teachers a distillation keeps on the card; with more, all are kept "
+            "in the machine's memory and each is brought to the card while an update asks "
+            "it, the same answers for less of the card and some time an update. 32, the "
+            "default"
+        ),
+    )
+    parser.add_argument(
         "--frozen-play",
         choices=("first", "drawn"),
         default=None,

@@ -15,7 +15,7 @@ from ygo_training.__main__ import trainer_config
 from ygo_training.config import TrainerConfig
 from ygo_training.model import PolicyValueNet
 from ygo_training.optimization import FrozenAnswers, PpoOptimizer
-from ygo_training.ppo_trainer import RESIDENT_TEACHERS, teachers_device
+from ygo_training.ppo_trainer import teachers_device
 from ygo_training.rewards import OutcomeRewardModel
 
 DECKS = ["fresh", "old", "older"]
@@ -417,5 +417,22 @@ def test_stored_answers_are_padded_to_the_minibatch_and_never_lent_to_others():
 
 
 def test_many_teachers_are_kept_in_the_machines_memory():
-    assert teachers_device(RESIDENT_TEACHERS, "cuda") == "cuda"
-    assert teachers_device(RESIDENT_TEACHERS + 1, "cuda") == "cpu"
+    resident = TrainerConfig().resident_teachers
+    assert resident == 32
+    assert teachers_device(resident, "cuda", resident) == "cuda"
+    assert teachers_device(resident + 1, "cuda", resident) == "cpu"
+    # A run may keep them all on the card, or none.
+    assert teachers_device(256, "cuda", 256) == "cuda"
+    assert teachers_device(1, "cuda", 0) == "cpu"
+
+
+def test_the_teachers_kept_on_the_card_are_a_run_setting():
+    def made(*more: str) -> TrainerConfig:
+        return trainer_config(
+            parser().parse_args(["train", "--learner", "fresh", "--opponents", "burn", *more])
+        )
+
+    assert made().resident_teachers == TrainerConfig().resident_teachers
+    assert made("--resident-teachers", "256").resident_teachers == 256
+    with pytest.raises(ValueError, match="resident_teachers"):
+        TrainerConfig(resident_teachers=-1)
