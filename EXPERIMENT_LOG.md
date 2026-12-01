@@ -69,7 +69,14 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   closed: the champions to come learn only their own seat, batch seven's network held in
   the other, not told apart from those of the recipe before (+0.22 ± 0.20 points) for
   some 12% to 18% less time an update (the CUDA machine's runs and the development
-  machine's); the fifth round drawn, 176 champions with it.
+  machine's); the fifth round drawn, 176 champions with it. Fixed on 2026-12-01, once
+  [Distillation on the teachers' duels](experiments/2026-12-01-teacher-driven-distillation.md)
+  was read (not told apart from the student's own duels): the 256 champions distilled into
+  three students of 4,096 updates, 8,320 duels a deck. `16m` on-policy; `16m-record` and
+  `37m-record` taught from a record of the duels the teachers play, made once. Read deck by
+  deck: each by the design's marks, the width (`37m-record` against `16m-record`), the
+  record at the pool's scale (`16m-record` against `16m`), and a distillation half as long
+  for the wider.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

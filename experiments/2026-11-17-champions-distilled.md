@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-01 (active; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-01 (active; the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 Â± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1018,6 +1018,72 @@ choice, and 0.78 when they draw. On its own duels it keeps 0.79. That is +0.02 Â
 there. So the duels of the 256 champions' distillation can be played once, recorded with
 each teacher's chances at each decision, and teach students of every width.
 
+## Two hundred and fifty-six teachers, on-policy and from a record (design and readings fixed on 2026-12-01, before it ran)
+
+Agreed on 2026-12-01, once [Distillation on the teachers' duels](2026-12-01-teacher-driven-distillation.md)
+was read. The pool's next distillation takes the 256 champions, sixteen of each cluster
+(`data/deck-clusters/batch-seven-teachers-256.json`: the 128's decks, then the third to
+tenth rounds in the order they were drawn; none of the 32 held out). Each is its run's mean
+at 960 updates and teaches its own deck's seats; every other decision is held to batch
+seven's network. Three students, each distilled as the 128's were: seed 2012, 520 duels an
+update, the 256 decks alone in the learner's seat and each alike, the other seat a deck of
+the pool by cluster; distillation alone (PPO's policy loss off) at 1e-4, minibatches of
+512, one pass; 4,096 updates, 8,320 duels a deck.
+
+- **`16m`**: on-policy, the student playing its own duels as the 128's did, from batch
+  seven's network twice as wide (the 128's `wide` start). It runs alone on the CUDA
+  machine's card with its 256 teachers all kept there (`--resident-teachers 256`), as every
+  run of more than 32 teachers was timed (`experiments/commands/teachers-256.sh`).
+- **`16m-record`** and **`37m-record`**: taught on the teachers' duels from a record.
+  - The duels are played once, by the networks their decisions are held to, at their first
+    choice: each deck's champion at its own seats, batch seven's network at the seat of a
+    deck with no champion. Their deals are their own, none of them the suites'.
+  - The record keeps each duel's answers and digest and, at each decision, the scores the
+    network it is held to gives the decision's answers.
+  - A student plays the duels again by those answers and learns from the recorded scores,
+    no teacher asked. A duel counts only where it ends with the digest it was recorded with.
+  - An update deals its games as `16m`'s would: each is the next recorded duel of its deck
+    against its opponent's deck. The record holds, for each pair, the duels the 4,096
+    updates deal it, counted from the seeds beforehand.
+  - `16m-record` begins where `16m` does. `37m-record` begins from batch seven's network
+    four times as wide (a card's identity 384 wide and a decision 768, 36.7 million
+    weights), made by `tools/widen_checkpoint.py` under seed 2012; on the development
+    machine's card it gave batch seven's answers and played its games.
+  - The record and the distillation from it are built and checked first: the duels played
+    again end as recorded, and an update taught from the record is the same update taught
+    by the networks asked live.
+
+Each student is measured at 2,048 and 4,096 updates as the 128's were: on the 256 decks'
+suites against batch seven's network at its first choice, and on a deck of each cluster of
+the rest.
+
+Reading, at 4,096 updates:
+
+1. *Each student*, by the marks of the experiment's design: the 256 decks pooled, it keeps
+   three quarters or more of the champions' gains by two standard errors (**keeps it**),
+   half or less by two (**does not**), otherwise not told apart; the rest of the pool no
+   more than half a point under the start by two (**holds**), half a point under or more
+   by two (**slides**), otherwise not told apart.
+2. *The width*: `37m-record` against `16m-record` on the same deals, paired deck by deck:
+   it **keeps more** where the share of the gains it keeps is higher by two standard
+   errors, **keeps less** where lower by two, otherwise **not told apart**; the rest of the
+   pool compared the same way.
+3. *The record at the pool's scale*: `16m-record` against `16m`, the same way.
+4. *A shorter distillation* (agreed on 2026-11-26): `37m-record` at 2,048 updates against
+   `16m-record` at 4,096, the same way; where it keeps more, a distillation half as long is
+   weighed for the wider network.
+
+Told beside, without a mark: every reading at 2,048 updates; `16m` on the 128's decks
+against the 128's `wide` at 2,048 updates, where both had 8,320 duels a deck, paired by
+deal: whether twice the teachers lower what is kept; each student's seconds an update and
+hours; the record's hours and size.
+
+`16m` goes on the CUDA machine's queue at high priority after the confidence floor's
+runs: some 28 hours of updates by reckoning, and some 7 of measures. The record is made on
+the development machine once it is free, in parts at once, the duels split so that each
+part needs few of the networks. The two students from it follow `16m` on the CUDA machine:
+some 21 and 28 hours of updates by reckoning, and their measures.
+
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
 than twice the updates did (`wide` at 2,048 updates kept 0.80 of the gains where
@@ -1064,4 +1130,4 @@ CUDA machine after the eighth by the same recipe, as
 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
-shorter distillation is weighed, in half the time. The record is kept open until the distillation has been tried at hundreds of decks.
+shorter distillation is weighed, in half the time. Fixed on 2026-12-01: the 256 champions' distillation, a student on-policy and two from a record of the teachers' duels (its section above). The record is kept open until the distillation has been tried at hundreds of decks.
