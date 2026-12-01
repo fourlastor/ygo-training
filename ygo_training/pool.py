@@ -441,6 +441,48 @@ def _first_choices(
     return logits.argmax(-1)
 
 
+def _frozen_answers(
+    frozen: Any,
+    games: list[dict[str, Any]],
+    players: list[int],
+    learner: str,
+    given: dict[str, np.ndarray],
+    seeds: list[int],
+    temperature: float,
+    device: str,
+) -> tuple[np.ndarray, Any] | None:
+    """The answers played by the networks a round's decisions are held to
+    (`frozen_play`), each decision of ``given`` a game of ``games`` asked by
+    the seat of ``players``: their places among ``given``'s decisions and the
+    answers there, in that order, on the processor; none where no decision is
+    held to one. A network answers at its first choice, or draws by the
+    decision's own seed (``seeds``) at ``temperature``, as its play says."""
+    import torch
+
+    from . import copies
+    from .frozen_play import on_card
+
+    groups = frozen.groups(games, players, learner)
+    if not groups:
+        return None
+    places, answers = [], []
+    for index, rows in groups.items():
+        network = frozen.network(index)
+        # A network kept off the card is brought to it for its answers and
+        # given back once they are read.
+        with on_card(network, device):
+            if frozen.how == "first":
+                made = _first_choices(network, given, rows, device)
+            else:
+                made = _drawn_choices(
+                    network, given, rows, device, [seeds[row] for row in rows.tolist()], temperature
+                )
+            (made,) = copies.fetched(made)
+        places.append(rows)
+        answers.append(made)
+    return np.concatenate(places), torch.cat(answers)
+
+
 # What sets a held seat's draws apart from every other draw of its game.
 HELD_DRAWS = 0x48454C44
 
@@ -564,6 +606,7 @@ def sampled_games(
     whole_deck: int = 0,
     follow: bool = False,
     floor: float = 0.0,
+    frozen: Any = None,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with the model in the
     learner's seat, an answer drawn at each of its decisions: the
@@ -608,7 +651,10 @@ def sampled_games(
     model's decisions; neither changes the games.  A ``floor`` over 0 forces
     another answer at that share of the model's decisions of the kinds the
     network search searches (`floor`), told as ``floor_covered`` and
-    ``floor_forced``.
+    ``floor_forced``.  With ``frozen`` (`frozen_play.FrozenPlay`) each of the
+    model's decisions in a duel the run distils is answered by the network it
+    is held to, the model's chance of that answer and its value kept beside,
+    told as ``frozen_played``.
     """
     import torch
 
@@ -681,6 +727,19 @@ def sampled_games(
 
             floored, covered = floors.coins(given, seeds, floor)
             asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
+        # The answers the networks the decisions are held to play (`frozen_play`).
+        frozen_found = None
+        if frozen is not None:
+            frozen_found = _frozen_answers(
+                frozen,
+                [games[place] for place in np.asarray(places)[mine].tolist()],
+                round_.player[mine].tolist(),
+                learner,
+                given,
+                seeds,
+                temperature,
+                device,
+            )
         # From a graph of fixed sizes where the call is one of those: the
         # answer is read before the next call, which is written over it.
         made = None if graphs is None else graphs.answer(given)
@@ -693,9 +752,14 @@ def sampled_games(
             log_probs = torch.distributions.Categorical(logits=logits / temperature).log_prob(drawn)
             beside = []
             if floored is not None and len(floored):
-                beside = [logits[copies.moved(torch.from_numpy(floored), logits.device)]]
+                beside.append(logits[copies.moved(torch.from_numpy(floored), logits.device)])
+            if frozen_found is not None:
+                beside.append(
+                    logits[copies.moved(torch.from_numpy(frozen_found[0]), logits.device)]
+                )
         # The answers, their chances and the values, read in one wait, the
-        # checkpoint's with them, and the scores of the decisions a floor may force.
+        # checkpoint's with them, and the scores of the decisions a floor may
+        # force or the frozen networks play.
         if held_chosen is None:
             drawn, log_probs, values, *beside = copies.fetched(drawn, log_probs, values, *beside)
         else:
@@ -703,10 +767,16 @@ def sampled_games(
                 held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
-        if beside:
+        scores = iter(beside)
+        if floored is not None and len(floored):
             asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
-                drawn, log_probs, beside[0], floored, given, seeds, temperature
+                drawn, log_probs, next(scores), floored, given, seeds, temperature
             )
+        if frozen_found is not None:
+            from .frozen_play import kept_chances
+
+            kept_chances(drawn, log_probs, next(scores), *frozen_found, temperature)
+            asked["frozen_played"] = asked.get("frozen_played", 0.0) + float(len(frozen_found[0]))
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)
@@ -874,7 +944,8 @@ class Stream:
     answers there by its first choice, ``opponent``: those decisions are no
     steps, as in `sampled_games`.  The pilot's answers kept beside the
     model's are not taken.  A ``floor`` over 0 forces answers as it does in
-    `sampled_games`.
+    `sampled_games`, and ``frozen`` has the networks a duel's decisions are
+    held to play them as it does there.
     """
 
     def __init__(
@@ -888,6 +959,7 @@ class Stream:
         graphs: Any = None,
         opponent: Any = None,
         floor: float = 0.0,
+        frozen: Any = None,
     ) -> None:
         self.pool = pool
         self.device = device
@@ -897,6 +969,7 @@ class Stream:
         self.graphs = graphs
         self.opponent = opponent
         self.floor = floor
+        self.frozen = frozen
         # Each duel in flight, or ended and not yet handed over: its game,
         # with the seed of its rollout and the update it began in, its steps,
         # and every row it is kept under.
@@ -1061,6 +1134,19 @@ class Stream:
 
             floored, covered = floors.coins(given, seeds, self.floor)
             asked["floor_covered"] = asked.get("floor_covered", 0.0) + covered
+        # The answers the networks the decisions are held to play (`frozen_play`).
+        frozen_found = None
+        if self.frozen is not None:
+            frozen_found = _frozen_answers(
+                self.frozen,
+                [self.games[duels[row]] for row in mine.tolist()],
+                round_.player[mine].tolist(),
+                self.learner,
+                given,
+                seeds,
+                self.temperature,
+                self.device,
+            )
         made = None if self.graphs is None else self.graphs.answer(given)
         with torch.no_grad():
             if made is None:
@@ -1073,9 +1159,14 @@ class Stream:
             )
             beside = []
             if floored is not None and len(floored):
-                beside = [logits[copies.moved(torch.from_numpy(floored), logits.device)]]
+                beside.append(logits[copies.moved(torch.from_numpy(floored), logits.device)])
+            if frozen_found is not None:
+                beside.append(
+                    logits[copies.moved(torch.from_numpy(frozen_found[0]), logits.device)]
+                )
         # The answers, their chances and the values, read in one wait, the
-        # held network's with them, and the scores of the decisions a floor may force.
+        # held network's with them, and the scores of the decisions a floor may
+        # force or the frozen networks play.
         if held_chosen is None:
             drawn, log_probs, values, *beside = copies.fetched(drawn, log_probs, values, *beside)
         else:
@@ -1083,10 +1174,16 @@ class Stream:
                 held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
-        if beside:
+        scores = iter(beside)
+        if floored is not None and len(floored):
             asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
-                drawn, log_probs, beside[0], floored, given, seeds, self.temperature
+                drawn, log_probs, next(scores), floored, given, seeds, self.temperature
             )
+        if frozen_found is not None:
+            from .frozen_play import kept_chances
+
+            kept_chances(drawn, log_probs, next(scores), *frozen_found, self.temperature)
+            asked["frozen_played"] = asked.get("frozen_played", 0.0) + float(len(frozen_found[0]))
         chosen[mine] = drawn.numpy()
         asked["inference_seconds"] += time.perf_counter() - started
         asked["prompts"] += len(mine)

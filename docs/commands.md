@@ -3315,6 +3315,27 @@ MEAN_KEPT=1 PARTS=measure` (into `OUT/ARM/DECK/clusters-1440.json`), and
 as the step fork's arms are read, its lead at 1,440, its forced answers a duel
 and its own duels won beside the control's, and the record's rules).
 
+## Distillation on the teachers' duels
+
+`experiments/commands/teacher-driven.sh` makes the arms of
+`experiments/2026-12-01-teacher-driven-distillation.md`: the student of
+sixteen teachers again (`many-teachers.sh`, its distill part), its duels
+played by the networks their decisions are held to (`train --frozen-play`,
+`ygo_training/frozen_play.py`, passed through `champions-distilled.sh`'s
+`TRAIN_ARGS`): the deck's champion at the learner's seat, batch seven's
+network at the other, at their first choice (`first`) or drawing at the run's
+temperature by each decision's own seed (`drawn`), the student's chance of the
+answer and its value kept beside; the metrics' `frozen_played` counts them.
+The two go at once through MPS; each is measured at 256 and 512 updates on the
+control's deals (the rest's suites and the start's games there linked from
+`analysis/many-teachers/student`), and `tools/teacher_driven_report.py` reads
+each against the control and the two against each other, deck by deck. Start
+it niced where the machine is shared:
+
+```sh
+nice -n 19 ionice -c 3 bash experiments/commands/teacher-driven.sh
+```
+
 ## `status`
 
 ```sh

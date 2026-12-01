@@ -205,6 +205,11 @@ class TrainerConfig:
     # learner's decisions of the kinds the network search searches, another
     # answer than the one drawn, learned from as a drawn one is.  0: none.
     floor: float = 0.0
+    # Who plays a distillation's duels (`frozen_play.py`): the networks its
+    # decisions are held to, at their first choice (`first`) or drawing at
+    # the rollout's temperature (`drawn`), the student's chances and values
+    # kept beside; none, the student.
+    frozen_play: str | None = None
     duel_gae_lambda: float = 1.0
     board_representation: str = "mean-pool"
     # How wide the network is: a card's identity and what its answers are told
@@ -448,6 +453,19 @@ class TrainerConfig:
             raise ValueError("rollout_temperature must be positive")
         if not 0.0 <= self.floor < 1.0:
             raise ValueError("floor is a share of decisions: at least 0 and under 1")
+        if self.frozen_play is not None:
+            from .frozen_play import PLAYS
+
+            if self.frozen_play not in PLAYS:
+                raise ValueError(f"frozen_play must be one of {PLAYS}")
+            if not self.distill_reference:
+                raise ValueError(
+                    "frozen_play plays a distillation's duels: it needs distill_reference"
+                )
+            if self.floor > 0.0:
+                raise ValueError(
+                    "frozen_play and floor do not go together: the student plays no answer"
+                )
         if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
             raise ValueError("opponent_temperature must be positive")
         if self.self_play_held and (not self.opponent_checkpoint or not self.self_play_duels):

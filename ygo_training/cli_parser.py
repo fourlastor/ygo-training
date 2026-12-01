@@ -220,6 +220,18 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--frozen-play",
+        choices=("first", "drawn"),
+        default=None,
+        help=(
+            "who plays a distillation's duels: the networks its decisions are held to "
+            "(each seat's teacher, or the reference), at their first choice or drawing at "
+            "--rollout-temperature by each decision's own seed, the student's chances and "
+            "values kept beside (experiments/2026-12-01-teacher-driven-distillation.md); "
+            "unset, the default: the student"
+        ),
+    )
+    parser.add_argument(
         "--updates",
         type=int,
         default=100,

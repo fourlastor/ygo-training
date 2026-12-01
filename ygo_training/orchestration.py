@@ -148,13 +148,15 @@ class Coordinator:
             self.schedule.update_index - 1,
         )
         # Where the time of the games went, beside the model's, how many
-        # decisions a held checkpoint answered, and how many a floor on the
-        # network's confidence covered and forced (`floor.py`).
+        # decisions a held checkpoint answered, how many a floor on the
+        # network's confidence covered and forced (`floor.py`), and how many
+        # the networks a distillation holds them to played (`frozen_play.py`).
         metrics.update(
             {
                 name: value
                 for name, value in asked.items()
-                if name.startswith(("pool_", "stream_", "floor_")) or name == "held_decisions"
+                if name.startswith(("pool_", "stream_", "floor_", "frozen_"))
+                or name == "held_decisions"
             }
         )
         weighted = self.config.self_play_weights is not None and not imitation_only

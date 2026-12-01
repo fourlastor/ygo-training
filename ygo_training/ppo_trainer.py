@@ -33,6 +33,7 @@ from .checkpoints import (
 from .config import TrainerConfig
 from .critic import SightedCritic, drawn, transaction_roots
 from .environment import listed, pool
+from .frozen_play import FrozenPlay
 from .graphs import Graphs
 from .model import PolicyValueNet
 from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
@@ -250,6 +251,20 @@ class PpoTrainer(Trainer):
                 network, described = self._frozen(named, kept)
                 self.distill_teachers.append(network)
                 self.reference_description["teachers"].append({**described, "decks": list(decks)})
+        # Where the networks a distillation's decisions are held to play its
+        # duels in the student's place (`frozen_play`).
+        self.frozen_play: FrozenPlay | None = None
+        if config.frozen_play is not None:
+            assert self.reference is not None
+            self.frozen_play = FrozenPlay.of(
+                config.frozen_play,
+                self.reference,
+                list(config.distill_decks or []),
+                second=self.second_reference,
+                second_decks=config.distill_second_decks,
+                teachers=self.distill_teachers,
+                teacher_decks=config.distill_teacher_decks,
+            )
         self.optimizer = torch.optim.Adam(
             parameter_groups(self.model, config.learning_rate, config.identity_learning_rate_scale),
             lr=config.learning_rate,
@@ -643,6 +658,7 @@ class PpoTrainer(Trainer):
                 rollout_seed=rollout_seed,
                 temperature=self.config.rollout_temperature,
                 floor=self.config.floor,
+                frozen=self.frozen_play,
                 labels=labels,
                 label_fraction=self.config.teacher_label_fraction,
                 held=self.held,
@@ -674,6 +690,7 @@ class PpoTrainer(Trainer):
                 graphs=self.graphs,
                 opponent=self.held,
                 floor=self.config.floor,
+                frozen=self.frozen_play,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with

@@ -28,7 +28,8 @@
 # goes on from its last checkpoint, TRIES times at most. A student of other widths than
 # START's (WIDTHS, the train flags that name them, its start in RUNS/student.start, as
 # tools/widen_checkpoint.py makes one) is built at them; the teachers and START are each
-# read at their own. Distillation alone, as the design
+# read at their own. TRAIN_ARGS are further train flags, as `--frozen-play first`
+# (experiments/2026-12-01-teacher-driven-distillation.md). Distillation alone, as the design
 # runs it first, is the default; the run of PPO fixed on 2026-11-17 is LEARNER=all
 # POLICY_LOSS_WEIGHT=1 UPDATES=480 POINTS="240 480" STEP=20 MEAN_KEPT=6.
 #
@@ -89,6 +90,7 @@ AMONG=${AMONG:-untaught}
 REQUIRE_GAIN=${REQUIRE_GAIN:-1}
 TRIES=${TRIES:-5}
 WIDTHS=${WIDTHS:-}
+TRAIN_ARGS=${TRAIN_ARGS:-}
 THIRTEEN=${THIRTEEN:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiator,heroes,infernity,monarch,morphtronic,rock-block,spellcaster}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -233,6 +235,8 @@ student() {
   )
   # shellcheck disable=SC2206
   [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
+  # shellcheck disable=SC2206
+  [ -z "$TRAIN_ARGS" ] || arguments+=($TRAIN_ARGS)
   for ((try = 1; try <= TRIES; try++)); do
     if ! ls "$RUNS/student"/checkpoints/model-*.pt > /dev/null 2>&1; then
       "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$from" \
