@@ -1035,16 +1035,16 @@ the pool by cluster; distillation alone (PPO's policy loss off) at 1e-4, minibat
   machine's card with its 256 teachers all kept there (`--resident-teachers 256`), as every
   run of more than 32 teachers was timed (`experiments/commands/teachers-256.sh`).
 - **`16m-record`** and **`37m-record`**: taught on the teachers' duels from a record.
-  - The duels are played once, by the networks their decisions are held to, at their first
-    choice: each deck's champion at its own seats, batch seven's network at the seat of a
-    deck with no champion. Their deals are their own, none of them the suites'.
+  - The duels are the very deals `16m`'s updates deal, listed beforehand from the run's
+    seeds: each update's, and a few more for the duels in flight. They are played once, by
+    the networks their decisions are held to, at their first choice: each deck's champion
+    at its own seats, batch seven's network at the seat of a deck with no champion.
   - The record keeps each duel's answers and digest and, at each decision, the scores the
     network it is held to gives the decision's answers.
-  - A student plays the duels again by those answers and learns from the recorded scores,
-    no teacher asked. A duel counts only where it ends with the digest it was recorded with.
-  - An update deals its games as `16m`'s would: each is the next recorded duel of its deck
-    against its opponent's deck. The record holds, for each pair, the duels the 4,096
-    updates deal it, counted from the seeds beforehand.
+  - A student deals its updates as `16m` does and plays each duel again by its recorded
+    answers, learning from the recorded scores, no teacher asked. A duel counts only where
+    it ends with the digest it was recorded with. So `16m-record` and `16m` train on the
+    same deals, played by the teachers or by the student.
   - `16m-record` begins where `16m` does. `37m-record` begins from batch seven's network
     four times as wide (a card's identity 384 wide and a decision 768, 36.7 million
     weights), made by `tools/widen_checkpoint.py` under seed 2012; on the development
