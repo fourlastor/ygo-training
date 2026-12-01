@@ -94,6 +94,67 @@ def test_a_copys_games_played_again_from_their_answers_are_the_games_played():
             )
 
 
+def test_a_games_decisions_keep_the_scores_of_the_network_of_their_seats_deck():
+    """A distillation's record (`tools/distill_record.py`): each seat is played by the
+    network of the deck it plays, and each decision keeps the scores that network gave
+    its answers, which pick the answer played; played again by its answers, the game is
+    the one recorded."""
+    from ygo_training import apart
+
+    torch.set_num_threads(2)
+    teachers = {"blackwing": drawn(1), "burn": drawn(2)}
+    games = rollout_games(
+        13 * 1024, 3, ["burn", "blackwing", "burn"], ["blackwing", "burn", "burn"], ["self"] * 3
+    )
+    with DuelPool(ROOT, threads=1, slots=1) as pool:
+        live, _ = taught_games(
+            pool,
+            teachers,
+            "cpu",
+            learner="blackwing",
+            games=games,
+            limit=4096,
+            grouped=False,
+            scored=True,
+        )
+        for game, trajectory in zip(games, live, strict=True):
+            seats = {
+                int(game["learner_player"]): game["learner"],
+                1 - int(game["learner_player"]): game["opponent"],
+            }
+            assert {step["player"] for step in trajectory["steps"]} == {0, 1}
+            for step in trajectory["steps"]:
+                scores = step["scores"]
+                assert int(np.argmax(scores)) == step["chosen"]
+                given = pool.batch([step["row"]])
+                assert len(scores) == int(given["action_mask"].sum())
+                asked = apart.answered(teachers[seats[step["player"]]], given, "cpu")[0]
+                assert np.allclose(asked[0, : len(scores)].detach().numpy(), scores, atol=1e-4)
+        again, _ = taught_games(
+            pool,
+            {},
+            "cpu",
+            learner="blackwing",
+            games=games,
+            limit=4096,
+            grouped=False,
+            played=[[step["chosen"] for step in trajectory["steps"]] for trajectory in live],
+        )
+        assert [one["digest"] for one in live] == [other["digest"] for other in again]
+        with pytest.raises(ValueError, match="scored when they were recorded"):
+            taught_games(
+                pool,
+                {},
+                "cpu",
+                learner="blackwing",
+                games=games,
+                limit=4096,
+                grouped=False,
+                played=[[0]] * len(games),
+                scored=True,
+            )
+
+
 def test_no_two_chunks_share_a_deal_and_none_is_a_suites():
     from ygo_training import champion_records as records
     from ygo_training.schedules import TrainingSchedule

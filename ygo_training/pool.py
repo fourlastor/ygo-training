@@ -1287,6 +1287,7 @@ def taught_games(
     graphs: dict[str, Any] | None = None,
     stacked: Any = None,
     played: list[list[int]] | None = None,
+    scored: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with a teacher, a
     network, in the learner's seat, the one of the deck it plays there
@@ -1318,8 +1319,16 @@ def taught_games(
     labelled the same, with no network asked.  A game's trajectory holds its
     duel's digest of every question and answer (``digest``), which tells a
     game played again from the one recorded.
+
+    With ``scored`` each step keeps beside its answer the scores its teacher
+    gave the decision's answers (``scores``, as many as it offers, on the
+    processor): what a distillation holds the decision to
+    (`tools/distill_record.py`).
     """
     import torch
+
+    if scored and played is not None:
+        raise ValueError("answers played again were scored when they were recorded")
 
     first = pool.submit(
         _setups(learner, games, {"control": "caller"}, limit), keep=True, about=games
@@ -1349,6 +1358,8 @@ def taught_games(
             _seat_decks(games, (round_.duel - first).tolist(), round_.player.tolist(), learner)
         )
         chosen = np.zeros(count, dtype=np.int64)
+        # Each decision's scores, where they are kept.
+        scores: list[Any] = [None] * count if scored else []
         if played is not None:
             asked["batches"] += 1
             asked["max_batch"] = max(asked["max_batch"], float(count))
@@ -1360,7 +1371,10 @@ def taught_games(
         elif stacked is not None:
             asked["batches"] += 1
             asked["max_batch"] = max(asked["max_batch"], float(count))
-            chosen = stacked.answer(round_.arrays, decks).argmax(-1).cpu().numpy()
+            made_scores = stacked.answer(round_.arrays, decks)
+            chosen = made_scores.argmax(-1).cpu().numpy()
+            if scored:
+                scores = list(made_scores.float().cpu().numpy())
         else:
             for deck in sorted(set(decks.tolist())):
                 if deck not in teachers:
@@ -1383,16 +1397,22 @@ def taught_games(
                 else:
                     asked["pool_graph_batches"] += 1
                 chosen[rows] = made[0].argmax(-1).cpu().numpy()
+                if scored:
+                    for at, scored_row in zip(rows.tolist(), made[0].float().cpu().numpy()):
+                        scores[at] = scored_row
         asked["inference_seconds"] += time.perf_counter() - started
+        offered = round_.arrays["action_mask"].sum(1) if scored else None
         asked["prompts"] += count
-        for duel, row, answer, player, transaction, label in zip(
-            round_.duel.tolist(),
-            round_.row.tolist(),
-            chosen.tolist(),
-            round_.player.tolist(),
-            round_.transaction.tolist(),
-            round_.label.tolist(),
-            strict=True,
+        for place, (duel, row, answer, player, transaction, label) in enumerate(
+            zip(
+                round_.duel.tolist(),
+                round_.row.tolist(),
+                chosen.tolist(),
+                round_.player.tolist(),
+                round_.transaction.tolist(),
+                round_.label.tolist(),
+                strict=True,
+            )
         ):
             step = {
                 "row": row,
@@ -1404,6 +1424,8 @@ def taught_games(
             }
             if label >= 0:
                 step["pilot_chosen"] = label
+            if offered is not None:
+                step["scores"] = scores[place][: max(1, int(offered[place]))]
             steps[duel - first].append(step)
         return chosen
 

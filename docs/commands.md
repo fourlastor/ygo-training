@@ -3336,6 +3336,35 @@ it niced where the machine is shared:
 nice -n 19 ionice -c 3 bash experiments/commands/teacher-driven.sh
 ```
 
+## A distillation's duels, recorded
+
+`tools/distill_record.py` makes the record the two record students of the 256 champions'
+distillation are taught from (`experiments/2026-11-17-champions-distilled.md`, "Two hundred
+and fifty-six teachers, on-policy and from a record"):
+
+- **`deals`** lists the games the run of a list of train arguments deals, as its coordinator
+  deals them, from its first rollout (its start's step) to the last its duels in flight
+  reach. Nothing is played: 0.24 seconds a rollout of 520 games, some 17 minutes for the
+  4,098 rollouts of `16m`.
+- **`parts`** splits them so that a part needs few networks. A seat is held to the champion
+  of its deck where it has one, otherwise to batch seven's network. With groups of 8
+  champions, a part holds two groups' games, or one group's against decks without a
+  champion: at most 16 networks, or 8 and batch seven.
+- **`record`** plays the parts not recorded yet, each seat by its network at its first
+  choice (`pool.taught_games` with `scored`). It keeps each decision's answer and the scores
+  its network gave the decision's answers, and each game's digest. A part is written whole
+  or not at all; processes share the parts by `--worker` and `--workers`.
+
+```sh
+uv run python tools/distill_record.py deals ARGUMENTS.json runs/distill-record-256 \
+  --start 82800 --updates 4096
+uv run python tools/distill_record.py parts runs/distill-record-256 \
+  --teachers runs/distill-record-256/teachers.json --group 8
+OMP_NUM_THREADS=8 nice -n 19 ionice -c 3 uv run python tools/distill_record.py record \
+  runs/distill-record-256 --champions runs/distill-record-256/champions \
+  --reference runs/expanded-pool/batch-seven-mean/3840.pt --worker 0 --workers 3
+```
+
 ## Teachers on the card
 
 A distillation keeps its teachers on the card where they are no more than
