@@ -1524,6 +1524,8 @@ def evaluate_games(
     learner_list: str | None = None,
     observe: Callable[[Round, np.ndarray, np.ndarray], None] | None = None,
     forbid: Callable[[Round, np.ndarray], np.ndarray] | None = None,
+    chain_pass: bool = False,
+    chain_order: bool = False,
 ) -> list[dict[str, Any]]:
     """The listed games of ``learner``, each with its opponent, seat and seed,
     by their index, played through ``pool``.
@@ -1561,7 +1563,11 @@ def evaluate_games(
         if str(assignment.get("other", "pilot")) not in ("pilot", "checkpoint"):
             raise ValueError(f"A game is measured against a pilot or a checkpoint: {assignment}")
         seats: list[dict[str, Any]] = [_other_seat(assignment), _other_seat(assignment)]
-        seats[seat] = {"control": "pilot" if pilot else "caller"}
+        seats[seat] = (
+            {"control": "pilot"}
+            if pilot
+            else {"control": "caller", "chain_pass": chain_pass, "chain_order": chain_order}
+        )
         setup = {
             "seed": int(assignment["seed"]),
             "decks": [learner, opponent] if seat == 0 else [opponent, learner],
@@ -1674,6 +1680,9 @@ def evaluate_games(
                 "pilot_labels": game["labelled"],
                 "pilot_agreements": game["agreed"],
                 "learner_answers": dict(game["answers"]),
+                # The learner's chain windows that EDOPro's levers answer:
+                # answered by those its seat turns on, the others shown to it.
+                "levers": dict(over["levers"][seat]),
             }
         )
         if forbid is not None:

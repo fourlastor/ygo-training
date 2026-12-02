@@ -743,6 +743,22 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
             "by a seed of its game and its place there, in place of its first choice"
         ),
     )
+    parser.add_argument(
+        "--chain-pass",
+        action="store_true",
+        help=(
+            "the learner passes, without asking the network, a chain window that holds no "
+            "answer the engine counts as special, as EDOPro's automatic chaining does"
+        ),
+    )
+    parser.add_argument(
+        "--chain-order",
+        action="store_true",
+        help=(
+            "the learner takes, without asking the network, the first effect of a forced "
+            "chain window of two or more, as EDOPro's automatic chain order does"
+        ),
+    )
     parser.add_argument("--output", type=Path)
     parser.set_defaults(func=command)
 

@@ -24,7 +24,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use ygo_policies::agent::Policy;
 use ygo_policies::cards::CardDatabase;
-use ygo_policies::model::{Location, Observation};
+use ygo_policies::model::{ChoiceKind, Decision, DecisionKind, Location, Observation};
 use ygo_policies::registry;
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State};
 use ygo_policies_ocgcore::query::read_location;
@@ -123,6 +123,18 @@ pub struct SeatSetup {
     /// in their seat.
     #[serde(default)]
     pub handover: bool,
+    /// For a caller's seat: a chain window that may be passed and holds no
+    /// answer the engine counts as special (its `spe_count`: an answer to the
+    /// event at hand, an optional trigger, or a card of free chain whose
+    /// script names this timing) is passed without asking, as EDOPro's
+    /// automatic chaining passes it ([`Lever::Pass`]).
+    #[serde(default)]
+    pub chain_pass: bool,
+    /// For a caller's seat: a forced chain window of two effects or more
+    /// takes the first in the engine's order without asking, as EDOPro's
+    /// automatic chain order does ([`Lever::Order`]).
+    #[serde(default)]
+    pub chain_order: bool,
 }
 
 /// What is kept from a network: the zone a card goes to, a decision with a
@@ -199,6 +211,74 @@ pub struct Over {
     /// rules leave no answer ([`crate::seat::NO_LEGAL_ANSWER`]).  Such a duel
     /// ends as one the limit stops, its record with it, to be played again.
     pub failure: Option<String>,
+    /// Each seat's chain windows that a lever answered, or would have.
+    pub levers: [Levers; 2],
+}
+
+/// One of EDOPro's chain levers ([`lever`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Lever {
+    /// A chain window that may be passed, with no special answer: passed.
+    Pass,
+    /// A forced chain window of two effects or more: its first taken.
+    Order,
+}
+
+/// A caller's seat's chain windows where a lever answers ([`lever`]): those
+/// its levers answered, and of those it was shown, how many it answered
+/// otherwise than the lever would have.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Levers {
+    pub passed: u32,
+    pub ordered: u32,
+    pub pass_shown: u32,
+    pub pass_differed: u32,
+    pub order_shown: u32,
+    pub order_differed: u32,
+}
+
+impl Levers {
+    fn answered(&mut self, lever: Lever) {
+        match lever {
+            Lever::Pass => self.passed += 1,
+            Lever::Order => self.ordered += 1,
+        }
+    }
+
+    fn shown(&mut self, lever: Lever, differed: bool) {
+        let (shown, otherwise) = match lever {
+            Lever::Pass => (&mut self.pass_shown, &mut self.pass_differed),
+            Lever::Order => (&mut self.order_shown, &mut self.order_differed),
+        };
+        *shown += 1;
+        *otherwise += u32::from(differed);
+    }
+}
+
+/// Which of EDOPro's chain levers answers a selection (`message`, as the
+/// engine wrote it, and `decision`, as the seat reads it), and with which of
+/// the choices its rules leave (`open`): a chain window that may be passed and
+/// that holds no special answer by the engine's count is passed
+/// ([`Lever::Pass`]); a forced one takes the first effect in the engine's
+/// order ([`Lever::Order`]).  Only where two choices or more are left: one is
+/// taken without asking anyway.
+pub fn lever(decision: &Decision, message: &[u8], open: &[usize]) -> Option<(Lever, usize)> {
+    if open.len() < 2 || message.first() != Some(&msg::SELECT_CHAIN) {
+        return None;
+    }
+    let DecisionKind::Chain { forced, triggers } = decision.kind else {
+        return None;
+    };
+    if forced {
+        return Some((Lever::Order, open[0]));
+    }
+    // The engine's count of special answers, after the seat's player; 0x7f
+    // where it asks which trigger goes on the chain.
+    if triggers || message.get(2) != Some(&0) {
+        return None;
+    }
+    let pass = open.iter().copied().find(|&index| decision.choices[index].kind == ChoiceKind::Pass)?;
+    Some((Lever::Pass, pass))
 }
 
 /// What [`Episode::advance`] returns.
@@ -379,6 +459,9 @@ impl Environment {
                 sight,
                 followers: Vec::new(),
                 heard: Vec::new(),
+                chain_pass: seat.chain_pass,
+                chain_order: seat.chain_order,
+                levers: Levers::default(),
             });
         }
         let seats: [Seat; 2] = seats.try_into().map_err(|_| "a duel has two seats".to_owned())?;
@@ -426,6 +509,11 @@ struct Seat {
     /// An outside seat's messages since its last prompt, as the seat's
     /// client would receive them.
     heard: Vec<Vec<u8>>,
+    /// The chain levers the setup turns on, and what they answered or would
+    /// have answered.
+    chain_pass: bool,
+    chain_order: bool,
+    levers: Levers,
 }
 
 /// The field as it was last refreshed, a location at a time: the bytes of its
@@ -470,6 +558,8 @@ struct Pending {
     step: usize,
     /// The choices of the step the caller was shown and has not answered.
     shown: Option<Vec<usize>>,
+    /// The lever that would have answered the step shown, and its answer.
+    lever: Option<(Lever, usize)>,
 }
 
 /// One duel.  [`Episode::advance`] runs it until the caller has to decide or
@@ -546,6 +636,9 @@ impl Episode<'_> {
             pending.shown = Some(open);
             return Err(format!("choice {index} of a decision that offers {offered}"));
         };
+        if let Some((lever, would)) = pending.lever.take() {
+            self.seats[pending.player].levers.shown(lever, choice != would);
+        }
         let trail = &mut self.seats[pending.player].trail;
         let decision = pending.asked.decision();
         trail.remember(&decision.choices[choice], self.options.history);
@@ -693,7 +786,7 @@ impl Episode<'_> {
                     if pending.is_some() {
                         return Err("two seats are asked in one batch of messages".into());
                     }
-                    pending = Some(Pending { player, asked, message: sent.bytes.clone(), step: 0, shown: None });
+                    pending = Some(Pending { player, asked, message: sent.bytes.clone(), step: 0, shown: None, lever: None });
                 }
             }
         }
@@ -718,6 +811,7 @@ impl Episode<'_> {
                 departures: self.departures,
                 record: self.keep_record.then(|| self.kept.to_json()),
                 failure: None,
+                levers: [self.seats[0].levers, self.seats[1].levers],
             });
             return Ok(());
         }
@@ -830,7 +924,16 @@ impl Episode<'_> {
                 let decision = pending.asked.decision();
                 let standing = seat.trail.offered(&pending.asked.observation, decision, &self.options);
                 let label = seat.pilot.as_mut().map(|pilot| ask(pilot.as_mut(), &pending.asked));
-                if standing.real {
+                // A chain window a lever answers: answered by the lever where
+                // the seat's setup turns it on, otherwise shown and the
+                // caller's answer set beside the lever's.
+                let lever = if standing.real { lever(decision, &pending.message, &standing.open) } else { None };
+                let levered = lever.filter(|(kind, _)| match kind {
+                    Lever::Pass => seat.chain_pass,
+                    Lever::Order => seat.chain_order,
+                });
+                if standing.real && levered.is_none() {
+                    pending.lever = lever;
                     let mut shown = view::view(&pending.asked.observation, decision, &standing.open);
                     seat.trail.stamp(&mut shown, &pending.asked.observation, pending.step, self.decisions);
                     shown.label = label.and_then(|label| standing.open.iter().position(|index| *index == label));
@@ -873,8 +976,12 @@ impl Episode<'_> {
                     pending.shown = Some(standing.open);
                     return Ok(Some(shown));
                 }
-                let choice = match label {
-                    Some(label) if standing.placement => label,
+                let choice = match (levered, label) {
+                    (Some((kind, choice)), _) => {
+                        seat.levers.answered(kind);
+                        choice
+                    }
+                    (None, Some(label)) if standing.placement => label,
                     _ => standing.open.first().copied().unwrap_or(0),
                 };
                 seat.trail.note(decision, choice);
@@ -902,6 +1009,7 @@ impl Episode<'_> {
             departures: self.departures,
             record: Some(self.kept.to_json()),
             failure: Some(failure),
+            levers: [self.seats[0].levers, self.seats[1].levers],
         });
     }
 
@@ -1090,9 +1198,56 @@ fn report(
 
 #[cfg(test)]
 mod tests {
-    use super::Refreshes;
+    use super::{lever, Lever, Refreshes};
+    use ygo_policies::model::{Choice, ChoiceKind, Decision, DecisionKind, Hint};
     use ygo_policies_ocgcore::message;
     use ygo_policies_ocgcore::wire::{msg, query};
+
+    /// A chain window of two effects, and a pass where it may be passed.
+    fn window(forced: bool, triggers: bool) -> Decision {
+        let choice = |kind| Choice { kind, card: None, members: vec![], description: 0, place: None };
+        let mut choices = vec![choice(ChoiceKind::Activate), choice(ChoiceKind::Activate)];
+        if !forced {
+            choices.push(choice(ChoiceKind::Pass));
+        }
+        Decision {
+            kind: DecisionKind::Chain { forced, triggers },
+            hint: Hint::None,
+            minimum: 0,
+            maximum: 0,
+            selected: vec![],
+            subject: None,
+            choices,
+        }
+    }
+
+    /// The head of a chain window's message: its player, the engine's count
+    /// of special answers, and whether it is forced.
+    fn chain_message(special: u8, forced: bool) -> Vec<u8> {
+        vec![msg::SELECT_CHAIN, 0, special, u8::from(forced)]
+    }
+
+    #[test]
+    fn a_lever_answers_a_chain_window_as_edopro_does() {
+        let free = window(false, false);
+        let all = [0, 1, 2];
+        // No special answer: passed; one or more: asked.
+        assert_eq!(lever(&free, &chain_message(0, false), &all), Some((Lever::Pass, 2)));
+        assert_eq!(lever(&free, &chain_message(1, false), &all), None);
+        assert_eq!(lever(&free, &chain_message(2, false), &all), None);
+        // The pass among the choices the seat's rules leave, wherever it is.
+        assert_eq!(lever(&free, &chain_message(0, false), &[1, 2]), Some((Lever::Pass, 2)));
+        // A forced window takes its first effect, special or not.
+        let forced = window(true, false);
+        assert_eq!(lever(&forced, &chain_message(1, true), &[0, 1]), Some((Lever::Order, 0)));
+        assert_eq!(lever(&forced, &chain_message(0, true), &[1, 0]), Some((Lever::Order, 1)));
+        // Which trigger goes on the chain: ordered where forced, else asked.
+        assert_eq!(lever(&window(true, true), &chain_message(0x7f, true), &[0, 1]), Some((Lever::Order, 0)));
+        assert_eq!(lever(&window(false, true), &chain_message(0x7f, false), &all), None);
+        // A single choice left, or another selection: no lever.
+        assert_eq!(lever(&free, &chain_message(0, false), &[2]), None);
+        assert_eq!(lever(&free, &[msg::SELECT_IDLECMD, 0, 0, 0], &all), None);
+    }
 
     /// A location's refresh: the cards' codes, face-up in Attack Position.
     fn refresh(player: u8, location: u8, codes: &[u32]) -> Vec<u8> {
@@ -1150,7 +1305,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],

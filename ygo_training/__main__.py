@@ -753,6 +753,8 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),
         opponent_temperature=args.opponent_temperature,
+        chain_pass=args.chain_pass,
+        chain_order=args.chain_order,
         **_told_as(args.checkpoints),
     )
     if args.opponent_checkpoint is None and any(

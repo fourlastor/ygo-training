@@ -926,6 +926,8 @@ class PpoTrainer(Trainer):
                     held=self.held,
                     held_temperature=self.config.opponent_temperature,
                     learner_list=learner_list,
+                    chain_pass=self.config.chain_pass,
+                    chain_order=self.config.chain_order,
                 )
             except Exception:
                 # Games that fail where they stand leave their duels in

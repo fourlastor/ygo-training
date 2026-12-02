@@ -33,7 +33,7 @@ fn setups(count: u64) -> Vec<Setup> {
     let ids = ["blackwing", "monarch", "heroes", "gladiator", "burn", "lightsworn"];
     (0..count)
         .map(|duel| {
-            let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false };
+            let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false };
             let caller = (duel % 2) as usize;
             let mut seats = [seat(Control::Pilot), seat(Control::Pilot)];
             seats[caller] = seat(Control::Caller);
@@ -234,7 +234,7 @@ fn what_is_not_an_answer_to_the_round_is_refused() {
 fn observed(count: u64) -> Vec<Setup> {
     let mut setups = setups(count);
     for (duel, setup) in setups.iter_mut().enumerate() {
-        setup.seats[duel % 2] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false };
+        setup.seats[duel % 2] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false };
     }
     setups
 }
@@ -621,7 +621,7 @@ fn a_group_is_begun_once_and_finished_once() {
 fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
     let [cards, scripts, decks] = paths();
     let environment = Environment::open(&cards, &scripts, &decks).unwrap();
-    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false };
+    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false };
     let duel = Setup { seats: [caller(), caller()], ..setups(1).remove(0) };
     // Every answer the first offered, a world dealt from 3 at seat 0's first
     // Main Phase command of the duel's third turn.

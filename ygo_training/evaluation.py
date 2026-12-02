@@ -55,6 +55,14 @@ def summarize_results(results: list[dict[str, Any]], *, outcomes: bool = False) 
         summary["pilot_agreement"] = (
             sum(game.get("pilot_agreements", 0) for game in results) / labels
         )
+    levers: Counter[str] = Counter()
+    for game in results:
+        levers.update(game.get("levers", {}))
+    if levers:
+        # The learner's chain windows that EDOPro's levers answer, in all:
+        # answered by a lever its seat turns on, or shown to it and of those,
+        # answered otherwise than the lever would have.
+        summary["levers"] = dict(sorted(levers.items()))
     if outcomes:
         summary["outcomes"] = [str(game["outcome"]) for game in results]
     return summary
