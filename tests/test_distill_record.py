@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -139,3 +140,41 @@ def test_workers_share_the_parts_so_that_each_has_about_as_many_games():
         assert max(loads) - min(loads) <= max(sizes)
     # The same shares each time it is asked, whichever worker asks.
     assert distill_record.shares(parts, 3) == distill_record.shares(parts, 3)
+
+
+def test_a_recording_goes_on_at_another_checkout_only_where_the_duels_are_the_same(
+    tmp_path, monkeypatch
+):
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "commit.gpgsign=false", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    git("init", "-q")
+    git("config", "user.email", "test@example.com")
+    git("config", "user.name", "test")
+    (tmp_path / "crates").mkdir()
+    (tmp_path / "crates" / "lib.rs").write_text("one", encoding="utf8")
+    (tmp_path / "pool.py").write_text("one", encoding="utf8")
+    git("add", ".")
+    git("commit", "-qm", "first")
+    first = git("rev-parse", "HEAD")
+    (tmp_path / "pool.py").write_text("two", encoding="utf8")
+    git("commit", "-qam", "how the networks are asked")
+    asked = git("rev-parse", "HEAD")
+    (tmp_path / "crates" / "lib.rs").write_text("two", encoding="utf8")
+    git("commit", "-qam", "the duels' library")
+    library = git("rev-parse", "HEAD")
+    monkeypatch.setattr(distill_record, "ROOT", tmp_path)
+    pins = {"native/ygo-policies": "a"}
+    same = distill_record.same_duels
+    assert same({"checkout": first, **pins}, {"checkout": first, **pins})
+    assert same({"checkout": first, **pins}, {"checkout": asked, **pins})
+    assert not same({"checkout": asked, **pins}, {"checkout": library, **pins})
+    assert not same({"checkout": first, **pins}, {"checkout": first, "native/ygo-policies": "b"})
+    # A checkout the repository does not hold is not taken for the same.
+    assert not same({"checkout": "0" * 40, **pins}, {"checkout": first, **pins})

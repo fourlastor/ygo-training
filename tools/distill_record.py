@@ -30,7 +30,9 @@ the policies' pool (`pool.taught_games`, `scored`), into OUT/parts/K: its games
 recording stopped goes on from the part it stood at; with `--workers` each process takes
 its `--worker`'s share of the parts, shared so that each has about as many games. A recording binds the games to the engine, the scripts, the
 card database, the pilots and the networks it was made with (OUT/about.json): played again
-with others, a game ends with another digest.
+with others, a game ends with another digest. It goes on at another checkout only where
+nothing the duels' library is built from differs (`same_duels`), and each part keeps the
+checkout it was recorded at.
 
 join. Every part recorded, put together as a student reads them (`distill_records`): OUT/joined,
 each game by its deal with its digest, its decisions and where they start, and every
@@ -77,6 +79,31 @@ def revisions() -> dict[str, str]:
         if len(parts) >= 2:
             found[parts[1]] = parts[0].lstrip("+-U")
     return found
+
+
+# What the duels' library is built from: a recording goes on at another checkout
+# only where none of these differ between the two.
+DUELS = ("crates", "native", "Cargo.toml", "Cargo.lock")
+
+
+def same_duels(before: dict[str, str], now: dict[str, str]) -> bool:
+    """Whether games recorded at ``before`` are played as at ``now`` (both
+    `revisions`): the same submodules, and nothing the duels' library is built
+    from changed between the two checkouts. Elsewhere a checkout changes how the
+    networks are asked, which can break a near tie otherwise, not the duels."""
+    if {k: v for k, v in before.items() if k != "checkout"} != {
+        k: v for k, v in now.items() if k != "checkout"
+    }:
+        return False
+    if before["checkout"] == now["checkout"]:
+        return True
+    differ = subprocess.run(
+        ["git", "diff", "--quiet", before["checkout"], now["checkout"], "--", *DUELS],
+        cwd=ROOT,
+        capture_output=True,
+        check=False,
+    )
+    return differ.returncode == 0
 
 
 def config_of(arguments: list[str]) -> Any:
@@ -254,9 +281,10 @@ def record(args: argparse.Namespace) -> None:
     }
     if known.is_file():
         before = json.loads(known.read_text(encoding="utf8"))
-        for part in ("reference", "revisions"):
-            if before[part] != made[part]:
-                raise SystemExit(f"{out} was recorded with another {part}: {before[part]}")
+        if before["reference"] != made["reference"]:
+            raise SystemExit(f"{out} was recorded with another reference: {before['reference']}")
+        if not same_duels(before["revisions"], made["revisions"]):
+            raise SystemExit(f"{out} was recorded with other duels: {before['revisions']}")
     else:
         known.write_text(json.dumps(made, indent=1) + "\n", encoding="utf8")
     loaded: dict[Path, Any] = {}
@@ -347,6 +375,7 @@ def record(args: argparse.Namespace) -> None:
                 json.dumps(
                     {
                         "part": part["part"],
+                        "checkout": made["revisions"]["checkout"],
                         "networks": {
                             deck: fingerprints[
                                 str(champion_of[deck] if deck in taught else Path(args.reference))

@@ -1364,9 +1364,10 @@ def taught_games(
     teacher with ``graphs`` (``graphs.Graphs``, by deck) answers the calls
     they take from them.  Either gives the teachers other batches, and a
     first choice between two answers that score the same to their last
-    digits can go the other way.  With ``stacked`` (``stacked.Stacked``) the
-    teachers answer a round's decisions in one call for all of them, in
-    place of a call for each deck.
+    digits can go the other way.  Without either, each network answers a
+    round's decisions in one call, whichever decks it plays.  With
+    ``stacked`` (``stacked.Stacked``) the teachers answer a round's decisions
+    in one call for all of them, in place of a call for each network.
 
     A step is labelled with the teacher's answer, as a step of the pilot's
     game is with the pilot's.  The deck's pilot is asked alongside, and its
@@ -1436,13 +1437,20 @@ def taught_games(
             if scored:
                 scores = list(made_scores.float().cpu().numpy())
         else:
+            # A network's decisions are given in one call, whichever decks it
+            # plays (the reference of a distillation's record plays hundreds);
+            # a deck with graphs of its own is called on its own.
+            calls: dict[Any, list[str]] = {}
             for deck in sorted(set(decks.tolist())):
                 if deck not in teachers:
                     raise DuelError(f"no teacher plays {deck}")
-                rows = np.flatnonzero(decks == deck)
+                calls.setdefault(deck if deck in graphs else id(teachers[deck]), []).append(deck)
+            for named in calls.values():
+                deck = named[0]
+                rows = np.flatnonzero(np.isin(decks, named))
                 asked["batches"] += 1
                 asked["max_batch"] = max(asked["max_batch"], float(len(rows)))
-                # A round of one deck's decisions is given whole.
+                # A round of one network's decisions is given whole.
                 given = (
                     round_.arrays
                     if len(rows) == count
