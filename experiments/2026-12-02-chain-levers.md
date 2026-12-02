@@ -139,4 +139,5 @@ Measures, sweep, timings and report: `analysis/chain-levers/` (`report.txt`).
 ## Next
 
 Nothing on this line. The count's cautious side, windows it calls special that a player would
-still pass, was not tested; choosing them card by card would be a design of its own.
+still pass, was not tested. It was agreed on 2026-12-02 not to choose them card by card either:
+the simple version already costs a point.
