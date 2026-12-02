@@ -306,6 +306,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         upgo=args.upgo,
         rollout_temperature=args.rollout_temperature,
         floor=args.floor,
+        chain_pass=args.chain_pass,
+        chain_order=args.chain_order,
         frozen_play=args.frozen_play,
         distill_record=args.distill_record,
         resident_teachers=args.resident_teachers,

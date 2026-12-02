@@ -563,6 +563,9 @@ def _setups(
         opponent = str(game["opponent"])
         player = int(game["learner_player"])
         seats: list[dict[str, Any]] = [_other_seat(game), _other_seat(game)]
+        if str(game.get("other", "pilot")) == "self" and seat.get("control") == "caller":
+            # Against itself the learner sits in both seats, each set as its own.
+            seats[1 - player] = dict(seat)
         seats[player] = seat
         setups.append(
             {
@@ -603,6 +606,13 @@ def _trajectories(
         # Who sat in the other seat, where it is not the pilot in every game.
         if "other" in game:
             trajectory["other"] = str(game["other"])
+        # The learner's chain windows its levers answered, in each of its seats.
+        player = int(game["learner_player"])
+        seats = (0, 1) if str(game.get("other", "pilot")) == "self" else (player,)
+        levers = over.get("levers")
+        if levers is not None:
+            trajectory["chain_passed"] = sum(int(levers[seat]["passed"]) for seat in seats)
+            trajectory["chain_ordered"] = sum(int(levers[seat]["ordered"]) for seat in seats)
         trajectories.append(trajectory)
     return trajectories
 
@@ -627,6 +637,7 @@ def sampled_games(
     follow: bool = False,
     floor: float = 0.0,
     frozen: Any = None,
+    seat: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with the model in the
     learner's seat, an answer drawn at each of its decisions: the
@@ -685,7 +696,8 @@ def sampled_games(
         _setups(
             learner,
             games,
-            {"control": "caller"},
+            # The learner's seat, with the settings a run gives it (`seat`).
+            {"control": "caller", **(seat or {})},
             limit,
             whole=whole,
             whole_deck=whole_deck,
@@ -1001,8 +1013,11 @@ class Stream:
         opponent: Any = None,
         floor: float = 0.0,
         frozen: Any = None,
+        seat: dict[str, Any] | None = None,
     ) -> None:
         self.pool = pool
+        # The learner's seat, with the settings a run gives it (`sampled_games`).
+        self.seat = {"control": "caller", **(seat or {})}
         self.device = device
         self.learner = learner
         self.limit = limit
@@ -1050,7 +1065,7 @@ class Stream:
         for block in range(first, index + ahead + 1):
             games, rollout_seed = blocks(block)
             start = self.pool.submit(
-                _setups(self.learner, games, {"control": "caller"}, self.limit),
+                _setups(self.learner, games, self.seat, self.limit),
                 keep=True,
                 about=[
                     {**game, "rollout_seed": rollout_seed, "begun_in": self.update}

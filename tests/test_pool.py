@@ -140,6 +140,7 @@ def alone(environment: Environment, model, games: list[dict], *, pilot: bool = F
                 "pilot_labels": labelled,
                 "pilot_agreements": agreed,
                 "learner_answers": dict(answers),
+                "levers": dict(over["levers"][seat]),
             }
         )
     return sorted(results, key=lambda result: int(result["index"]))
@@ -1158,6 +1159,10 @@ def one_at_a_time(
         }
         if "other" in game:
             trajectory.update(other=other, held=theirs)
+        # The learner's chain windows its levers answered, in each of its seats.
+        mine = (0, 1) if str(game.get("other", "pilot")) == "self" else (seat,)
+        trajectory["chain_passed"] = sum(int(over["levers"][place]["passed"]) for place in mine)
+        trajectory["chain_ordered"] = sum(int(over["levers"][place]["ordered"]) for place in mine)
         trajectories.append(trajectory)
     return trajectories
 

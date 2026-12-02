@@ -675,8 +675,14 @@ class PpoTrainer(Trainer):
                 whole=whole,
                 whole_deck=whole_deck,
                 follow=follow,
+                seat=self._learner_seat(),
             )
         )
+
+    def _learner_seat(self) -> dict[str, Any]:
+        """The learner's seat's settings beyond the network that answers it:
+        the chain levers the run turns on."""
+        return {name: True for name in ("chain_pass", "chain_order") if getattr(self.config, name)}
 
     def _streamed_games(
         self, blocks: Any, index: int, labels: bool
@@ -699,6 +705,7 @@ class PpoTrainer(Trainer):
                 opponent=self.held,
                 floor=self.config.floor,
                 frozen=self.frozen_play,
+                seat=self._learner_seat(),
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with

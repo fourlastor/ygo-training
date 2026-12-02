@@ -304,11 +304,12 @@ class TrainerConfig:
     # (`evaluate-suite --opponent-temperature`): how strong it plays drawing its
     # answers, as a network does in the games it trains on.
     opponent_temperature: float | None = None
-    # In an evaluation's games, the learner's chain windows that EDOPro's
-    # automatic chaining answers are answered so, without asking the network
-    # (`evaluate-suite --chain-pass`, `--chain-order`): one that may be passed
-    # with no answer the engine counts as special is passed; a forced one of
-    # two effects or more takes the first in the engine's order.
+    # The learner's chain windows that EDOPro's automatic chaining answers are
+    # answered so, without asking the network, in the games it trains on and in
+    # its evaluations (`train` and `evaluate-suite`, `--chain-pass` and
+    # `--chain-order`): one that may be passed with no answer the engine counts
+    # as special is passed; a forced one of two effects or more takes the first
+    # in the engine's order.
     chain_pass: bool = False
     chain_order: bool = False
     # What an update of PPO trains with at each decision of its games: those

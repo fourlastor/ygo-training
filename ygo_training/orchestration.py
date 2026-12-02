@@ -302,6 +302,9 @@ class Coordinator:
             "rewarded_learner_duels": float(len(rewards)),
             "teacher_imitation_weight": imitation_weight,
             "training_schedule_update": float(update_index),
+            # The learner's chain windows the run's levers answered, not asked.
+            "chain_passed": float(sum(item.get("chain_passed", 0) for item in trajectories)),
+            "chain_ordered": float(sum(item.get("chain_ordered", 0) for item in trajectories)),
         }
         opponent_counts = Counter(str(item["opponent_deck"]) for item in trajectories)
         metrics["opponent_deck_duels"] = {

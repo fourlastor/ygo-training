@@ -220,6 +220,24 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--chain-pass",
+        action="store_true",
+        help=(
+            "the learner's seats pass, without asking the network, a chain window that holds "
+            "no answer the engine counts as special, as EDOPro's automatic chaining does; the "
+            "run's evaluations too"
+        ),
+    )
+    parser.add_argument(
+        "--chain-order",
+        action="store_true",
+        help=(
+            "the learner's seats take, without asking the network, the first effect of a "
+            "forced chain window of two or more, as EDOPro's automatic chain order does; the "
+            "run's evaluations too"
+        ),
+    )
+    parser.add_argument(
         "--resident-teachers",
         type=int,
         default=32,

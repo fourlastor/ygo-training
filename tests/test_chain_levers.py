@@ -77,3 +77,38 @@ def test_a_lever_answers_the_windows_it_turns_on_and_none_is_shown(model):
     both = levers(model, chain_pass=True, chain_order=True)
     assert both["pass_shown"] == both["order_shown"] == 0
     assert both["passed"] > 0
+
+
+def test_the_games_a_run_trains_on_are_answered_by_its_levers(model):
+    """In games played to their end and in duels kept in flight, a run's levers
+    answer the learner's windows in each of its seats, and only where turned on."""
+    from tests.test_frozen_play import GAMES, block
+    from ygo_training.pool import Stream, sampled_games
+
+    games, seed = block(0)
+
+    def ended(seat):
+        with DuelPool(ROOT, threads=2, slots=6) as duels:
+            trajectories, _ = sampled_games(
+                duels,
+                model,
+                "cpu",
+                learner="blackwing",
+                games=games,
+                limit=4096,
+                rollout_seed=seed,
+                temperature=1.0,
+                seat=seat,
+            )
+        return sum(trajectory["chain_passed"] for trajectory in trajectories)
+
+    def streamed(seat):
+        with DuelPool(ROOT, threads=2, slots=6, groups=2) as duels:
+            stream = Stream(
+                duels, "cpu", learner="blackwing", limit=4096, temperature=1.0, seat=seat
+            )
+            trajectories, _ = stream.play(model, block, 0, 1, GAMES)
+        return sum(trajectory["chain_passed"] for trajectory in trajectories)
+
+    assert ended(None) == 0 and ended({"chain_pass": True}) > 0
+    assert streamed(None) == 0 and streamed({"chain_pass": True}) > 0
