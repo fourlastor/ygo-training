@@ -1057,6 +1057,13 @@ Each student is measured at 2,048 and 4,096 updates as the 128's were: on the 25
 suites against batch seven's network at its first choice, and on a deck of each cluster of
 the rest.
 
+The two students from the record are measured with their duels in two groups
+(`evaluate-suite --pool-groups 2`, agreed on 2026-12-02, before they ran), which is
+faster. The games are those of one group except where two answers of a decision score the
+same to their last digits: where it was timed, none of 10,272 games ended otherwise
+(docs/commands.md). `16m` is measured with one group, as the 128's students were, and the
+readings still pair the students deal by deal.
+
 Reading, at 4,096 updates:
 
 1. *Each student*, by the marks of the experiment's design: the 256 decks pooled, it keeps

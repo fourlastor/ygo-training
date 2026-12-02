@@ -38,7 +38,8 @@
 # POINTS on the taught clusters' decks (BEFORE's suites, beside BEFORE's start and
 # champion); and on a deck of each other cluster (tools/deck_clusters.py others,
 # DRAWN_GAMES against each deck of the pool) by START, the student and the merge.
-# MEASURE_AT_ONCE at a time, each with MEASURE_THREADS threads.
+# MEASURE_AT_ONCE at a time, each with MEASURE_THREADS threads, its duels taken forward
+# by MEASURE_GROUPS groups (`evaluate-suite --pool-groups`; one, as ever, unless named).
 #
 # report. tools/deck_clusters.py distilled-report, into OUT/report.txt.
 #
@@ -47,6 +48,9 @@ set -euo pipefail
 DEVICE=${DEVICE:-cuda}
 MEASURE_AT_ONCE=${MEASURE_AT_ONCE:-3}
 MEASURE_THREADS=${MEASURE_THREADS:-6}
+# Two groups play a measure's games, but where two answers of a decision score the same
+# to their last digits, 1.24 times as fast six at once (2026-12-02; docs/commands.md).
+MEASURE_GROUPS=${MEASURE_GROUPS:-1}
 WORKERS=${WORKERS:-24}
 THREADS=${THREADS:-16}
 # A measure's duels in flight a thread: 64 play some 1.46 times the games of 16, six
@@ -182,7 +186,8 @@ playing() {
   mkdir -p "$(dirname "$file")"
   "${python[@]}" -m ygo_training evaluate-suite "$network" --opponent-checkpoint "$START" \
     --device "$DEVICE" --workers "$WORKERS" --pool-threads "$MEASURE_THREADS" \
-    --pool-slots "$SLOTS" --seed "$SEED" --suite "$suite" --output "$file.json.part" > /dev/null
+    --pool-slots "$SLOTS" --pool-groups "$MEASURE_GROUPS" --seed "$SEED" --suite "$suite" \
+    --output "$file.json.part" > /dev/null
   if failed "$file.json.part"; then
     echo "A case of $file failed: $file.json.part" >&2
     return 1

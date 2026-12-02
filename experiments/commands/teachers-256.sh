@@ -34,7 +34,9 @@
 #
 # measure. Each student measured at POINTS on the 256 decks' suites and on a deck of each
 # cluster of the rest, MEASURE_AT_ONCE measures at a time with MEASURE_THREADS threads
-# each, and its report, one student after the other.
+# each, their duels taken forward by MEASURE_GROUPS groups (two from 2026-12-02: the
+# games of one but where two answers of a decision score the same to their last digits;
+# `16m`'s measures were made by one), and its report, one student after the other.
 #
 #   bash experiments/commands/teachers-256.sh
 set -euo pipefail
@@ -52,6 +54,7 @@ IN_FLIGHT=${IN_FLIGHT:-$((2 * DUELS))}
 THREADS=${THREADS:-8}
 MEASURE_AT_ONCE=${MEASURE_AT_ONCE:-6}
 MEASURE_THREADS=${MEASURE_THREADS:-4}
+MEASURE_GROUPS=${MEASURE_GROUPS:-2}
 SINGLE=${SINGLE:-runs/cluster-champions}
 MEASURED=${MEASURED:-analysis/many-teachers/champions}
 WIDENED=${WIDENED:-runs/expanded-pool}
@@ -115,8 +118,8 @@ student() {
     MEASURED="$MEASURED" BEFORE="$BEFORE" STUDENT_RUNS="$RUNS/$1" STUDENT_OUT="$OUT/$1" \
     UPDATES="$LAST" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
     DUELS="$DUELS" IN_FLIGHT="$IN_FLIGHT" MEASURE_AT_ONCE="$MEASURE_AT_ONCE" \
-    MEASURE_THREADS="$MEASURE_THREADS" WIDTHS="$widths" START="$START" DEVICE="$DEVICE" \
-    PYTHON="$PYTHON" bash "$here/many-teachers.sh"
+    MEASURE_THREADS="$MEASURE_THREADS" MEASURE_GROUPS="$MEASURE_GROUPS" WIDTHS="$widths" \
+    START="$START" DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/many-teachers.sh"
 }
 
 if [[ " $PARTS " == *" widen "* ]]; then
