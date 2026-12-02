@@ -1133,7 +1133,12 @@ CUDA machine after the eighth by the same recipe, as
 `game-0406`, `game-0181`, `game-0091`, `game-0287`; the tenth `game-0250`, `game-0367`,
 `game-0138`, `game-0244`, `game-0210`, `game-0469`, `game-0161`, `game-0238`,
 `game-0150`, `game-0232`, `game-0384`, `game-0047`, `game-0281`, `game-0324`,
-`game-0023`, `game-0442`; 256 champions with them. Agreed on
+`game-0023`, `game-0442`; 256 champions with them. The eleventh round, drawn the same
+way on 2026-12-02 (256 decks before it, 240 after; the third to tenth rounds reproduced
+exactly), is made on the development machine by the same recipe while the CUDA machine
+distils: `game-0274`, `game-0375`, `game-0152`, `game-0271`, `game-0215`, `game-0473`,
+`game-0166`, `game-0253`, `game-0189`, `game-0243`, `game-0423`, `game-0063`,
+`game-0404`, `game-0414`, `game-0068`, `game-0028`; 272 champions with it. Agreed on
 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
