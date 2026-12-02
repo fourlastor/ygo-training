@@ -961,14 +961,36 @@ its model the way measured fastest there, unless it names another.
   game, of the same model. In the runs measured no draw did, in seven
   updates. An update of given games is the same update, and two groups
   are the games of one.
-- **A measurement is the measurement it was.** A suite, the held-out
-  games and a run's own evaluations are played with every call as it is
-  and every duel together. `evaluate-suite` takes one group and no
-  graph unless it names another way itself; a
+- **A measurement is the measurement it was, unless it names another
+  way.** A suite, the held-out games and a run's own evaluations are
+  played with every call as it is and every duel together. `evaluate-suite`
+  takes one group and no graph unless it names another way itself; a
   run's own evaluations go through its pool of two groups, taken forward
   together, which plays a measurement's games as a pool of one does
   (`tests/test_pool.py`): a thread takes its duels forward in the order
   it started them, whatever their groups.
+- **A measure that names them takes the groups and the graphs** (from
+  2026-12-02): `evaluate-suite --pool-groups 2 --inference-graphs 128`,
+  and a run's own evaluations where the run names `--pool-groups` or
+  `--inference-graphs`. Its groups go in turn until they go on together
+  from 64 decisions (`--pool-groups-over`), and the calls of both
+  networks, the held checkpoint's with the model's, are answered from
+  graphs where they fit. Its games are those of every call as it is but
+  where two answers of a decision score the same to their last digits
+  (`tests/test_measure_calls.py`).
+  - Timed on the development machine's card
+    (`experiments/commands/measure-speed.sh`): the 16M against batch seven
+    on a deck's suite of 10,272 games, 4 threads of 64 duels. One measure
+    alone took 101.9 s as ever, 63.7 s by two groups, 101.6 s with the
+    graphs alone and 58.8 s with both. Six at once through MPS played 420
+    games a second as ever and 516 with both. Every game ended alike in
+    all of them.
+  - The graphs alone gain nothing in a measure: its decisions are wider
+    than an update's (up to 83 answers, and 10 members of an answer,
+    against the graphs' 32 and 2). The large calls of one group mostly
+    hold such a decision and are answered as they are: in one group the
+    graphs answered half the model's decisions and a fifth of the held
+    checkpoint's, in two groups some three quarters of each.
 - **A run says how it was asked.** Its `run.json` has `model_calls`
   (`pool_groups`, `pool_groups_over`, `inference_graphs`), and each
   update's figures `pool_graph_batches`, the calls answered from graphs,

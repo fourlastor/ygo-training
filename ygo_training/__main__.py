@@ -26,6 +26,7 @@ from .cli_parser import build_parser
 from .config import (
     GAE_UNIT,
     GOLDEN_TRAINING_PROTOCOL,
+    GROUPS_OVER,
     IN_FLIGHT_MINIBATCH,
     IN_FLIGHT_UPDATES,
     TrainerConfig,
@@ -175,10 +176,15 @@ def _distill_teachers(path: Path | None) -> tuple[list[str] | None, list[list[st
 def measured_as_ever(args: argparse.Namespace) -> dict[str, int]:
     """How a measuring command asks its model, whatever a run takes on a
     card: every duel together and every call as it is, unless it names
-    another way itself."""
+    another way itself.  Groups it names go on together from `GROUPS_OVER`
+    decisions, as a run's do, unless it names that too."""
+    groups = args.pool_groups or 1
+    over = args.pool_groups_over
+    if over is None:
+        over = GROUPS_OVER if groups > 1 else 0
     return {
-        "pool_groups": args.pool_groups or 1,
-        "pool_groups_over": args.pool_groups_over or 0,
+        "pool_groups": groups,
+        "pool_groups_over": over,
         "inference_graphs": args.inference_graphs or 0,
     }
 

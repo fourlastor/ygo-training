@@ -56,7 +56,8 @@ def _runtime_arguments(
         help="groups a thread's duels are shared out among where the model plays an update's "
         "games: one group's engines run while the model answers another's decisions; where it "
         "is not given, two on a card whose calls are answered from graphs or that keeps duels "
-        "in flight, and one otherwise",
+        "in flight, and one otherwise. A measure's games (evaluate-suite, a run's evaluations) "
+        "go by groups only where it is named",
     )
     parser.add_argument(
         "--pool-groups-over",
@@ -72,7 +73,9 @@ def _runtime_arguments(
         default=None,
         help="calls of the model of up to this many decisions, in an update's games, are answered "
         "at sizes fixed in advance, from CUDA graphs on a card; 0: none; where it is not given, "
-        "half the pool's duels on a card that keeps no duels in flight, and none otherwise",
+        "half the pool's duels on a card that keeps no duels in flight, and none otherwise. "
+        "Where it is named, a measure's calls too (evaluate-suite, a run's evaluations), the "
+        "held checkpoint's with the model's",
     )
     parser.add_argument("--limit", type=int, default=4096)
     parser.add_argument("--seed", type=int, default=GOLDEN_TRAINING_PROTOCOL.seed)

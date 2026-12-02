@@ -212,6 +212,11 @@ class PpoTrainer(Trainer):
             folded = saved.get("metadata", {}).get("folded_deck_lists")
             if folded is not None:
                 self.held_description["folded_deck_lists"] = folded
+        # Its calls in a measure's games answered from CUDA graphs, where the
+        # run names its graphs, as the model's are there (`evaluate_games`).
+        self.held_graphs: Graphs | None = None
+        if self.held is not None and config.inference_graphs:
+            self.held_graphs = Graphs(self.held, self.device, largest=config.inference_graphs)
         # The frozen network the old decks keep their answers to, where the run
         # distils them: asked again in each update's pass at the decisions of
         # their seats in duels between two of them.  As with a teacher, the
@@ -935,6 +940,13 @@ class PpoTrainer(Trainer):
                     learner_list=learner_list,
                     chain_pass=self.config.chain_pass,
                     chain_order=self.config.chain_order,
+                    # By the pool's groups and from graphs where the run names
+                    # them, as the teachers' games are; every duel together
+                    # and every call as it is otherwise.
+                    grouped=self.config.pool_groups is not None,
+                    groups_over=self.calls.groups_over,
+                    graphs=self.graphs if self.config.inference_graphs else None,
+                    held_graphs=self.held_graphs,
                 )
             except Exception:
                 # Games that fail where they stand leave their duels in

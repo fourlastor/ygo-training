@@ -425,20 +425,34 @@ def _seat_decks(
 
 
 def _first_choices(
-    network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, device: str
+    network: Any,
+    arrays: dict[str, np.ndarray],
+    rows: np.ndarray,
+    device: str,
+    graphs: Any = None,
 ) -> Any:
     """The first choice of ``network`` at the decisions of ``rows`` of a
     round's arrays, on the network's device and not waited for: read with the
-    round's other answers, in one wait (`copies.fetched`)."""
+    round's other answers, in one wait (`copies.fetched`).  With ``graphs``
+    (``graphs.Graphs`` of the network) a call they fit is answered from them."""
     import torch
 
     if network is None:
         raise DuelError("a duel has a checkpoint in the other seat, and none is held")
     with torch.no_grad():
-        logits, _ = apart.answered(
-            network, {name: array[rows] for name, array in arrays.items()}, device
+        logits, _ = _called(
+            network, {name: array[rows] for name, array in arrays.items()}, device, graphs
         )
     return logits.argmax(-1)
+
+
+def _called(network: Any, given: dict[str, np.ndarray], device: str, graphs: Any) -> Any:
+    """The logits and the values of ``network`` at the decisions ``given``:
+    from ``graphs`` where they answer the call, the network's own otherwise.
+    What a graph answers is read before its next call, which is written over
+    it."""
+    made = None if graphs is None else graphs.answer(given)
+    return apart.answered(network, given, device) if made is None else made
 
 
 def _frozen_found(
@@ -521,10 +535,11 @@ def _drawn_choices(
     device: str,
     seeds: list[int],
     temperature: float,
+    graphs: Any = None,
 ) -> Any:
     """The answers ``network`` draws at ``temperature`` at the decisions of
     ``rows`` of a round's arrays, each by its seed, not waited for, as
-    `_first_choices` gives them."""
+    `_first_choices` gives them, from ``graphs`` too."""
     import torch
 
     from .inference import _sample_with_seeds
@@ -532,8 +547,8 @@ def _drawn_choices(
     if network is None:
         raise DuelError("a duel has a checkpoint in the other seat, and none is held")
     with torch.no_grad():
-        logits, _ = apart.answered(
-            network, {name: array[rows] for name, array in arrays.items()}, device
+        logits, _ = _called(
+            network, {name: array[rows] for name, array in arrays.items()}, device, graphs
         )
         return _sample_with_seeds(logits, seeds, temperature)
 
@@ -1541,6 +1556,10 @@ def evaluate_games(
     forbid: Callable[[Round, np.ndarray], np.ndarray] | None = None,
     chain_pass: bool = False,
     chain_order: bool = False,
+    grouped: bool = False,
+    groups_over: int = 0,
+    graphs: Any = None,
+    held_graphs: Any = None,
 ) -> list[dict[str, Any]]:
     """The listed games of ``learner``, each with its opponent, seat and seed,
     by their index, played through ``pool``.
@@ -1565,6 +1584,16 @@ def evaluate_games(
     ``Recorded``, its answers empty) is dealt as it says, its Decks in the
     record's order and the engine's seed its own, in place of its seed's
     deal; one that asks ``keep_record`` is told with its duel's record.
+
+    Where ``grouped``, a pool of several groups is taken forward a group at
+    a time, as :func:`sampled_games` takes it to ``groups_over``: the engines
+    of one group run while the networks answer the decisions of another.
+    Otherwise every duel goes forward together, as one group.  With
+    ``graphs`` (``graphs.Graphs`` of the model) and ``held_graphs`` (of
+    ``held``) the calls they fit are answered at sizes fixed in advance,
+    from CUDA graphs on a card.  Neither changes the games but where two
+    answers of a decision score the same to their last digits: those
+    digits change with what shares a call.
     """
     import torch
 
@@ -1611,15 +1640,20 @@ def evaluate_games(
     )
     # How many answers the held seat of each game has drawn.
     drawn = [0] * len(assignments)
-    answers: Any = ()
-    while True:
-        round_ = pool.step(answers)
+    for found in (graphs, held_graphs):
+        if found is not None:
+            # Each of its graphs held against its network again at its first call.
+            found.begin_update()
+    asked = {"batches": 0.0}
+
+    def noted(round_: Round) -> Round:
+        """Which duels ended in a round."""
         for ended in round_.finished:
             games[int(ended["duel"]) - first]["over"] = ended
-        if not len(round_):
-            if round_.in_flight:
-                raise DuelError(f"{round_.in_flight} duels neither ended nor asked")
-            break
+        return round_
+
+    def answered(round_: Round) -> Any:
+        """The answers to a round's decisions, the learner's counted."""
         count = len(round_)
         places = (round_.duel - first).tolist()
         # The decisions a held checkpoint answers, and the model's own.
@@ -1630,7 +1664,9 @@ def evaluate_games(
         # one wait: the held checkpoint's, then the model's.
         pending: list[tuple[Any, Any]] = []
         if len(mine) < count and held_temperature is None:
-            pending.append((theirs, _first_choices(held, round_.arrays, theirs, device)))
+            pending.append(
+                (theirs, _first_choices(held, round_.arrays, theirs, device, held_graphs))
+            )
         elif len(mine) < count:
             seeds = []
             for row in np.flatnonzero(theirs).tolist():
@@ -1640,7 +1676,9 @@ def evaluate_games(
             pending.append(
                 (
                     theirs,
-                    _drawn_choices(held, round_.arrays, theirs, device, seeds, held_temperature),
+                    _drawn_choices(
+                        held, round_.arrays, theirs, device, seeds, held_temperature, held_graphs
+                    ),
                 )
             )
         if len(mine):
@@ -1651,7 +1689,7 @@ def evaluate_games(
                 else {name: array[mine] for name, array in round_.arrays.items()}
             )
             with torch.no_grad():
-                logits, _ = apart.answered(model, given, device)
+                logits, _ = _called(model, given, device, graphs)
                 if forbid is not None:
                     first_choices = logits.argmax(-1)
                     offered = torch.from_numpy(given["action_mask"]).to(logits.device)
@@ -1664,6 +1702,7 @@ def evaluate_games(
             pending, copies.fetched(*(given_back for _, given_back in pending)), strict=True
         ):
             chosen[rows] = read.numpy()
+        asked["batches"] += 1
         kinds = round_.arrays["action_kind"][mine, chosen[mine]]
         for kind, row in zip(kinds.tolist(), mine.tolist(), strict=True):
             game = games[places[row]]
@@ -1675,7 +1714,11 @@ def evaluate_games(
                 game["agreed"] += int(chosen[row] == round_.label[row])
         if observe is not None:
             observe(round_, mine, chosen)
-        answers = chosen
+        return chosen
+
+    left = _played(pool, answered, noted, asked, groups_over, grouped)
+    if left:
+        raise DuelError(f"{left} duels neither ended nor asked")
     results = []
     for assignment, game in zip(assignments, games, strict=True):
         over = game["over"]

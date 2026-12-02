@@ -525,6 +525,13 @@ def test_trainer_config_follows_the_train_command_line(tmp_path):
     command = ["evaluate-suite", "a.pt", "--suite", "suite.json"]
     asked = measured_as_ever(parser().parse_args([*command, "--pool-threads", "20"]))
     assert TrainerConfig(pool_threads=20, **asked).calls("cuda") == Calls()
+    # Its groups and graphs where it names them, the groups together from
+    # GROUPS_OVER decisions as a run's unless that is named too.
+    named = [*command, "--pool-threads", "20", "--pool-groups", "2", "--inference-graphs", "40"]
+    asked = measured_as_ever(parser().parse_args(named))
+    assert TrainerConfig(pool_threads=20, **asked).calls("cuda") == Calls(2, 64, 40)
+    asked = measured_as_ever(parser().parse_args([*named, "--pool-groups-over", "0"]))
+    assert TrainerConfig(pool_threads=20, **asked).calls("cuda") == Calls(2, 0, 40)
     dagger = parser().parse_args(
         ["train", "--teacher-imitation-weight", "1", "--policy-loss-weight", "0"]
     )
