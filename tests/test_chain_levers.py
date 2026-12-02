@@ -5,6 +5,9 @@ it would answer is counted where the network is shown it."""
 
 from __future__ import annotations
 
+import json
+import subprocess
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -112,3 +115,34 @@ def test_the_games_a_run_trains_on_are_answered_by_its_levers(model):
 
     assert ended(None) == 0 and ended({"chain_pass": True}) > 0
     assert streamed(None) == 0 and streamed({"chain_pass": True}) > 0
+
+
+def test_a_run_records_its_levers_and_goes_on_only_with_them(tmp_path):
+    """A run's ``run.json`` says which levers its learner's seats were given,
+    and a continuation that would give them others is refused."""
+    run = tmp_path / "run"
+    common = [
+        "--device", "cpu", "--workers", "2", "--pool-threads", "2", "--pool-slots", "2",
+        "--duels", "2", "--ppo-epochs", "1", "--minibatch", "64", "--seed", "46",
+        "--opponents", "monarch", "--eval-every", "0", "--run", str(run),
+    ]  # fmt: skip
+
+    def train(*more: str) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, "-m", "ygo_training", "train", *common, *more],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            timeout=600,
+            check=False,
+        )
+
+    first = train("--updates", "1", "--chain-pass")
+    assert first.returncode == 0, first.stderr
+    recorded = json.loads((run / "run.json").read_text())
+    assert (recorded["chain_pass"], recorded["chain_order"]) == (True, False)
+    rows = [json.loads(line) for line in (run / "metrics.jsonl").read_text().splitlines()]
+    assert rows[0]["chain_passed"] > 0
+    refused = train("--continue", "--updates", "1")
+    assert refused.returncode != 0
+    assert "chain_pass: True -> False" in refused.stderr

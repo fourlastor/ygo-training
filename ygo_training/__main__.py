@@ -504,6 +504,10 @@ def train(args: argparse.Namespace) -> None:
         "duels_in_flight": config.duels_in_flight,
         # Whether the next update's games are played beside the pass.
         "overlap": config.overlap,
+        # EDOPro's chain levers the learner's seats are given: the windows
+        # they answer are never shown to the network.
+        "chain_pass": config.chain_pass,
+        "chain_order": config.chain_order,
         # The critic that sees the hidden cards and gives the credit, where
         # there is one.
         "critic": trainer.critic_description,
