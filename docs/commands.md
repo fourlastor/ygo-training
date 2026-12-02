@@ -983,8 +983,13 @@ its model the way measured fastest there, unless it names another.
     on a deck's suite of 10,272 games, 4 threads of 64 duels. One measure
     alone took 101.9 s as ever, 63.7 s by two groups, 101.6 s with the
     graphs alone and 58.8 s with both. Six at once through MPS played 420
-    games a second as ever and 516 with both. Every game ended alike in
-    all of them.
+    games a second as ever, 522 by two groups and 516 with the graphs as
+    well. Every game ended alike in all of them.
+  - Six at once by two groups was the fastest way there, keeping 5.8 GB of
+    the card's memory at most. Slower were four at once (452 games a
+    second, with the graphs), eight at once (463), 3 threads each (509,
+    with the graphs) and 128 duels a thread (470, with the graphs, 11.6 GB
+    of the card's 12).
   - The graphs alone gain nothing in a measure: its decisions are wider
     than an update's (up to 83 answers, and 10 members of an answer,
     against the graphs' 32 and 2). The large calls of one group mostly
