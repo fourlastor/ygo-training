@@ -90,8 +90,8 @@ Most of the changes can be read at the pool's scale in one of two places.
 6. **Exploring what the network is sure against.**
    - The network search found four fifths of its gain behind answers the network gives
      under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Two forms:
-   - **A floor, its losers counted by their chance.** Designed and waiting to be agreed
-     ([its record](../experiments/2026-12-03-floor-by-chance.md)).
+   - **A floor, its losers counted by their chance.** Designed, and agreed on 2026-12-03,
+     to be built ([its record](../experiments/2026-12-03-floor-by-chance.md)).
    - **A larger entropy bonus.**
      - Ours has been 0.01 since September. It was lowered once, to 0.001, with no effect
        ([2026-09-28](../experiments/2026-09-28-value-head-warmup.md)), and never raised.
