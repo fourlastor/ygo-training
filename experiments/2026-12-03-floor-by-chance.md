@@ -7,7 +7,8 @@
 on the rule that [Training past the doubling](2026-12-01-fresh-agent.md) set for it. Read
 beside KataGo's methods the same day. To be agreed before it runs.
 
-**Last updated:** 2026-12-03 (proposed)
+**Last updated:** 2026-12-03 (proposed; a larger entropy bonus, agreed the same day, to be
+read beside it)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -94,6 +95,10 @@ The questions:
 - **The arms.** ε = 0.01 and ε = 0.03, as agreed for the first floor.
   - At `game-0104`'s 61 searched decisions a game at 960 updates, that is about 0.6 and
     1.8 forced answers a duel.
+- **Beside a larger entropy bonus.** Two arms of a larger bonus against the same control
+  were agreed on 2026-12-03, to run before this
+  ([A larger entropy bonus for a champion](2026-12-03-entropy-bonus.md)). Read beside them,
+  the floor's forcing is told apart from exploration in general.
 - **A check of stability before the arms.**
   - `game-0104`'s champion continues from its 960th update for 300 updates, at ε = 0.03
     and at ε = 0.10. There the first floor blew up within 260 to 290 updates at 0.03.

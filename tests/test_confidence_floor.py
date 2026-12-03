@@ -53,7 +53,14 @@ def write(path: Path, played: Path, held: Path, rates: dict) -> None:
     path.write_text(json.dumps(found))
 
 
-def laid(tmp_path: Path, arms: dict[str, dict], half: dict[str, dict]) -> dict[str, Path]:
+def laid(
+    tmp_path: Path,
+    arms: dict[str, dict],
+    half: dict[str, dict],
+    entropies: dict[str, float] | None = None,
+) -> dict[str, Path]:
+    """The measures and the runs' metrics: the floors' forced answers, or with `entropies`
+    each arm's entropy of its decisions."""
     start = tmp_path / "runs" / "b7" / "3840.pt"
     champions = tmp_path / "runs" / "cluster-champions"
     runs = tmp_path / "runs" / "step-fork"
@@ -67,6 +74,21 @@ def laid(tmp_path: Path, arms: dict[str, dict], half: dict[str, dict]) -> dict[s
             for arm, rates in chosen.items():
                 mean = runs / arm / f"{deck}-clusters-mean" / f"{point}.pt"
                 write(out / arm / deck / f"clusters-{point}.json", mean, start, rates)
+        if entropies is not None:
+            for arm, entropy in entropies.items():
+                metrics = runs / arm / f"{deck}-clusters" / "metrics.jsonl"
+                metrics.parent.mkdir(parents=True, exist_ok=True)
+                rows = [
+                    {
+                        "duels": 520.0,
+                        "learner_win_rate": 0.5,
+                        "duel_entropy": entropy,
+                        "version": 83760 + n,
+                    }
+                    for n in range(2)
+                ]
+                metrics.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            continue
         for arm, forced in (("control", None), ("floor1", 0.6), ("floor3", 1.8)):
             metrics = runs / arm / f"{deck}-clusters" / "metrics.jsonl"
             metrics.parent.mkdir(parents=True, exist_ok=True)
@@ -133,3 +155,44 @@ def test_a_floor_behind_by_a_point_is_a_cost(
     rules = read(laid(tmp_path, arms, {}), list(arms))["rules"]
     assert rules[0] == "a cost: floor3, -6.25 points under the control"
     assert rules[-1].endswith("needs twice the decks")
+
+
+def test_entropy_arms_are_read_as_the_floors_with_the_entropy_of_their_decisions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    arms = {"control": CONTROL, "seed": CONTROL, "entropy3": AHEAD, "entropy5": BEHIND}
+    half = {"control": CONTROL, "entropy3": AHEAD, "entropy5": CONTROL}
+    entropies = {"control": 0.28, "seed": 0.27, "entropy3": 0.4, "entropy5": 0.55}
+    result = read(laid(tmp_path, arms, half, entropies), list(arms))
+    assert result["half"]["entropy3"]["value"][0] == pytest.approx(0.0625)
+    assert result["half"]["entropy5"]["value"][0] == pytest.approx(0.0)
+    assert result["duels"]["entropy5"]["entropy"] == pytest.approx(0.55)
+    assert result["duels"]["control"]["entropy"] == pytest.approx(0.28)
+    assert result["rules"][:2] == [
+        "into the recipe, and worth the slope's test: entropy3, +6.25 points over the control",
+        "a cost: entropy5, -6.25 points under the control",
+    ]
+    text = tool.shown(result)
+    assert "entropy5: 50.0% won (4 updates), entropy of its decisions 0.550" in text
+    assert "forced" not in text
+    assert result["missing"] == []
+
+
+def test_the_results_are_kept_under_their_own_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    arms = {"control": CONTROL, "seed": CONTROL, "entropy3": CONTROL, "entropy5": CONTROL}
+    paths = laid(tmp_path, arms, {}, {arm: 0.3 for arm in arms})
+    clusters = tmp_path / "clusters.json"
+    clusters.write_text(json.dumps(FOUND))
+    argv = ["confidence_floor.py", "report", str(clusters), str(paths["out"])]
+    for flag in ("measured", "champions", "runs", "start"):
+        argv += [f"--{flag}", str(paths[flag])]
+    argv += ["--arms", *arms, "--name", "entropy-report"]
+    monkeypatch.setattr(sys, "argv", argv)
+    tool.main()
+    kept = json.loads((paths["out"] / "entropy-report.json").read_text())
+    assert kept["rules"][0] == "not the lever: both arms within half a point of the control"
+    assert not (paths["out"] / "floor-report.json").exists()

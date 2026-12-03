@@ -16,6 +16,12 @@
 #   floor1   at 1% of the learner's searched kinds of decision, an answer forced (`train --floor`);
 #   floor3   at 3%.
 #
+# And a larger entropy bonus (experiments/2026-12-03-entropy-bonus.md), each run otherwise the
+# control's, its HALF-th update kept as the control's is:
+#
+#   entropy3  an entropy bonus of 0.03 (`train --entropy-coefficient`; the recipe's is 0.01);
+#   entropy5  of 0.05.
+#
 # ARM names one (or report), UPDATES the update it goes to (POINT by default; a part of it
 # for a shorter job), PARTS what cluster-champions.sh makes of it (run, measure, mean). MADE,
 # HALF and POINT are 960, 1,440 and 1,920 (others for a smoke test, with cluster-champions.sh's
@@ -26,12 +32,13 @@
 # (tools/step_fork.py report, into OUT/report.txt and OUT/report.json). The floors' single
 # checkpoint at HALF, and the control's, are measured with POINT=$HALF MEAN_KEPT=1 PARTS=measure;
 # ARM=floor-report reads the floors (tools/confidence_floor.py report, into
-# OUT/floor-report.txt and OUT/floor-report.json). Run from the repository root on the CUDA
-# machine:
+# OUT/floor-report.txt and OUT/floor-report.json), ARM=entropy-report the entropy arms the same
+# way (into OUT/entropy-report.txt and OUT/entropy-report.json), their single checkpoint at HALF
+# measured as the floors' is. Run from the repository root on the CUDA machine:
 #
 #   ARM=control UPDATES=1440 PARTS=run bash experiments/commands/step-fork.sh
 set -euo pipefail
-ARM=${ARM:?ARM names control, seed, low, small, drop, floor1, floor3, report or floor-report}
+ARM=${ARM:?ARM names control, seed, low, small, drop, floor1, floor3, entropy3, entropy5, report, floor-report or entropy-report}
 MADE=${MADE:-960}
 HALF=${HALF:-1440}
 POINT=${POINT:-1920}
@@ -60,6 +67,12 @@ if [ "$ARM" = floor-report ]; then
     --champions "$CHAMPIONS" --runs "$RUNS" --start "$START" | tee "$OUT/floor-report.txt"
   exit 0
 fi
+if [ "$ARM" = entropy-report ]; then
+  "${python[@]}" tools/confidence_floor.py report "$CLUSTERS" "$OUT" --measured "$MEASURED" \
+    --champions "$CHAMPIONS" --runs "$RUNS" --start "$START" \
+    --arms control seed entropy3 entropy5 --name entropy-report | tee "$OUT/entropy-report.txt"
+  exit 0
+fi
 
 # The recipe, from the champion's 960th update, and what the arm changes of it.
 settings=(RATE=1e-4 MINIBATCH=512 TRAIN_SEED=2012 FROM="$CHAMPIONS" FROM_POINT="$MADE")
@@ -72,8 +85,10 @@ case $ARM in
   drop) settings+=(RATE=3e-5 FROM="$RUNS/control" FROM_POINT="$HALF") ;;
   floor1) settings+=(TRAIN_ARGS="--floor 0.01" KEEP_FROM=$((FIRST + HALF - 1))) ;;
   floor3) settings+=(TRAIN_ARGS="--floor 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  entropy3) settings+=(TRAIN_ARGS="--entropy-coefficient 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  entropy5) settings+=(TRAIN_ARGS="--entropy-coefficient 0.05" KEEP_FROM=$((FIRST + HALF - 1))) ;;
   *)
-    echo "ARM names control, seed, low, small, drop, floor1, floor3, report or floor-report, not $ARM" >&2
+    echo "ARM names control, seed, low, small, drop, floor1, floor3, entropy3, entropy5, report, floor-report or entropy-report, not $ARM" >&2
     exit 1
     ;;
 esac

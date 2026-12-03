@@ -8,10 +8,13 @@ each cluster alike, deck by deck and the decks pooled:
   paired by opponent on the same deals;
 - its lead over the control at the single checkpoint of 1,440 (OUT/ARM/DECK/clusters-1440.json,
   measured by the fork's command with POINT=1440 and MEAN_KEPT=1);
-- its forced answers a duel and its training duels won, beside the control's, from the runs'
-  own metrics (RUNS/ARM/DECK-clusters/metrics.jsonl);
+- its forced answers a duel, its training duels won and the entropy of their decisions, beside
+  the control's, from the runs' own metrics (RUNS/ARM/DECK-clusters/metrics.jsonl);
 - the record's rules on them.
-A measure not yet made is named and left out.
+A measure not yet made is named and left out. The entropy arms of
+experiments/2026-12-03-entropy-bonus.md (ARM=entropy3 and ARM=entropy5, a larger entropy bonus)
+are read the same way, named by `--arms control seed entropy3 entropy5`, their results kept
+under `--name entropy-report`: every arm but the control and the seed is read as the floors are.
 
     uv run python tools/confidence_floor.py report data/deck-clusters/step-fork.json \\
         analysis/step-fork --measured analysis/many-teachers/champions \\
@@ -39,10 +42,15 @@ HALF = 1440
 INTO, ERRORS, WITHIN, COST = 0.01, 2.0, 0.005, 0.01
 
 
+def tried(arms: list[str]) -> list[str]:
+    """The arms read against the control: every one but the control and the seed."""
+    return [arm for arm in arms if arm not in (step_fork.CONTROL, step_fork.SEED)]
+
+
 def half_leads(
     found: dict[str, Any], out: Path, measured: Path, runs: Path, start: Path, arms: list[str]
 ) -> tuple[dict[str, Any], list[str]]:
-    """Each floor's lead over the control at the single checkpoint of HALF, pooled over the
+    """Each tried arm's lead over the control at the single checkpoint of HALF, pooled over the
     decks; and the measures not yet made."""
     clusters, held = found["clusters"], set(found["held"])
     leads: dict[str, list[Any]] = {}
@@ -53,7 +61,7 @@ def half_leads(
         before = step_fork.read(base / "start.json", start, start)
         met = [o for o in before if o not in held]
         ours: dict[str, Any] = {}
-        for arm in [step_fork.CONTROL, *[a for a in arms if a in FLOORS]]:
+        for arm in [step_fork.CONTROL, *tried(arms)]:
             path = out / arm / deck / f"clusters-{HALF}.json"
             if not path.is_file():
                 missing.append(f"{arm} {deck} at {HALF}")
@@ -72,11 +80,12 @@ def half_leads(
 
 
 def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, Any]:
-    """Each arm's forced answers a duel and its training duels won, over its updates and
-    decks, from the runs' metrics."""
+    """Each arm's forced answers a duel, its training duels won and the entropy of their
+    decisions (each update's weighed by its duels), over its updates and decks, from the runs'
+    metrics."""
     told: dict[str, Any] = {}
     for arm in arms:
-        forced = duels = won = updates = 0.0
+        forced = duels = won = updates = entropy = entropy_duels = 0.0
         for deck in found["test"]:
             path = runs / arm / f"{deck}-clusters" / "metrics.jsonl"
             if not path.is_file():
@@ -89,21 +98,25 @@ def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, 
                 duels += metrics["duels"]
                 forced += metrics.get("floor_forced", 0.0)
                 won += metrics["learner_win_rate"] * metrics["duels"]
+                if "duel_entropy" in metrics:
+                    entropy += metrics["duel_entropy"] * metrics["duels"]
+                    entropy_duels += metrics["duels"]
         if duels:
             told[arm] = {
                 "updates": int(updates),
                 "forced a duel": forced / duels,
                 "won": won / duels,
+                "entropy": entropy / entropy_duels if entropy_duels else None,
             }
     return told
 
 
-def rules(arms: dict[str, Any]) -> list[str]:
-    """The record's rules on the floors pooled over the decks."""
+def rules(arms: dict[str, Any], tested: list[str]) -> list[str]:
+    """The record's rules on the tested arms pooled over the decks."""
     leads = {
         arm: told["over control"]["value"]
         for arm, told in arms.items()
-        if arm in FLOORS and "over control" in told
+        if arm in tested and "over control" in told
     }
     said = []
     into = [
@@ -117,9 +130,10 @@ def rules(arms: dict[str, Any]) -> list[str]:
             f"into the recipe, and worth the slope's test: {arm}, "
             f"{100 * value:+.2f} points over the control"
         )
-    within = len(leads) == len(FLOORS) and all(abs(value) <= WITHIN for value, _ in leads.values())
+    within = len(leads) == len(tested) and all(abs(value) <= WITHIN for value, _ in leads.values())
     if within:
-        said.append("not the lever: both arms within half a point of the control")
+        every = "both arms" if len(tested) == 2 else "every arm"
+        said.append(f"not the lever: {every} within half a point of the control")
     costs = [
         (value, arm)
         for arm, (value, error) in leads.items()
@@ -152,7 +166,7 @@ def report(
     result["half"], missing = half_leads(found, out, measured, runs, start, arms)
     result["missing"] += missing
     result["duels"] = duels_told(found, runs, arms)
-    result["rules"] = rules(result["arms"])
+    result["rules"] = rules(result["arms"], tried(arms))
     return result
 
 
@@ -168,9 +182,15 @@ def shown(result: dict[str, Any]) -> str:
     if result["duels"]:
         lines.append("Their own duels, over their updates:")
         for arm, told in result["duels"].items():
+            forced = ""
+            if arm in FLOORS or told["forced a duel"]:
+                forced = f"{told['forced a duel']:.2f} answers forced a duel, "
+            entropy = ""
+            if told.get("entropy") is not None:
+                entropy = f", entropy of its decisions {told['entropy']:.3f}"
             lines.append(
-                f"  {arm}: {told['forced a duel']:.2f} answers forced a duel, "
-                f"{100 * told['won']:.1f}% won ({told['updates']} updates)"
+                f"  {arm}: {forced}{100 * told['won']:.1f}% won ({told['updates']} updates)"
+                f"{entropy}"
             )
     lines += [f"  {rule}" for rule in result["rules"]]
     if result["missing"]:
@@ -193,13 +213,14 @@ def main() -> None:
         "--start", type=Path, default=Path("runs/expanded-pool/batch-seven-mean/3840.pt")
     )
     reporting.add_argument("--arms", nargs="+", default=ARMS)
+    reporting.add_argument("--name", default="floor-report", help="OUT/NAME.json keeps the results")
     args = parser.parse_args()
     found = json.loads(args.clusters.read_text(encoding="utf8"))
     result = report(
         found, args.out, args.measured, args.champions, args.runs, args.start, args.arms
     )
     print(shown(result))
-    (args.out / "floor-report.json").write_text(
+    (args.out / f"{args.name}.json").write_text(
         json.dumps(result, indent=1) + "\n", encoding="utf8"
     )
 
