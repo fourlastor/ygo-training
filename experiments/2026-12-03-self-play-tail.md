@@ -1,0 +1,121 @@
+# A tail of self-play after the distillation, the teachers held
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-03, after Distral (Teh et al., 2017), as the step after gen 2's
+distillation of every deck where its student still keeps less than its champions' gains
+([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
+its next step). Agreed the same day to try it first on the student that the 256 champions'
+readings keep, before the distillation of every deck commits to a much longer run. Its design
+and readings are proposed below, to be confirmed with the student.
+
+**Last updated:** 2026-12-03 (proposed)
+
+The question:
+- After the distillation, does a tail of self-play with PPO's policy term on, each seat still
+  held to its deck's champion, bring the student nearer its champions' gains than the same
+  continuation with the term off?
+
+## Why
+
+- **The student keeps part of the gains.** At 128 decks, batch seven's network twice as wide
+  kept 0.84 of its champions' gains. At 256 decks, `16m` keeps 0.79.
+- **The distillation imitates.** It spends the student's room on matching the teachers
+  everywhere, while a reward spends it where duels are won. The student is short of room: at
+  128 decks the same network twice as wide kept 0.84 against 0.69.
+- **Gen 1 went from a copy to PPO**: 7.6 ± 0.1 points over the copy on the pairings
+  ([2026-10-28](2026-10-28-seventy-one-champions.md)). That took 20,160 updates, from a copy
+  of recordings, with nothing held to the champions.
+- **The nearest run.** Batch four's PPO went on, mostly on its new decks, with the seventy-one
+  held to `seventy-one-champions` in their duels with each other
+  ([the expanded pool](2026-11-02-expanded-pool.md)).
+  - Their mirrors rose from 1.6 points under it to 0.9 under. The divergence from it barely
+    moved, from 0.060 to 0.056.
+  - No arm without the hold ran beside it.
+- **Never run.** Every student so far, of 16, 64, 128 and 256 teachers, was distilled with the
+  policy term off. This run was the active record's first design (2026-11-17), set aside the
+  same day for distillation alone.
+- **Against.** A deck gets little PPO of its own.
+  - In 1,024 updates of 520 duels, each of the 256 decks takes the learner's seat some 2,080
+    times.
+  - A champion reaches 0.45 of its gain at 960 updates after 120 updates, some 62,000 duels.
+  - So a gain would come from where the student spends its room, not from PPO learning a deck
+    anew.
+
+## Design (proposed)
+
+- **The student** is the one the 256 champions' readings keep: `16m`, `16m-record` or
+  `37m-record`, at 4,096 updates, from that checkpoint and its optimizer's state.
+- **Two arms** from it, the same in all but PPO's policy term:
+  - `tail`: the term on;
+  - `control`: the term off, the distillation continued. `16m` still rose +0.44 ± 0.02 points
+    over its second 2,048 updates, so more distillation alone gains too.
+- **Their duels** are the distillation's own:
+  - 520 an update, the student in both seats and both seats learning;
+  - the champions' decks in the learner's seat, the other seat by cluster;
+  - each seat held to its deck's champion, a deck without one to batch seven's network, at
+    the hold's weight of 1;
+  - training seed 2012, a rate of 1e-4.
+
+  They are played anew, the teachers answering live: the record of the teachers' duels holds
+  the recorded student's answers, and PPO's term needs the student's own.
+- **Length**: 1,024 updates, read at 512 and 1,024.
+- **Measured** on a quarter of the games, the rule from the experiment after the 256 students
+  ([How small a student's measure can be](2026-12-02-student-measure-budget.md)):
+  - each taught deck plays 4 games against each deck met, on the first four of the deals its
+    champion's measure played;
+  - the rest of the pool is 64 decks, four of each cluster, each playing 4 games against each
+    deck met;
+  - a mark nearer than a quarter of a point is measured longer, up to the full sixteen games.
+- **Head to head beside it**: `tail` against `control` on a deck of each cluster, each in both
+  seats. The measure plays against batch seven, and self-play teaches the student to beat
+  itself.
+
+## What is told (fixed before it runs)
+
+For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
+- the share of the champions' gains it keeps, and its gain over the student at 4,096;
+- `tail` less `control`, paired by deal;
+- the rest of the pool, against the student at 4,096;
+- `tail` against `control` head to head;
+- over the updates: the divergence from the teachers, the entropy of the duels, and the
+  training duels won.
+
+## What it decides (fixed before it runs)
+
+`L` is what the student at 4,096 falls short of its champions' gains, the 256 decks pooled
+(`16m`: some 1.3 points).
+- **Pays.** `tail` is over `control` at 1,024 updates by a quarter of `L` or more and by two
+  standard errors, and the rest of the pool is not under `control` by half a point and two
+  standard errors. The distillation of every deck then carries a tail, its length and its
+  hold's weight designed on this reading.
+- **A cost.** `tail` is under `control` by two standard errors.
+- **Not the lever.** Neither, and `tail` within a tenth of `L` of `control`.
+- **Not decided.** None of these.
+
+## Where and when
+
+- On the CUDA machine, once the 256 students are read and the student is chosen.
+- The two arms at once if the card holds them beside the teachers, one after the other
+  otherwise. Then their measures.
+
+## Built, and to build before it runs
+
+- **Built**: `experiments/commands/champions-distilled.sh` takes `FROM` and `FROM_POINT`. A
+  student's run goes on from its checkpoint and optimizer's state, its updates counted from
+  the distillation's start, as `cluster-champions.sh`'s are. Decks without a champion are
+  still held to `START`. `many-teachers.sh` (`STUDENT_FROM`, `STUDENT_FROM_POINT`,
+  `STUDENT_POLICY_LOSS_WEIGHT`; the last was fixed at 0) and `teachers-256.sh` (`FROM`,
+  `FROM_POINT`, `POLICY_LOSS_WEIGHT`) pass them through.
+- **Tried** on the development machine's processor, with the step fork's six champions as
+  teachers and 8 duels an update. A student of two updates from batch seven's network, then a
+  tail of two more from its second checkpoint: the tail's checkpoints follow the student's
+  (`model-82802` after `model-82801`), with the policy term at 1 against the student's 0.
+- **To build**:
+  - the quarter measure's three parts, owed to the next distillation: its suites (4 games
+    against each deck met, no held-out case; a case's deals do not depend on its number of
+    games, so these are the first four of each deck met in the champions' measures), the
+    rest's 64 decks (four of each cluster), and the report's cut of the `before` measures to
+    the student's deals;
+  - a command for the two arms, their measures and the head to head;
+  - the report: the arms paired by deal, the head to head, the marks above.

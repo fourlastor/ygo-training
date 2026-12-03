@@ -32,6 +32,13 @@
 # LAST at most in this job (a job of the queue is a part of it), each going on from its
 # last checkpoint (experiments/commands/champions-distilled.sh).
 #
+# With FROM naming the RUNS of students before, each student of ARMS goes on from where its
+# namesake there stood after FROM_POINT updates, its checkpoint and optimizer's state, its
+# updates counted from the distillation's start (LAST and POINTS beyond FROM_POINT); with
+# POLICY_LOSS_WEIGHT 1, PPO's policy loss on, each seat still held to its deck's champion
+# (experiments/2026-12-03-self-play-tail.md). Unset, and 0, the default: each student from its
+# start, distillation alone.
+#
 # measure. Each student measured at POINTS on the 256 decks' suites and on a deck of each
 # cluster of the rest, MEASURE_AT_ONCE measures at a time with MEASURE_THREADS threads
 # each, their duels taken forward by MEASURE_GROUPS groups (two from 2026-12-02: the
@@ -58,6 +65,9 @@ MEASURE_GROUPS=${MEASURE_GROUPS:-2}
 SINGLE=${SINGLE:-runs/cluster-champions}
 MEASURED=${MEASURED:-analysis/many-teachers/champions}
 WIDENED=${WIDENED:-runs/expanded-pool}
+FROM=${FROM:-}
+FROM_POINT=${FROM_POINT:-0}
+POLICY_LOSS_WEIGHT=${POLICY_LOSS_WEIGHT:-0}
 RUNS=${RUNS:-runs/gen2-students-256}
 OUT=${OUT:-analysis/gen2-students-256}
 BEFORE=${BEFORE:-$OUT/before}
@@ -119,6 +129,8 @@ student() {
     UPDATES="$LAST" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
     DUELS="$DUELS" IN_FLIGHT="$IN_FLIGHT" MEASURE_AT_ONCE="$MEASURE_AT_ONCE" \
     MEASURE_THREADS="$MEASURE_THREADS" MEASURE_GROUPS="$MEASURE_GROUPS" WIDTHS="$widths" \
+    STUDENT_FROM="${FROM:+$FROM/$1}" STUDENT_FROM_POINT="$FROM_POINT" \
+    STUDENT_POLICY_LOSS_WEIGHT="$POLICY_LOSS_WEIGHT" \
     START="$START" DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/many-teachers.sh"
 }
 

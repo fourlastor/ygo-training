@@ -31,7 +31,12 @@
 # read at their own. TRAIN_ARGS are further train flags, as `--frozen-play first`
 # (experiments/2026-12-01-teacher-driven-distillation.md). Distillation alone, as the design
 # runs it first, is the default; the run of PPO fixed on 2026-11-17 is LEARNER=all
-# POLICY_LOSS_WEIGHT=1 UPDATES=480 POINTS="240 480" STEP=20 MEAN_KEPT=6.
+# POLICY_LOSS_WEIGHT=1 UPDATES=480 POINTS="240 480" STEP=20 MEAN_KEPT=6. With FROM naming the
+# RUNS of a distillation before, the student begins where that one's stood after FROM_POINT
+# updates, from that checkpoint and its optimizer's state, instead of at its start: a
+# continuation, its checkpoints counted on from theirs, so that UPDATES and POINTS count from
+# the distillation's start as theirs do (experiments/2026-12-03-self-play-tail.md). Every
+# decision of a deck without a champion is still held to START.
 #
 # measure. Into OUT, the other seat played by START at its first choice, the same deals
 # for every network: the student's mean of its last MEAN_KEPT checkpoints at each of
@@ -76,6 +81,8 @@ STEP=${STEP:-1}
 MEAN_KEPT=${MEAN_KEPT:-1}
 LEARNER=${LEARNER:-taught}
 POLICY_LOSS_WEIGHT=${POLICY_LOSS_WEIGHT:-0}
+FROM=${FROM:-}
+FROM_POINT=${FROM_POINT:-0}
 RATE=${RATE:-1e-4}
 SEED=${SEED:-2012}
 SHARE=${SHARE:-4}
@@ -242,10 +249,19 @@ student() {
   [ -z "$WIDTHS" ] || arguments+=($WIDTHS)
   # shellcheck disable=SC2206
   [ -z "$TRAIN_ARGS" ] || arguments+=($TRAIN_ARGS)
+  local begun=0
+  if [ -n "$FROM" ]; then
+    from=$(RUNS=$FROM checkpoint "$FROM_POINT")
+    begun=$FROM_POINT
+    if [ ! -f "$from" ]; then
+      echo "Missing $from, the student to go on from" >&2
+      return 1
+    fi
+  fi
   for ((try = 1; try <= TRIES; try++)); do
     if ! ls "$RUNS/student"/checkpoints/model-*.pt > /dev/null 2>&1; then
       "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$from" \
-        --resume-learning-rate "$RATE" --updates "$UPDATES" && return 0
+        --resume-learning-rate "$RATE" --updates $((UPDATES - begun)) && return 0
     elif [ ! -f "$(checkpoint "$UPDATES")" ]; then
       latest=$(basename "$(ls "$RUNS/student"/checkpoints/model-*.pt | sort | tail -1)" .pt)
       "${python[@]}" -m ygo_training train "${arguments[@]}" --continue \

@@ -23,7 +23,9 @@
 # updates read at POINTS, the rest of the pool a deck of every cluster, never a test deck;
 # into STUDENT_RUNS and STUDENT_OUT, with its report. DISTILL_PARTS names what of it is
 # made (run, measure, report), STUDENT_THREADS the student's threads, WIDTHS its widths
-# where they are not START's (experiments/commands/champions-distilled.sh).
+# where they are not START's (experiments/commands/champions-distilled.sh). STUDENT_FROM and
+# STUDENT_FROM_POINT go on from a student's run before, its FROM and FROM_POINT there, and
+# STUDENT_POLICY_LOSS_WEIGHT turns PPO's policy loss on (0 by default: distillation alone).
 #
 #   bash experiments/commands/many-teachers.sh
 set -euo pipefail
@@ -43,6 +45,9 @@ POINTS=${POINTS:-128 256}
 STEP=${STEP:-16}
 DISTILL_PARTS=${DISTILL_PARTS:-run measure report}
 STUDENT_THREADS=${STUDENT_THREADS:-16}
+STUDENT_FROM=${STUDENT_FROM:-}
+STUDENT_FROM_POINT=${STUDENT_FROM_POINT:-0}
+STUDENT_POLICY_LOSS_WEIGHT=${STUDENT_POLICY_LOSS_WEIGHT:-0}
 WIDTHS=${WIDTHS:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -87,7 +92,8 @@ fi
 
 if [[ " $PARTS " == *" distill "* ]]; then
   # shellcheck disable=SC2086
-  CLUSTERS=$TEACHERS_FILE TAUGHT="$clusters" TEACHERS=single LEARNER=taught POLICY_LOSS_WEIGHT=0 \
+  CLUSTERS=$TEACHERS_FILE TAUGHT="$clusters" TEACHERS=single LEARNER=taught \
+    POLICY_LOSS_WEIGHT=$STUDENT_POLICY_LOSS_WEIGHT FROM=$STUDENT_FROM FROM_POINT=$STUDENT_FROM_POINT \
     SINGLE=$RUNS BEFORE=$BEFORE RUNS=$STUDENT_RUNS OUT=$STUDENT_OUT UPDATES=$UPDATES \
     POINTS="$POINTS" STEP=$STEP MEAN_KEPT=1 AMONG=all PARTS="$DISTILL_PARTS" \
     THREADS=$STUDENT_THREADS WIDTHS="$WIDTHS" PYTHON=$PYTHON bash "$here/champions-distilled.sh"

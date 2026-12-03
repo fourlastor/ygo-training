@@ -1189,3 +1189,6 @@ its champions' strength or over it.
   and head to head against that continuation, since the measure plays against batch seven
   and self-play teaches the student to beat itself.
 - Its hold's weight and its length are fixed before it runs.
+- Agreed the same day: tried first on the student the 256 champions' readings keep, about
+  half a day of the CUDA machine, before a much longer run at every deck
+  ([A tail of self-play after the distillation](2026-12-03-self-play-tail.md)).
