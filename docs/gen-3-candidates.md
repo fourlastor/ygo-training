@@ -102,6 +102,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      - It is a flag (`--entropy-coefficient`), with nothing to build. Read on the step
        fork's design beside the floor's arms, against the same control, it tells the
        floor's forcing from exploration in general.
+     - Agreed on 2026-12-03, at 0.03 and 0.05, to run before the floor
+       ([its record](../experiments/2026-12-03-entropy-bonus.md)).
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
@@ -137,10 +139,45 @@ Most of the changes can be read at the pool's scale in one of two places.
     - A speed lever, not a strength one.
     - It is to be timed on the 16M and 37M students after the record's students, as
       agreed on 2026-12-01.
+11. **A short PPO after the distillation, the teachers held.**
+    - **What.** Suggested on 2026-12-03, after Distral (Teh et al., 2017). The student goes
+      on from its distillation with PPO's policy term on, every decision still held to its
+      network: a taught deck's seat to its champion, the rest to the start. PPO's term moves
+      it toward what wins; the hold keeps it near the teachers, and so keeps out most of
+      PPO's noise.
+    - **Nothing to build.** The distillation is this run with the policy term off
+      (`--policy-loss-weight 0`, `--distill-teachers` and `--distill-reference` at
+      `--distill-weight 1`). The batches brought in their new decks the same way, with
+      the policy term on and the old decks held to a frozen network.
+    - **For:**
+      - Gen 1's copy, then PPO: 7.6 ± 0.1 points over the copy on the pairings
+        ([2026-10-28](../experiments/2026-10-28-seventy-one-champions.md)). That took
+        20,160 updates, though. It began from a copy of recordings, and nothing was held
+        to the champions.
+      - The student is short of room, and a reward can spend room where an imitation
+        cannot. At 128 decks, the same network twice as wide kept 0.84 of the gains
+        against 0.69; at 256, `16m` keeps 0.79 (the active record).
+    - **The nearest run so far.** Batch four went on with PPO, mostly on its new decks,
+      the seventy-one held to `seventy-one-champions` in their duels with each other
+      ([the expanded pool](../experiments/2026-11-02-expanded-pool.md)).
+      - Their mirrors rose from 1.6 points under it to 0.9 under. The divergence from it
+        barely moved, from 0.060 to 0.056.
+      - No arm without the hold ran beside it, so what the hold did is not known.
+    - **Against:** a short run gives each deck little PPO of its own.
+      - At 256 decks, 512 updates of 520 duels is some 1,000 duels a deck.
+      - A champion reaches 0.45 of its gain at 960 updates after 120 updates, some 62,000
+        duels.
+      - So a gain would come from where the student spends its room, not from PPO
+        learning a deck anew.
+    - **Read** as a continuation of gen 2's kept student, against the same continuation
+      with the policy term off, paired by deal on the students' measure. It plays its own
+      duels with the teachers live: the record holds the recorded student's answers, and
+      PPO's term needs the student's own. It needs a hold's weight agreed, and how short
+      "short" is.
 
 ## Beyond the decks and pairings trained on
 
-11. **Card descriptions at the pool's scale.**
+12. **Card descriptions at the pool's scale.**
     - Format 16 places a vector of each card's text beside its identity, and hides
       identities for a share of the cards in training.
     - At thirteen decks it was not told apart on the decks outside training: +0.5 ± 0.5
@@ -150,7 +187,7 @@ Most of the changes can be read at the pool's scale in one of two places.
       decks outside the pool.
     - It changes no array of the input. So it is read as a student taught from the
       record, on the decks held out.
-12. **The weaker pairings.**
+13. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
       ([the expanded pool](../experiments/2026-11-02-expanded-pool.md)). The network
@@ -158,6 +195,19 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Duels aimed at a deck's weaker pairings, or narrow specialists distilled in, were
       discussed on 2026-11-07. Nothing is designed.
     - The exploiters (5) are one form of it.
+
+## An extension of a generation, not a priority
+
+- **A search at play.**
+  - Ataraxos's form (arXiv 2511.07312): the other player's hidden cards dealt by a belief
+    network, the network playing both seats in each world dealt, and one step toward what
+    the search finds, held near the network. It needs nothing the seat does not see.
+  - The network search, dealt from the opponent's real list and played out by the
+    opponent's own network, found about nine points a game
+    ([2026-11-29](../experiments/2026-11-29-network-search.md)).
+  - Decided on 2026-12-03: an extension of a generation, not a priority. It would make a
+    much stronger opponent, which has its worth, but not a stronger network, and a
+    stronger network is the goal.
 
 ## Settled: not to test again without a new reason
 
