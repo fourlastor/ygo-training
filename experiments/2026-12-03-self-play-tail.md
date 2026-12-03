@@ -6,11 +6,13 @@
 distillation of every deck where its student still keeps less than its champions' gains
 ([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
 its next step). Agreed the same day to try it first on the student that the 256 champions'
-readings keep, before the distillation of every deck commits to a much longer run. Its design
+readings keep, before the distillation of every deck takes a tail of its own, a much longer
+run. Its design
 and readings were agreed the same day, before it runs; only its student waits on the 256's
 readings.
 
-**Last updated:** 2026-12-03 (agreed; its student to be chosen by the 256's readings)
+**Last updated:** 2026-12-03 (agreed; its student to be chosen by the 256's readings; run on
+the development machine's card while the distillation of every deck runs)
 
 The question:
 - After the distillation, does a tail of self-play with PPO's policy term on, each seat still
@@ -96,9 +98,12 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
 
 ## Where and when
 
-- On the CUDA machine, once the 256 students are read and the student is chosen.
-- The two arms at once if the card holds them beside the teachers, one after the other
-  otherwise. Then their measures.
+- On the development machine's card, once the 256 students are read and the student is
+  chosen, while the distillation of every deck runs on the CUDA machine (agreed on
+  2026-12-03). Its reading decides that run's tail, so it is needed by the run's end, not its
+  start. Until the run starts, the CUDA machine makes champions.
+- The two arms one after the other: each holds the 256 teachers on the card, which a 16M
+  student's distillation filled to 8.8 GB of 12. Then their measures.
 
 ## Built, and to build before it runs
 
