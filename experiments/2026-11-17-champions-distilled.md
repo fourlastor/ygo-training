@@ -1174,7 +1174,11 @@ round, drawn the same way on 2026-12-03 (224 decks before it, 208 after; the thi
 twelfth rounds reproduced exactly), is made on the development machine by the same recipe:
 `game-0321`, `game-0396`, `game-0173`, `game-0288`, `game-0279`, `game-0011`, `venom`,
 `game-0296`, `game-0025`, `game-0467`, `harpie`, `game-0124`, `game-0170`, `watt`,
-`game-0017`, `benkei`; 304 champions with it. Agreed on
+`game-0017`, `benkei`; 304 champions with it. After it, one of the clusters has no
+deck left to draw, and the 208 eligible decks left are in the other fifteen (from 32 down to
+2). Every one of them needs a champion before the distillation of every deck, so the rule of
+one deck of each cluster ends there: agreed on 2026-12-03, the rest are made in any order, on
+whichever machine is free. Agreed on
 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
