@@ -87,9 +87,22 @@ Most of the changes can be read at the pool's scale in one of two places.
    - Agreed on 2026-12-01 as a change for gen 3, not gen 2.
    - Exploiters by pairing grow as the square of the decks. Which exploiters, and how
      many, is the design's question.
-6. **A floor on the network's confidence, its losers counted by their chance.**
-   - Designed and waiting to be agreed ([its record](../experiments/2026-12-03-floor-by-chance.md)).
-   - Gen 3's champions take it if it pays.
+6. **Exploring what the network is sure against.**
+   - The network search found four fifths of its gain behind answers the network gives
+     under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Two forms:
+   - **A floor, its losers counted by their chance.** Designed and waiting to be agreed
+     ([its record](../experiments/2026-12-03-floor-by-chance.md)).
+   - **A larger entropy bonus.**
+     - Ours has been 0.01 since September. It was lowered once, to 0.001, with no effect
+       ([2026-09-28](../experiments/2026-09-28-value-head-warmup.md)), and never raised.
+     - A study of PPO on Big 2 (arXiv 2605.28863) normalizes its advantages within an
+       update, as we do. There 0.05 beat both none and 0.10. Without a bonus its policy
+       grew overconfident.
+     - That study had one seed, a laptop's budget and four passes an update.
+     - It is a flag (`--entropy-coefficient`), with nothing to build. Read on the step
+       fork's design beside the floor's arms, against the same control, it tells the
+       floor's forcing from exploration in general.
+   - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
