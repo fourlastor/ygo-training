@@ -80,7 +80,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   over three quarters), the rest +0.36 ± 0.19 (holds); on the 128's decks, at as many duels a
   deck, not told apart from the 128's twice-as-wide student at 2,048 updates (+0.02 ± 0.04
   points). From the experiment after the 256 students a student is measured on a quarter of
-  the games ([How small a student's measure can be](experiments/2026-12-02-student-measure-budget.md)).
+  the games ([How small a student's measure can be](experiments/2026-12-02-student-measure-budget.md)). Agreed on
+  2026-12-03: after the distillation of every deck, where the student keeps less than its
+  champions' gains, a tail of self-play, PPO's policy term on and each seat still held to its
+  champion, read against the same continuation with the term off (no student so far had the
+  term on).
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

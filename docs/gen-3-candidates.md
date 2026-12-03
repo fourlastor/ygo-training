@@ -139,63 +139,16 @@ Most of the changes can be read at the pool's scale in one of two places.
     - A speed lever, not a strength one.
     - It is to be timed on the 16M and 37M students after the record's students, as
       agreed on 2026-12-01.
-11. **PPO after the distillation, the teachers held.**
-    - **What.** Suggested on 2026-12-03, after Distral (Teh et al., 2017). The student goes
-      on from its distillation with PPO's policy term on, every decision still held to its
-      network: a taught deck's seat to its champion, the rest to the start. PPO's term moves
-      it toward what wins; the hold keeps it near the teachers, and so keeps out most of
-      PPO's noise.
-    - **Never run.** Every student so far, of 16, 64, 128 and 256 teachers, was distilled
-      with the policy term off; the 0.84 of the 128's `wide` is distillation alone. This
-      run was the active record's first design, fixed on 2026-11-17 and set aside the
-      same day for distillation alone, as the run to make once distillation kept the gains.
-    - **Nothing to build.** It is `experiments/commands/champions-distilled.sh` with
-      `POLICY_LOSS_WEIGHT=1` (`--policy-loss-weight`; the teachers and the start held by
-      `--distill-teachers` and `--distill-reference` at `--distill-weight 1`). The batches
-      brought in their new decks the same way, the policy term on and the old decks held
-      to a frozen network.
-    - **Self-play over the pool**, preferred on 2026-12-03.
-      - The distillation's duels are already self-play: the student sits in both seats, and
-        both seats learn.
-      - The choice is which decks take the learner's seat. The students took the champions'
-        decks alone (`LEARNER=taught`). With `LEARNER=all`, every deck not held out takes
-        it, the champions' decks at four times another deck's share, and the decks without
-        a champion are trained under the hold to the start, as the batches' old decks were.
-    - **For:**
-      - Gen 1's copy, then PPO: 7.6 ± 0.1 points over the copy on the pairings
-        ([2026-10-28](../experiments/2026-10-28-seventy-one-champions.md)). That took
-        20,160 updates, though. It began from a copy of recordings, and nothing was held
-        to the champions.
-      - The student is short of room, and a reward can spend room where an imitation
-        cannot. At 128 decks, the same network twice as wide kept 0.84 of the gains
-        against 0.69; at 256, `16m` keeps 0.79 (the active record).
-    - **The nearest run so far.** Batch four went on with PPO, mostly on its new decks,
-      the seventy-one held to `seventy-one-champions` in their duels with each other
-      ([the expanded pool](../experiments/2026-11-02-expanded-pool.md)).
-      - Their mirrors rose from 1.6 points under it to 0.9 under. The divergence from it
-        barely moved, from 0.060 to 0.056.
-      - No arm without the hold ran beside it, so what the hold did is not known.
-    - **Against:** each deck gets little PPO of its own, so the run is not short.
-      - At 2,048 updates of 520 duels, a champion's deck takes the learner's seat in some
-        3,300 duels.
-      - A champion reaches 0.45 of its gain at 960 updates after 120 updates, some 62,000
-        duels.
-      - So a gain would come from where the student spends its room, not from PPO
-        learning a deck anew.
-    - **Read** as a continuation of gen 2's kept student.
-      - **Its control** is the same continuation with the policy term off. `16m` still rose
-        +0.44 ± 0.02 points from 2,048 updates to 4,096, so more distillation alone gains
-        too.
-      - **Its duels** are its own, with the teachers live: the record holds the recorded
-        student's answers, and PPO's term needs the student's own.
-      - **Measured** on the students' measure, paired by deal. Beside it, the run head to
-        head against its control on the pool's pairings: the measure plays against batch
-        seven, and self-play teaches the student to beat itself.
-      - To be agreed before it runs: the hold's weight and the length.
+- **Moved to gen 2 on 2026-12-03: PPO after the distillation, the teachers held.** A tail of
+  self-play after gen 2's distillation of every deck, where the student still keeps less than
+  its champions' gains, each seat held to its champion
+  ([the active record](../experiments/2026-11-17-champions-distilled.md), its next step).
+  What gen 3 does after its own distillation follows from that reading. Its case for and
+  against, as first written, is in 3d66e534.
 
 ## Beyond the decks and pairings trained on
 
-12. **Card descriptions at the pool's scale.**
+11. **Card descriptions at the pool's scale.**
     - Format 16 places a vector of each card's text beside its identity, and hides
       identities for a share of the cards in training.
     - At thirteen decks it was not told apart on the decks outside training: +0.5 ± 0.5
@@ -205,7 +158,7 @@ Most of the changes can be read at the pool's scale in one of two places.
       decks outside the pool.
     - It changes no array of the input. So it is read as a student taught from the
       record, on the decks held out.
-13. **The weaker pairings.**
+12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
       ([the expanded pool](../experiments/2026-11-02-expanded-pool.md)). The network

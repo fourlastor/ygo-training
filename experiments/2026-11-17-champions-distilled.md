@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-01 (active; the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-03 (active; agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1174,3 +1174,18 @@ eleventh rounds reproduced exactly), is made on the development machine by the s
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
 shorter distillation is weighed, in half the time. Fixed on 2026-12-01: the 256 champions' distillation, a student on-policy and two from a record of the teachers' duels (its section above). The record is kept open until the distillation has been tried at hundreds of decks.
+
+Agreed on 2026-12-03, as the step after the distillation of every deck: where the student
+still keeps less than its champions' gains, a tail of self-play, to see whether it comes near
+its champions' strength or over it.
+- PPO's policy term on, each seat still held to its deck's champion as in the distillation,
+  the champions' decks in the learner's seat (`experiments/commands/champions-distilled.sh`,
+  `POLICY_LOSS_WEIGHT=1`, `LEARNER=taught`). With every deck taught, the decks in the
+  learner's seat are nearly the pool's.
+- Every student so far was distilled with the policy term off. This was the record's first
+  design (2026-11-17), set aside the same day for distillation alone.
+- Read against the same continuation with the policy term off, since `16m` still rose
+  +0.44 ± 0.02 points over its second 2,048 updates; paired by deal on the students' measure,
+  and head to head against that continuation, since the measure plays against batch seven
+  and self-play teaches the student to beat itself.
+- Its hold's weight and its length are fixed before it runs.
