@@ -1091,6 +1091,32 @@ the development machine once it is free, in parts at once, the duels split so th
 part needs few of the networks. The two students from it follow `16m` on the CUDA machine:
 some 21 and 28 hours of updates by reckoning, and their measures.
 
+## Two hundred and fifty-six teachers: `16m` (read on 2026-12-03)
+
+`16m`, on-policy, 4,096 updates: 24.0 hours of updates on the CUDA machine's card, 21 seconds
+an update. The other readings wait on the two students from the record.
+
+- **Reading 1: keeps it.** The 256 decks pooled, its gain is +0.26 ± 0.02 points over three
+  quarters of the champions' and +1.78 ± 0.02 over half. It keeps 0.79 of the gains (the
+  champions' +6.11 ± 0.03 points), 0.71 to 0.83 by cluster.
+- **The rest of the pool holds**: +0.36 ± 0.19 points over its start, on a deck of each
+  other cluster.
+- Told beside:
+  - At 2,048 updates: not told apart, 0.72 of the gains (−0.18 ± 0.03 points under three
+    quarters, +1.35 ± 0.02 over half); the rest +0.48 ± 0.19 (holds). From 2,048 updates to
+    4,096: +0.44 ± 0.02 points.
+  - On the 128's decks, against the 128's `wide` at 2,048 updates, both at 8,320 duels a
+    deck, paired by deal: +0.02 ± 0.04 points, 0.81 of the gains each. Twice the teachers did
+    not lower what is kept at as many duels a deck. Against `wide` at 4,096, with twice the
+    duels a deck: −0.19 ± 0.04.
+  - On the 256's other 128 decks, the third to tenth rounds' champions, whose gains are
+    larger (+6.38 ± 0.05 points against +5.84 ± 0.05), it keeps 0.78 (+0.18 ± 0.03 points
+    over three quarters).
+- Its measure read again from its games: a quarter of them keeps every one of these
+  readings ([How small a student's measure can be](2026-12-02-student-measure-budget.md)).
+  From the experiment after the 256 students a student is measured so; these three are
+  measured as designed.
+
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
 than twice the updates did (`wide` at 2,048 updates kept 0.80 of the gains where

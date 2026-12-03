@@ -76,7 +76,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   `37m-record` taught from a record of the duels the teachers play, made once. Read deck by
   deck: each by the design's marks, the width (`37m-record` against `16m-record`), the
   record at the pool's scale (`16m-record` against `16m`), and a distillation half as long
-  for the wider.
+  for the wider. `16m` read on 2026-12-03: keeps it, 0.79 of the gains (+0.26 ± 0.02 points
+  over three quarters), the rest +0.36 ± 0.19 (holds); on the 128's decks, at as many duels a
+  deck, not told apart from the 128's twice-as-wide student at 2,048 updates (+0.02 ± 0.04
+  points). From the experiment after the 256 students a student is measured on a quarter of
+  the games ([How small a student's measure can be](experiments/2026-12-02-student-measure-budget.md)).
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
