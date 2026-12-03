@@ -7,9 +7,10 @@ distillation of every deck where its student still keeps less than its champions
 ([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
 its next step). Agreed the same day to try it first on the student that the 256 champions'
 readings keep, before the distillation of every deck commits to a much longer run. Its design
-and readings are proposed below, to be confirmed with the student.
+and readings were agreed the same day, before it runs; only its student waits on the 256's
+readings.
 
-**Last updated:** 2026-12-03 (proposed)
+**Last updated:** 2026-12-03 (agreed; its student to be chosen by the 256's readings)
 
 The question:
 - After the distillation, does a tail of self-play with PPO's policy term on, each seat still
@@ -42,7 +43,7 @@ The question:
   - So a gain would come from where the student spends its room, not from PPO learning a deck
     anew.
 
-## Design (proposed)
+## Design
 
 - **The student** is the one the 256 champions' readings keep: `16m`, `16m-record` or
   `37m-record`, at 4,096 updates, from that checkpoint and its optimizer's state.
