@@ -144,3 +144,6 @@ nothing in the mechanism keeps it stable. The arms were withdrawn and are not re
 that stops on a loss gone non-finite, designed and agreed before it runs. The question this
 record asked stays open: whether trying the answers the network is sure against buys more of
 a champion's gain over a doubling than the recipe does.
+
+Proposed on 2026-12-03, to be agreed before it runs:
+[A floor on the network's confidence, its losers counted by their chance](2026-12-03-floor-by-chance.md).

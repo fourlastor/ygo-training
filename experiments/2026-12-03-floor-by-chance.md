@@ -1,0 +1,171 @@
+# A floor on the network's confidence, its losers counted by their chance
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-03, as the redesign that the withdrawn
+[A floor on the network's confidence](2026-11-30-confidence-floor.md) left as its next step,
+on the rule that [Training past the doubling](2026-12-01-fresh-agent.md) set for it. Read
+beside KataGo's methods the same day. To be agreed before it runs.
+
+**Last updated:** 2026-12-03 (proposed)
+
+The questions:
+- Over a doubling of a champion's training, does trying the answers the network is sure
+  against buy more of its gain than the recipe does? A forced answer that wins is learned
+  from at full weight. One that loses is learned from by the chance the network gave it.
+- Does the floor so built stay stable, where the first one sank and blew up?
+
+## Why
+
+- **The question of the first floor stands.** The network search finds about nine points a
+  game of better play for `game-0104`'s champion, as much at 15,360 updates as at 960
+  ([A search with the network as its judge](2026-11-29-network-search.md)).
+  - Four fifths of it lies behind answers the network gives under 5%.
+  - The recipe moves an answer in proportion to its chance, so those answers are seldom
+    tried and slowly learned.
+- **The first floor kept every forced answer at full weight, its losers too.**
+  - A losing answer was pushed down at the same rate however unlikely it became, since the
+    floor forced it as often.
+  - Its chances sank, the ratios of stale answers grew by powers of ten, and single updates
+    blew up (its record, the section on its withdrawal).
+- **The fresh agent's repair cost points.** It never pushed a losing forced answer under the
+  floor's share, and lifted the winners.
+  - It was stable, but it flattened the policy: an entropy of 0.55 and 0.78 at 3% and 10%,
+    against the control's 0.30.
+  - It cost −0.57 to −0.90 points at 3% and −1.60 to −2.40 at 10% against the control, at
+    every length it was measured to 2,880 updates.
+- **KataGo meets neither problem, by its learning rule.**
+  - Its floor is in its search. The root's prior is noised, and every child the noise
+    reaches gets a minimum of visits ("forced playouts").
+  - The network learns from the visit counts with those forced visits taken out again,
+    unless the search found the move good ("policy target pruning", Wu 2019,
+    https://arxiv.org/abs/1902.10565).
+  - So a move tried by force that proves bad is pushed down only as far as the network
+    still gives it, a push that fades to nothing. One that proves good is pushed up
+    whatever the network thought of it.
+  - Its methods page shapes the noise toward moves above the mass of bad ones
+    (https://github.com/lightvector/KataGo/blob/master/docs/KataGoMethods.md). The floor
+    already does that: it draws among the second to sixth likeliest answers.
+- **This floor takes KataGo's rule.** A forced answer that wins counts in full. One that
+  loses counts by the chance the network gave it over the chance it was played with.
+  - By reckoning: let a duel's result be 0 or 1 and the head's estimate 0.45. Then an
+    answer that wins 40 to 44% of its duels settles near 0.7 to 0.9 times the chance it is
+    forced with.
+  - Under the fresh agent's repair the same answer rose to 4 to 24 times that chance. That
+    fits the flattening it measured.
+- **One difference no rule removes.** KataGo judges a forced move by a search of many
+  playouts. Here a forced answer is judged by its duel's result, of which the head
+  predicts some 43%.
+
+## Design
+
+- **The champions, start, control and seed arm** are the step fork's, as the first floor's
+  were ([A champion's step, forked from 960](2026-11-29-step-fork.md)).
+  - The six champions are `game-0453`, `game-0180`, `game-0204`, `game-0136`, `game-0349`
+    and `game-0225`. Each continues from its 960th update, checkpoint and optimizer's state,
+    to 1,920.
+  - Every other setting is the recipe's, its training seed the control's (2012).
+  - The control gained +1.44 ± 0.19 points over its champions at 960 (its doubling). The
+    seed arm landed +0.13 ± 0.18 from it, so six decks tell some 0.35 to 0.4 points.
+- **The floor draws as the first one did.**
+  - It covers the learner's decisions the search searches: a Main or Battle Phase command,
+    a chain window, or a yes-or-no question.
+  - Each is the first decision of its transaction and has at least two distinct answers.
+  - There, with chance ε, the answer is drawn uniformly from the network's second to sixth
+    likeliest distinct answers. Otherwise it is drawn as now.
+  - The held seat is untouched. The coin and the draw come from the decision's own seed.
+- **How a forced answer is learned from.** Its transaction enters the update as any drawn
+  one does, with its ratio taken at the chance the drawing network gave the answer.
+  - Where its advantage is zero or more, nothing else changes: full weight.
+  - Where its advantage is under zero, its term is weighted by `p / m`, at most 1:
+    - `p` is the chance the network gave the answer;
+    - `m = (1 − ε) p + ε / k` is the chance it was played with;
+    - `k` is the number of distinct answers the floor drew among.
+  - That term's push is also capped: for a forced transaction with a negative advantage,
+    the clipped objective is bounded by three times the advantage, a dual clip (Ye et al.
+    2020, https://arxiv.org/abs/1912.09729).
+  - Every other transaction is the recipe's, unchanged.
+- **A run stops on a number gone wrong.**
+  - It stops with an error, before the optimizer's step or any checkpoint, when a loss is
+    not finite.
+  - The rollouts stop the same way when a score the network draws from is not finite.
+    Today such scores silently draw the first answer.
+  - These stops apply to every run. They change nothing in a run whose numbers are finite.
+- **The arms.** ε = 0.01 and ε = 0.03, as agreed for the first floor.
+  - At `game-0104`'s 61 searched decisions a game at 960 updates, that is about 0.6 and
+    1.8 forced answers a duel.
+- **A check of stability before the arms.**
+  - `game-0104`'s champion continues from its 960th update for 300 updates, at ε = 0.03
+    and at ε = 0.10. There the first floor blew up within 260 to 290 updates at 0.03.
+  - It passes when, in both runs, three things hold:
+    - no loss is ever non-finite;
+    - no update's KL exceeds 0.1;
+    - the median KL of updates 201 to 300 is at most twice that of updates 1 to 100.
+  - That run's own updates without a floor held a KL of about 0.002.
+  - If it fails, the arms do not run, and the record says why.
+- **Measured** as the step fork's arms were:
+  - by the mean of the last six checkpoints at 1,920, 60 apart;
+  - on the deck's suite against batch seven at its first choice, on the champion's own
+    deals;
+  - against the decks met each cluster alike, paired by opponent (`tools/step_fork.py
+    report`).
+
+  The single checkpoint at 1,440 is measured too.
+
+## What is told (fixed before it runs)
+
+For each arm, deck by deck and the six pooled:
+- its gain over batch seven, and over its champion at 960, which is its doubling;
+- its lead over the control, paired by opponent on the same deals, and that lead as a share of
+  the control's doubling;
+- its lead at the single checkpoint of 1,440;
+- its forced answers a duel and the share of them that lost, the mean weight the losers were
+  given, and how often the dual clip bound;
+- the mean chance the network gives the answers it is forced to play, over the updates: does
+  it settle?
+- the entropy of its duels and the KL of its updates, beside the control's, and its training
+  duels won.
+
+For the check of stability, the same of its two runs, beside the first floor's and
+`game-0104`'s own run.
+
+## What it decides (fixed before it runs)
+
+As the first floor's rules, unchanged:
+- **Into the recipe, and worth the slope's test.** An arm is over the control at 1,920 by
+  a point or more and by two standard errors, the six decks pooled. Of the two arms, the
+  one that leads most. Whether its lead grows over the next doubling, to 3,840 beside the
+  control, is a test of its own, agreed before it runs.
+- **Not the lever.** Both arms are within half a point of the control.
+- **A cost.** An arm is under the control by a point and by two standard errors.
+- **Not decided.** None of these.
+
+## Where and when
+
+- The check of stability: on the development machine's card, the two runs at once, about
+  an hour.
+- The arms: six runs at once on the CUDA machine, in parts of no more than three hours,
+  some five and a half hours an arm, then their measures. The development machine at six
+  at once does the same work some 1.25 times as fast.
+- The order beside the other work of either machine is to be agreed.
+
+## Built (to build, before it runs)
+
+- `ygo_training/floor.py`: each forced decision keeps `m` beside the network's chance.
+- `ygo_training/ppo.py`: the weight and the dual clip of a forced transaction whose
+  advantage is under zero.
+- The trainer and the rollouts: the two stops.
+- Metrics:
+  - `floor_lost`: forced transactions under zero;
+  - `floor_weight`: the losers' mean weight;
+  - `floor_dual_clipped`;
+  - `floor_chance`: the mean chance of the answers forced.
+- Tested (`tests/test_floor.py`):
+  - off, it plays and trains as before: the step fork's smoke control replays its rollout
+    fingerprints;
+  - on, a winning forced transaction's term is the recipe's;
+  - a losing one's is weighted by `p / m`, and its dual clip bounds it;
+  - a loss made non-finite stops the run before the optimizer's step;
+  - a non-finite score stops the rollout.
+- The step fork's command runs the arms (`ARM=floor1`, `ARM=floor3`) as it was made to for
+  the first floor.
