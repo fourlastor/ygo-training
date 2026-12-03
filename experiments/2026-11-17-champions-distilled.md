@@ -1169,7 +1169,12 @@ round, drawn the same way on 2026-12-03 (240 decks before it, 224 after; the thi
 eleventh rounds reproduced exactly), is made on the development machine by the same recipe:
 `game-0290`, `game-0380`, `game-0154`, `game-0276`, `game-0223`, `game-0483`,
 `game-0174`, `game-0264`, `game-0236`, `verdict`, `game-0151`, `game-0329`,
-`game-0178`, `burn`, `game-0399`, `game-0381`; 288 champions with it. Agreed on
+`game-0178`, `burn`, `game-0399`, `game-0381`; 288 champions with it. The thirteenth
+round, drawn the same way on 2026-12-03 (224 decks before it, 208 after; the third to
+twelfth rounds reproduced exactly), is made on the development machine by the same recipe:
+`game-0321`, `game-0396`, `game-0173`, `game-0288`, `game-0279`, `game-0011`, `venom`,
+`game-0296`, `game-0025`, `game-0467`, `harpie`, `game-0124`, `game-0170`, `watt`,
+`game-0017`, `benkei`; 304 champions with it. Agreed on
 2026-11-26: when the pool has 256 champions,
 their distillation carries a network wider still beside the twice-as-wide one, paired as
 the 128's were; where the wider one at 2,048 updates passes the other at 4,096, the
