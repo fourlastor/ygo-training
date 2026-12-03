@@ -3403,6 +3403,33 @@ OMP_NUM_THREADS=8 nice -n 19 ionice -c 3 uv run python tools/distill_record.py r
 uv run python tools/distill_record.py join runs/distill-record-256
 ```
 
+## How small a student's measure can be
+
+`tools/measure_budget.py` reads a students' measure again from its games, as
+`tools/deck_clusters.py distilled-report` reads it, and cuts it into smaller measures that
+share no game (`experiments/2026-12-02-student-measure-budget.md`). The measure is a
+students' measure folder with its links followed: `before/` (each taught deck's suite, start
+and champion), `ARM/cluster-C/DECK/student-POINT.json` and `ARM/others/DECK/`. Nothing is
+played; some 80 seconds for the 128's two students or for `16m`.
+
+- **The full measure**, each reading of each arm at each point beside the report's own
+  (`ARM/report.json`): reading 1, reading 2, each arm's last point over its first and, with
+  two arms, the second over the first.
+- **What a gap's spread over the opponents is made of**: one game's noise and the opponents'
+  true differences.
+- **Smaller measures of the taught decks**: each deck's deals cut into sets of 16 to 1 games,
+  as many of each seat, and its decks met into 1 to 8 groups, each cluster's dealt among
+  them; five cuts of each design. For each reading, the error printed, the spread of the
+  measures' values, and how often a measure's verdict is the full one's.
+- **Other designs projected** from the breakdown, for the taught decks and the rest.
+
+```sh
+.venv/bin/python tools/measure_budget.py analysis/gen2-students-256 \
+  data/deck-clusters/batch-seven-teachers-256.json --arms 16m
+.venv/bin/python tools/measure_budget.py analysis/many-teachers-128 \
+  data/deck-clusters/batch-seven-teachers-128.json --arms standard wide
+```
+
 ## Teachers on the card
 
 A distillation keeps its teachers on the card where they are no more than
