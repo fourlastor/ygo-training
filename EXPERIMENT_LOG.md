@@ -112,6 +112,8 @@ into their paths (`runs/gen3-champions`, for one).
     from its deck's gen 2 champion. Its opponent is left open (agreed the same day): a
     stronger one was not told apart from batch seven held
     ([Champions against a stronger opponent](experiments/2026-11-27-stronger-opponent.md)).
+    The changes to test for it, and where each would be read, are listed in
+    [Gen 3: what to test over gen 2](docs/gen-3-candidates.md).
 - **Students**, the networks champions are distilled into, are named by their generation,
   their number of champions and their size. *The gen 2 student of 128 champions, 16M* is
   the *wide* student of the hundred and twenty-eight teachers
