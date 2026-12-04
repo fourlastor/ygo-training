@@ -7,10 +7,11 @@
 on the rule that [Training past the doubling](2026-12-01-fresh-agent.md) set for it. Read
 beside KataGo's methods the same day. Agreed the same day, before it runs, its reading fixed
 below. It is built first. Its place beside the rounds of champions, which are needed either
-way, is agreed once it is built.
+way, is agreed once it is built: agreed on 2026-12-04, its check first, its arms after the
+champions (Where and when).
 
-**Last updated:** 2026-12-04 (built; its place beside the champions to be agreed; the larger
-entropy bonus read beside it on 2026-12-04: a cost)
+**Last updated:** 2026-12-04 (built; its check first and its arms after the champions, agreed
+the same day; the larger entropy bonus read beside it on 2026-12-04: a cost)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -162,8 +163,13 @@ As the first floor's rules, unchanged:
 - The arms: six runs at once on the CUDA machine, in parts of no more than three hours,
   some five and a half hours an arm, then their measures. The development machine at six
   at once does the same work some 1.25 times as fast.
-- The order beside the other work of either machine is agreed once it is built. The rounds of
-  champions on the development machine go on either way.
+- The order beside the other work of either machine, agreed on 2026-12-04 once it was built:
+  - the check first, a task of the development machine's queue ahead of its lots of
+    champions, its two runs at once (`AT_ONCE=1` each, so that neither starts an MPS
+    server), then its report;
+  - the arms once every deck of the pool has its champion, on the development machine's card
+    while the CUDA machine distils every deck, with gen 3's other tests (agreed for them on
+    2026-12-03).
 
 ## Built (2026-12-04)
 
