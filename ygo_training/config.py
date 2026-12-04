@@ -498,6 +498,17 @@ class TrainerConfig:
                 raise ValueError(
                     "frozen_play and floor do not go together: the student plays no answer"
                 )
+            if (
+                self.overlap == "thread"
+                and len(self.distill_teachers or []) > self.resident_teachers
+            ):
+                # The duels beside the pass ask the teachers too: each would bring a
+                # teacher kept off the card to it, and give it back, under the other.
+                raise ValueError(
+                    "frozen_play beside the pass (overlap thread) keeps every teacher on the "
+                    "card, resident_teachers at their count: two threads would bring one kept "
+                    "off it at once"
+                )
         if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
             raise ValueError("opponent_temperature must be positive")
         if self.self_play_held and (not self.opponent_checkpoint or not self.self_play_duels):

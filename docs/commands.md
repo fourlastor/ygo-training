@@ -3455,6 +3455,11 @@ same either way; the setting trades the card's memory for a little time.
 - **Given back**: nothing of a teacher changes on the card, so nothing is
   copied back. Its weights are pointed at its pinned memory again, and the
   card's copy is let go once the work that used it is done.
+- **One thread at a time**: under `--frozen-play`, the duels ask the teachers
+  too, and `--overlap thread` plays them while the pass asks them. Two threads
+  would then bring the same teacher to the card at once, so such a run keeps
+  every teacher there (`--resident-teachers` at their count), or stops before
+  it begins.
 
 `tools/rotation_timing.py` sets the ways beside each other. Each champion given
 answers the same real decisions in one call, as an update asks it: kept on the

@@ -90,6 +90,35 @@ def test_frozen_play_needs_a_distillation_and_no_floor():
         TrainerConfig(workers=2, duels=2, device="cpu", seed=45, frozen_play="greedy")
 
 
+def test_frozen_play_beside_the_pass_keeps_every_teacher_on_the_card():
+    """Under `--overlap thread` the next update's duels are played while the pass
+    asks the teachers: with frozen play both would bring a teacher kept off the
+    card to it at once (`rotation`), so a run says so before it begins."""
+    held = {
+        "duels": 4,
+        "duels_in_flight": 8,
+        "rollout_estimates": "kept",
+        "pool_slots": 16,
+        "learner_deck": "fresh",
+        "learner_decks": ["fresh", "old", "older"],
+        "opponent_decks": ["burn"],
+        "distill_weight": 1.0,
+        "distill_reference": "reference.pt",
+        "distill_decks": ["old", "older"],
+        "distill_teachers": ["one.pt", "two.pt"],
+        "distill_teacher_decks": [["old"], ["older"]],
+        "frozen_play": "first",
+    }
+    with pytest.raises(ValueError, match="at once"):
+        TrainerConfig(overlap="thread", resident_teachers=1, **held)
+    # Every teacher on the card, the duels in turn with the pass, or the student
+    # playing them: none is brought by two threads.
+    assert TrainerConfig(overlap="thread", resident_teachers=2, **held).resident_teachers == 2
+    assert TrainerConfig(overlap="in-turn", resident_teachers=1, **held).overlap == "in-turn"
+    unplayed = {**held, "frozen_play": None}
+    assert TrainerConfig(overlap="thread", resident_teachers=1, **unplayed).frozen_play is None
+
+
 @pytest.fixture(scope="module")
 def networks():
     from ygo_training.model import PolicyValueNet
