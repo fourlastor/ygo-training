@@ -11,7 +11,8 @@ way, is agreed once it is built: agreed on 2026-12-04, its check first, its arms
 champions (Where and when).
 
 **Last updated:** 2026-12-04 (built; its check first and its arms after the champions, agreed
-the same day; the larger entropy bonus read beside it on 2026-12-04: a cost)
+the same day; the larger entropy bonus read beside it on 2026-12-04: a cost; its check of
+stability read the same day: it passes)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -240,3 +241,44 @@ As the first floor's rules, unchanged:
     both updates came out the same to the last digit. Off, the floor plays and trains as
     before.
   - At ε = 0.03 the floor's metrics were told, and nothing failed.
+
+## The check of stability (read on 2026-12-04)
+
+`game-0104`'s champion from its 960th update, 300 updates at each ε, beside its own run over
+the same updates, read by `tools/confidence_floor.py stability`
+(`analysis/step-fork/check-report.txt`; its duels told by the hundred since 97cb58ae, as this
+record asks). **It passes: the arms may run,** in their place after the champions.
+
+| | ε = 0.03 | ε = 0.10 | its own run, no floor |
+|---|---|---|---|
+| Every loss finite | yes | yes | yes |
+| The most KL of an update | 0.0175 (the 4th) | 0.0777 (the 5th) | 0.0026 (the 43rd) |
+| Median KL, updates 1 to 100 and 201 to 300 | 0.0026, 0.0021 | 0.0031, 0.0022 | 0.0021, 0.0021 |
+| Entropy of its duels, by the hundred | 0.511, 0.640, 0.640 | 0.700, 0.915, 0.916 | 0.279, 0.271, 0.279 |
+| Training duels won, by the hundred | 30.9%, 29.8%, 30.6% | 22.2%, 20.1%, 20.8% | 37.0%, 37.2%, 37.8% |
+| Chain windows with something to activate, a duel | 12.7, 9.5, 9.4 | 7.4, 5.3, 5.3 | 24.4, 27.2, 27.2 |
+| Of them, answered by an activation | 15.1%, 20.9%, 21.5% | 27.0%, 38.3%, 38.8% | 6.9%, 6.3%, 6.2% |
+| Mean chance of a pass played | 0.951, 0.904, 0.902 | 0.892, 0.757, 0.754 | 0.987, 0.989, 0.988 |
+| Answers forced a duel | 1.40 | 4.03 | |
+| Of the forced transactions trained on, under zero | 60.8% | 63.7% | |
+| Their mean weight, and the share the dual clip held | 0.539, 0.5% | 0.582, 0.6% | |
+| The network's chance of a forced answer, by the hundred | 0.070, 0.095, 0.099 | 0.101, 0.146, 0.147 | |
+
+- **Stable where the first floor was not.** At ε = 0.03 the first floor's entropy sank from
+  0.31 to 0.095 in 300 updates, and its KL reached 0.15, with single updates of 119 and
+  7.6e5. Here the median KL is the own run's by the last hundred, and the network's chance
+  of a forced answer settles: it rose 0.025 and 0.045 in the second hundred, 0.004 and 0.001
+  in the third.
+- **Flatter, and it acts sooner.** The entropy settles at 2.3 and 3.3 times the own run's.
+  At chain windows the network activates at three and six times the own run's rate and
+  meets a third and a fifth as many windows with something to activate: its responses are
+  spent sooner. Its training duels won fall by 6.1 and 14.8 points in the first hundred,
+  by 7.2 and 17.0 in the third.
+- **Beside the entropy arms** (six decks, [their record](2026-12-03-entropy-bonus.md)). At
+  chain windows the floor at 0.03 on `game-0104` acts as the bonus of 0.05 did, which cost
+  −1.27 ± 0.21 points: activations at 21.5% against its own run's 6.2% (0.05: 20.8% against
+  the control's 8.9%), windows down to a third (0.05: half), passes played at a chance of
+  0.90 (0.05: 0.91). Its entropy, 0.64, lies between the 0.03 bonus's 0.58, which cost
+  nothing, and the 0.05's 0.79.
+- Whether that costs is the arms' to tell, by their rules unchanged. This is one deck over
+  300 updates.
