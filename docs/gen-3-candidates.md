@@ -89,7 +89,7 @@ Most of the changes can be read at the pool's scale in one of two places.
      many, is the design's question.
 6. **Exploring what the network is sure against.**
    - The network search found four fifths of its gain behind answers the network gives
-     under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Two forms:
+     under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Its forms:
    - **A floor, its losers counted by their chance.** Designed, and agreed on 2026-12-03,
      to be built; built on 2026-12-04 ([its record](../experiments/2026-12-03-floor-by-chance.md));
      its check first, its arms after the champions, agreed the same day.
@@ -109,6 +109,19 @@ Most of the changes can be read at the pool's scale in one of two places.
        nine tenths of its doubling. At 0.03, −0.00 ± 0.19, its policy far flatter (an
        entropy of 0.58 against 0.34). Not a change for gen 3: the recipe's 0.01 stays, and
        the floor is the form left.
+   - **A value for every answer, learned from the search's results.**
+     - A consultation on training methods beyond PPO (2026-12-04,
+       `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
+       answer the network almost never plays: a value held for answers not played, or play
+       forced on them. The floor is the second, and this is the first.
+     - Its gate runs on the search's files, with no duel played. A head of every answer's
+       lead is fitted on half the searched games and read on the other half
+       ([its record](../experiments/2026-12-04-answer-values-gate.md)). It is designed and
+       waiting to be agreed.
+     - Heads by the kind of answer, proposed on 2026-12-04, are read in the same gate
+       beside the head of the answer.
+     - Three earlier records are against it. A pass would be followed by two more gates
+       before any method.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
