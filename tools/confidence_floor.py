@@ -293,26 +293,56 @@ def shown(result: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _weighed(rows: list[dict[str, Any]], name: str) -> float:
+    """The mean of `name` over updates, each weighed by its duels."""
+    duels = sum(row["duels"] for row in rows)
+    return sum(float(row[name]) * row["duels"] for row in rows) / duels
+
+
+def _windows(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The learner's chain windows over updates, as `duels_told` tells an arm's: how many a
+    duel it had something to activate at, the share it activated at, and the mean chance of
+    the passes it played."""
+    duels = sum(row["duels"] for row in rows)
+    passes = sum(row.get("chain_pass_samples", 0.0) for row in rows)
+    activations = sum(row.get("chain_activate_samples", 0.0) for row in rows)
+    chance = sum(
+        row.get("chain_pass_probability_mean", 0.0) * row.get("chain_pass_samples", 0.0)
+        for row in rows
+    )
+    windows = passes + activations
+    return {
+        "a duel": windows / duels,
+        "activated": activations / windows if windows else None,
+        "pass chance": chance / passes if passes else None,
+    }
+
+
 def checked(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """A run of the check of stability read by the record's rules: its updates, whether every
     loss stayed finite, the most KL of an update and where, the median KL of its first and its
-    last hundred updates, the entropy of its duels by the hundred, and a floor's own numbers."""
+    last hundred updates; told beside, by the hundred, each hundred's updates weighed by their
+    duels, the entropy of its duels, its training duels won and its chain windows; and a
+    floor's own numbers."""
     kls = [float(row.get("duel_approximate_kl", math.nan)) for row in rows]
     losses = [float(row.get("ppo_loss", math.nan)) for row in rows]
     finite = all(math.isfinite(value) for value in kls + losses)
     most = max(range(len(kls)), key=lambda place: kls[place]) if kls else None
     first = statistics.median(kls[:100]) if len(kls) >= 100 else None
     last = statistics.median(kls[200:CHECKED]) if len(kls) >= CHECKED else None
+    hundreds = [rows[at : at + 100] for at in range(0, min(len(rows), CHECKED), 100)]
     told: dict[str, Any] = {
         "updates": len(rows),
         "finite": finite,
         "most kl": None if most is None else [kls[most], most + 1],
         "median kl": [first, last],
         "entropy": [
-            statistics.fmean(float(row["duel_entropy"]) for row in rows[at : at + 10])
-            for at in range(0, min(len(rows), CHECKED), 100)
-            if "duel_entropy" in rows[at]
+            _weighed(part, "duel_entropy")
+            for part in hundreds
+            if all("duel_entropy" in row for row in part)
         ],
+        "won": [_weighed(part, "learner_win_rate") for part in hundreds],
+        "chain windows": [_windows(part) for part in hundreds],
     }
     if rows and "floor_trained" in rows[0]:
         forced = sum(row["floor_trained"] for row in rows)
@@ -384,6 +414,24 @@ def stability_shown(result: dict[str, Any]) -> str:
             + ("" if most is None else f"; the most KL {most[0]:.4f} (update {most[1]})")
             + f"; median KL {medians}; entropy of its duels by the hundred {entropy}"
         ]
+        windows = told["chain windows"]
+
+        def share(value: float | None) -> str:
+            return "-" if value is None else f"{100 * value:.1f}%"
+
+        found.append(
+            "    by the hundred: training duels won "
+            + ", ".join(f"{100 * value:.1f}%" for value in told["won"])
+            + "; chain windows with something to activate a duel "
+            + ", ".join(f"{part['a duel']:.1f}" for part in windows)
+            + ", activated at "
+            + ", ".join(share(part["activated"]) for part in windows)
+            + ", the passes played at a chance of "
+            + ", ".join(
+                "-" if part["pass chance"] is None else f"{part['pass chance']:.3f}"
+                for part in windows
+            )
+        )
         floored = told.get("floor")
         if floored:
             chance = ", ".join(f"{value:.4f}" for value in floored["chance"])

@@ -196,3 +196,75 @@ def test_the_results_are_kept_under_their_own_name(
     kept = json.loads((paths["out"] / "entropy-report.json").read_text())
     assert kept["rules"][0] == "not the lever: both arms within half a point of the control"
     assert not (paths["out"] / "floor-report.json").exists()
+
+
+def check_rows(kl: float, *, most: float | None = None, floor: bool = False) -> list[dict]:
+    """300 updates of a check: every update's KL `kl` but the 150th's, `most` where given; the
+    entropy of a hundred's first ten updates 0.2 and of the rest 0.6; the first 150 updates won
+    a quarter of their duels and the rest half, on updates of 520 and 260 duels in turn; at
+    each update 9 passes and 1 activation a duel at chain windows, the passes at a chance of
+    0.9."""
+    rows = []
+    for n in range(300):
+        duels = 520.0 if n % 2 == 0 else 260.0
+        row = {
+            "duels": duels,
+            "learner_win_rate": 0.25 if n < 150 else 0.5,
+            "duel_entropy": 0.2 if n % 100 < 10 else 0.6,
+            "duel_approximate_kl": most if most is not None and n == 149 else kl,
+            "ppo_loss": 0.1,
+            "chain_pass_samples": 9.0 * duels,
+            "chain_activate_samples": 1.0 * duels,
+            "chain_pass_probability_mean": 0.9,
+            "version": 83760 + n,
+        }
+        if floor:
+            row |= {
+                "floor_forced": 1.4 * duels,
+                "floor_trained": 100.0,
+                "floor_lost": 60.0,
+                "floor_weight": 0.5,
+                "floor_dual_clipped": 0.3,
+                "floor_chance": 0.07,
+            }
+        rows.append(row)
+    return rows
+
+
+def test_the_check_of_stability_is_read_by_its_rules_with_its_duels_told_by_the_hundred(
+    tmp_path: Path,
+) -> None:
+    runs = tmp_path / "runs" / "step-fork"
+    for arm, rows in (
+        ("check3", check_rows(0.002, floor=True)),
+        ("check10", check_rows(0.002, most=0.2, floor=True)),
+    ):
+        metrics = runs / arm / "game-0104-clusters" / "metrics.jsonl"
+        metrics.parent.mkdir(parents=True)
+        metrics.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    own = tmp_path / "own.jsonl"
+    # The deck's own run: 960 updates before the check's, which are read beside it.
+    before = [dict(row, learner_win_rate=0.9) for row in check_rows(0.002)] * 4
+    own.write_text("".join(json.dumps(row) + "\n" for row in before[:960] + check_rows(0.002)))
+    result = tool.stability({"test": ["game-0104"]}, runs, ["check3", "check10"], 960, own)
+    check3 = result["runs"]["check3"]
+    assert check3["passes"] and check3["finite"]
+    assert not result["runs"]["check10"]["passes"]
+    assert result["runs"]["check10"]["most kl"] == [pytest.approx(0.2), 150]
+    assert not result["passes"]
+    # Every update of a hundred, each weighed by its duels: the first ten 0.2, the rest 0.6.
+    assert check3["entropy"] == pytest.approx([0.56, 0.56, 0.56])
+    assert check3["won"] == pytest.approx([0.25, 0.375, 0.5])
+    assert check3["chain windows"][0] == pytest.approx(
+        {"a duel": 10.0, "activated": 0.1, "pass chance": 0.9}
+    )
+    assert result["own"]["won"] == pytest.approx([0.25, 0.375, 0.5])
+    text = tool.stability_shown(result)
+    assert "entropy of its duels by the hundred 0.560, 0.560, 0.560" in text
+    assert (
+        "by the hundred: training duels won 25.0%, 37.5%, 50.0%; chain windows with something"
+        " to activate a duel 10.0, 10.0, 10.0, activated at 10.0%, 10.0%, 10.0%, the passes"
+        " played at a chance of 0.900, 0.900, 0.900"
+    ) in text
+    assert "    FAILS" in text
+    assert text.endswith("The check does not pass: the arms do not run")
