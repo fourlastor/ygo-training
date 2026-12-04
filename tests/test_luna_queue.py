@@ -3,6 +3,7 @@ as the worker runs it, on a checkout of its own."""
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import os
 import subprocess
@@ -40,7 +41,10 @@ def place(tmp_path, monkeypatch):
         commits.append(git(checkout, "rev-parse", "HEAD"))
     monkeypatch.setenv("YGO_QUEUE_CHECKOUT", str(checkout))
     monkeypatch.setenv("YGO_QUEUE_LOGS", str(tmp_path / "logs"))
+    monkeypatch.setenv("YGO_QUEUE_PLACE", str(tmp_path / "queue"))
+    monkeypatch.delenv("YGO_QUEUE_SUBMODULES", raising=False)
     monkeypatch.setenv("RQ_JOB_ID", "try-1")
+    (tmp_path / "queue").mkdir()
     return checkout, commits, tmp_path / "logs"
 
 
@@ -188,3 +192,116 @@ def test_a_tasks_command_is_what_comes_after_the_double_dash(monkeypatch):
     assert args.command == ["bash", "-c", "echo --hours 2; exit 0"]
     with pytest.raises(SystemExit):
         tool.main(["add", "try", "--commit", "abc", "--hours", "1"])
+
+
+def settings_at(place_dir: Path, text: str, hour: int, minute: int = 0) -> tuple[dict, str]:
+    (place_dir / "settings").write_text(text)
+    return tool.settings_now(dt.datetime(2026, 12, 4, hour, minute).astimezone())
+
+
+def test_the_settings_of_a_task_are_those_of_the_day_or_the_night_it_begins_in(place):
+    _, _, logs = place
+    queue = logs.parent / "queue"
+    text = (
+        "# the development machine\n"
+        "NICE=19\nTHREADS=4\nDAY_AT_ONCE=4\nDAY_CORES=12-23\n"
+        "NIGHT_AT_ONCE=6\nNIGHT_CORES=0-23\nNIGHT_THREADS=6\n"
+    )
+    day = {"NICE": "19", "THREADS": "4", "AT_ONCE": "4", "CORES": "12-23"}
+    night = {"NICE": "19", "THREADS": "6", "AT_ONCE": "6", "CORES": "0-23"}
+    # The night is 01:00 to 07:30 unless named.
+    assert settings_at(queue, text, 12) == (day, "day")
+    assert settings_at(queue, text, 0, 59) == (day, "day")
+    assert settings_at(queue, text, 1) == (night, "night")
+    assert settings_at(queue, text, 7, 29) == (night, "night")
+    assert settings_at(queue, text, 7, 30) == (day, "day")
+    # A night past midnight, and a mode held whatever the hour.
+    late = text + "NIGHT=22:00-07:00\n"
+    assert settings_at(queue, late, 23)[1] == "night"
+    assert settings_at(queue, late, 3)[1] == "night"
+    assert settings_at(queue, late, 21)[1] == "day"
+    assert settings_at(queue, text + "MODE=night\n", 12) == (night, "night")
+    assert settings_at(queue, text + "MODE=day\n", 3) == (day, "day")
+    with pytest.raises(RuntimeError, match="MODE is one of"):
+        settings_at(queue, text + "MODE=evening\n", 3)
+    with pytest.raises(RuntimeError, match="NIGHT is HH:MM-HH:MM"):
+        settings_at(queue, text + "NIGHT=late\n", 3)
+    # No settings, nothing given.
+    (queue / "settings").unlink()
+    assert tool.settings_now() == ({}, tool.settings_now()[1])
+
+
+def test_a_task_runs_with_the_machines_settings_its_own_variables_first(place, monkeypatch):
+    checkout, (first, _), logs = place
+    (logs.parent / "queue" / "settings").write_text(
+        "MODE=day\nNICE=7\nDAY_CORES=0\nDAY_AT_ONCE=4\nTHREADS=4\n"
+    )
+    command = (
+        'echo "at once $AT_ONCE threads $THREADS stop $STOP_FILE cores ${CORES-none}" > seen.txt; '
+        "nice >> seen.txt; taskset -cp $$ >> seen.txt"
+    )
+    tool.run(task(first, command, env=["THREADS=8"]))
+    seen = (checkout / "seen.txt").read_text().splitlines()
+    stop = logs.parent / "queue" / "stop"
+    assert seen[0] == f"at once 4 threads 8 stop {stop} cores none"
+    assert int(seen[1]) >= 7
+    assert seen[2].endswith(": 0")
+    log = (logs / "try-1.log").read_text()
+    assert "THREADS=8" in log and "by day: NICE=7 THREADS=4 CORES=0 AT_ONCE=4" in log
+
+
+def test_a_task_that_ends_while_the_queue_is_paused_fails_as_paused(place):
+    _, (first, _), logs = place
+    stop = logs.parent / "queue" / "stop"
+    # Its scripts stop on the file they are given, and say so by ending well.
+    command = '[ -f "$STOP_FILE" ] && echo "Stopped as asked"; exit 0'
+    stop.touch()
+    with pytest.raises(RuntimeError, match="paused: resume queues it again"):
+        tool.run(task(first, command))
+    log = (logs / "try-1.log").read_text()
+    assert "Stopped as asked" in log and log.rstrip().endswith("paused")
+    stop.unlink()
+    assert tool.run(task(first, command))["exit"] == 0
+
+
+def test_a_checkouts_submodules_are_filled_from_another_checkouts_copies(place, monkeypatch):
+    """As on the development machine, where the worker's checkout takes its
+    submodules from the main checkout's, through the network not at all."""
+    _, _, logs = place
+    base = logs.parent
+    inner = base / "inner"
+    inner.mkdir()
+    git(inner, "init", "--quiet")
+    git(inner, "config", "user.email", "queue@test")
+    git(inner, "config", "user.name", "queue")
+    (inner / "inside.txt").write_text("inside")
+    git(inner, "add", "inside.txt")
+    git(inner, "commit", "--quiet", "-m", "inside")
+    # The main checkout: a submodule whose address is nowhere to be reached,
+    # its copy filled once from where it is.
+    address = "https://nowhere.invalid/inner.git"
+    main = base / "main"
+    main.mkdir()
+    git(main, "init", "--quiet")
+    git(main, "config", "user.email", "queue@test")
+    git(main, "config", "user.name", "queue")
+    reach = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "protocol.file.allow"}
+    reach["GIT_CONFIG_VALUE_0"] = "always"
+    subprocess.run(
+        ["git", "-C", str(main), "submodule", "add", "--quiet", str(inner), "inner"],
+        check=True,
+        env={**os.environ, **reach},
+    )
+    git(main, "config", "-f", ".gitmodules", "submodule.inner.url", address)
+    git(main, "add", ".gitmodules", "inner")
+    git(main, "commit", "--quiet", "-m", "with inner")
+    assert tool.submodule_sources(main) == {address: str(main / "inner")}
+    # The worker's checkout, a clone of it: its submodule is filled from the main's copy.
+    worker = base / "worker"
+    git(base, "clone", "--quiet", str(main), str(worker))
+    monkeypatch.setenv("YGO_QUEUE_CHECKOUT", str(worker))
+    with pytest.raises(RuntimeError, match="submodule"):
+        tool.run(task(git(main, "rev-parse", "HEAD"), "true"))
+    monkeypatch.setenv("YGO_QUEUE_SUBMODULES", str(main))
+    tool.run(task(git(main, "rev-parse", "HEAD"), "cat inner/inside.txt > seen.txt"))
+    assert (worker / "seen.txt").read_text() == "inside"

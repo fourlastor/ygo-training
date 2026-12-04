@@ -2,7 +2,10 @@
 
 Luna, the CUDA machine, runs one task at a time from a queue. When nothing
 more pressing is asked for, it takes work given to it beforehand: a champion
-of another deck, the next part of a long run.
+of another deck, the next part of a long run. The development machine has a
+queue of its own, the same queue put in place there
+([below](#the-development-machines-queue)): each machine that trains runs
+its own tasks, from its own queue.
 
 - **What it is.** [RQ](https://python-rq.org) over Redis. Redis and RQ's
   dashboard run in Docker (`tools/queue/compose.yaml`), and come back with
@@ -57,22 +60,88 @@ ssh daniele@luna ygo-training/queue/luna-queue requeue champions-gishki-1a2b3c
 - `cancel JOB`: out of the queue, or stopped where it runs, with what its
   command runs at once: it returns when they are gone.
 - `requeue JOB`: a failed or stopped task, queued again.
+- `pause`: the task running asked to stop where its scripts stop, and no
+  other begun. Every task is given `STOP_FILE`, the queue's stop file, which
+  the scripts of `experiments/commands/` pass to their trainings (`train
+  --stop-file`): each ends after the update it is making, its checkpoint
+  written, and `at_once` begins no more. A task that ends while the queue
+  is paused fails as paused.
+- `resume`: the tasks a pause stopped queued again, each first of its
+  priority, and the queue going again. Each goes on from where it stands, as
+  a part of a long run does. Not while the task asked to stop is still
+  stopping: `list` says when it has.
+- `settings`: what a task beginning now is given by the machine's settings.
 
 The dashboard, from here: `ssh -L 9181:127.0.0.1:9181 daniele@luna`, then
 <http://localhost:9181>. Redis and the dashboard are reached from luna
 alone.
+
+## A machine's settings
+
+A machine may give its tasks variables of its own, by the hour, in
+`~/ygo-training/queue/settings` beside the queue (`luna_queue.settings_now`).
+Each task reads them as it begins, and its own variables win:
+
+```sh
+# The development machine: four at once on the efficient cores by day, while
+# the computer is used; six on every core by night.
+NICE=19
+THREADS=4
+DAY_AT_ONCE=4
+DAY_CORES=12-23
+NIGHT_AT_ONCE=6
+NIGHT_CORES=0-23
+NIGHT=01:00-07:30
+MODE=auto
+```
+
+- `NAME=VALUE` is given to every task; `DAY_NAME=VALUE` and
+  `NIGHT_NAME=VALUE` to a task that begins by day or by night, in its place.
+- `NIGHT` says when the night is (01:00-07:30 unless named; it may go past
+  midnight). `MODE=day` or `MODE=night` holds the one whatever the hour.
+- Two variables run the task rather than reach it: `CORES`, the processors
+  it is pinned to (`taskset -c`), and `NICE`, its priority (`nice -n`).
+- A task keeps what it was given as it began: one begun by day goes on by
+  day's settings into the night. A task of low priority runs 3 hours at
+  most, so the next takes the night's.
+
+Luna has none: its tasks have the machine to themselves.
+
+## The development machine's queue
+
+The development machine runs the same queue, put in place on it
+(`HOST= bash tools/queue/deploy.sh`), with these differences:
+
+- **Its checkout**, `~/ygo-training/ygo`, is a worktree of the main checkout,
+  so a commit made there reaches the queue with no push. Its submodules are
+  filled from the main checkout's copies, through the network not at all:
+  `YGO_QUEUE_SUBMODULES` in the worker's environment file,
+  `~/ygo-training/queue/environment`, names the main checkout. Its `runs/`
+  and `analysis/` are links to the main checkout's, so that a task finds
+  what the runs before it made and what it makes is where it is read. Its
+  build and its Python environment are its own.
+- **Its settings** are the ones above: four at once on the efficient cores by
+  day, six on every core by night, every task at the lowest priority.
+- **It is used from here**, without ssh:
+  `~/ygo-training/queue/luna-queue add NAME --commit COMMIT ...`, and the
+  dashboard at <http://localhost:9181>.
+- **Linger is off** unless turned on (`loginctl enable-linger`): the worker
+  then runs while its user is logged in, and starts with the session.
 
 ## Putting it in place
 
 ```sh
 bash tools/queue/deploy.sh            # Redis and the dashboard up, RQ, the service
 START=1 bash tools/queue/deploy.sh    # and the worker started
+HOST= bash tools/queue/deploy.sh      # on this machine
 ```
 
-It copies the queue's files to `~/ygo-training/queue` on luna, outside the
-checkout the tasks move from commit to commit, starts Redis and the dashboard
-in Docker, installs RQ in a virtual environment of its own there, and
-installs the worker's user service. Its versions are pinned: `redis:7.4.11-alpine`,
+It copies the queue's files to `~/ygo-training/queue` on luna (or the machine
+HOST names; this one with HOST empty), outside the checkout the tasks move
+from commit to commit, starts Redis and the dashboard in Docker, installs RQ
+in a virtual environment of its own there where it lacks its version, and
+installs the worker's user service. The machine's settings and the worker's
+environment file are its own, and left as they are. Its versions are pinned: `redis:7.4.11-alpine`,
 `cjlapao/rq-dashboard:0.9.0` and `rq` 2.12.0. To update the worker, put it in
 place again and restart the service (`systemctl --user restart
 ygo-queue-worker`) while no task runs: a restart stops the one running.
