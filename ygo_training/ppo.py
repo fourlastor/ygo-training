@@ -6,6 +6,11 @@ import numpy as np
 import torch
 from torch import Tensor
 
+# How far a forced transaction whose advantage is under zero may be pushed: its clipped
+# objective is bounded by this many times its advantage, a dual clip (Ye et al. 2020,
+# https://arxiv.org/abs/1912.09729; experiments/2026-12-03-floor-by-chance.md).
+DUAL_CLIP = 3.0
+
 
 @dataclass
 class PpoConfig:
@@ -176,12 +181,22 @@ def joint_ppo_loss_components(
     values: Tensor,
     config: PpoConfig,
     value_roots: Tensor | None = None,
+    forced: Tensor | None = None,
+    forced_weights: Tensor | None = None,
 ) -> dict[str, Tensor]:
     """PPO over variable-length transactions of conditional policy choices.
 
     ``value_roots`` names, among the transactions, those whose value the
     head is taught: all of them when left out.  Every transaction keeps its
     part in the policy's loss whatever it says.
+
+    ``forced`` marks the transactions whose first answer a floor forced
+    (`floor`), ``forced_weights`` what each is learned from where its
+    advantage is under zero.  There its term is weighted so, and bounded by
+    ``DUAL_CLIP`` times its advantage; every other term is as it was.  The
+    components then tell how many forced transactions were under zero
+    (``floor_lost``), their weights' sum (``floor_weight_sum``) and at how
+    many the bound held the term (``floor_dual_clipped``).
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
@@ -196,10 +211,23 @@ def joint_ppo_loss_components(
     joint_entropy.index_add_(0, group_ids, distribution.entropy())
     log_ratio = new_joint - old_joint
     ratio = log_ratio.exp()
-    policy = -torch.minimum(
+    surrogate = torch.minimum(
         ratio * advantages,
         ratio.clamp(1 - config.clip_epsilon, 1 + config.clip_epsilon) * advantages,
-    ).mean()
+    )
+    floored: dict[str, Tensor] = {}
+    if forced is not None:
+        if forced_weights is None:
+            raise ValueError("forced transactions need the weights of those under zero")
+        losing = forced & (advantages < 0)
+        bound = DUAL_CLIP * advantages
+        floored = {
+            "floor_lost": losing.sum(),
+            "floor_weight_sum": (forced_weights * losing).sum(),
+            "floor_dual_clipped": (losing & (surrogate < bound)).sum(),
+        }
+        surrogate = torch.where(losing, forced_weights * torch.maximum(surrogate, bound), surrogate)
+    policy = -surrogate.mean()
     if value_roots is None:
         value = torch.nn.functional.mse_loss(values[root_positions], returns)
     elif value_roots.numel():
@@ -223,4 +251,5 @@ def joint_ppo_loss_components(
         "approximate_kl": approximate_kl,
         "clip_fraction": clip_fraction,
         "total": policy + weighted_value + weighted_entropy,
+        **floored,
     }

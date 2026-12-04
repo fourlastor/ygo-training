@@ -1,6 +1,9 @@
-"""A floor on the network's confidence (`ygo_training/floor.py`): which decisions it may force,
-which answer it forces, and that a forced answer is kept as a drawn one is; through the pool,
-that a floor of 0 plays the games it played before, and a floor plays others at its share."""
+"""A floor on the network's confidence, its losers counted by their chance
+(`ygo_training/floor.py`, experiments/2026-12-03-floor-by-chance.md): which decisions it may
+force, which answer it forces, that a forced answer is kept as a drawn one is with the weight its
+transaction is learned from where it loses, and how the loss takes it (`ppo`); that a run stops
+on a loss or a score gone non-finite; through the pool, that a floor of 0 plays the games it
+played before, and a floor plays others at its share."""
 
 from __future__ import annotations
 
@@ -81,8 +84,10 @@ def test_a_forced_answer_is_one_of_the_second_to_sixth_likeliest_and_the_same_ev
     rows = np.arange(count)
     told = floor.forced(scores, given, rows, seeds)
     assert told == floor.forced(scores, given, rows, seeds)
-    # The first choice is 2, its copy 0; the next five distinct are 1, 3, 4, 5, 6.
-    drawn = list(told.values())
+    # The first choice is 2, its copy 0; the next five distinct are 1, 3, 4, 5, 6, the five
+    # each forced answer was drawn among.
+    drawn = [answer for answer, _ in told.values()]
+    assert {among for _, among in told.values()} == {5}
     assert set(drawn) == {1, 3, 4, 5, 6}
     for answer in (1, 3, 4, 5, 6):
         assert abs(drawn.count(answer) / count - 0.2) < 0.04
@@ -91,17 +96,138 @@ def test_a_forced_answer_is_one_of_the_second_to_sixth_likeliest_and_the_same_ev
     assert floor.forced(np.array([[1.0, 2.0]]), alike, np.array([0]), [1]) == {}
 
 
-def test_a_forced_answer_is_kept_with_the_chance_the_network_gave_it():
+def test_a_forced_answer_is_kept_with_the_chance_the_network_gave_it_and_its_weight():
     import torch
 
     given = arrays([CHAIN, IDLE], [0, 0], [[0, 3], [1, 2]])
     scores = torch.tensor([[2.0, -1.0]])
     drawn = torch.tensor([0, 1])
     log_probs = torch.tensor([-0.05, -0.3])
-    forced = floor.applied(drawn, log_probs, scores, np.array([0]), given, [5, 6], 1.0)
-    assert forced == 1 and drawn.tolist() == [1, 1]
+    kept = floor.applied(drawn, log_probs, scores, np.array([0]), given, [5, 6], 1.0, 0.03)
+    assert list(kept) == [0] and drawn.tolist() == [1, 1]
     expected = torch.log_softmax(scores[0], dim=-1)[1]
     assert torch.isclose(log_probs[0], expected) and log_probs[1].item() == pytest.approx(-0.3)
+    chance, weight = kept[0]
+    assert chance == pytest.approx(math.exp(float(expected)))
+    # Drawn among one answer: played at 0.97 of its chance and 0.03 besides.
+    assert weight == pytest.approx(chance / (0.97 * chance + 0.03))
+
+
+def test_a_losers_weight_is_its_chance_over_the_chance_it_was_played_with_at_most_one():
+    # An answer the network gives 1 in 1,000, forced at 3% among five: played at
+    # 0.97 x 0.001 + 0.03 / 5, so learned from at a seventh of a drawn answer's weight.
+    assert floor.weight(0.001, 0.03, 5) == pytest.approx(0.001 / (0.00097 + 0.006))
+    assert floor.weight(0.001, 0.01, 5) == pytest.approx(0.001 / (0.00099 + 0.002))
+    # An answer likelier than one in `among` would weigh over 1: it weighs 1.
+    assert floor.weight(0.3, 0.03, 5) == 1.0
+    assert floor.weight(0.0, 0.03, 5) == 0.0
+
+
+def _joint(advantages, old, forced=None, weights=None):
+    """The joint PPO loss of transactions of one decision each, all at the same scores, of
+    the given advantages and old chances; nothing but the policy's term counted."""
+    import torch
+
+    from ygo_training.ppo import PpoConfig, joint_ppo_loss_components
+
+    count = len(advantages)
+    logits = torch.zeros(count, 2)
+    return joint_ppo_loss_components(
+        logits,
+        torch.zeros(count, dtype=torch.long),
+        torch.tensor(old),
+        torch.arange(count),
+        torch.arange(count),
+        torch.tensor(advantages),
+        torch.zeros(count),
+        torch.zeros(count),
+        PpoConfig(entropy_coefficient=0.0, value_coefficient=0.0),
+        forced=None if forced is None else torch.tensor(forced),
+        forced_weights=None if weights is None else torch.tensor(weights),
+    )
+
+
+def test_a_forced_transaction_that_wins_is_learned_from_as_the_recipe_learns_from_it():
+    import torch
+
+    # Each answer has a chance of one half now; drawn at 0.5, 0.1 and 0.01.
+    old = [math.log(0.5), math.log(0.1), math.log(0.01)]
+    recipe = _joint([1.0, 0.5, 2.0], old)
+    floored = _joint([1.0, 0.5, 2.0], old, [True, True, False], [0.2, 0.4, 1.0])
+    assert torch.equal(floored["policy"], recipe["policy"])
+    assert floored["floor_lost"].item() == 0 and floored["floor_dual_clipped"].item() == 0
+
+
+def test_a_forced_transaction_that_loses_is_weighted_and_held_by_the_dual_clip():
+    # Ratios of 1 (drawn at a half), 2.5 (at 0.2) and 50 (at 0.01): the last past the bound
+    # of three times its advantage, which holds it.
+    old = [math.log(0.5), math.log(0.2), math.log(0.01)]
+    advantages = [-1.0, -0.5, -2.0]
+    recipe = _joint(advantages, old)
+    # The recipe's own terms: the ratio times the advantage, unbounded from below.
+    assert recipe["policy"].item() == pytest.approx(-(-1.0 - 1.25 - 100.0) / 3)
+    floored = _joint(advantages, old, [True, True, True], [0.2, 0.4, 0.5])
+    assert floored["policy"].item() == pytest.approx(
+        -(0.2 * -1.0 + 0.4 * -1.25 + 0.5 * (3 * -2.0)) / 3
+    )
+    assert floored["floor_lost"].item() == 3
+    assert floored["floor_weight_sum"].item() == pytest.approx(1.1)
+    assert floored["floor_dual_clipped"].item() == 1
+    # A transaction the floor did not force keeps the recipe's term, its ratio of 50 too.
+    mixed = _joint(advantages, old, [True, True, False], [0.2, 0.4, 0.0])
+    assert mixed["policy"].item() == pytest.approx(-(0.2 * -1.0 + 0.4 * -1.25 - 100.0) / 3)
+    assert mixed["floor_lost"].item() == 2 and mixed["floor_dual_clipped"].item() == 0
+
+
+def test_a_loss_gone_non_finite_stops_the_update_before_its_checkpoint(monkeypatch):
+    import torch
+
+    from tests.views import SHOWN, step
+    from ygo_training.config import TrainerConfig
+    from ygo_training.model import PolicyValueNet
+    from ygo_training.optimization import PpoOptimizer
+    from ygo_training.rewards import OutcomeRewardModel
+
+    torch.manual_seed(0)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16)
+    optimizer = PpoOptimizer(
+        model,
+        torch.optim.Adam(model.parameters(), lr=1e-3),
+        TrainerConfig(ppo_epochs=1, minibatch=64),
+        OutcomeRewardModel(),
+        "cpu",
+    )
+    optimizer.kept = SHOWN
+    game = {
+        "terminal": True,
+        "learner_player": 0,
+        "winner": 0,
+        "steps": [step(chosen=index % 2) for index in range(4)],
+    }
+    assert math.isfinite(optimizer.update([game])["gradient_norm"])
+    # The value head's answers gone NaN: the scores are finite, the loss is not.
+    attached = next(model.parameters()).sum() * 0.0
+
+    def forward_steps(_model, chunk):
+        return (
+            torch.zeros(len(chunk), 2) + attached,
+            torch.full((len(chunk),), float("nan")) + attached,
+        )
+
+    monkeypatch.setattr(optimizer, "forward_steps", forward_steps)
+    with pytest.raises(FloatingPointError, match="non-finite"):
+        optimizer.update([game])
+
+
+def test_a_score_gone_non_finite_stops_the_draw():
+    import torch
+
+    from ygo_training.pool import _drawn_from_finite
+
+    _drawn_from_finite(torch.tensor([-0.1, -2.3]))
+    for bad in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(FloatingPointError, match="not finite"):
+            _drawn_from_finite(torch.tensor([-0.1, bad]))
 
 
 def _built() -> bool:
@@ -116,7 +242,7 @@ def _built() -> bool:
 
 @pytest.mark.integration
 @pytest.mark.skipif(not _built(), reason="the environment is not built: cargo build --release")
-def test_through_the_pool_no_floor_plays_as_before_and_a_floor_forces_its_share():
+def test_through_the_pool_no_floor_plays_as_before_and_a_floor_forces_its_share(monkeypatch):
     import torch
 
     from ygo_training.config import TrainerConfig
@@ -164,3 +290,33 @@ def test_through_the_pool_no_floor_plays_as_before_and_a_floor_forces_its_share(
         assert steps_of(floored) != steps_of(before)
         # A forced answer's chance is the network's, as a drawn answer's is: mostly unlikely.
         assert all(math.isfinite(log_prob) for _, log_prob in steps_of(floored))
+        # Each forced answer is kept with that chance and its weight where it loses, at most 1;
+        # no other step has them.
+        kept = [s for t in floored for s in t["steps"] if "floor_weight" in s]
+        assert len(kept) == asked_floor["floor_forced"]
+        for kept_step in kept:
+            assert kept_step["floor_chance"] == pytest.approx(
+                math.exp(kept_step["log_prob"]), rel=1e-4
+            )
+            assert 0.0 < kept_step["floor_weight"] <= 1.0
+        assert not any("floor_weight" in s for t in before for s in t["steps"])
+
+        # Scores gone NaN stop the games: PyTorch's check of the distribution the chance is read
+        # from first, and where it is not made, the pool's own.
+        from ygo_training import apart
+
+        answered = apart.answered
+
+        def broken(model, given, device):
+            logits, values = answered(model, given, device)
+            return torch.full_like(logits, float("nan")), values
+
+        monkeypatch.setattr(apart, "answered", broken)
+        with pytest.raises((ValueError, FloatingPointError)):
+            played(None)
+        torch.distributions.Distribution.set_default_validate_args(False)
+        try:
+            with pytest.raises(FloatingPointError, match="not finite"):
+                played(None)
+        finally:
+            torch.distributions.Distribution.set_default_validate_args(True)

@@ -1,4 +1,6 @@
-"""A floor on the network's confidence (experiments/2026-11-30-confidence-floor.md).
+"""A floor on the network's confidence, its losers counted by their chance
+(experiments/2026-12-03-floor-by-chance.md; the first floor,
+experiments/2026-11-30-confidence-floor.md, was withdrawn).
 
 At a share of the learner's decisions of the kinds the network search searches
 (`tools/network_search.py`: a Main or Battle Phase command, a chain window or a yes-or-no
@@ -9,8 +11,12 @@ decision with a single distinct answer keeps the one drawn.
 
 The coin and the draw come from the decision's own seed, apart from the draw by its chances, so
 a run plays the same each time. The answer forced is kept with the chance the drawing network
-gave it, and enters the update as any drawn answer does: nothing weights it for having been
-forced. A floor of 0 changes nothing: nothing here is called.
+gave it, `p`, and enters the update as any drawn answer does. Beside it is kept the weight its
+transaction is learned from where its advantage is under zero: `p / m`, at most 1, `m` the
+chance it was played with, `(1 - ε) p + ε / k`, of the floor ε and the `k` answers the floor
+drew among (`ppo.joint_ppo_loss_components`, which also bounds that term by the dual clip). A
+forced answer that wins is learned from at full weight. A floor of 0 changes nothing: nothing
+here is called.
 """
 
 from __future__ import annotations
@@ -104,34 +110,48 @@ def applied(
     arrays: dict[str, np.ndarray],
     seeds: list[int],
     temperature: float,
-) -> int:
+    floor: float,
+) -> dict[int, tuple[float, float]]:
     """The answers the floor forces put in place of those drawn at `rows` (`drawn` and
     `log_probs` on the processor, a row for each of `seeds`; `scores` the network's scores of
     `rows`, in their order), each kept with the chance the network gave it at `temperature`,
-    as a drawn answer is; how many it forced."""
+    as a drawn answer is. For each row forced, that chance `p` and the weight of its
+    transaction where its advantage is under zero (`weight`)."""
     import torch
 
     told = forced(scores.float().numpy(), arrays, rows, seeds)
+    kept: dict[int, tuple[float, float]] = {}
     for place, row in enumerate(rows.tolist()):
         if row in told:
-            answer = told[row]
+            answer, among = told[row]
             drawn[row] = answer
             chances = torch.log_softmax(scores[place].float() / temperature, dim=-1)
             log_probs[row] = chances[answer].to(log_probs.dtype)
-    return len(told)
+            chance = float(chances[answer].exp())
+            kept[row] = (chance, weight(chance, floor, among))
+    return kept
+
+
+def weight(chance: float, floor: float, among: int) -> float:
+    """What a forced transaction whose advantage is under zero is learned from: the chance the
+    network gave its answer over the chance it was played with, at most 1. It was played by the
+    network's draw at `1 - floor` of such decisions and by the floor's at `floor`, uniformly
+    among `among` answers."""
+    played = (1.0 - floor) * chance + floor / among
+    return min(1.0, chance / played) if played > 0.0 else 1.0
 
 
 def forced(
     scores: np.ndarray, arrays: dict[str, np.ndarray], rows: np.ndarray, seeds: list[int]
-) -> dict[int, int]:
+) -> dict[int, tuple[int, int]]:
     """For each of `rows` (whose network scores are `scores`, in their order), the answer the
-    floor forces: one of its second to sixth likeliest distinct answers, uniformly by the row's
-    seed. A row with a single distinct answer is left out."""
-    told: dict[int, int] = {}
+    floor forces, one of its second to sixth likeliest distinct answers, uniformly by the row's
+    seed, and how many it was drawn among. A row with a single distinct answer is left out."""
+    told: dict[int, tuple[int, int]] = {}
     for place, row in enumerate(rows.tolist()):
         others = likeliest(scores[place], arrays, row)[1:]
         if not others:
             continue
         draw = _seed_uniform((seeds[row] ^ _PICK) & _MASK)
-        told[row] = others[min(int(draw * len(others)), len(others) - 1)]
+        told[row] = (others[min(int(draw * len(others)), len(others) - 1)], len(others))
     return told

@@ -22,6 +22,17 @@
 #   entropy3  an entropy bonus of 0.03 (`train --entropy-coefficient`; the recipe's is 0.01);
 #   entropy5  of 0.05.
 #
+# And the floor redesigned, its losers counted by their chance
+# (experiments/2026-12-03-floor-by-chance.md; `train --floor` as built since): each run otherwise
+# the control's, its HALF-th update kept as the control's is, and before them its check of
+# stability, game-0104's champion from its 960th update for 300 updates
+# (data/deck-clusters/floor-check.json, POINT 1,260, its runs alone, nothing measured):
+#
+#   chance1  at 1% of the learner's searched kinds of decision, an answer forced;
+#   chance3  at 3%;
+#   check3   the check at 3%;
+#   check10  the check at 10%.
+#
 # ARM names one (or report), UPDATES the update it goes to (POINT by default; a part of it
 # for a shorter job), PARTS what cluster-champions.sh makes of it (run, measure, mean). MADE,
 # HALF and POINT are 960, 1,440 and 1,920 (others for a smoke test, with cluster-champions.sh's
@@ -34,11 +45,24 @@
 # ARM=floor-report reads the floors (tools/confidence_floor.py report, into
 # OUT/floor-report.txt and OUT/floor-report.json), ARM=entropy-report the entropy arms the same
 # way (into OUT/entropy-report.txt and OUT/entropy-report.json), their single checkpoint at HALF
-# measured as the floors' is. Run from the repository root on the CUDA machine:
+# measured as the floors' is, ARM=chance-report the floor by chance's arms (into
+# OUT/chance-report.txt and OUT/chance-report.json), and ARM=check-report its check of stability
+# by the record's rules, beside game-0104's own run (OWN, its metrics) over the same updates
+# (tools/confidence_floor.py stability, into OUT/check-report.txt and OUT/check-report.json).
+# Run from the repository root on the CUDA machine:
 #
 #   ARM=control UPDATES=1440 PARTS=run bash experiments/commands/step-fork.sh
 set -euo pipefail
-ARM=${ARM:?ARM names control, seed, low, small, drop, floor1, floor3, entropy3, entropy5, report, floor-report or entropy-report}
+ARMS_NAMED="control, seed, low, small, drop, floor1, floor3, entropy3, entropy5, chance1, chance3, check3, check10, report, floor-report, entropy-report, chance-report or check-report"
+ARM=${ARM:?ARM names $ARMS_NAMED}
+case $ARM in
+  check3 | check10 | check-report)
+    # The floor's check of stability: game-0104's champion alone, 300 updates from its 960th.
+    CLUSTERS=${CLUSTERS:-data/deck-clusters/floor-check.json}
+    POINT=${POINT:-$((${MADE:-960} + 300))}
+    PARTS=${PARTS:-run}
+    ;;
+esac
 MADE=${MADE:-960}
 HALF=${HALF:-1440}
 POINT=${POINT:-1920}
@@ -73,6 +97,19 @@ if [ "$ARM" = entropy-report ]; then
     --arms control seed entropy3 entropy5 --name entropy-report | tee "$OUT/entropy-report.txt"
   exit 0
 fi
+if [ "$ARM" = chance-report ]; then
+  "${python[@]}" tools/confidence_floor.py report "$CLUSTERS" "$OUT" --measured "$MEASURED" \
+    --champions "$CHAMPIONS" --runs "$RUNS" --start "$START" \
+    --arms control seed chance1 chance3 --name chance-report | tee "$OUT/chance-report.txt"
+  exit 0
+fi
+if [ "$ARM" = check-report ]; then
+  # game-0104's own run, where it went on without a floor (experiments/2026-11-28-champion-extended.md).
+  OWN=${OWN:-$CHAMPIONS/game-0104-clusters/metrics.jsonl}
+  "${python[@]}" tools/confidence_floor.py stability "$CLUSTERS" "$OUT" --runs "$RUNS" \
+    --arms check3 check10 --made "$MADE" --own "$OWN" | tee "$OUT/check-report.txt"
+  exit 0
+fi
 
 # The recipe, from the champion's 960th update, and what the arm changes of it.
 settings=(RATE=1e-4 MINIBATCH=512 TRAIN_SEED=2012 FROM="$CHAMPIONS" FROM_POINT="$MADE")
@@ -87,8 +124,12 @@ case $ARM in
   floor3) settings+=(TRAIN_ARGS="--floor 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
   entropy3) settings+=(TRAIN_ARGS="--entropy-coefficient 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
   entropy5) settings+=(TRAIN_ARGS="--entropy-coefficient 0.05" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  chance1) settings+=(TRAIN_ARGS="--floor 0.01" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  chance3) settings+=(TRAIN_ARGS="--floor 0.03" KEEP_FROM=$((FIRST + HALF - 1))) ;;
+  check3) settings+=(TRAIN_ARGS="--floor 0.03") ;;
+  check10) settings+=(TRAIN_ARGS="--floor 0.1") ;;
   *)
-    echo "ARM names control, seed, low, small, drop, floor1, floor3, entropy3, entropy5, report, floor-report or entropy-report, not $ARM" >&2
+    echo "ARM names $ARMS_NAMED, not $ARM" >&2
     exit 1
     ;;
 esac

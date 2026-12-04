@@ -553,6 +553,22 @@ def _drawn_choices(
         return _sample_with_seeds(logits, seeds, temperature)
 
 
+def _drawn_from_finite(log_probs: Any) -> None:
+    """A run stops where a score the network draws from is not finite: the draw
+    (`inference._sample_with_seeds`) would take the first answer of such a decision and go
+    on (experiments/2026-12-03-floor-by-chance.md). The chance kept with a drawn answer is
+    that of a distribution which checks its scores and stops the run first, wherever PyTorch
+    checks a distribution's arguments, as it does unless Python is told to optimize; this
+    stops it where PyTorch does not. ``log_probs`` are on the processor, read with the
+    answers."""
+    import torch
+
+    if not bool(torch.isfinite(log_probs).all()):
+        raise FloatingPointError(
+            "A score the network draws from is not finite: the run stops rather than draw from it"
+        )
+
+
 def _setups(
     learner: str,
     games: list[dict[str, Any]],
@@ -819,11 +835,16 @@ def sampled_games(
                 held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
+        _drawn_from_finite(log_probs)
         scores = iter(beside)
+        # The answers the floor forced, by their place among the model's decisions: the
+        # network's chance of each and its weight (`floor.applied`).
+        floored_kept: dict[int, tuple[float, float]] = {}
         if floored is not None and len(floored):
-            asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
-                drawn, log_probs, next(scores), floored, given, seeds, temperature
+            floored_kept = floors.applied(
+                drawn, log_probs, next(scores), floored, given, seeds, temperature, floor
             )
+            asked["floor_forced"] = asked.get("floor_forced", 0.0) + len(floored_kept)
         if frozen_found is not None:
             from .frozen_play import kept_chances
 
@@ -885,6 +906,10 @@ def sampled_games(
             if recorded is not None:
                 # What the update holds the decision to (`distill_records`).
                 step["frozen_scores"] = recorded[at]
+            if at in floored_kept:
+                # An answer the floor forced: the network's chance of it, and what its
+                # transaction is learned from where its advantage is under zero (`floor`).
+                step["floor_chance"], step["floor_weight"] = floored_kept[at]
             taken.append(step)
         return chosen
 
@@ -1250,11 +1275,15 @@ class Stream:
                 held_chosen, drawn, log_probs, values, *beside
             )
             chosen[theirs] = held_chosen.numpy()
+        _drawn_from_finite(log_probs)
         scores = iter(beside)
+        # The answers the floor forced, as in `sampled_games`.
+        floored_kept: dict[int, tuple[float, float]] = {}
         if floored is not None and len(floored):
-            asked["floor_forced"] = asked.get("floor_forced", 0.0) + floors.applied(
-                drawn, log_probs, next(scores), floored, given, seeds, self.temperature
+            floored_kept = floors.applied(
+                drawn, log_probs, next(scores), floored, given, seeds, self.temperature, self.floor
             )
+            asked["floor_forced"] = asked.get("floor_forced", 0.0) + len(floored_kept)
         if frozen_found is not None:
             from .frozen_play import kept_chances
 
@@ -1306,6 +1335,9 @@ class Stream:
             if recorded is not None:
                 # What the update holds the decision to (`distill_records`).
                 step["frozen_scores"] = recorded[at]
+            if at in floored_kept:
+                # An answer the floor forced, as in `sampled_games`.
+                step["floor_chance"], step["floor_weight"] = floored_kept[at]
             self.steps[duel].append(step)
         return chosen
 

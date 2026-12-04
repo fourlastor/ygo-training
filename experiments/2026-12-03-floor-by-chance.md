@@ -9,8 +9,8 @@ beside KataGo's methods the same day. Agreed the same day, before it runs, its r
 below. It is built first. Its place beside the rounds of champions, which are needed either
 way, is agreed once it is built.
 
-**Last updated:** 2026-12-04 (agreed, to be built; the larger entropy bonus read beside it
-on 2026-12-04: a cost)
+**Last updated:** 2026-12-04 (built; its place beside the champions to be agreed; the larger
+entropy bonus read beside it on 2026-12-04: a cost)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -92,7 +92,8 @@ The questions:
   - It stops with an error, before the optimizer's step or any checkpoint, when a loss is
     not finite.
   - The rollouts stop the same way when a score the network draws from is not finite.
-    Today such scores silently draw the first answer.
+    The draw itself takes the first answer of such a decision. Where a run already stopped
+    is told under Built.
   - These stops apply to every run. They change nothing in a run whose numbers are finite.
 - **The arms.** ε = 0.01 and ε = 0.03, as agreed for the first floor.
   - At `game-0104`'s 61 searched decisions a game at 960 updates, that is about 0.6 and
@@ -135,7 +136,10 @@ For each arm, deck by deck and the six pooled:
 - the mean chance the network gives the answers it is forced to play, over the updates: does
   it settle?
 - the entropy of its duels and the KL of its updates, beside the control's, and its training
-  duels won.
+  duels won;
+- its chain windows, as the entropy arms' were read (added on 2026-12-04, before it runs):
+  how many a duel the learner had more than one answer at, the share of them it activated at,
+  and the mean chance of the passes it played.
 
 For the check of stability, the same of its two runs, beside the first floor's and
 `game-0104`'s own run.
@@ -161,23 +165,72 @@ As the first floor's rules, unchanged:
 - The order beside the other work of either machine is agreed once it is built. The rounds of
   champions on the development machine go on either way.
 
-## Built (to build, before it runs)
+## Built (2026-12-04)
 
-- `ygo_training/floor.py`: each forced decision keeps `m` beside the network's chance.
-- `ygo_training/ppo.py`: the weight and the dual clip of a forced transaction whose
-  advantage is under zero.
-- The trainer and the rollouts: the two stops.
-- Metrics:
-  - `floor_lost`: forced transactions under zero;
-  - `floor_weight`: the losers' mean weight;
-  - `floor_dual_clipped`;
-  - `floor_chance`: the mean chance of the answers forced.
-- Tested (`tests/test_floor.py`):
-  - off, it plays and trains as before: the step fork's smoke control replays its rollout
-    fingerprints;
-  - on, a winning forced transaction's term is the recipe's;
-  - a losing one's is weighted by `p / m`, and its dual clip bounds it;
-  - a loss made non-finite stops the run before the optimizer's step;
-  - a non-finite score stops the rollout.
-- The step fork's command runs the arms (`ARM=floor1`, `ARM=floor3`) as it was made to for
-  the first floor.
+- **The weight.** `ygo_training/floor.py` keeps each forced answer with the chance the
+  network gave it, `p`, and the weight of its transaction where its advantage is under zero,
+  `p / m` at most 1 (`floor.weight`), `k` the number of distinct answers the floor drew
+  among. Both drawing sites of `ygo_training/pool.py` keep the two on the forced decision's
+  step.
+- **The loss.** In `ygo_training/ppo.py` (`joint_ppo_loss_components`), a forced transaction
+  whose advantage is under zero has its clipped objective bounded by three times its
+  advantage (`DUAL_CLIP`), and that term weighted. `ygo_training/optimization.py` tells the
+  loss which transactions were forced and their weights. Every other term, and every run
+  without a floor, is worked out as before.
+- **The stops.** Both apply to every run and change nothing in a run whose numbers are
+  finite.
+  - **The update** stops at its end, not before the optimizer's step as the design had it,
+    when a loss or the gradient's norm is not finite. That is before its checkpoint is kept
+    and before the network plays again, so a run that stops keeps nothing of that update.
+    - An update makes some 89 optimizer steps. Reading the loss at each would be a wait for
+      the card at each.
+    - Read with the numbers the update reads at its end already, the stop costs nothing.
+    - The imitation update reads its losses at each step already, and stops before the step.
+  - **The rollouts.** The design held that a non-finite score draws the first answer and the
+    run goes on.
+    - In the learner's rollouts a run already stopped, with an error, wherever PyTorch checks
+      a distribution's arguments, as it does unless Python is told to optimize.
+    - An explicit check now stops it either way, before an answer drawn from such scores is
+      played.
+- **Metrics.**
+  - `gradient_norm`: the norm of the gradient before it is clipped, in every run now, since
+    the stop reads it.
+  - With a floor:
+    - `floor_forced`: the answers forced in the rollouts;
+    - `floor_trained`: the forced transactions trained on;
+    - `floor_lost`: of them, those under zero;
+    - `floor_weight`: the losers' mean weight;
+    - `floor_dual_clipped`: the losers whose term the dual clip held;
+    - `floor_chance`: the network's mean chance of the answers forced.
+- **The command.** `experiments/commands/step-fork.sh` runs:
+  - the arms, `ARM=chance1` and `ARM=chance3` (the first floor's names, `floor1` and
+    `floor3`, stay its runs');
+  - the check, `ARM=check3` and `ARM=check10`, 300 updates from 960 with nothing measured,
+    on `data/deck-clusters/floor-check.json` (the step fork's clusters with `game-0104` the
+    one deck tested). It starts from `game-0104`'s 960th checkpoint, taken from the run that
+    continued it to 15,360 updates (`runs/cluster-champions/game-0104-clusters`);
+  - the reports, `ARM=chance-report` and `ARM=check-report`.
+- **The report.** `tools/confidence_floor.py report` tells, beside what it told before:
+  - for every arm, the KL of its updates and its chain windows;
+  - for a floor, its forced transactions: the share under zero, their mean weight, the share
+    the dual clip held, and the network's chance of the answers forced over the first and
+    second half of the updates.
+
+  `tools/confidence_floor.py stability` reads the check by its rules, beside `game-0104`'s
+  own run over the same updates. That run, from 960 to 1,260 updates: a KL of at most
+  0.0026, its median 0.0021 over updates 1 to 100 and over 201 to 300.
+- **Tested** (`tests/test_floor.py`):
+  - a loser's weight is `p / m`, at most 1;
+  - a forced transaction that wins is learned from as the recipe learns from it;
+  - one that loses is weighted and bounded by the dual clip, and a transaction not forced
+    keeps the recipe's term;
+  - a loss gone non-finite stops the update before its checkpoint;
+  - a score gone non-finite stops the draw, PyTorch's check of arguments off as well;
+  - through the pool, each forced step keeps the chance the network gave it and a weight
+    over 0 and at most 1, one for each answer the floor forced.
+- **Tried** on the development machine's processor: the step fork's smoke control, two
+  updates of 8 duels from `game-0104`'s 960th update.
+  - Before and after the change, the rollouts' fingerprints, the entropy and the losses of
+    both updates came out the same to the last digit. Off, the floor plays and trains as
+    before.
+  - At ε = 0.03 the floor's metrics were told, and nothing failed.

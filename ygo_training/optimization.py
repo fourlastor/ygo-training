@@ -60,6 +60,10 @@ class ObjectiveBatch(NamedTuple):
 # The parameters of the three heads: all others are read by every one of them.
 HEAD_PARAMETERS = ("score.", "value.", "lead.")
 
+# What the loss tells of the floor's forced transactions under zero, summed over an update
+# (`ppo.joint_ppo_loss_components`).
+FLOOR_SUMS = ("floor_lost", "floor_weight_sum", "floor_dual_clipped")
+
 # Rollout step metadata used only by ``decision_advantage_metrics``.
 DIAGNOSTIC_STEP_KEYS = frozenset({"prompt_type", "action_kind"})
 
@@ -308,6 +312,9 @@ class PpoOptimizer:
         # And for each frozen network by its index, where the run has teachers.
         network_sums: dict[int, list[Any]] = defaultdict(list)
         network_decisions: dict[int, int] = defaultdict(int)
+        # The floor's forced transactions under zero, their weights and their dual clips, summed
+        # over the update's steps (`ppo.joint_ppo_loss_components`).
+        floor_sums: dict[str, list[Any]] = {name: [] for name in FLOOR_SUMS}
         # KL-targeted early stopping: each minibatch's approximate KL against
         # the rollout policy is measured before its step; the update ends
         # before stepping once it exceeds 1.5 x the target.
@@ -388,6 +395,9 @@ class PpoOptimizer:
                         "total",
                     ):
                         observed[f"duel_{name}"].append(components[name].detach())
+                    for name in FLOOR_SUMS:
+                        if name in components:
+                            floor_sums[name].append(components[name].detach())
                     if target_kl is not None:
                         # Read at each step where it can stop the update.
                         kl = float(components["approximate_kl"].detach())
@@ -398,7 +408,7 @@ class PpoOptimizer:
                             break
                     else:
                         epoch_kls.append(components["approximate_kl"].detach())
-                    self._step(total_loss)
+                    observed["gradient_norm"].append(self._step(total_loss).detach())
                     optimizer_steps += 1
                     observed["optimization_loss"].append(total_loss.detach())
                 if stopped:
@@ -413,10 +423,32 @@ class PpoOptimizer:
             self._answers = None
 
         # Every number the steps left on the card, read in one wait.
-        lists = [*observed.values(), epoch_kls, distill_sums, second_sums, *network_sums.values()]
+        lists = [
+            *observed.values(),
+            epoch_kls,
+            distill_sums,
+            second_sums,
+            *network_sums.values(),
+            *floor_sums.values(),
+        ]
         read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
             values[:] = [next(read) for _ in values]
+        # A loss or a gradient gone non-finite stops the run here, before the trainer keeps
+        # this update's checkpoint or the network plays again
+        # (experiments/2026-12-03-floor-by-chance.md). It is read with the other numbers, once
+        # the update's steps are made: read at each step, it would be a wait for the card at
+        # each of them.
+        unfinished = [
+            name
+            for name in ("optimization_loss", "gradient_norm")
+            if not all(math.isfinite(value) for value in observed.get(name, []))
+        ]
+        if unfinished:
+            raise FloatingPointError(
+                f"An update's {' and '.join(unfinished)} went non-finite: the run stops before "
+                "its checkpoint"
+            )
         distill_divergence = 0.0
         for value in distill_sums:
             distill_divergence += value
@@ -439,6 +471,21 @@ class PpoOptimizer:
         metrics["ppo_epochs_completed"] = completed_epochs
         totals = observed.get("duel_total", [])
         metrics["ppo_loss"] = sum(totals) / max(1, len(totals))
+        if self.config.floor > 0.0:
+            # The transactions the floor forced among those trained on, the network's mean
+            # chance of their answers when it was forced, and of them those under zero: how
+            # many, their mean weight and at how many the dual clip held the term.
+            forced_chances = [
+                float(samples[index].step["floor_chance"])
+                for index in starts
+                if "floor_chance" in samples[index].step
+            ]
+            lost = sum(floor_sums["floor_lost"])
+            metrics["floor_trained"] = float(len(forced_chances))
+            metrics["floor_chance"] = sum(forced_chances) / max(1, len(forced_chances))
+            metrics["floor_lost"] = float(lost)
+            metrics["floor_weight"] = sum(floor_sums["floor_weight_sum"]) / lost if lost else 0.0
+            metrics["floor_dual_clipped"] = float(sum(floor_sums["floor_dual_clipped"]))
         metrics.setdefault("optimization_loss", 0.0)
         metrics.setdefault("teacher_imitation_loss", 0.0)
         metrics["teacher_imitation_samples"] = float(imitation_samples)
@@ -854,6 +901,14 @@ class PpoOptimizer:
                         value_loss = torch.nn.functional.mse_loss(values[roots], targets[roots])
                         value_losses.append(float(value_loss.detach()))
                         loss = loss + value_weight * value_loss
+                # Its losses are read at each step already: one gone non-finite stops the
+                # run before the step (experiments/2026-12-03-floor-by-chance.md).
+                if not math.isfinite(losses[-1]) or not all(
+                    math.isfinite(value) for value in value_losses[-1:]
+                ):
+                    raise FloatingPointError(
+                        "An imitation update's loss went non-finite: the run stops before its step"
+                    )
                 self._step(loss)
         departure_metrics: dict[str, float] = {}
         if recorded:
@@ -992,6 +1047,15 @@ class PpoOptimizer:
                 self.device,
                 torch.long,
             )
+        forced = forced_weights = None
+        if self.config.floor > 0.0:
+            # The transactions whose first answer the floor forced, and what each is learned
+            # from where its advantage is under zero (`floor`); -1 marks the others.
+            weights = [
+                float(chunk[root].get("floor_weight", -1.0)) for root in root_positions.tolist()
+            ]
+            forced = copies.tensor([weight >= 0.0 for weight in weights], self.device, torch.bool)
+            forced_weights = copies.tensor([max(weight, 0.0) for weight in weights], self.device)
         group_ids = copies.moved(group_ids, self.device)
         root_positions = copies.moved(root_positions, self.device)
         root_indices = copies.moved(root_indices, self.device)
@@ -1006,6 +1070,8 @@ class PpoOptimizer:
             values,
             ppo_config,
             value_roots=value_roots,
+            forced=forced,
+            forced_weights=forced_weights,
         )
         if self.config.policy_loss_weight != 1.0:
             components["total"] = (
@@ -1364,12 +1430,14 @@ class PpoOptimizer:
         centred = (targets - targets.mean()) * (predictions - predictions.mean())
         return float(centred.mean() / spread)
 
-    def _step(self, loss: torch.Tensor) -> None:
+    def _step(self, loss: torch.Tensor) -> torch.Tensor:
+        """One step of the optimizer on ``loss``; the norm of the network's gradient before
+        it was clipped, where it was worked out (not waited for)."""
         self.optimizer.zero_grad()
         if self.card_head_optimizer is not None:
             self.card_head_optimizer.zero_grad()
         loss.backward()
-        torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        norm = torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
         self.optimizer.step()
         # The head's own parameters, where a minibatch taught it.
         if self.card_head_optimizer is not None and self.card_head is not None:
@@ -1377,3 +1445,4 @@ class PpoOptimizer:
             if taught:
                 torch.nn.utils.clip_grad_norm_(taught, 1.0)
                 self.card_head_optimizer.step()
+        return norm

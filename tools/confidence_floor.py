@@ -15,6 +15,22 @@ A measure not yet made is named and left out. The entropy arms of
 experiments/2026-12-03-entropy-bonus.md (ARM=entropy3 and ARM=entropy5, a larger entropy bonus)
 are read the same way, named by `--arms control seed entropy3 entropy5`, their results kept
 under `--name entropy-report`: every arm but the control and the seed is read as the floors are.
+So are the arms of the floor redesigned, its losers counted by their chance
+(experiments/2026-12-03-floor-by-chance.md; ARM=chance1 and ARM=chance3), by `--arms control
+seed chance1 chance3 --name chance-report`. Every arm's own duels tell besides the KL of its
+updates and its chain windows: how many a duel the learner had something to activate at, the
+share it activated at, and the chance of the passes it played. A floor's tell its forced
+transactions trained on: the share under zero, their mean weight, the share the dual clip held,
+and the network's chance of the answers forced, over the first and the second half of the
+updates.
+
+`stability` reads the floor's check of stability (ARM=check3 and ARM=check10, game-0104's
+champion from its 960th update for 300 updates) by the record's rules, beside game-0104's own run
+over the same updates (`--own`, its metrics):
+
+    uv run python tools/confidence_floor.py stability data/deck-clusters/floor-check.json \\
+        analysis/step-fork --runs runs/step-fork --arms check3 check10 \\
+        --own runs/cluster-champions/game-0104-clusters/metrics.jsonl
 
     uv run python tools/confidence_floor.py report data/deck-clusters/step-fork.json \\
         analysis/step-fork --measured analysis/many-teachers/champions \\
@@ -26,6 +42,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
+import statistics
 import sys
 from pathlib import Path
 from typing import Any
@@ -40,6 +58,9 @@ HALF = 1440
 # A floor's lead over the control at 1,920 that goes into the recipe, by ERRORS standard
 # errors; both within WITHIN of it, not the lever; one under it by COST, a cost.
 INTO, ERRORS, WITHIN, COST = 0.01, 2.0, 0.005, 0.01
+# The check of stability: so many updates a run, none of them with a KL over MOST_KL, and the
+# median KL of its last hundred at most GROWTH times that of its first.
+CHECKED, MOST_KL, GROWTH = 300, 0.1, 2.0
 
 
 def tried(arms: list[str]) -> list[str]:
@@ -79,34 +100,88 @@ def half_leads(
     return told, missing
 
 
+def trained(path: Path) -> list[dict[str, Any]]:
+    """The updates of a run, from its metrics, in their order."""
+    if not path.is_file():
+        return []
+    rows = [json.loads(line) for line in path.read_text(encoding="utf8").splitlines()]
+    return [row for row in rows if "duels" in row and "learner_win_rate" in row]
+
+
+def _adder(sums: dict[str, float]) -> Any:
+    """What adds a value to `sums` under a name."""
+
+    def add(name: str, value: float) -> None:
+        sums[name] = sums.get(name, 0.0) + value
+
+    return add
+
+
 def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, Any]:
     """Each arm's forced answers a duel, its training duels won and the entropy of their
-    decisions (each update's weighed by its duels), over its updates and decks, from the runs'
-    metrics."""
+    decisions (each update's weighed by its duels), the mean KL of its updates, its chain
+    windows, and a floor's forced transactions trained on, over its updates and decks, from the
+    runs' metrics."""
     told: dict[str, Any] = {}
     for arm in arms:
-        forced = duels = won = updates = entropy = entropy_duels = 0.0
+        sums: dict[str, float] = {}
+        add = _adder(sums)
         for deck in found["test"]:
-            path = runs / arm / f"{deck}-clusters" / "metrics.jsonl"
-            if not path.is_file():
-                continue
-            for line in path.read_text(encoding="utf8").splitlines():
-                metrics = json.loads(line)
-                if "duels" not in metrics or "learner_win_rate" not in metrics:
-                    continue
-                updates += 1
-                duels += metrics["duels"]
-                forced += metrics.get("floor_forced", 0.0)
-                won += metrics["learner_win_rate"] * metrics["duels"]
+            rows = trained(runs / arm / f"{deck}-clusters" / "metrics.jsonl")
+            for place, metrics in enumerate(rows):
+                add("updates", 1)
+                add("duels", metrics["duels"])
+                add("forced", metrics.get("floor_forced", 0.0))
+                add("won", metrics["learner_win_rate"] * metrics["duels"])
                 if "duel_entropy" in metrics:
-                    entropy += metrics["duel_entropy"] * metrics["duels"]
-                    entropy_duels += metrics["duels"]
-        if duels:
-            told[arm] = {
-                "updates": int(updates),
-                "forced a duel": forced / duels,
-                "won": won / duels,
-                "entropy": entropy / entropy_duels if entropy_duels else None,
+                    add("entropy", metrics["duel_entropy"] * metrics["duels"])
+                    add("entropy duels", metrics["duels"])
+                if "duel_approximate_kl" in metrics:
+                    add("kl", metrics["duel_approximate_kl"])
+                    add("kl updates", 1)
+                passes = metrics.get("chain_pass_samples", 0.0)
+                add("passes", passes)
+                add("activations", metrics.get("chain_activate_samples", 0.0))
+                add("pass chance", metrics.get("chain_pass_probability_mean", 0.0) * passes)
+                if "floor_trained" in metrics:
+                    forced = metrics["floor_trained"]
+                    lost = metrics["floor_lost"]
+                    add("floor trained", forced)
+                    add("floor lost", lost)
+                    add("floor weight", metrics["floor_weight"] * lost)
+                    add("floor clipped", metrics["floor_dual_clipped"])
+                    half = "first" if place < len(rows) // 2 else "second"
+                    add(f"floor chance {half}", metrics["floor_chance"] * forced)
+                    add(f"floor trained {half}", forced)
+        duels = sums.get("duels", 0.0)
+        if not duels:
+            continue
+        windows = sums["passes"] + sums["activations"]
+        told[arm] = {
+            "updates": int(sums["updates"]),
+            "forced a duel": sums["forced"] / duels,
+            "won": sums["won"] / duels,
+            "entropy": (
+                sums["entropy"] / sums["entropy duels"] if sums.get("entropy duels") else None
+            ),
+            "kl": sums["kl"] / sums["kl updates"] if sums.get("kl updates") else None,
+            "chain windows a duel": windows / duels,
+            "activated": sums["activations"] / windows if windows else None,
+            "pass chance": sums["pass chance"] / sums["passes"] if sums["passes"] else None,
+        }
+        if sums.get("floor trained"):
+            lost = sums["floor lost"]
+            told[arm]["floor"] = {
+                "trained": int(sums["floor trained"]),
+                "lost": lost / sums["floor trained"],
+                "weight": sums["floor weight"] / lost if lost else None,
+                "clipped": sums["floor clipped"] / lost if lost else None,
+                "chance": [
+                    sums[f"floor chance {half}"] / sums[f"floor trained {half}"]
+                    if sums.get(f"floor trained {half}")
+                    else None
+                    for half in ("first", "second")
+                ],
             }
     return told
 
@@ -188,19 +263,165 @@ def shown(result: dict[str, Any]) -> str:
             entropy = ""
             if told.get("entropy") is not None:
                 entropy = f", entropy of its decisions {told['entropy']:.3f}"
+            kl = "" if told.get("kl") is None else f", KL of an update {told['kl']:.4f}"
             lines.append(
                 f"  {arm}: {forced}{100 * told['won']:.1f}% won ({told['updates']} updates)"
-                f"{entropy}"
+                f"{entropy}{kl}"
             )
+            if told.get("activated") is not None:
+                lines.append(
+                    f"    chain windows with something to activate {told['chain windows a duel']:.1f}"
+                    f" a duel, {100 * told['activated']:.1f}% of them activated at, the passes"
+                    f" played at a chance of {told['pass chance']:.3f}"
+                )
+            floored = told.get("floor")
+            if floored:
+                first, second = (
+                    "-" if chance is None else f"{chance:.4f}" for chance in floored["chance"]
+                )
+                weight = "-" if floored["weight"] is None else f"{floored['weight']:.3f}"
+                clipped = "-" if floored["clipped"] is None else f"{100 * floored['clipped']:.1f}%"
+                lines.append(
+                    f"    forced and trained on {floored['trained']}: {100 * floored['lost']:.1f}%"
+                    f" under zero, their mean weight {weight}, {clipped} of them held by the"
+                    f" dual clip; the network's chance of a forced answer {first} over the first"
+                    f" half, {second} over the second"
+                )
     lines += [f"  {rule}" for rule in result["rules"]]
     if result["missing"]:
         lines.append("Not yet measured: " + ", ".join(result["missing"]))
     return "\n".join(lines)
 
 
+def checked(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """A run of the check of stability read by the record's rules: its updates, whether every
+    loss stayed finite, the most KL of an update and where, the median KL of its first and its
+    last hundred updates, the entropy of its duels by the hundred, and a floor's own numbers."""
+    kls = [float(row.get("duel_approximate_kl", math.nan)) for row in rows]
+    losses = [float(row.get("ppo_loss", math.nan)) for row in rows]
+    finite = all(math.isfinite(value) for value in kls + losses)
+    most = max(range(len(kls)), key=lambda place: kls[place]) if kls else None
+    first = statistics.median(kls[:100]) if len(kls) >= 100 else None
+    last = statistics.median(kls[200:CHECKED]) if len(kls) >= CHECKED else None
+    told: dict[str, Any] = {
+        "updates": len(rows),
+        "finite": finite,
+        "most kl": None if most is None else [kls[most], most + 1],
+        "median kl": [first, last],
+        "entropy": [
+            statistics.fmean(float(row["duel_entropy"]) for row in rows[at : at + 10])
+            for at in range(0, min(len(rows), CHECKED), 100)
+            if "duel_entropy" in rows[at]
+        ],
+    }
+    if rows and "floor_trained" in rows[0]:
+        forced = sum(row["floor_trained"] for row in rows)
+        lost = sum(row["floor_lost"] for row in rows)
+        told["floor"] = {
+            "forced a duel": sum(row.get("floor_forced", 0.0) for row in rows)
+            / sum(row["duels"] for row in rows),
+            "lost": lost / forced if forced else None,
+            "weight": (
+                sum(row["floor_weight"] * row["floor_lost"] for row in rows) / lost
+                if lost
+                else None
+            ),
+            "clipped": sum(row["floor_dual_clipped"] for row in rows) / lost if lost else None,
+            "chance": [
+                statistics.fmean(row["floor_chance"] for row in rows[at : at + 100])
+                for at in range(0, min(len(rows), CHECKED), 100)
+            ],
+        }
+    told["passes"] = bool(
+        len(rows) >= CHECKED
+        and finite
+        and kls
+        and max(kls) <= MOST_KL
+        and first is not None
+        and last is not None
+        and last <= GROWTH * first
+    )
+    return told
+
+
+def stability(
+    found: dict[str, Any], runs: Path, arms: list[str], made: int, own: Path | None
+) -> dict[str, Any]:
+    """The floor's check of stability (the record's design): its runs of CLUSTERS' one deck,
+    each read by `checked`, beside that deck's own run over the same updates where `own` names
+    its metrics; and whether the check passes, every run of it passing."""
+    (deck,) = found["test"]
+    result: dict[str, Any] = {"deck": deck, "runs": {}, "missing": []}
+    for arm in arms:
+        rows = trained(runs / arm / f"{deck}-clusters" / "metrics.jsonl")
+        if not rows:
+            result["missing"].append(arm)
+            continue
+        result["runs"][arm] = checked(rows[:CHECKED])
+    if own is not None and own.is_file():
+        result["own"] = checked(trained(own)[made : made + CHECKED])
+    result["passes"] = not result["missing"] and all(
+        told["passes"] for told in result["runs"].values()
+    )
+    return result
+
+
+def stability_shown(result: dict[str, Any]) -> str:
+    lines = [f"The floor's check of stability, {result['deck']}'s champion from its 960th update:"]
+
+    def told_line(name: str, told: dict[str, Any]) -> list[str]:
+        most = told["most kl"]
+        first, last = told["median kl"]
+        medians = (
+            "-"
+            if first is None or last is None
+            else f"{first:.4f} over its first hundred, {last:.4f} over its last"
+        )
+        entropy = ", ".join(f"{value:.3f}" for value in told["entropy"])
+        found = [
+            f"  {name}: {told['updates']} updates, every loss "
+            + ("finite" if told["finite"] else "NOT finite")
+            + ("" if most is None else f"; the most KL {most[0]:.4f} (update {most[1]})")
+            + f"; median KL {medians}; entropy of its duels by the hundred {entropy}"
+        ]
+        floored = told.get("floor")
+        if floored:
+            chance = ", ".join(f"{value:.4f}" for value in floored["chance"])
+            weight = "-" if floored["weight"] is None else f"{floored['weight']:.3f}"
+            clipped = "-" if floored["clipped"] is None else f"{100 * floored['clipped']:.1f}%"
+            lost = "-" if floored["lost"] is None else f"{100 * floored['lost']:.1f}%"
+            found.append(
+                f"    {floored['forced a duel']:.2f} answers forced a duel, {lost} of those trained"
+                f" on under zero, their mean weight {weight}, {clipped} held by the dual clip;"
+                f" the network's chance of a forced answer by the hundred {chance}"
+            )
+        return found
+
+    for arm, told in result["runs"].items():
+        lines += told_line(arm, told)
+        lines.append("    passes" if told["passes"] else "    FAILS")
+    if "own" in result:
+        lines += told_line("its own run, no floor", result["own"])
+    if result["missing"]:
+        lines.append("Not yet run: " + ", ".join(result["missing"]))
+    lines.append(
+        "The check passes: the arms may run"
+        if result["passes"]
+        else "The check does not pass: the arms do not run"
+    )
+    return "\n".join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    checking = commands.add_parser("stability")
+    checking.add_argument("clusters", type=Path)
+    checking.add_argument("out", type=Path)
+    checking.add_argument("--runs", type=Path, default=Path("runs/step-fork"))
+    checking.add_argument("--arms", nargs="+", default=["check3", "check10"])
+    checking.add_argument("--made", type=int, default=960, help="the update the runs began after")
+    checking.add_argument("--own", type=Path, help="the metrics of the deck's own run")
     reporting = commands.add_parser("report")
     reporting.add_argument("clusters", type=Path)
     reporting.add_argument("out", type=Path)
@@ -216,6 +437,14 @@ def main() -> None:
     reporting.add_argument("--name", default="floor-report", help="OUT/NAME.json keeps the results")
     args = parser.parse_args()
     found = json.loads(args.clusters.read_text(encoding="utf8"))
+    if args.command == "stability":
+        result = stability(found, args.runs, args.arms, args.made, args.own)
+        print(stability_shown(result))
+        args.out.mkdir(parents=True, exist_ok=True)
+        (args.out / "check-report.json").write_text(
+            json.dumps(result, indent=1) + "\n", encoding="utf8"
+        )
+        return
     result = report(
         found, args.out, args.measured, args.champions, args.runs, args.start, args.arms
     )
