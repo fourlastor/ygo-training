@@ -174,8 +174,8 @@ A chain window here is one where the learner had more than one answer.
 |---|---|---|---|
 | Chain windows a duel | 34.5 | 25.1 | 17.3 |
 | Of them, answered by an activation | 8.9% | 13.7% | 20.8% |
-| Mean chance of a pass played | 0.963 | 0.920 | 0.861 |
-| Mean normalized advantage of an activation | +0.060 | +0.036 | +0.022 |
+| Mean chance of a pass played | 0.981 | 0.953 | 0.909 |
+| Mean normalized advantage of an activation | +0.057 | +0.035 | +0.021 |
 | Turns a duel | 13.4 | 14.2 | 14.6 |
 | Deck-outs in 520 duels, won and lost | 3.7 and 3.4 | 4.9 and 4.1 | 5.6 and 4.6 |
 | Explained variance of the head | 0.77 | 0.73 | 0.70 |
