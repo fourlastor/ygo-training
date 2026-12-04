@@ -8,7 +8,7 @@ from a study of PPO on Big 2. Agreed the same day, before it ran, to run on the 
 machine's card once its twelfth round of champions ended, before the floor. Its reading was
 fixed below before it ran. Read on 2026-12-04.
 
-**Last updated:** 2026-12-04 (read: a cost at 0.05, nothing gained at 0.03)
+**Last updated:** 2026-12-04 (read: a cost at 0.05, nothing gained at 0.03; why, from the arms' own metrics)
 
 The question:
 - Over a doubling of a champion's training, does a larger entropy bonus buy more of its gain
@@ -165,6 +165,45 @@ Their training duels, from 960 to 1,920:
 - These arms ran on the development machine's card, the control on the CUDA machine. Two
   runs of the recipe land 0.13 ± 0.18 apart; the cost of 0.05 is far outside that.
 
+### What the arms' own metrics show (read on 2026-12-04)
+
+From each update's metrics, the six decks pooled (`runs/step-fork/ARM/DECK-clusters/metrics.jsonl`).
+A chain window here is one where the learner had more than one answer.
+
+| | control | `entropy3` | `entropy5` |
+|---|---|---|---|
+| Chain windows a duel | 34.5 | 25.1 | 17.3 |
+| Of them, answered by an activation | 8.9% | 13.7% | 20.8% |
+| Mean chance of a pass played | 0.963 | 0.920 | 0.861 |
+| Mean normalized advantage of an activation | +0.060 | +0.036 | +0.022 |
+| Turns a duel | 13.4 | 14.2 | 14.6 |
+| Deck-outs in 520 duels, won and lost | 3.7 and 3.4 | 4.9 and 4.1 | 5.6 and 4.6 |
+| Explained variance of the head | 0.77 | 0.73 | 0.70 |
+| Spread of the raw advantages | 0.335 | 0.358 | 0.382 |
+| KL of an update | 0.0019 | 0.0016 | 0.0015 |
+| Share of the ratios clipped | 1.8% | 1.6% | 1.4% |
+| Entropy, first half and second | 0.34 and 0.34 | 0.53 and 0.63 | 0.73 and 0.85 |
+
+- **A flatter policy acts sooner.** The bonus is on the entropy of the answers. Waiting is one
+  answer, and acting is one answer for each card that can act, so flattening moves chance from
+  waiting to acting.
+  - At chain windows the flatter arms pass less surely and activate more often.
+  - At 0.05 they reach a chain window with something to activate half as often: their
+    responses are spent sooner. So on every deck that meets many windows; `game-0136` meets
+    about three a duel in every arm.
+  - Their activations are worth less to the head.
+  - This is the reverse of the patience the exploiters' play showed, traps and quick effects
+    held past the first window that allows them
+    ([What the exploiters found](2026-11-25-exploiters-found.md)).
+- **Their duels' results are noisier.** The head explains less of them and the advantages
+  spread wider. Duels last longer and end in more deck-outs.
+  - Advantages are normalized in each update, so the part that tells answers apart is
+    smaller.
+  - The policy moved less an update: a lower KL and fewer ratios clipped.
+- **Neither arm's entropy settled.** Both rose from the first half of the doubling to the
+  second; the control's held. So the tie of 0.03 at 1,920 updates need not hold over a
+  longer run.
+
 ## Conclusion
 
 **A cost.** The bonus of 0.05 is under the control by more than a point and two standard
@@ -172,6 +211,9 @@ errors, by the rule fixed before it ran. The bonus of 0.03 is not told apart fro
 - A larger entropy bonus does not buy more of a champion's gain over a doubling. At 0.03
   the policy is far flatter for nothing; at 0.05 it loses most of the doubling. The study
   on Big 2 found 0.05 its best bonus; here it costs. The recipe's 0.01 stays.
+- Why, from the runs' own metrics: a flatter policy spends its responses sooner, the reverse
+  of the patience the exploiters found worth points, and its noisier results leave less to
+  learn from in each update.
 - So exploration in general, as a flatter policy, is not the lever. What remains of that
   question is the floor's: whether trying the answers the network is sure against, each
   learned from at full weight, buys what a flatter policy does not.
