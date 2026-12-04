@@ -112,6 +112,8 @@ def test_every_reading_is_said(environment, tmp_path, capsys):
 
     tool.beside(argparse.Namespace(checkpoint=checkpoint, saved=[path], other=checkpoint))
     said = capsys.readouterr().out
+    # The page's duel stops part of the way: no one has won it.
+    assert ": stopped before its end, " in said and " won, " not in said
     told = [line for line in said.splitlines() if "decisions of the network" in line]
     assert len(told) == 1
     # The same checkpoint beside itself answers every decision alike.

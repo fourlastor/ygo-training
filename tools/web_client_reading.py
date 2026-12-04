@@ -304,8 +304,12 @@ def beside(args: argparse.Namespace) -> None:
             rows = decisions(
                 environment, record["record"], names, stop=stop, asked=asked, shown=shown
             )
-            won = "the person" if record["winner"] == human else "the network"
-            print(f"== {path.name}: {won} won, {record['turns']} turns")
+            if record["winner"] is None:
+                # A surrender or a game left: the save does not say which.
+                ended = "stopped before its end"
+            else:
+                ended = f"{'the person' if record['winner'] == human else 'the network'} won"
+            print(f"== {path.name}: {ended}, {record['turns']} turns")
             told = with_other = with_pilot = 0
             for row, view in zip(rows, shown, strict=True):
                 said = row["said"][row["chosen"]]
