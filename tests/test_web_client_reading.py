@@ -1,5 +1,6 @@
 """`tools/web_client_reading.py`: a duel the web client saved, read again
-beside other answers, and played on from the person's decisions."""
+beside other answers, played on from the person's decisions, and judged
+where it stopped."""
 
 from __future__ import annotations
 
@@ -101,7 +102,7 @@ def test_a_duel_the_network_answered_alone_is_played_on_alone(environment):
 
 @pytest.mark.integration
 @needs_the_environment
-def test_both_readings_are_said(environment, tmp_path, capsys):
+def test_every_reading_is_said(environment, tmp_path, capsys):
     # A checkpoint is loaded at the network's own sizes.
     torch.manual_seed(5)
     model = PolicyValueNet(board_representation="mean-pool").eval()
@@ -117,6 +118,8 @@ def test_both_readings_are_said(environment, tmp_path, capsys):
     decisions = int(told[0].split()[0])
     assert f"the other checkpoint's in {decisions}" in told[0]
     assert " NET [" in said
+    last = [line for line in said.splitlines() if " NET [" in line][-1]
+    its = float(last.split(" ch=")[1].split()[0])
 
     tool.what_if(
         argparse.Namespace(
@@ -126,3 +129,18 @@ def test_both_readings_are_said(environment, tmp_path, capsys):
     said = capsys.readouterr().out
     assert "played whole, the duel recorded" in said
     assert " | yours " in said and "/2 (" in said
+
+    # The page's duel stops part of the way, as a surrender leaves one.
+    tool.stopped(argparse.Namespace(checkpoint=checkpoint, saved=[path]))
+    said = capsys.readouterr().out
+    assert "passed over" not in said
+    lines = said.splitlines()
+    person = [line for line in lines if "chances at their last decision (" in line]
+    assert len(person) == 1
+    assert 0.0 <= float(person[0].rsplit(": ", 1)[1]) <= 1.0
+    # The network's chances where it last answered, told as the person's:
+    # the same reading as the last of its decisions read beside.
+    theirs = [line for line in lines if "told as the person's: " in line]
+    assert len(theirs) == 1
+    assert float(theirs[0].rsplit(": ", 1)[1]) == pytest.approx(1.0 - its, abs=0.011)
+    assert sum("median" in line and "of 1 duels" in line for line in lines) == 2

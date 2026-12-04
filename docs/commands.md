@@ -3763,9 +3763,10 @@ to the last. It ends with 1 when a duel is not that.
 ```sh
 uv run python tools/web_client_reading.py beside CHECKPOINT saved-duel.json --other OTHER.pt
 uv run python tools/web_client_reading.py what-if CHECKPOINT saved-duel.json --playouts 64 --every-kind
+uv run python tools/web_client_reading.py stopped CHECKPOINT saved-duel.json...
 ```
 
-A duel the web client saved, read two ways once `tools/web_client_duels.py`
+A duel the web client saved, read three ways once `tools/web_client_duels.py`
 has found that the page played it as the trainer's seat does. CHECKPOINT is
 the one the page played.
 
@@ -3786,6 +3787,15 @@ the one the page played.
   seats: once by its first choices and PLAYOUTS times sampled from its
   probabilities. The person's wins of each are told, marked where the two
   are a sixth of the playouts apart or more.
+- **`stopped`**: a duel saved before its end, as a surrender leaves one,
+  read again to its last answer kept, the checkpoint asked at both seats.
+  It tells the person's chances by the checkpoint's value head at their
+  last decision, the checkpoint judging their position as if it played
+  their deck, and at the network's last decision its own chances told as
+  the person's; beside, the median of each over the duels given. A biased
+  view, the network's of a duel it plays, the more so with a deck it never
+  trained on, but one that has followed how a duel goes. A duel played to
+  its end is passed over. The site's export of a game is such a file.
 - The checkpoint plays the person's deck after a cut, so it should be one
   that plays both decks: `all71`, or a champion in its own mirror. Its
   playouts measure a choice as the checkpoint would follow it up, not as the

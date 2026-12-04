@@ -5,6 +5,7 @@ would have answered otherwise.
 
     uv run python tools/web_client_reading.py beside CHECKPOINT SAVED.json... [--other CHECKPOINT]
     uv run python tools/web_client_reading.py what-if CHECKPOINT SAVED.json... [--playouts 64] [--every-kind]
+    uv run python tools/web_client_reading.py stopped CHECKPOINT SAVED.json...
 
 A file is a duel as `tools/web_client_duels.py` reads one; check first that
 the page played it as the trainer's seat plays it.
@@ -34,6 +35,14 @@ handed over. The checkpoint
 plays the person's deck after a cut, so it should be one that plays both
 decks. Each branch tells the person's wins of each answer's playouts, and
 is marked where they are a sixth of the playouts apart or more.
+
+`stopped`: a duel saved before its end, as a surrender leaves one, read
+again to its last answer kept with CHECKPOINT asked at both seats: the
+person's chances at their last decision by its value head at their seat,
+the checkpoint judging their position as if it played their deck, a biased
+view; and at the network's last decision its own chances, told as the
+person's (one less them). A duel played to its end is passed over. Beside,
+the median of each over the duels told.
 """
 
 from __future__ import annotations
@@ -41,6 +50,7 @@ from __future__ import annotations
 import argparse
 import os
 import random
+import statistics
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -324,6 +334,58 @@ def beside(args: argparse.Namespace) -> None:
             print(summary)
 
 
+def stopped(args: argparse.Namespace) -> None:
+    torch.set_num_threads(PROCESSOR_THREADS)
+    model, _ = load_inference_model(args.checkpoint, device="cpu")
+    persons: list[float] = []
+    networks: list[float] = []
+    with Environment(ROOT) as environment:
+        # Both seats asked: at the person's, the checkpoint plays their deck.
+        asked = checkpoint_asked(model, environment, [True, True])
+        for path in args.saved:
+            saved = read(path)
+            human = int(saved["duel"]["human"])
+            record, names = recorded(environment, saved)
+            if record["winner"] is not None:
+                print(f"== {path.name}: played to its end, passed over")
+                continue
+            stop = len(record["record"]["responses"])
+            rows = decisions(environment, record["record"], names, stop=stop, asked=asked)
+            decks = [name or "a deck that is no list of the pool" for name in names]
+            print(
+                f"== {path.name}: stopped at turn {record['turns']}, the person "
+                f"{'first' if human == 0 else 'second'} with {decks[human]} against "
+                f"{decks[1 - human]}"
+            )
+            person = [row for row in rows if row["player"] == human]
+            network = [row for row in rows if row["player"] != human]
+            if person:
+                persons.append(person[-1]["chances"])
+                print(
+                    f"   the person's chances at their last decision (turn "
+                    f"{person[-1]['turn']}): {person[-1]['chances']:.2f}"
+                )
+            else:
+                print("   the person gave no answer")
+            if network:
+                networks.append(1.0 - network[-1]["chances"])
+                print(
+                    f"   at the network's last decision (turn {network[-1]['turn']}), its "
+                    f"chances told as the person's: {1.0 - network[-1]['chances']:.2f}"
+                )
+            else:
+                print("   the network gave no answer")
+    for told, values in (
+        ("at their last decisions", persons),
+        ("at the network's last decisions, told as theirs", networks),
+    ):
+        if values:
+            print(
+                f"The person's chances {told}: median {statistics.median(values):.2f} "
+                f"of {len(values)} duels"
+            )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -343,6 +405,11 @@ def main() -> None:
         "--every-kind", action="store_true", help="every kind of decision, not commands alone"
     )
     branch.add_argument("--workers", type=int, default=min(20, os.cpu_count() or 1))
+    cut = commands.add_parser(
+        "stopped", help="the person's chances where a duel saved before its end stopped"
+    )
+    cut.add_argument("checkpoint", type=Path, help="the checkpoint the page played")
+    cut.add_argument("saved", type=Path, nargs="+")
     args = parser.parse_args()
     for path in [
         args.checkpoint,
@@ -351,7 +418,7 @@ def main() -> None:
     ]:
         if not path.is_file():
             raise SystemExit(f"No file at {path}")
-    {"beside": beside, "what-if": what_if}[args.command](args)
+    {"beside": beside, "what-if": what_if, "stopped": stopped}[args.command](args)
 
 
 if __name__ == "__main__":

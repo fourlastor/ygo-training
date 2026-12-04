@@ -6,7 +6,9 @@
 before any game was played: the games persons play on a site of its own, on decks of their
 own, each saved as it comes.
 
-**Last updated:** 2026-11-28 (its reading fixed, before any person's game was read)
+**Last updated:** 2026-12-04 (the surrendered games told with the person's chances where they
+stopped, added after one person's games were looked at before the reading; their counting
+kept)
 
 How the network fares against persons who play the format: the first measure of the network
 that is not relative to another network or a pilot.
@@ -84,6 +86,13 @@ without a mark.
   - The runs made in testing the site are left out, named by their browser ids in a list
     kept outside the repository's files.
   - Surrendered, unfinished and stopped games are counted beside, apart from any rate.
+  - Each surrendered game is told beside with the person's chances where it stopped, by
+    the network's value head: at the person's last decision, the network asked at their
+    seat as if it played their deck, and at the network's last decision, its own chances
+    told as the person's; the median of each over the surrendered games
+    (`tools/web_client_reading.py stopped`). A biased view, the network's of a duel it
+    plays, the more so with a deck it never trained on, but one that has followed how
+    duels go. Added on 2026-12-04 ([Looked at before the reading](#looked-at-before-the-reading)).
 - **The network's rate**: its share of the counted games won, each person alike, with its
   standard error over persons. Beside, the same by the network's deck and by the seat it
   played.
@@ -96,6 +105,16 @@ without a mark.
   - The network plays the person's deck in those playouts, cards it never met among them.
     What a playout says of a person's answer is what it is worth as the network plays on,
     not as the person would.
+
+## Looked at before the reading
+
+On 2026-12-04, before 100 games were counted, the games of one person were looked at, most of
+which had ended in a surrender: to see whether the deals had left them no game. No rate of
+the network was read.
+
+Two things were agreed the same day. The chances where a surrendered game stopped are told
+beside it ([Reading](#reading-fixed-on-2026-11-28-before-any-persons-game-was-read)). How the
+surrenders are counted is kept as fixed: one person's habit is not every person's.
 
 ## Where and when
 
