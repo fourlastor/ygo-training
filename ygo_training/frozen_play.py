@@ -22,8 +22,6 @@ read on 2026-12-01 (experiments/2026-12-01-teacher-driven-distillation.md).
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -32,24 +30,6 @@ import torch
 
 # How the networks a distillation's decisions are held to answer, where they play.
 PLAYS = ("first", "drawn")
-
-
-@contextmanager
-def on_card(network: torch.nn.Module, device: Any) -> Iterator[None]:
-    """``network`` on ``device`` while it answers, where it is kept off it (a
-    run's teachers past `TrainerConfig.resident_teachers`); given back after, to
-    where it was. A module's move changes its parameters in place, so where it
-    was is read before it moves."""
-    first = next(network.parameters(), None)
-    home = None if first is None else first.device
-    kept = home is not None and home != torch.device(device)
-    if kept:
-        network.to(device)
-    try:
-        yield
-    finally:
-        if kept:
-            network.to(home)
 
 
 @dataclass(frozen=True)

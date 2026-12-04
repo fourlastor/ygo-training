@@ -159,11 +159,11 @@ class TrainerConfig:
     # of the reference's, at the same weight.
     distill_teachers: list[str] | None = None
     distill_teacher_decks: list[list[str]] | None = None
-    # How many teachers a run keeps on the card. Past it, all are kept in the
-    # machine's memory, each brought to the card while an update asks it and
-    # given back after (some 28 MB a network: 32 are under 1 GB). The answers
-    # are the same either way; only the card's memory and the time to move
-    # them differ.
+    # How many teachers a run keeps on the card, the first of them. The rest are
+    # kept in the machine's memory, pinned, each brought to the card in its turn
+    # while an update asks it and given back after (`rotation`; some 28 MB a
+    # network: 32 are under 1 GB). The answers are the same either way; only the
+    # card's memory and the time to bring them differ.
     resident_teachers: int = 32
     # The deck the learner plays, and the decks it meets: every other deck of
     # the pool when none is named.

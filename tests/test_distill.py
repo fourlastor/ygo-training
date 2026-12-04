@@ -15,7 +15,7 @@ from ygo_training.__main__ import trainer_config
 from ygo_training.config import TrainerConfig
 from ygo_training.model import PolicyValueNet
 from ygo_training.optimization import FrozenAnswers, PpoOptimizer
-from ygo_training.ppo_trainer import teachers_device
+from ygo_training.ppo_trainer import teachers_places
 from ygo_training.rewards import OutcomeRewardModel
 
 DECKS = ["fresh", "old", "older"]
@@ -37,7 +37,9 @@ def config(**changed) -> TrainerConfig:
     return TrainerConfig(**settings)
 
 
-def optimizer(model, reference, lr: float = 1e-3, second=None, **changed) -> PpoOptimizer:
+def optimizer(
+    model, reference, lr: float = 1e-3, second=None, device: str = "cpu", **changed
+) -> PpoOptimizer:
     if second is not None:
         changed = {
             "distill_second_reference": "champions.pt",
@@ -49,7 +51,7 @@ def optimizer(model, reference, lr: float = 1e-3, second=None, **changed) -> Ppo
         torch.optim.Adam(model.parameters(), lr=lr),
         config(**changed),
         OutcomeRewardModel(),
-        "cpu",
+        device,
     )
     # The steps' decisions are kept where the tests' views are.
     made.kept = SHOWN
@@ -266,10 +268,11 @@ def test_the_command_line_names_the_second_network():
 # reference.
 
 
-def taught(model, reference, teachers, **changed) -> PpoOptimizer:
+def taught(model, reference, teachers, device: str = "cpu", **changed) -> PpoOptimizer:
     made = optimizer(
         model,
         reference,
+        device=device,
         distill_decks=DECKS,
         distill_teachers=[f"teacher-{index}.pt" for index in range(len(teachers))],
         distill_teacher_decks=[["old"], ["older"]][: len(teachers)],
@@ -423,6 +426,37 @@ def test_scores_recorded_beside_the_answers_stand_in_for_the_networks(model):
         held._frozen_answers(samples)
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="teachers are brought to a card")
+def test_teachers_kept_off_the_card_answer_an_update_as_those_it_keeps(model):
+    """Teachers kept in the machine's memory and brought to the card in turns
+    (`rotation`) answer an update's decisions with the very numbers of teachers
+    the card keeps, and are back in their memory after, nothing copied back."""
+    from ygo_training.rotation import kept_off_card
+
+    teachers = [shaken(model), shaken(model)]
+    reference = shaken(model)
+    duels = [duel("old", "fresh"), duel("older", "old"), duel("old", "older", decisions=4)]
+
+    def answered(networks):
+        student = copy.deepcopy(model).cuda()
+        held = taught(student, copy.deepcopy(reference).cuda(), networks, device="cuda")
+        # The decisions given on the card, as a run's pool gives them.
+        held.kept = lambda rows: {name: value.cuda() for name, value in SHOWN(rows).items()}
+        samples, _, _ = held.prepare_samples(duels)
+        return held._frozen_answers(samples)
+
+    kept = [kept_off_card(copy.deepcopy(teacher)) for teacher in teachers]
+    homes = [[value.data_ptr() for value in teacher.parameters()] for teacher in kept]
+    on_card = answered([copy.deepcopy(teacher).cuda() for teacher in teachers])
+    in_turns = answered(kept)
+    assert in_turns.calls == on_card.calls
+    assert torch.equal(in_turns.offsets, on_card.offsets)
+    assert torch.equal(in_turns.lengths, on_card.lengths)
+    assert torch.equal(in_turns.flat, on_card.flat)
+    assert [[value.data_ptr() for value in teacher.parameters()] for teacher in kept] == homes
+    assert all(value.is_pinned() for teacher in kept for value in teacher.parameters())
+
+
 def test_a_record_plays_a_distillations_duels_and_no_others():
     with pytest.raises(ValueError, match="distill_record plays a distillation"):
         TrainerConfig(workers=2, duels=2, device="cpu", seed=45, distill_record="record")
@@ -458,14 +492,15 @@ def test_stored_answers_are_padded_to_the_minibatch_and_never_lent_to_others():
         answers.gathered([1], 4)
 
 
-def test_many_teachers_are_kept_in_the_machines_memory():
+def test_teachers_past_those_the_card_keeps_are_kept_in_the_machines_memory():
     resident = TrainerConfig().resident_teachers
     assert resident == 32
-    assert teachers_device(resident, "cuda", resident) == "cuda"
-    assert teachers_device(resident + 1, "cuda", resident) == "cpu"
+    assert teachers_places(resident, "cuda", resident) == ["cuda"] * resident
+    assert teachers_places(resident + 2, "cuda", resident) == ["cuda"] * resident + ["cpu"] * 2
     # A run may keep them all on the card, or none.
-    assert teachers_device(256, "cuda", 256) == "cuda"
-    assert teachers_device(1, "cuda", 0) == "cpu"
+    assert teachers_places(256, "cuda", 256) == ["cuda"] * 256
+    assert teachers_places(2, "cuda", 0) == ["cpu", "cpu"]
+    assert teachers_places(0, "cuda", 32) == []
 
 
 def test_the_teachers_kept_on_the_card_are_a_run_setting():

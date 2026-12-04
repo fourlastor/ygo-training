@@ -15,7 +15,6 @@ import torch
 from . import apart, copies
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .config import GAE_UNIT, TrainerConfig
-from .frozen_play import on_card
 from .ppo import (
     PpoConfig,
     joint_ppo_loss_components,
@@ -23,6 +22,7 @@ from .ppo import (
     transaction_upgo_advantages,
 )
 from .rewards import RewardModel
+from .rotation import in_turns
 
 
 class PreparedSample(NamedTuple):
@@ -1249,7 +1249,8 @@ class PpoOptimizer:
         `FROZEN_BATCH` decisions, where a minibatch would ask each network it holds
         a decision of: with a teacher for each of hundreds of decks, a minibatch
         holds decisions of hundreds of them. A network kept off the card
-        (`TrainerConfig.resident_teachers`) is brought to it for its decisions. The
+        (`TrainerConfig.resident_teachers`) is brought to it for its decisions, the
+        next one's copy made while the one before answers (`rotation.in_turns`). The
         answers are what a call on a minibatch would give, but for the last digits
         of a batch of other decisions; none where the run holds nothing. Where the
         duels are played again from a record (`distill_records`), the scores recorded
@@ -1286,15 +1287,20 @@ class PpoOptimizer:
             return FrozenAnswers(torch.cat(parts), offsets, lengths, 0)
         networks = {0: self.reference, 1: self.second_reference}
         networks.update({2 + index: teacher for index, teacher in enumerate(self.distill_teachers)})
+        asked = [
+            (networks[held_to], indices)
+            for held_to, indices in sorted(held.items())
+            if networks.get(held_to) is not None
+        ]
         parts: list[torch.Tensor] = []
         offsets = torch.full((len(samples),), -1, dtype=torch.long)
         lengths = torch.zeros(len(samples), dtype=torch.long)
         filled = calls = 0
-        for held_to, indices in sorted(held.items()):
-            network = networks.get(held_to)
-            if network is None:
-                continue
-            with on_card(network, self.device), torch.no_grad():
+        # Each network in its turn, the next one kept off the card brought to it
+        # while this one answers (`rotation.in_turns`).
+        turns = in_turns([network for network, _ in asked], self.device)
+        for network, (_, indices) in zip(turns, asked, strict=True):
+            with torch.no_grad():
                 for start in range(0, len(indices), FROZEN_BATCH):
                     part = indices[start : start + FROZEN_BATCH]
                     given = self._input([samples[index].step for index in part])

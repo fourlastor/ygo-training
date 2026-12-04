@@ -494,24 +494,25 @@ def _frozen_answers(
     import torch
 
     from . import copies
-    from .frozen_play import on_card
+    from .rotation import in_turns
 
     groups = frozen.groups(games, players, learner)
     if not groups:
         return None
+    listed = list(groups.items())
     places, answers = [], []
-    for index, rows in groups.items():
-        network = frozen.network(index)
-        # A network kept off the card is brought to it for its answers and
-        # given back once they are read.
-        with on_card(network, device):
-            if frozen.how == "first":
-                made = _first_choices(network, given, rows, device)
-            else:
-                made = _drawn_choices(
-                    network, given, rows, device, [seeds[row] for row in rows.tolist()], temperature
-                )
-            (made,) = copies.fetched(made)
+    # A network kept off the card is brought to it in its turn, the next one's
+    # copy made while this one answers, and given back once its answers are
+    # read (`rotation.in_turns`).
+    turns = in_turns([frozen.network(index) for index, _ in listed], device)
+    for network, (_, rows) in zip(turns, listed, strict=True):
+        if frozen.how == "first":
+            made = _first_choices(network, given, rows, device)
+        else:
+            made = _drawn_choices(
+                network, given, rows, device, [seeds[row] for row in rows.tolist()], temperature
+            )
+        (made,) = copies.fetched(made)
         places.append(rows)
         answers.append(made)
     return np.concatenate(places), torch.cat(answers)

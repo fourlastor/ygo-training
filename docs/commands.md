@@ -3432,22 +3432,55 @@ played; some 80 seconds for the 128's two students or for `16m`.
 
 ## Teachers on the card
 
-A distillation keeps its teachers on the card where they are no more than
-`train --resident-teachers` (32, the default). With more, all of them are kept
-in the machine's memory. Each is brought to the card while an update asks it
-and given back after (`frozen_play.on_card`): for an update's answers, and,
-under `--frozen-play`, at every round of the duels it answers. The answers are
-the same either way; the setting trades the card's memory for time.
+```sh
+uv run python tools/rotation_timing.py CHAMPION... --decisions 100
+```
 
+A distillation keeps the first of its teachers on the card, as many as
+`train --resident-teachers` says (32, the default). The rest are kept in the
+machine's memory, and each is brought to the card in its turn while an update
+asks it (`ygo_training/rotation.py`): for an update's answers, and, under
+`--frozen-play`, at every round of the duels it answers. The answers are the
+same either way; the setting trades the card's memory for a little time.
+
+- **Kept**: a teacher in the machine's memory is one buffer of pinned memory,
+  its weights and buffers views of it, which the card copies from by itself
+  (`rotation.kept_off_card`). PyTorch takes pinned memory in powers of two: a
+  7M teacher of 27.6 MiB holds 32 MiB, some 8 GB at 260 teachers and 16 GB at
+  510.
+- **Brought in turns**: the next teacher's copy is made on a stream of its own
+  while the one before answers, and the card's work waits for a copy only where
+  it uses it. Two teachers at most are on the card at once beside those it
+  keeps (`rotation.in_turns`).
+- **Given back**: nothing of a teacher changes on the card, so nothing is
+  copied back. Its weights are pointed at its pinned memory again, and the
+  card's copy is let go once the work that used it is done.
+
+`tools/rotation_timing.py` sets the ways beside each other. Each champion given
+answers the same real decisions in one call, as an update asks it: kept on the
+card, brought the way it was before 2026-12-04, and brought as it is now. It
+checks the three give the same numbers. Measured on 2026-12-04 on the
+development machine's card (an RTX 5070, PCIe 5.0), four champion runs using it
+meanwhile, with 64 champions, 100 decisions each and 5 repeats (the median):
+
+| a teacher | ms | over the answers alone | an update at 510 kept off the card | at 260 |
+|---|---|---|---|---|
+| kept on the card | 3.36 | | | |
+| before 2026-12-04 | 20.43 | +17.07 | 8.70 s | 4.44 s |
+| now | 4.76 | +1.40 | 0.71 s | 0.36 s |
+
+The moves alone, with no answers: 13.59 ms before, 2.37 ms now. A 16M
+student's update at 256 teachers took 21 s, so 0.71 s is some 3% of one. What
+is left is mostly Python's own work in moving a network's 50 tensors.
+
+- **Before 2026-12-04** every teacher past `--resident-teachers` was kept in
+  the machine's memory, none of them on the card. Each was moved there weight by
+  weight from memory that was not pinned, and moved back after
+  (`frozen_play.on_card`).
 - **Until 2026-12-01** a teacher brought to the card was never given back: the
   helper read where it was after moving it. From a run's second update all its
   teachers sat on the card, 7.4 GB of them at 256, and every timing of a run
   with more than 32 teachers before that day was made so.
-- **The time it costs**, measured on the development machine's card while
-  other runs used it: a 7M teacher (27.6 MiB in 50 tensors) took 10 to 44 ms
-  to the card and back. That is some 2.5 to 11 seconds an update at 256
-  teachers. Where a run has the card to itself, `--resident-teachers` at the
-  teachers' count keeps them all there, as the runs before the fix did.
 
 ## `status`
 

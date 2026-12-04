@@ -245,10 +245,10 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         type=int,
         default=32,
         help=(
-            "how many teachers a distillation keeps on the card; with more, all are kept "
-            "in the machine's memory and each is brought to the card while an update asks "
-            "it, the same answers for less of the card and some time an update. 32, the "
-            "default"
+            "how many teachers a distillation keeps on the card; the rest are kept in the "
+            "machine's memory, pinned, and each is brought to the card in its turn while an "
+            "update asks it, the next one's copy made while the one before answers: the "
+            "same answers for less of the card. 32, the default"
         ),
     )
     parser.add_argument(

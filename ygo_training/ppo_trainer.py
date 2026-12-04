@@ -43,14 +43,17 @@ from .pool import DuelPool, Locked, Stream, imitation_games, sampled_games, taug
 from .pool import evaluate_games as pooled_games
 from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
+from .rotation import kept_off_card
 from .trainer import Trainer
 
 
-def teachers_device(count: int, device: str, resident: int) -> str:
-    """Where a run's ``count`` teachers are kept: on its device where they are no more
-    than ``resident`` (`TrainerConfig.resident_teachers`), in the machine's memory
-    where they are more, each on the card while an update asks it."""
-    return device if count <= resident else "cpu"
+def teachers_places(count: int, device: str, resident: int) -> list[str]:
+    """Where each of a run's ``count`` teachers is kept, in their order: the first
+    ``resident`` (`TrainerConfig.resident_teachers`) on its device, the rest in the
+    machine's memory, each brought to the card in its turn while an update asks it
+    (`rotation`)."""
+    kept = min(count, resident)
+    return [device] * kept + ["cpu"] * (count - kept)
 
 
 # The arrays of the model's input that hold cards by their codes.
@@ -239,21 +242,21 @@ class PpoTrainer(Trainer):
                     **described,
                     "decks": list(config.distill_second_decks or []),
                 }
-        # Teachers held to seat by seat, by the deck the seat plays: on the card
-        # where they are few, in the machine's memory where they are many, each
-        # brought to the card for its decisions of an update
-        # (`optimization.PpoOptimizer._frozen_answers`).
+        # Teachers held to seat by seat, by the deck the seat plays: as many as the
+        # run keeps on the card, the rest in the machine's memory, each brought to
+        # the card in its turn for its decisions of an update
+        # (`optimization.PpoOptimizer._frozen_answers`, `rotation`).
         # Taught from a record, a teacher is never asked, nor loaded: its scores are
         # the record's (`distill_records`).
         self.distill_teachers: list[torch.nn.Module] = []
         if config.distill_teachers:
             assert self.reference_description is not None
             self.reference_description["teachers"] = []
-            kept = teachers_device(
+            places = teachers_places(
                 len(config.distill_teachers), self.device, config.resident_teachers
             )
-            for named, decks in zip(
-                config.distill_teachers, config.distill_teacher_decks or [], strict=True
+            for named, decks, kept in zip(
+                config.distill_teachers, config.distill_teacher_decks or [], places, strict=True
             ):
                 if config.distill_record is not None:
                     network: torch.nn.Module = Unasked()
@@ -382,13 +385,18 @@ class PpoTrainer(Trainer):
         self, named: str, device: str | None = None
     ) -> tuple[PolicyValueNet, dict[str, Any]]:
         """A frozen network the run holds decks to, and what tells it apart, on
-        ``device`` (the run's where not given). As with a teacher, the generator
-        is left where the learner's left it."""
+        ``device`` (the run's where not given); kept in pinned memory where that
+        is the machine's and the run's is a card, to be brought to it in turns
+        (`rotation.kept_off_card`). As with a teacher, the generator is left
+        where the learner's left it."""
         drawn = torch.get_rng_state()
         path = Path(named).resolve()
-        network, saved = load_inference_model(path, device=device or self.device)
+        where = device or self.device
+        network, saved = load_inference_model(path, device=where)
         torch.set_rng_state(drawn)
         network.requires_grad_(False)
+        if torch.device(where).type == "cpu" and copies.on_card(self.device):
+            kept_off_card(network)
         return network, {
             "path": str(path),
             "step": saved.get("step"),
