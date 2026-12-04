@@ -104,6 +104,10 @@ Most of the changes can be read at the pool's scale in one of two places.
        floor's forcing from exploration in general.
      - Agreed on 2026-12-03, at 0.03 and 0.05, to run before the floor
        ([its record](../experiments/2026-12-03-entropy-bonus.md)).
+     - **Read on 2026-12-04: a cost.** At 0.05, −1.27 ± 0.21 points against the control,
+       nine tenths of its doubling. At 0.03, −0.00 ± 0.19, its policy far flatter (an
+       entropy of 0.58 against 0.34). Not a change for gen 3: the recipe's 0.01 stays, and
+       the floor is the form left.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest

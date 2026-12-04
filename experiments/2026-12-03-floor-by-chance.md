@@ -9,8 +9,8 @@ beside KataGo's methods the same day. Agreed the same day, before it runs, its r
 below. It is built first. Its place beside the rounds of champions, which are needed either
 way, is agreed once it is built.
 
-**Last updated:** 2026-12-03 (agreed, to be built; a larger entropy bonus, agreed the same
-day, to be read beside it)
+**Last updated:** 2026-12-04 (agreed, to be built; the larger entropy bonus read beside it
+on 2026-12-04: a cost)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -101,6 +101,10 @@ The questions:
   were agreed on 2026-12-03, to run before this
   ([A larger entropy bonus for a champion](2026-12-03-entropy-bonus.md)). Read beside them,
   the floor's forcing is told apart from exploration in general.
+  - They were read on 2026-12-04: a cost. A bonus of 0.05 lost −1.27 ± 0.21 points against
+    the control; 0.03 flattened the policy (an entropy of 0.58 against 0.34) and gained
+    nothing (−0.00 ± 0.19). So a gain of the floor's would be its forcing's, not a flatter
+    policy's.
 - **A check of stability before the arms.**
   - `game-0104`'s champion continues from its 960th update for 300 updates, at ε = 0.03
     and at ε = 0.10. There the first floor blew up within 260 to 290 updates at 0.03.

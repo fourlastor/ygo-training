@@ -1,14 +1,14 @@
 # A larger entropy bonus for a champion
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-03, beside the redesigned floor
 ([A floor on the network's confidence, its losers counted by their chance](2026-12-03-floor-by-chance.md)),
-from a study of PPO on Big 2. Agreed the same day, before it runs, to run on the development
-machine's card once its twelfth round of champions ends, before the floor. Its reading is
-fixed below.
+from a study of PPO on Big 2. Agreed the same day, before it ran, to run on the development
+machine's card once its twelfth round of champions ended, before the floor. Its reading was
+fixed below before it ran. Read on 2026-12-04.
 
-**Last updated:** 2026-12-03 (agreed)
+**Last updated:** 2026-12-04 (read: a cost at 0.05, nothing gained at 0.03)
 
 The question:
 - Over a doubling of a champion's training, does a larger entropy bonus buy more of its gain
@@ -117,3 +117,63 @@ The floor's rules, the same:
 - Tried on the development machine's processor for 2 updates of 8 duels from
   `game-0453`'s 960th update: the run began from that checkpoint and its optimizer's state,
   at a bonus of 0.03 and the control's seed, rate and pins.
+
+## Results (read on 2026-12-04)
+
+The arms at 1,920, the means of their last six checkpoints, against batch seven on their
+champions' deals, the decks met each cluster alike (`analysis/step-fork/entropy-report.txt`).
+The six champions pooled, in points:
+
+| Arm | Over batch seven | Over its champion at 960 | Over the control | Share of the control's doubling | Over the control at 1,440 |
+|---|---|---|---|---|---|
+| control (0.01) | +7.65 ± 0.23 | +1.44 ± 0.19 | | | |
+| seed (0.01, seeded otherwise) | +7.77 ± 0.23 | +1.57 ± 0.19 | +0.13 ± 0.18 | +0.09 | |
+| `entropy3` (0.03) | +7.64 ± 0.23 | +1.44 ± 0.20 | −0.00 ± 0.19 | −0.00 | −0.30 ± 0.19 |
+| `entropy5` (0.05) | +6.37 ± 0.23 | +0.17 ± 0.21 | −1.27 ± 0.21 | −0.88 | −1.45 ± 0.21 |
+
+Over the control, deck by deck (each about ± 0.5):
+
+| Deck | Champion at 960 over batch seven | `entropy3` | `entropy5` |
+|---|---|---|---|
+| `game-0453` | +3.52 | −0.14 | −1.85 |
+| `game-0180` | +4.08 | +0.32 | −0.12 |
+| `game-0204` | +4.59 | −0.24 | −3.45 |
+| `game-0136` | +5.40 | +0.36 | −0.33 |
+| `game-0349` | +6.54 | −0.72 | −0.73 |
+| `game-0225` | +13.07 | +0.40 | −1.17 |
+
+Their training duels, from 960 to 1,920:
+
+| Arm | Entropy of its decisions | Its duels won |
+|---|---|---|
+| control | 0.338 | 58.0% |
+| seed | 0.336 | 58.1% |
+| `entropy3` | 0.581 | 54.7% |
+| `entropy5` | 0.793 | 49.7% |
+
+- A bonus of 0.03 flattens the policy to an entropy of 0.58, against the control's 0.34, and
+  gains nothing at first choice: −0.00 ± 0.19 over the control, no deck three quarters of a
+  point from it. The fresh agent's milder repair of the first floor left its policy about as
+  flat (0.55) and cost at first choice. This does not, so that cost was its hold's, as its
+  record read ([Training past the doubling](2026-12-01-fresh-agent.md)).
+- A bonus of 0.05 costs nine tenths of the doubling: −1.27 ± 0.21 over the control, behind on
+  every deck, by 3.45 points on `game-0204`. The cost is there at 1,440 already
+  (−1.45 ± 0.21).
+- A flatter policy wins fewer of its own training duels, where its answers are drawn by
+  their chance: 54.7% and 49.7% against 58.0%. At first choice, 0.03 plays as the control
+  does.
+- These arms ran on the development machine's card, the control on the CUDA machine. Two
+  runs of the recipe land 0.13 ± 0.18 apart; the cost of 0.05 is far outside that.
+
+## Conclusion
+
+**A cost.** The bonus of 0.05 is under the control by more than a point and two standard
+errors, by the rule fixed before it ran. The bonus of 0.03 is not told apart from it.
+- A larger entropy bonus does not buy more of a champion's gain over a doubling. At 0.03
+  the policy is far flatter for nothing; at 0.05 it loses most of the doubling. The study
+  on Big 2 found 0.05 its best bonus; here it costs. The recipe's 0.01 stays.
+- So exploration in general, as a flatter policy, is not the lever. What remains of that
+  question is the floor's: whether trying the answers the network is sure against, each
+  learned from at full weight, buys what a flatter policy does not.
+- **Next step.** The floor by chance is built and run, read against the same control and
+  seed ([its record](2026-12-03-floor-by-chance.md)).
