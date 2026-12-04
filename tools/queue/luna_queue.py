@@ -10,7 +10,10 @@ shell command, run from the checkout's root with the variables it is given.
 The worker takes the oldest task of `high` before any of `low`, so a task of
 high priority waits at most for the one running. A task of low priority
 runs 3 hours at most: longer work is split at its checkpoints into tasks
-that each go on from the one before (`--after`).
+that each go on from the one before (`--after`). Such a task is queued
+first once the one before has ended, before the tasks queued meanwhile: a
+work is made to its end before the next begins, not each work's first
+part first.
 
     luna-queue add NAME --commit COMMIT --hours H [--priority low|high] \\
         [--env NAME=VALUE ...] [--after JOB] -- COMMAND...
@@ -371,6 +374,7 @@ def connection() -> Any:
 
 def add(args: argparse.Namespace) -> None:
     from rq import Queue
+    from rq.job import Dependency
 
     command = shlex.join(args.command) if len(args.command) > 1 else "".join(args.command)
     commit = git(checkout(), "rev-parse", "--verify", f"{args.commit}^{{commit}}")
@@ -384,7 +388,7 @@ def add(args: argparse.Namespace) -> None:
         job_timeout=timeout_of(task),
         result_ttl=FINISHED_DAYS * 86400,
         failure_ttl=FAILED_DAYS * 86400,
-        depends_on=args.after or None,
+        depends_on=Dependency(jobs=args.after, enqueue_at_front=True) if args.after else None,
     )
     print(job.id)
 

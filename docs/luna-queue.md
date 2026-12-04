@@ -27,8 +27,12 @@ its own tasks, from its own queue.
   the one running. A task of low priority runs 3 hours at most: longer work
   is split at its checkpoints into tasks that each go on from the one
   before, chained with `--after`, and a task of high priority can come
-  between any two of them. The scripts of `experiments/commands/` go on
-  from a run's last checkpoint, which is what a part needs.
+  between any two of them. A part is queued first once the one before it
+  has ended, before the tasks queued meanwhile, so that a work is made to
+  its end before the next begins: of lots queued together, each is made
+  whole in turn, not every lot's first part first. The scripts of
+  `experiments/commands/` go on from a run's last checkpoint, which is what
+  a part needs.
 - **Timeouts.** A task is stopped once it has run half again its hours and
   half an hour more, and fails. Stopping a task stops everything it started.
   Queued again, a run goes on from its last checkpoint.
