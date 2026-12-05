@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-03 (active; agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-05 (active; the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1116,6 +1116,54 @@ an update. The other readings wait on the two students from the record.
   readings ([How small a student's measure can be](2026-12-02-student-measure-budget.md)).
   From the experiment after the 256 students a student is measured so; these three are
   measured as designed.
+
+## Two hundred and fifty-six teachers: the students from the record (read on 2026-12-05)
+
+`16m-record` and `37m-record`, 4,096 updates each, made at once through MPS on the CUDA
+machine's card with no teacher on it: 31.5 and 35.5 hours of updates, some 28 and 31 seconds
+an update. Every duel played again that ended did so with the digest it was recorded with,
+since one that does not stops the run; 55 duels of each failed in the engine, against 68 of
+`16m`'s. Both were measured with their duels in two groups and `16m` with one,
+paired deal by deal; the start and the champions are the same games for all three. The
+champions' gain is +6.11 ± 0.03 points, the 256 decks pooled.
+
+- **Reading 1.**
+  - `16m-record` **keeps it**: +0.17 ± 0.02 points over three quarters of the champions'
+    gain and +1.70 ± 0.02 over half, 0.78 of the gains, 0.69 to 0.82 by cluster. The rest of
+    the pool **holds**, +0.47 ± 0.19 points over its start.
+  - `37m-record` **keeps it**: +0.61 ± 0.02 points over three quarters and +2.14 ± 0.02 over
+    half, 0.85 of the gains, 0.79 to 0.88 by cluster. The rest **holds**, +0.51 ± 0.18.
+- **Reading 2, the width: keeps more.** `37m-record` is +0.44 ± 0.02 points over
+  `16m-record`, 0.85 of the gains against 0.78 (+0.072 ± 0.004). On the rest of the pool, not
+  told apart (+0.04 ± 0.18).
+- **Reading 3, the record: keeps less.** `16m-record` is 0.08 ± 0.02 points under `16m`, 0.78
+  of the gains against 0.79 (−0.014 ± 0.004). On the rest, not told apart (+0.11 ± 0.18).
+- **Reading 4, a shorter distillation: keeps more.** `37m-record` at 2,048 updates is
+  +0.15 ± 0.03 points over `16m-record` at 4,096, 0.80 of the gains against 0.78
+  (+0.024 ± 0.004). On the rest, not told apart (−0.04 ± 0.18). By the design, a
+  distillation half as long is weighed for the wider network.
+- Told beside:
+  - At 2,048 updates:
+    - `16m-record` is not told apart (0.71 of the gains, 0.24 ± 0.03 points under three
+      quarters, +1.29 ± 0.02 over half), the rest +0.38 ± 0.19 (holds).
+    - `37m-record` keeps it (0.80, +0.32 ± 0.02 over three quarters), the rest
+      +0.43 ± 0.18 (holds).
+    - The width is +0.56 ± 0.02 points (+0.092 ± 0.004 of the gains) and the record
+      −0.06 ± 0.03 (−0.010 ± 0.004). On the rest, neither is told apart.
+  - `37m-record` against `16m` at 4,096 updates: +0.36 ± 0.03 points, 0.85 of the gains
+    against 0.79 (+0.059 ± 0.004). On the rest, +0.15 ± 0.18.
+  - `16m` made 4,096 updates alone with its 256 teachers on the card, in 24.0 hours, 21
+    seconds an update; the two from the record are above.
+  - The record holds 2,130,960 duels, 365,161,829 decisions and 1,352,443,172 scores, 6.5 GB
+    joined. It took some 8 hours on the development machine's card, six workers at once and
+    restarts included; with one call per network from the start it would have taken some 5
+    hours, an estimate.
+  - Measured in two groups, the starts' games on the rest of the pool differ from those
+    measured in one in 3 of 32,896 games.
+
+The network four times as wide keeps the most of the champions' gains, 0.85. At half its
+length it already keeps more than the network twice as wide at full length. The record cost
+the student little, 0.014 of the gains at the same width, against the student's own duels.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more

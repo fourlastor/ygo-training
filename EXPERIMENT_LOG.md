@@ -79,7 +79,12 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   for the wider. `16m` read on 2026-12-03: keeps it, 0.79 of the gains (+0.26 ± 0.02 points
   over three quarters), the rest +0.36 ± 0.19 (holds); on the 128's decks, at as many duels a
   deck, not told apart from the 128's twice-as-wide student at 2,048 updates (+0.02 ± 0.04
-  points). From the experiment after the 256 students a student is measured on a quarter of
+  points). The students from the record read on 2026-12-05: both keep it, `16m-record` 0.78
+  of the gains and `37m-record` 0.85, the rest held by both; the width keeps more
+  (+0.44 ± 0.02 points); the record keeps a little less than the student's own duels
+  (0.08 ± 0.02 points under `16m`, 0.014 of the gains); `37m-record` at 2,048 updates keeps
+  more than `16m-record` at 4,096 (+0.15 ± 0.03 points), so a distillation half as long is
+  weighed for the wider network. From the experiment after the 256 students a student is measured on a quarter of
   the games ([How small a student's measure can be](experiments/2026-12-02-student-measure-budget.md)). Agreed on
   2026-12-03: after the distillation of every deck, where the student keeps less than its
   champions' gains, a tail of self-play, PPO's policy term on and each seat still held to its
