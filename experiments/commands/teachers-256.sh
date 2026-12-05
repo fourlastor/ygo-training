@@ -17,6 +17,10 @@
 #        hundred and twenty-eight's `wide` start (runs/expanded-pool/batch-seven-wide).
 #   26m  288 and 576, 25,547,115 weights.
 #   37m  384 and 768, 36,689,451 weights.
+#   95m  768 and 1536, 94,529,835 weights (2026-12-05, from the record; checked on 200
+#        of the record's deals at every seat's first choice: 199 games the same, the
+#        other parted at a near tie, batch seven's two best answers 3e-5 apart; the
+#        scores of the rest within 7.3e-4).
 #
 # PARTS names what is made, in its order:
 #
@@ -112,8 +116,13 @@ arm() {
       start=$WIDENED/batch-seven-37m/3840.pt
       fingerprint=6dc582727eb33ba4a60c6b94f301d181632edc087b5da2d472644d53fbea2e8c
       ;;
+    95m)
+      widths="--embedding-dim 768 --hidden-dim 1536"
+      start=$WIDENED/batch-seven-95m/3840.pt
+      fingerprint=1efe41e0a071bb36d52bd1ada433cd1ca7374b78003e5ec35c2361933cec9b18
+      ;;
     *)
-      echo "ARMS are students of 7m, 16m, 26m or 37m, not $1" >&2
+      echo "ARMS are students of 7m, 16m, 26m, 37m or 95m, not $1" >&2
       exit 1
       ;;
   esac
