@@ -1164,6 +1164,8 @@ champions' gain is +6.11 ± 0.03 points, the 256 decks pooled.
 The network four times as wide keeps the most of the champions' gains, 0.85. At half its
 length it already keeps more than the network twice as wide at full length. The record cost
 the student little, 0.014 of the gains at the same width, against the student's own duels.
+Agreed on 2026-12-05, on these readings: the distillation of every deck is taught from a
+record of its teachers' duels.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
