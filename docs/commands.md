@@ -3776,6 +3776,43 @@ these weights, and what comes out is `outputs.json`. The reference is
   in (65,536 rows each for the low and the high half of the code); a
   checkpoint reads the rows of the cards it meets.
 
+## The models on Hugging Face
+
+```sh
+uv run python tools/hf_models.py paths > runs/hf-ygo-models/wanted.txt
+rsync -a --ignore-missing-args --files-from=runs/hf-ygo-models/wanted.txt \
+  HOST:CHECKOUT/ runs/hf-ygo-models/mirror/
+rsync -a --prune-empty-dirs \
+  --include='*-clusters-mean/' --include='*-clusters-mean/960.pt' \
+  --include='*-clusters/' --include='*-clusters/run.json' --exclude='*' \
+  HOST:CHECKOUT/runs/cluster-champions/ runs/hf-ygo-models/mirror/runs/cluster-champions/
+uv run python tools/hf_models.py stage runs/hf-ygo-models/mirror runs/hf-ygo-models/repo
+hf upload fourlastor/ygo-models runs/hf-ygo-models/repo .
+```
+
+The champions and the students, public in the repository
+[`fourlastor/ygo-models`](https://huggingface.co/fourlastor/ygo-models),
+copied from the checkout of the machine that trained them (HOST:CHECKOUT) and
+laid out by generation:
+
+- `genN/DECK/`: a deck's champion, `DECK.pt`; its list, `DECK.ydk`; the
+  settings of its run, `run.json`.
+- `genN/students/`: the networks of every deck, `NAME.pt`, beside the
+  settings of their runs, `NAME.run.json`.
+- `README.md`: the model card, `docs/ygo-models-card.md`.
+
+Run it again as champions are made: the copies and the stage take what is
+new, and the upload leaves alone the files the repository already holds. A
+student is named in the tool's `STUDENTS` (one not yet in the copy is left
+out), and a generation's recipe told in the card.
+
+- A path in a run's settings is written from the checkout's own folders
+  (`runs/...`). The stage stops on one that holds none of them, and on a
+  text file that names a home folder or this machine's login.
+- Each network is loaded once, to see that the copy is whole.
+- `hf` is the Hugging Face command line (`uv tool install huggingface_hub`),
+  logged in as the repository's owner.
+
 ## The web client's seat
 
 ```sh
