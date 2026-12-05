@@ -6,9 +6,8 @@
 before any game was played: the games persons play on a site of its own, on decks of their
 own, each saved as it comes.
 
-**Last updated:** 2026-12-04 (the surrendered games told with the person's chances where they
-stopped, added after one person's games were looked at before the reading; their counting
-kept)
+**Last updated:** 2026-12-05 (what the persons' decks carry told beside: the network seated
+with them, added after the results so far were looked at before the reading)
 
 How the network fares against persons who play the format: the first measure of the network
 that is not relative to another network or a pilot.
@@ -93,6 +92,25 @@ without a mark.
     (`tools/web_client_reading.py stopped`). A biased view, the network's of a duel it
     plays, the more so with a deck it never trained on, but one that has followed how
     duels go. Added on 2026-12-04 ([Looked at before the reading](#looked-at-before-the-reading)).
+- **What the persons' decks carry**, told beside without a mark
+  (`tools/web_client_reading.py seated`). The network sits in the person's place with their
+  deck, at its first choice at both seats, with no pilot at either, as the site seats it.
+  Added on 2026-12-05 ([Looked at before the reading](#looked-at-before-the-reading)).
+  - On the same deals: each counted game played again from its seed, its Decks in their
+    order. Each person alike, with its standard error over persons: the network's rate in
+    their seats, and the persons' less it, game by game. Beside, how many games both won, the
+    person alone, the network alone and neither; and how the network fares on the deals of
+    the surrendered games.
+  - On new deals: each pairing of a person's deck, as a list, and the network's deck it met,
+    played on 32 deals of its own, each from both seats. Each person alike: the network's
+    rate with their decks at the rungs they played; the persons' rate less it; and it less
+    the 71 tournament decks' against the same decks, one less the network's rates above.
+  - By deck: the share of its cards the network never met, in none of the 546 decks it was
+    trained against; whether it is a deck of the pool, three quarters of its Main Deck or
+    more (`matched`); the network's rate with it less the 71's. The pool's decks and the
+    persons' own lists, each deck alike. A person's own list is no deck the network trained
+    on, so its rate with one tells how far it learnt cards rather than decks; a list's own
+    strength is known only by that rate.
 - **The network's rate**: its share of the counted games won, each person alike, with its
   standard error over persons. Beside, the same by the network's deck and by the seat it
   played.
@@ -115,6 +133,12 @@ the network was read.
 Two things were agreed the same day. The chances where a surrendered game stopped are told
 beside it ([Reading](#reading-fixed-on-2026-11-28-before-any-persons-game-was-read)). How the
 surrenders are counted is kept as fixed: one person's habit is not every person's.
+
+On 2026-12-05, before 100 games were counted, the persons' results so far were looked at by
+the network's deck: to see whether persons beat the network on the whole, with decks of their
+own. Agreed the same day: what their decks carry is told beside
+([Reading](#reading-fixed-on-2026-11-28-before-any-persons-game-was-read)), the network
+seated with them on the same deals and on new ones.
 
 ## Where and when
 

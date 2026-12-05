@@ -57,11 +57,12 @@ def saved_by_a_page(
     seat: int,
     seed: int = 31,
     alone: bool = False,
+    limit: int = 150,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """A duel as the page plays and saves one, and the record it is made
     from: the network in `seat` with its deck's pilot alongside, or answering
     alone, the zones its cards go to included; a pilot in the other, stopped
-    part of the way as a save is taken."""
+    part of the way as a save is taken, after `limit` answers."""
     decks = DECKS if seat == 0 else DECKS[::-1]
     asked = checkpoint_asked(model, environment, [player == seat for player in (0, 1)])
     setup = {
@@ -72,7 +73,7 @@ def saved_by_a_page(
             for player in (0, 1)
         ],
         "keep_record": True,
-        "limit": 150,
+        "limit": limit,
     }
     if alone:
         setup["options"] = {"delegate_placement": False}

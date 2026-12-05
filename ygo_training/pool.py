@@ -1617,6 +1617,10 @@ def evaluate_games(
     ``Recorded``, its answers empty) is dealt as it says, its Decks in the
     record's order and the engine's seed its own, in place of its seed's
     deal; one that asks ``keep_record`` is told with its duel's record.
+    A game may name the ``learner`` deck of its own seat, in place of
+    ``learner``. One that is ``alone`` has no pilot at either seat, both
+    of them networks: the zones the cards go to are theirs too, as the web
+    client's challenges seat the network.
 
     Where ``grouped``, a pool of several groups is taken forward a group at
     a time, as :func:`sampled_games` takes it to ``groups_over``: the engines
@@ -1645,12 +1649,19 @@ def evaluate_games(
             if pilot
             else {"control": "caller", "chain_pass": chain_pass, "chain_order": chain_order}
         )
+        own = str(assignment.get("learner", learner))
         setup = {
             "seed": int(assignment["seed"]),
-            "decks": [learner, opponent] if seat == 0 else [opponent, learner],
+            "decks": [own, opponent] if seat == 0 else [opponent, own],
             "seats": seats,
             "limit": limit,
         }
+        if assignment.get("alone"):
+            if any(found["control"] == "pilot" for found in seats):
+                raise ValueError(f"A game alone has networks at both seats: {assignment}")
+            for found in seats:
+                found["alone"] = True
+            setup["options"] = {"delegate_placement": False}
         if learner_list is not None:
             setup["lists"] = [learner_list, None] if seat == 0 else [None, learner_list]
         if "record" in assignment:
@@ -1669,7 +1680,7 @@ def evaluate_games(
             }
         )
     first = pool.submit(
-        setups, about=[{**assignment, "learner": learner} for assignment in assignments]
+        setups, about=[{"learner": learner, **assignment} for assignment in assignments]
     )
     # How many answers the held seat of each game has drawn.
     drawn = [0] * len(assignments)

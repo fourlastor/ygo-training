@@ -6,6 +6,7 @@ would have answered otherwise.
     uv run python tools/web_client_reading.py beside CHECKPOINT SAVED.json... [--other CHECKPOINT]
     uv run python tools/web_client_reading.py what-if CHECKPOINT SAVED.json... [--playouts 64] [--every-kind]
     uv run python tools/web_client_reading.py stopped CHECKPOINT SAVED.json...
+    uv run python tools/web_client_reading.py seated CHECKPOINT SAVED.json... [--index INDEX] [--deals 32] [--output OUT.json]
 
 A file is a duel as `tools/web_client_duels.py` reads one; check first that
 the page played it as the trainer's seat plays it.
@@ -43,11 +44,38 @@ the checkpoint judging their position as if it played their deck, a biased
 view; and at the network's last decision its own chances, told as the
 person's (one less them). A duel played to its end is passed over. Beside,
 the median of each over the duels told.
+
+`seated`: what the person's deck carries, CHECKPOINT seated with it in
+their place, at its first choice at both seats and with no pilot at
+either, the zones its cards go to its own, as Beat the Model seats it. The
+network's deck must be one of the site's (`SITE_DECKS`). Each duel's own
+deal is played again, its Decks in their order and the engine's seed its
+own, the checkpoint in the person's seat: its result beside theirs. Then
+each pairing of a person's deck and the deck it met, a deck as a list
+whatever its order, is played on DEALS new deals of its own, each Main Deck
+shuffled by a seed of the pairing, from each seat: the checkpoint's rate
+with the person's deck. Told beside the share of the person's cards the
+checkpoint never met, in none of the decks it was trained against
+(`--trained`, the keys of a deck-clusters file), and the deck of the pool
+the person's is, where it is one (`matched`). Each person alike, a person
+the browser of the duel's token in INDEX (the site's games, as
+`analysis/ladder/games/index.json.txt` keeps them; without it each duel is
+a person's), with its standard error over persons, of the duels played to
+their end: the persons' rate; the checkpoint's in their seats on the same
+deals, and theirs less its, paired; its rate with their decks on new deals
+at the same rungs, and theirs less it; and that rate less the 71
+tournament decks' against the same rungs (one less `SITE_DECKS`). Beside,
+the duels stopped before their end and how the checkpoint fares on their
+deals, and each deck: how much of it was never met, its rungs, the
+checkpoint's rate with it less the 71's, and the decks of the pool and the
+persons' own lists, each deck alike.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import random
 import statistics
@@ -62,6 +90,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
+from deal_par import variant
 from web_client_duels import kept, read
 
 from ygo_training.checkpoints import load_inference_model
@@ -69,10 +98,36 @@ from ygo_training.edopro import PROCESSOR_THREADS, describer
 from ygo_training.edopro_review import alike, checkpoint_asked, decisions, matched, reread
 from ygo_training.environment import Environment
 from ygo_training.inference import scored
+from ygo_training.pool import DuelPool, evaluate_games
 
 COMMANDS = ("Idle", "Battle")
 # Two answers' playouts this far apart, of every so many, are marked.
 APART = 6
+# The network's rate with each of Beat the Model's decks against the 71
+# tournament decks, both seats its own, 568 games a deck
+# (experiments/2026-11-27-series-against-persons.md, Design).
+SITE_DECKS = {
+    "toon": 0.120,
+    "pyramid": 0.190,
+    "spellcaster": 0.225,
+    "fortune-lady": 0.264,
+    "crystal": 0.343,
+    "cyber": 0.411,
+    "fabled": 0.493,
+    "dark-world": 0.555,
+    "blackwing": 0.595,
+    "quickdraw-plant": 0.609,
+    "gravekeeper": 0.632,
+    "agents": 0.681,
+    "six-samurai": 0.717,
+    "machina": 0.746,
+    "verdict": 0.768,
+}
+# The decks batch seven was trained against.
+TRAINED = ROOT / "data/deck-clusters/batch-seven.json"
+# The first seed of a pairing's new deals is this, and a thousand times a
+# number the pairing gives.
+SEATED_SEED = 50_000_000
 
 
 def recorded(
@@ -390,6 +445,294 @@ def stopped(args: argparse.Namespace) -> None:
             )
 
 
+def ended(winner: int | None, seat: int) -> float | None:
+    """A duel's result for ``seat``: 1 won, 0 lost, a half drawn (``winner``
+    2); ``None`` where it stopped before its end."""
+    if winner is None:
+        return None
+    return 1.0 if winner == seat else 0.0 if winner == 1 - seat else 0.5
+
+
+OUTCOMES = {"win": 1.0, "loss": 0.0, "draw": 0.5}
+
+
+def listed(deck: dict[str, Any]) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    """A deck as a list, whatever the order its cards came in."""
+    return tuple(sorted(deck["main"])), tuple(sorted(deck["extra"]))
+
+
+def pairing_seed(deck: dict[str, Any], against: str) -> int:
+    """The first seed of the new deals of ``deck`` against ``against``: the
+    same in every reading, another for another pairing but by chance."""
+    told = json.dumps([*listed(deck), against]).encode()
+    return SEATED_SEED + int(hashlib.sha256(told).hexdigest(), 16) % 100_000 * 1_000
+
+
+def dealt(record: dict[str, Any], decks: list[dict[str, Any]], seed: int) -> dict[str, Any]:
+    """A new deal of ``decks`` under ``record``'s rules: each Main Deck
+    shuffled by ``seed`` from its list, so that a deal is the same whatever
+    order the cards came in, and the engine's seed that of a duel of
+    ``seed`` (`deal_par.variant`); no answers."""
+    ordered = [
+        {**deck, "main": list(listed(deck)[0]), "extra": list(listed(deck)[1])} for deck in decks
+    ]
+    return variant({**record, "decks": ordered}, seed, 0)
+
+
+def never_met(deck: dict[str, Any], met: set[int]) -> float:
+    """The share of a deck's copies, Main and Extra, of cards not in ``met``."""
+    cards = [*deck["main"], *deck["extra"]]
+    return sum(code not in met for code in cards) / max(len(cards), 1)
+
+
+def over_persons(values: dict[str, list[float]]) -> tuple[float, float, int]:
+    """Each person alike: the mean of their means, its standard error over
+    persons (0 for one), and how many persons."""
+    means = [sum(found) / len(found) for found in values.values() if found]
+    if not means:
+        return 0.0, 0.0, 0
+    error = statistics.stdev(means) / len(means) ** 0.5 if len(means) > 1 else 0.0
+    return sum(means) / len(means), error, len(means)
+
+
+def same_deal(game: dict[str, Any]) -> dict[str, Any]:
+    """The duel of ``game`` (`seated`) on its own deal, its Decks in their
+    order and the engine's seed its own, the checkpoint in the person's seat
+    and in its own, alone at both: a game of `evaluate_games` but its index."""
+    record = game["record"]
+    return {
+        "seed": pairing_seed(record["decks"][game["seat"]], game["against"]),
+        "opponent": game["against"],
+        "learner": game["named"],
+        "learner_player": game["seat"],
+        "other": "checkpoint",
+        "record": {**record, "responses": []},
+        "alone": True,
+    }
+
+
+def new_deals(game: dict[str, Any], deals: int) -> list[dict[str, Any]]:
+    """The pairing of ``game`` (`seated`) on ``deals`` new deals of its own,
+    each played from both seats, the person's Deck and the network's dealt
+    alike in both: games of `evaluate_games` but their indices."""
+    record = game["record"]
+    theirs, its = record["decks"][game["seat"]], record["decks"][1 - game["seat"]]
+    first = pairing_seed(theirs, game["against"])
+    games = []
+    for deal in range(deals):
+        new = dealt(record, [theirs, its], first + deal)
+        for seat in (0, 1):
+            games.append(
+                {
+                    "seed": first + deal,
+                    "opponent": game["against"],
+                    "learner": game["named"],
+                    "learner_player": seat,
+                    "other": "checkpoint",
+                    "record": {**new, "decks": new["decks"] if seat == 0 else new["decks"][::-1]},
+                    "alone": True,
+                }
+            )
+    return games
+
+
+def seated_games(
+    model: Any, games: list[dict[str, Any]], args: argparse.Namespace
+) -> dict[str, Any]:
+    """The duels of ``games`` (`seated`) played again with the checkpoint in
+    each person's seat, and their pairings on new deals: each game's result
+    on its own deal (``same``) and each pairing's results (``pairings``)."""
+    assignments = [same_deal(game) for game in games]
+    places: dict[tuple, list[int]] = {}
+    for game in games:
+        if game["pairing"] not in places:
+            found = new_deals(game, args.deals)
+            places[game["pairing"]] = list(range(len(assignments), len(assignments) + len(found)))
+            assignments.extend(found)
+    with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:
+        results = evaluate_games(
+            pool,
+            model,
+            args.device,
+            learner=games[0]["named"],
+            assignments=[{**found, "index": index} for index, found in enumerate(assignments)],
+            limit=args.limit,
+            held=model,
+        )
+    scores = [OUTCOMES[found["outcome"]] for found in results]
+    return {
+        "same": scores[: len(games)],
+        "pairings": {key: [scores[place] for place in found] for key, found in places.items()},
+    }
+
+
+def seated(args: argparse.Namespace) -> None:
+    torch.set_num_threads(args.torch_threads)
+    model, _ = load_inference_model(args.checkpoint, device=args.device)
+    persons: dict[str, str] = {}
+    if args.index is not None:
+        persons = {
+            str(found["token"]): str(found["browser"])
+            for found in json.loads(args.index.read_text(encoding="utf8"))
+        }
+    trained = list(json.loads(args.trained.read_text(encoding="utf8"))["clusters"])
+    games: list[dict[str, Any]] = []
+    with Environment(ROOT) as environment:
+        met = {
+            code
+            for name in trained
+            for code in [*environment.decks[name]["main"], *environment.decks[name]["extra"]]
+        }
+        for path in args.saved:
+            saved = read(path)
+            seat = int(saved["duel"]["human"])
+            again = reread(environment, kept(saved))
+            record = again["record"]
+            theirs, its = record["decks"][seat], record["decks"][1 - seat]
+            against, shared = matched(environment, its["main"])
+            if (
+                against not in SITE_DECKS
+                or shared < 1.0
+                or len(its["main"]) != len(environment.decks[against]["main"])
+            ):
+                raise SystemExit(f"{path.name}: the network's deck is none of the site's")
+            if path.stem not in persons and args.index is not None:
+                raise SystemExit(f"{path.name}: no game of the index")
+            own, share = matched(environment, theirs["main"])
+            games.append(
+                {
+                    "file": path.name,
+                    "person": persons.get(path.stem, path.stem),
+                    "seat": seat,
+                    "record": record,
+                    "against": against,
+                    "named": own or against,
+                    "pool": [own, share],
+                    "never_met": never_met(theirs, met),
+                    "result": ended(again["winner"], seat),
+                    "pairing": (*listed(theirs), against),
+                }
+            )
+        if not games:
+            return
+    played = seated_games(model, games, args)
+    told = told_seated(games, played)
+    print(told["text"])
+    if args.output is not None:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(told["kept"], indent=1) + "\n", encoding="utf8")
+
+
+def told_seated(games: list[dict[str, Any]], played: dict[str, Any]) -> dict[str, Any]:
+    """The reading of `seated` from its duels: its text, and what is kept of
+    each game and each deck (rates and shares, no list)."""
+    lines: list[str] = []
+    rates = {key: sum(found) / len(found) for key, found in played["pairings"].items()}
+    decks: dict[tuple, dict[str, Any]] = {}
+    for game, same in zip(games, played["same"], strict=True):
+        game["same"] = same
+        game["new"] = rates[game["pairing"]]
+        game["the 71"] = 1.0 - SITE_DECKS[game["against"]]
+        deck = decks.setdefault(
+            game["pairing"][:2],
+            {"never met": game["never_met"], "pool": game["pool"], "against": {}},
+        )
+        deck["against"][game["against"]] = game["new"]
+        own = game["pool"][0]
+        result = game["result"]
+        lines.append(
+            f"{game['file']}: the person {'first' if game['seat'] == 0 else 'second'} with "
+            f"{own if own else 'a list of their own'} "
+            f"({game['never_met']:.0%} of its cards never met) against {game['against']}: "
+            f"{'stopped before its end' if result is None else {1.0: 'won', 0.0: 'lost'}.get(result, 'drawn')}; "
+            f"on the same deal the network in their seat "
+            f"{ {1.0: 'won', 0.0: 'lost'}.get(same, 'drew') }; with their deck "
+            f"{game['new']:.2f} on {len(played['pairings'][game['pairing']])} new duels"
+        )
+    counted = [game for game in games if game["result"] is not None]
+
+    def by_person(value: Any) -> dict[str, list[float]]:
+        found: dict[str, list[float]] = {}
+        for game in counted:
+            found.setdefault(game["person"], []).append(value(game))
+        return found
+
+    kept_games = [
+        {
+            "person": game["person"],
+            "against": game["against"],
+            "seat": game["seat"],
+            "result": game["result"],
+            "same": game["same"],
+            "new": game["new"],
+            "never_met": game["never_met"],
+            "pool": game["pool"],
+        }
+        for game in games
+    ]
+    if counted:
+        persons = len({game["person"] for game in counted})
+        lines.append(
+            f"Played to their end: {len(counted)} duels of {persons} persons; each person "
+            f"alike, standard errors over persons:"
+        )
+        for title, value in (
+            ("the persons won", lambda game: game["result"]),
+            ("the network in their seats, the same deals", lambda game: game["same"]),
+            ("  the persons' less the network's", lambda game: game["result"] - game["same"]),
+            ("the network with their decks, new deals at the same rungs", lambda game: game["new"]),
+            ("  the persons' less the network's", lambda game: game["result"] - game["new"]),
+            ("the 71 tournament decks against the same rungs", lambda game: game["the 71"]),
+            (
+                "  the network with their decks less the 71",
+                lambda game: game["new"] - game["the 71"],
+            ),
+        ):
+            mean, error, _ = over_persons(by_person(value))
+            signed = "+" if title.startswith("  ") else ""
+            lines.append(f"  {title}: {mean:{signed}.3f} ± {error:.3f}")
+        pairs = {
+            (person, network): sum(
+                game["result"] == person and game["same"] == network for game in counted
+            )
+            for person in (1.0, 0.0)
+            for network in (1.0, 0.0)
+        }
+        lines.append(
+            f"  the same deals, duels: both won {pairs[(1.0, 1.0)]}, the person alone "
+            f"{pairs[(1.0, 0.0)]}, the network alone {pairs[(0.0, 1.0)]}, neither "
+            f"{pairs[(0.0, 0.0)]}"
+        )
+    stopped_games = [game for game in games if game["result"] is None]
+    if stopped_games:
+        lines.append(
+            f"Stopped before their end: {len(stopped_games)} duels; on the same deals the "
+            f"network in their seats won {sum(game['same'] for game in stopped_games):g}"
+        )
+    lines.append("By deck: the network's rate with it on new deals less the 71's at the same rungs")
+    groups: dict[str, list[float]] = {"lists of the pool": [], "lists of their own": []}
+    kept_decks = []
+    for deck in sorted(decks.values(), key=lambda found: found["never met"]):
+        edge = statistics.fmean(
+            rate - (1.0 - SITE_DECKS[against]) for against, rate in deck["against"].items()
+        )
+        own, share = deck["pool"]
+        groups["lists of the pool" if own else "lists of their own"].append(edge)
+        kept_decks.append({**deck, "edge": edge})
+        lines.append(
+            f"  {own + f' ({share:.0%} of it)' if own else 'a list of their own'}, "
+            f"{deck['never met']:.0%} never met, {len(deck['against'])} rung{'s' if len(deck['against']) > 1 else ''}: {edge:+.3f}"
+        )
+    for title, edges in groups.items():
+        if edges:
+            error = statistics.stdev(edges) / len(edges) ** 0.5 if len(edges) > 1 else 0.0
+            lines.append(
+                f"  {title}, each deck alike: {statistics.fmean(edges):+.3f} ± {error:.3f} "
+                f"of {len(edges)} decks"
+            )
+    return {"text": "\n".join(lines), "kept": {"games": kept_games, "decks": kept_decks}}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -414,15 +757,32 @@ def main() -> None:
     )
     cut.add_argument("checkpoint", type=Path, help="the checkpoint the page played")
     cut.add_argument("saved", type=Path, nargs="+")
+    seat = commands.add_parser(
+        "seated", help="the network seated with the persons' decks, on their deals and new ones"
+    )
+    seat.add_argument("checkpoint", type=Path, help="the checkpoint the page played")
+    seat.add_argument("saved", type=Path, nargs="+")
+    seat.add_argument("--index", type=Path, help="the site's games, each token's browser")
+    seat.add_argument("--trained", type=Path, default=TRAINED)
+    seat.add_argument("--deals", type=int, default=32, help="new deals a pairing, from each seat")
+    seat.add_argument("--limit", type=int, default=4096)
+    seat.add_argument("--device", default="cpu")
+    seat.add_argument("--threads", type=int, default=4)
+    seat.add_argument("--slots", type=int, default=64)
+    seat.add_argument("--torch-threads", type=int, default=PROCESSOR_THREADS)
+    seat.add_argument("--output", type=Path, help="what is kept of each game and deck, as JSON")
     args = parser.parse_args()
     for path in [
         args.checkpoint,
         *args.saved,
         *([args.other] if getattr(args, "other", None) else []),
+        *([args.index] if getattr(args, "index", None) else []),
     ]:
         if not path.is_file():
             raise SystemExit(f"No file at {path}")
-    {"beside": beside, "what-if": what_if, "stopped": stopped}[args.command](args)
+    if args.command == "seated" and not 0 < args.deals <= 1_000:
+        raise SystemExit("From 1 to 1,000 new deals a pairing: their seeds")
+    {"beside": beside, "what-if": what_if, "stopped": stopped, "seated": seated}[args.command](args)
 
 
 if __name__ == "__main__":

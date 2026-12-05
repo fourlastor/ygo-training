@@ -3829,9 +3829,10 @@ to the last. It ends with 1 when a duel is not that.
 uv run python tools/web_client_reading.py beside CHECKPOINT saved-duel.json --other OTHER.pt
 uv run python tools/web_client_reading.py what-if CHECKPOINT saved-duel.json --playouts 64 --every-kind
 uv run python tools/web_client_reading.py stopped CHECKPOINT saved-duel.json...
+uv run python tools/web_client_reading.py seated CHECKPOINT saved-duel.json... --index analysis/ladder/games/index.json.txt --output analysis/ladder/seated.json
 ```
 
-A duel the web client saved, read three ways once `tools/web_client_duels.py`
+A duel the web client saved, read four ways once `tools/web_client_duels.py`
 has found that the page played it as the trainer's seat does. CHECKPOINT is
 the one the page played.
 
@@ -3861,6 +3862,30 @@ the one the page played.
   view, the network's of a duel it plays, the more so with a deck it never
   trained on, but one that has followed how a duel goes. A duel played to
   its end is passed over. The site's export of a game is such a file.
+- **`seated`**: what a person's deck carries, for the duels of Beat the
+  Model (the network's deck must be one of the site's fifteen). The
+  checkpoint sits in the person's place with their deck, at its first choice
+  at both seats and with no pilot at either, the zones its cards go to its
+  own, as the site seats it; all its duels go through the pool. Each duel's
+  own deal is played again, its Decks in their order and the engine's seed
+  its own: the same duel the `what-if` reading plays from a cut before the
+  person's first answer. Then each pairing of a person's deck, as a list
+  whatever its order, and the network's deck is played on `--deals` new
+  deals (32), each from both seats, the two Main Decks shuffled by seeds of
+  the pairing's own, the same in every reading. Told: each duel; then each
+  person alike, a person the browser of the duel's token in `--index`, with
+  standard errors over persons, of the duels played to their end, the
+  persons' rate, the network's in their seats on the same deals and theirs
+  less it, its rate with their decks on new deals at the same rungs and
+  theirs less it, and that rate less the 71 tournament decks' against the
+  same decks (one less the network's own rate with each against the 71);
+  beside, the duels stopped before their end and how the network fares on
+  their deals, and each deck with the share of its cards in none of the
+  decks the network was trained against (`--trained`, batch seven's) and
+  the deck of the pool it is, where three quarters of its Main Deck are one.
+  `--output` keeps rates and shares, no list. On 2026-12-05 the 30 duels
+  saved then, 23 pairings, 1,502 duels, took under two minutes on four
+  processor threads beside a training run.
 - The checkpoint plays the person's deck after a cut, so it should be one
   that plays both decks: `all71`, or a champion in its own mirror. Its
   playouts measure a choice as the checkpoint would follow it up, not as the
