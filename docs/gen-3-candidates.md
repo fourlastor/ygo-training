@@ -94,7 +94,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      to be built; built on 2026-12-04 ([its record](../experiments/2026-12-03-floor-by-chance.md));
      its check first, its arms after the champions, agreed the same day. Its check passed on
      2026-12-04: it is stable, but its policy is flatter and acts sooner at chain windows, as
-     the costly bonus of 0.05 did.
+     the costly bonus of 0.05 did. On 2026-12-05, before the arms, what they tell by the kind
+     of decision was added, to show where the forcing moves the network.
    - **A larger entropy bonus.**
      - Ours has been 0.01 since September. It was lowered once, to 0.001, with no effect
        ([2026-09-28](../experiments/2026-09-28-value-head-warmup.md)), and never raised.

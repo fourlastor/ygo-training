@@ -10,9 +10,10 @@ below. It is built first. Its place beside the rounds of champions, which are ne
 way, is agreed once it is built: agreed on 2026-12-04, its check first, its arms after the
 champions (Where and when).
 
-**Last updated:** 2026-12-04 (built; its check first and its arms after the champions, agreed
-the same day; the larger entropy bonus read beside it on 2026-12-04: a cost; its check of
-stability read the same day: it passes)
+**Last updated:** 2026-12-05 (built; its check first and its arms after the champions, agreed
+on 2026-12-04; the larger entropy bonus read beside it on 2026-12-04: a cost; its check of
+stability read the same day: it passes; what its arms tell by the kind of decision, added on
+2026-12-05 before they run)
 
 The questions:
 - Over a doubling of a champion's training, does trying the answers the network is sure
@@ -141,7 +142,24 @@ For each arm, deck by deck and the six pooled:
   duels won;
 - its chain windows, as the entropy arms' were read (added on 2026-12-04, before it runs):
   how many a duel the learner had more than one answer at, the share of them it activated at,
-  and the mean chance of the passes it played.
+  and the mean chance of the passes it played;
+- by the kind of decision the floor covers: a Main Phase command, a Battle Phase command, a
+  chain window and a yes-or-no question (added on 2026-12-05, before it runs). The check of
+  stability showed the floor at 0.03 activating at chain windows as the costly bonus of 0.05
+  did, and these tell where a floor's forcing moves the network. For each kind:
+  - how many of them a duel the learner had more than one answer at, and the entropy of the
+    network's chances at them, over its first and its last hundred updates;
+  - for a floor:
+    - its forced answers of that kind a duel;
+    - the share of them under zero, and the mean weight of those;
+    - the mean advantage of a forced answer, before and after the losers are weighted. Over
+      zero after means that the update raises the forced answers of that kind on balance;
+    - the network's chance of them over the first and the second half of the updates;
+  - at chain windows, the share the network activated at by its own draw, the forced
+    answers left out.
+
+  The control's and the seed's runs were made before these were counted. Of theirs, only the
+  chain windows are told, as above.
 
 For the check of stability, the same of its two runs, beside the first floor's and
 `game-0104`'s own run.
@@ -209,6 +227,29 @@ As the first floor's rules, unchanged:
     - `floor_weight`: the losers' mean weight;
     - `floor_dual_clipped`: the losers whose term the dual clip held;
     - `floor_chance`: the network's mean chance of the answers forced.
+- **By the kind of decision** (2026-12-05, as What is told asks since that day). Each
+  update tells of the transactions trained on by the kind of their first decision, where it
+  is one the floor covers (`idle`, `battle`, `chain` and `yes_no`, `optimization.DECISION_KINDS`):
+  - in every run, `kind_NAME_decisions`, how many, and `kind_NAME_entropy`, the mean entropy
+    of the network's chances at those first decisions over the update's steps
+    (`optimization.kind_entropy`: summed on the card and read with the update's other
+    numbers, nothing more waited for);
+  - with a floor, of the forced transactions of each kind (`decision_kind_metrics`):
+    - `floor_NAME_trained`, `floor_NAME_lost` and `floor_NAME_weight_sum`;
+    - `floor_NAME_advantage`, their advantages summed;
+    - `floor_NAME_push`, the same with the losers' weighted as the loss weighs them;
+    - `floor_NAME_chance_sum`, the network's chances of their answers summed;
+    - `floor_chain_activations`, the forced answers at chain windows that were activations.
+
+  The report tells them by arm (`tools/confidence_floor.py`, `kinds_told`), the control's and
+  the seed's runs having none.
+
+  Tried on the development machine's processor with the step fork's smoke control, two
+  updates of 8 duels from `game-0104`'s 960th update:
+  - without a floor, every number of both updates came out the same before the change and
+    after it, the rollouts' fingerprints, the entropy and the losses among them;
+  - at ε = 0.03, each update's forced transactions, losers and weights by kind added up to its
+    totals.
 - **The command.** `experiments/commands/step-fork.sh` runs:
   - the arms, `ARM=chance1` and `ARM=chance3` (the first floor's names, `floor1` and
     `floor3`, stay its runs');

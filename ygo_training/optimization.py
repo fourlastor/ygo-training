@@ -74,6 +74,89 @@ DIAGNOSTIC_DECISIONS = {
     "chain_activate": ("Chain", "Activate"),
 }
 
+# The kinds of decision a floor covers (`floor.FLOORED`), in the duel environment's names, and
+# the names their metrics are told under (`decision_kind_metrics`, `kind_entropy`;
+# experiments/2026-12-03-floor-by-chance.md, What is told).
+DECISION_KINDS = {"Idle": "idle", "Battle": "battle", "Chain": "chain", "YesNo": "yes_no"}
+# What a floor's forced transactions tell by kind, summed over an update.
+FLOOR_KIND_SUMS = ("trained", "lost", "weight_sum", "advantage", "push", "chance_sum")
+
+
+def decision_kind_metrics(
+    samples: list[PreparedSample], roots: list[int], advantages: list[float], floor: bool
+) -> dict[str, float]:
+    """The transactions trained on by the kind of their first decision, where it is one a floor
+    covers (`DECISION_KINDS`): how many (``kind_NAME_decisions``).
+
+    With a ``floor``, of them those whose first answer it forced: how many
+    (``floor_NAME_trained``); how many were under zero (``floor_NAME_lost``) and their weights
+    summed (``floor_NAME_weight_sum``); their advantages summed as they are
+    (``floor_NAME_advantage``) and with the losers' weighted as the loss weighs them
+    (``floor_NAME_push``), over zero where the update raises them on balance; and the network's
+    chances of their answers summed (``floor_NAME_chance_sum``). At chain windows, how many of
+    the forced answers were activations (``floor_chain_activations``). ``roots`` are the
+    transactions' first samples, ``advantages`` theirs as the loss reads them."""
+    metrics: dict[str, float] = {}
+    for name in DECISION_KINDS.values():
+        metrics[f"kind_{name}_decisions"] = 0.0
+        if floor:
+            for part in FLOOR_KIND_SUMS:
+                metrics[f"floor_{name}_{part}"] = 0.0
+    if floor:
+        metrics["floor_chain_activations"] = 0.0
+    for index, advantage in zip(roots, advantages, strict=True):
+        step = samples[index].step
+        name = DECISION_KINDS.get(step.get("prompt_type"))
+        if name is None:
+            continue
+        metrics[f"kind_{name}_decisions"] += 1.0
+        if not floor or "floor_weight" not in step:
+            continue
+        metrics[f"floor_{name}_trained"] += 1.0
+        metrics[f"floor_{name}_chance_sum"] += float(step["floor_chance"])
+        metrics[f"floor_{name}_advantage"] += advantage
+        if advantage < 0.0:
+            weight = float(step["floor_weight"])
+            metrics[f"floor_{name}_lost"] += 1.0
+            metrics[f"floor_{name}_weight_sum"] += weight
+            metrics[f"floor_{name}_push"] += weight * advantage
+        else:
+            metrics[f"floor_{name}_push"] += advantage
+        if name == "chain" and step.get("action_kind") == "Activate":
+            metrics["floor_chain_activations"] += 1.0
+    return metrics
+
+
+def kind_entropy(
+    steps: list[dict[str, Any]], logits: torch.Tensor, temperature: float
+) -> dict[str, tuple[torch.Tensor, int]]:
+    """The entropy of the network's chances at the first decision of each transaction among a
+    minibatch's ``steps`` (whose scores are ``logits``, at the rollouts' ``temperature``) that
+    is of a kind a floor covers (`DECISION_KINDS`): summed by kind where it is worked out, on
+    the card, with how many. Nothing is waited for."""
+    places: dict[str, list[int]] = {}
+    opened: set[object] = set()
+    for position, step in enumerate(steps):
+        key = step["_transaction_key"]
+        if key in opened:
+            continue
+        opened.add(key)
+        name = DECISION_KINDS.get(step.get("prompt_type"))
+        if name is not None:
+            places.setdefault(name, []).append(position)
+    if not places:
+        return {}
+    ordered = [position for found in places.values() for position in found]
+    with torch.no_grad():
+        chosen = logits[copies.tensor(ordered, logits.device, torch.long)].float()
+        entropy = torch.distributions.Categorical(logits=chosen / temperature).entropy()
+    told: dict[str, tuple[torch.Tensor, int]] = {}
+    at = 0
+    for name, found in places.items():
+        told[name] = (entropy[at : at + len(found)].sum(), len(found))
+        at += len(found)
+    return told
+
 
 def seat_deck(trajectory: dict[str, Any], step: dict[str, Any], learner: str) -> str:
     """The deck of the seat a step's decision was asked of: the learner's,
@@ -315,6 +398,10 @@ class PpoOptimizer:
         # The floor's forced transactions under zero, their weights and their dual clips, summed
         # over the update's steps (`ppo.joint_ppo_loss_components`).
         floor_sums: dict[str, list[Any]] = {name: [] for name in FLOOR_SUMS}
+        # The entropy of the network's chances at the first decisions of the kinds a floor
+        # covers, summed by kind over the update's steps, and at how many (`kind_entropy`).
+        kind_sums: dict[str, list[Any]] = defaultdict(list)
+        kind_counts: dict[str, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
         # the rollout policy is measured before its step; the update ends
         # before stepping once it exceeds 1.5 x the target.
@@ -395,6 +482,11 @@ class PpoOptimizer:
                         "total",
                     ):
                         observed[f"duel_{name}"].append(components[name].detach())
+                    for name, (summed, counted) in kind_entropy(
+                        objective.steps, objective.logits, self.config.rollout_temperature
+                    ).items():
+                        kind_sums[name].append(summed)
+                        kind_counts[name] += counted
                     for name in FLOOR_SUMS:
                         if name in components:
                             floor_sums[name].append(components[name].detach())
@@ -430,6 +522,7 @@ class PpoOptimizer:
             second_sums,
             *network_sums.values(),
             *floor_sums.values(),
+            *kind_sums.values(),
         ]
         read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
@@ -471,6 +564,11 @@ class PpoOptimizer:
         metrics["ppo_epochs_completed"] = completed_epochs
         totals = observed.get("duel_total", [])
         metrics["ppo_loss"] = sum(totals) / max(1, len(totals))
+        for name in DECISION_KINDS.values():
+            counted = kind_counts.get(name, 0)
+            metrics[f"kind_{name}_entropy"] = (
+                sum(kind_sums.get(name, [])) / counted if counted else 0.0
+            )
         if self.config.floor > 0.0:
             # The transactions the floor forced among those trained on, the network's mean
             # chance of their answers when it was forced, and of them those under zero: how
@@ -754,6 +852,11 @@ class PpoOptimizer:
             positive = sum(part > 0.0 for part in upgo_parts)
             metrics["upgo_advantage_positive_rate"] = positive / counted
         metrics.update(decision_advantage_metrics(samples, raw_advantages, advantages))
+        metrics.update(
+            decision_kind_metrics(
+                samples, root_indices, normalized.tolist(), self.config.floor > 0.0
+            )
+        )
         return samples, advantages, metrics
 
     def imitation_update(self, trajectories: list[dict[str, Any]]) -> dict[str, Any]:

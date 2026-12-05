@@ -1,9 +1,10 @@
 """A floor on the network's confidence, its losers counted by their chance
 (`ygo_training/floor.py`, experiments/2026-12-03-floor-by-chance.md): which decisions it may
 force, which answer it forces, that a forced answer is kept as a drawn one is with the weight its
-transaction is learned from where it loses, and how the loss takes it (`ppo`); that a run stops
-on a loss or a score gone non-finite; through the pool, that a floor of 0 plays the games it
-played before, and a floor plays others at its share."""
+transaction is learned from where it loses, and how the loss takes it (`ppo`); what an update
+tells by the kind of decision (`optimization.decision_kind_metrics`, `kind_entropy`); that a run
+stops on a loss or a score gone non-finite; through the pool, that a floor of 0 plays the games
+it played before, and a floor plays others at its share."""
 
 from __future__ import annotations
 
@@ -217,6 +218,121 @@ def test_a_loss_gone_non_finite_stops_the_update_before_its_checkpoint(monkeypat
     monkeypatch.setattr(optimizer, "forward_steps", forward_steps)
     with pytest.raises(FloatingPointError, match="non-finite"):
         optimizer.update([game])
+
+
+def test_the_transactions_trained_on_are_told_by_the_kind_of_their_first_decision():
+    from ygo_training.optimization import PreparedSample, decision_kind_metrics
+
+    def sample(prompt: str, answer: str = "Activate", **fields) -> PreparedSample:
+        return PreparedSample({"prompt_type": prompt, "action_kind": answer, **fields}, 0.0, 0.0)
+
+    samples = [
+        sample("Idle"),
+        sample("SelectCards", "Cards"),
+        sample("Chain", floor_chance=0.1, floor_weight=0.4),
+        sample("Chain", "Pass"),
+        sample("Chain", "Pass", floor_chance=0.3, floor_weight=1.0),
+        sample("YesNo", "Yes", floor_chance=0.2, floor_weight=0.5),
+        sample("Position", "PositionFaceUpAttack"),
+    ]
+    # The second sample is a later decision of the first one's transaction.
+    roots = [0, 2, 3, 4, 5, 6]
+    advantages = [0.5, -1.0, 0.2, 2.0, -0.5, 1.0]
+    told = decision_kind_metrics(samples, roots, advantages, floor=True)
+    assert told["kind_idle_decisions"] == 1 and told["kind_chain_decisions"] == 3
+    assert told["kind_battle_decisions"] == 0 and told["kind_yes_no_decisions"] == 1
+    assert told["floor_chain_trained"] == 2 and told["floor_chain_lost"] == 1
+    assert told["floor_chain_weight_sum"] == pytest.approx(0.4)
+    # A loser counts at its weight in the push, a winner whole.
+    assert told["floor_chain_advantage"] == pytest.approx(1.0)
+    assert told["floor_chain_push"] == pytest.approx(0.4 * -1.0 + 2.0)
+    assert told["floor_chain_chance_sum"] == pytest.approx(0.4)
+    assert told["floor_chain_activations"] == 1
+    assert told["floor_yes_no_push"] == pytest.approx(-0.25)
+    assert told["floor_idle_trained"] == 0 and told["floor_battle_push"] == 0
+    # Without a floor only the kinds are told.
+    plain = decision_kind_metrics(samples, roots, advantages, floor=False)
+    assert set(plain) == {
+        f"kind_{name}_decisions" for name in ("idle", "battle", "chain", "yes_no")
+    }
+
+
+def test_the_entropy_by_kind_is_of_each_transactions_first_decision():
+    import torch
+
+    from ygo_training.optimization import kind_entropy
+
+    steps = [
+        {"_transaction_key": "a", "prompt_type": "Idle"},
+        {"_transaction_key": "a", "prompt_type": "SelectCards"},
+        {"_transaction_key": "b", "prompt_type": "Chain"},
+        {"_transaction_key": "c", "prompt_type": "Chain"},
+        {"_transaction_key": "d", "prompt_type": "Position"},
+    ]
+    gone = float("-inf")
+    logits = torch.tensor(
+        [
+            [0.0, 0.0, gone],
+            [5.0, 0.0, 0.0],
+            [0.0, gone, gone],
+            [math.log(3.0), 0.0, gone],
+            [0.0, 0.0, 0.0],
+        ]
+    )
+    told = kind_entropy(steps, logits, 1.0)
+    assert set(told) == {"idle", "chain"}
+    assert told["idle"][1] == 1 and told["idle"][0].item() == pytest.approx(math.log(2.0))
+    # A single answer has none; chances of three quarters and a quarter, this.
+    quarter = -(0.75 * math.log(0.75) + 0.25 * math.log(0.25))
+    assert told["chain"][1] == 2 and told["chain"][0].item() == pytest.approx(quarter)
+    # At the rollouts' temperature: at 2 the chances are flatter.
+    assert kind_entropy(steps, logits, 2.0)["chain"][0].item() > quarter
+
+
+def test_an_update_tells_its_transactions_by_kind_and_a_floors_add_up_to_its_totals():
+    import torch
+
+    from tests.views import SHOWN, step
+    from ygo_training.config import TrainerConfig
+    from ygo_training.model import PolicyValueNet
+    from ygo_training.optimization import PpoOptimizer
+    from ygo_training.rewards import OutcomeRewardModel
+
+    torch.manual_seed(0)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16)
+    optimizer = PpoOptimizer(
+        model,
+        torch.optim.Adam(model.parameters(), lr=1e-3),
+        TrainerConfig(ppo_epochs=1, minibatch=64, floor=0.03),
+        OutcomeRewardModel(),
+        "cpu",
+    )
+    optimizer.kept = SHOWN
+    kinds = [
+        ("Idle", "Activate"),
+        ("Chain", "Activate"),
+        ("Chain", "Pass"),
+        ("YesNo", "Yes"),
+        ("Battle", "Attack"),
+        ("SelectCards", "Cards"),
+    ]
+    steps = []
+    for index, (prompt, answer) in enumerate(kinds * 2):
+        fields = {"prompt_type": prompt, "action_kind": answer}
+        if index in (1, 3, 7):
+            fields |= {"floor_chance": 0.1, "floor_weight": 0.5}
+        steps.append(step(chosen=index % 2, **fields))
+    game = {"terminal": True, "learner_player": 0, "winner": 0, "steps": steps}
+    told = optimizer.update([game])
+    assert told["kind_chain_decisions"] == 4 and told["kind_idle_decisions"] == 2
+    assert told["kind_battle_decisions"] == 2 and told["kind_yes_no_decisions"] == 2
+    names = ("idle", "battle", "chain", "yes_no")
+    assert sum(told[f"floor_{name}_trained"] for name in names) == told["floor_trained"] == 3
+    assert sum(told[f"floor_{name}_lost"] for name in names) == told["floor_lost"]
+    assert told["floor_chain_trained"] == 2 and told["floor_chain_activations"] == 2
+    for name in names:
+        # Decisions of two answers: an entropy over zero, at most that of an even pair.
+        assert 0.0 < told[f"kind_{name}_entropy"] <= math.log(2.0) + 1e-6
 
 
 def test_a_score_gone_non_finite_stops_the_draw():

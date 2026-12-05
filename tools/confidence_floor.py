@@ -22,7 +22,11 @@ updates and its chain windows: how many a duel the learner had something to acti
 share it activated at, and the chance of the passes it played. A floor's tell its forced
 transactions trained on: the share under zero, their mean weight, the share the dual clip held,
 and the network's chance of the answers forced, over the first and the second half of the
-updates.
+updates. Where its runs counted them (since 2026-12-05), an arm tells the same by the kind of
+decision a floor covers: how many a duel, the entropy of the network's chances at them over the
+first and the last hundred updates; for a floor, its forced answers of the kind with their mean
+advantage before and after the losers are weighted; at chain windows, the share the network
+activated at by its own draw.
 
 `stability` reads the floor's check of stability (ARM=check3 and ARM=check10, game-0104's
 champion from its 960th update for 300 updates) by the record's rules, beside game-0104's own run
@@ -55,6 +59,16 @@ from deck_clusters import gain, pooled
 FLOORS = ["floor1", "floor3"]
 ARMS = [step_fork.CONTROL, step_fork.SEED, *FLOORS]
 HALF = 1440
+# The kinds of decision a floor covers, as the trainer's metrics name them
+# (`optimization.DECISION_KINDS`), and as they are told.
+KINDS = {
+    "idle": "Main Phase commands",
+    "battle": "Battle Phase commands",
+    "chain": "chain windows",
+    "yes_no": "yes-or-no questions",
+}
+# The updates at each end of a run whose entropy by kind is told.
+ENDS = 100
 # A floor's lead over the control at 1,920 that goes into the recipe, by ERRORS standard
 # errors; both within WITHIN of it, not the lever; one under it by COST, a cost.
 INTO, ERRORS, WITHIN, COST = 0.01, 2.0, 0.005, 0.01
@@ -143,6 +157,7 @@ def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, 
                 add("passes", passes)
                 add("activations", metrics.get("chain_activate_samples", 0.0))
                 add("pass chance", metrics.get("chain_pass_probability_mean", 0.0) * passes)
+                half = "first" if place < len(rows) // 2 else "second"
                 if "floor_trained" in metrics:
                     forced = metrics["floor_trained"]
                     lost = metrics["floor_lost"]
@@ -150,9 +165,28 @@ def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, 
                     add("floor lost", lost)
                     add("floor weight", metrics["floor_weight"] * lost)
                     add("floor clipped", metrics["floor_dual_clipped"])
-                    half = "first" if place < len(rows) // 2 else "second"
                     add(f"floor chance {half}", metrics["floor_chance"] * forced)
                     add(f"floor trained {half}", forced)
+                for name in KINDS:
+                    decisions = metrics.get(f"kind_{name}_decisions")
+                    if decisions is None:
+                        continue
+                    add(f"{name} decisions", decisions)
+                    for end, inside in (
+                        ("first", place < ENDS),
+                        ("last", place >= len(rows) - ENDS),
+                    ):
+                        if inside:
+                            entropy = metrics[f"kind_{name}_entropy"]
+                            add(f"{name} entropy {end}", entropy * decisions)
+                            add(f"{name} decisions {end}", decisions)
+                    if f"floor_{name}_trained" in metrics:
+                        for part in ("trained", "lost", "weight_sum", "advantage", "push"):
+                            add(f"floor {name} {part}", metrics[f"floor_{name}_{part}"])
+                        add(f"floor {name} chance {half}", metrics[f"floor_{name}_chance_sum"])
+                        add(f"floor {name} trained {half}", metrics[f"floor_{name}_trained"])
+                if "floor_chain_activations" in metrics:
+                    add("floor chain activations", metrics["floor_chain_activations"])
         duels = sums.get("duels", 0.0)
         if not duels:
             continue
@@ -183,6 +217,55 @@ def duels_told(found: dict[str, Any], runs: Path, arms: list[str]) -> dict[str, 
                     for half in ("first", "second")
                 ],
             }
+        kinds = kinds_told(sums, duels)
+        if kinds:
+            told[arm]["kinds"] = kinds
+            if "floor chain trained" in sums:
+                # The chain windows the network answered by its own draw, the forced left out.
+                own = windows - sums["floor chain trained"]
+                acted = sums["activations"] - sums.get("floor chain activations", 0.0)
+                kinds["chain"]["own activated"] = acted / own if own else None
+    return told
+
+
+def kinds_told(sums: dict[str, float], duels: float) -> dict[str, Any]:
+    """An arm's decisions by the kind a floor covers, from the sums `duels_told` keeps, where its
+    runs counted them: how many a duel the learner had more than one answer at, and the entropy
+    of the network's chances at them over the first and the last ENDS updates of its runs. For a
+    floor, its forced answers of the kind trained on, a duel; the share of them under zero and
+    the mean weight of those; a forced answer's mean advantage before and after the losers are
+    weighted; and the network's chance of them over the first and the second half of the
+    updates."""
+    told: dict[str, Any] = {}
+    for name in KINDS:
+        if f"{name} decisions" not in sums:
+            continue
+        kind: dict[str, Any] = {
+            "a duel": sums[f"{name} decisions"] / duels,
+            "entropy": [
+                sums[f"{name} entropy {end}"] / sums[f"{name} decisions {end}"]
+                if sums.get(f"{name} decisions {end}")
+                else None
+                for end in ("first", "last")
+            ],
+        }
+        trained = sums.get(f"floor {name} trained")
+        if trained is not None:
+            lost = sums[f"floor {name} lost"]
+            kind["floor"] = {
+                "a duel": trained / duels,
+                "lost": lost / trained if trained else None,
+                "weight": sums[f"floor {name} weight_sum"] / lost if lost else None,
+                "advantage": sums[f"floor {name} advantage"] / trained if trained else None,
+                "push": sums[f"floor {name} push"] / trained if trained else None,
+                "chance": [
+                    sums[f"floor {name} chance {half}"] / sums[f"floor {name} trained {half}"]
+                    if sums.get(f"floor {name} trained {half}")
+                    else None
+                    for half in ("first", "second")
+                ],
+            }
+        told[name] = kind
     return told
 
 
@@ -287,10 +370,46 @@ def shown(result: dict[str, Any]) -> str:
                     f" dual clip; the network's chance of a forced answer {first} over the first"
                     f" half, {second} over the second"
                 )
+            lines += kinds_shown(told.get("kinds", {}))
     lines += [f"  {rule}" for rule in result["rules"]]
     if result["missing"]:
         lines.append("Not yet measured: " + ", ".join(result["missing"]))
     return "\n".join(lines)
+
+
+def kinds_shown(kinds: dict[str, Any]) -> list[str]:
+    """An arm's lines by the kind of decision (`kinds_told`)."""
+
+    def number(value: float | None, digits: int, signed: bool = False) -> str:
+        if value is None:
+            return "-"
+        return f"{value:+.{digits}f}" if signed else f"{value:.{digits}f}"
+
+    lines = []
+    if kinds:
+        lines.append(
+            "    by the kind of decision, those with more than one answer a duel and the entropy"
+            f" of the network's chances at them over the first and the last {ENDS} updates:"
+        )
+    for name, kind in kinds.items():
+        first, last = (number(value, 3) for value in kind["entropy"])
+        lines.append(f"      {KINDS[name]}: {kind['a duel']:.1f} a duel, entropy {first}, {last}")
+        floored = kind.get("floor")
+        if floored:
+            lost = "-" if floored["lost"] is None else f"{100 * floored['lost']:.1f}%"
+            early, late = (number(value, 4) for value in floored["chance"])
+            lines.append(
+                f"        forced {floored['a duel']:.2f} a duel, {lost} under zero at a mean"
+                f" weight of {number(floored['weight'], 3)}; a forced answer's mean advantage"
+                f" {number(floored['advantage'], 3, True)}, with the losers weighted"
+                f" {number(floored['push'], 3, True)}; the network's chance of them {early} over"
+                f" the first half, {late} over the second"
+            )
+        if "own activated" in kind:
+            own = kind["own activated"]
+            share = "-" if own is None else f"{100 * own:.1f}%"
+            lines.append(f"        activated at by the network's own draw: {share}")
+    return lines
 
 
 def _weighed(rows: list[dict[str, Any]], name: str) -> float:

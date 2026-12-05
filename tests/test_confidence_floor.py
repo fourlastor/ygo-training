@@ -268,3 +268,107 @@ def test_the_check_of_stability_is_read_by_its_rules_with_its_duels_told_by_the_
     ) in text
     assert "    FAILS" in text
     assert text.endswith("The check does not pass: the arms do not run")
+
+
+def kind_rows(floor: bool) -> list[dict]:
+    """300 updates of 100 duels: by kind, 30 Main Phase commands a duel at an entropy of 0.4
+    over the first hundred updates, 0.45 over the second and 0.5 over the last; 5 Battle Phase
+    commands at 0.2; 10 chain windows at 0.1, 0.2 and 0.3, two of them activated at; no
+    yes-or-no question. A floor forces 0.1 Main Phase commands a duel and 0.2 chain windows,
+    every one of them an activation: of the chain windows' 20 an update, 12 under zero at a mean
+    weight of 0.5, their advantages summing to -2 as they are and to +1 weighted, the network's
+    chance of them 0.05 over the first half of the updates and 0.1 over the second."""
+    rows = []
+    for n in range(300):
+        third = n // 100
+        row = {
+            "duels": 100.0,
+            "learner_win_rate": 0.5,
+            "version": 83760 + n,
+            "chain_pass_samples": 800.0,
+            "chain_activate_samples": 200.0,
+            "chain_pass_probability_mean": 0.9,
+            "kind_idle_decisions": 3000.0,
+            "kind_idle_entropy": (0.4, 0.45, 0.5)[third],
+            "kind_battle_decisions": 500.0,
+            "kind_battle_entropy": 0.2,
+            "kind_chain_decisions": 1000.0,
+            "kind_chain_entropy": (0.1, 0.2, 0.3)[third],
+            "kind_yes_no_decisions": 0.0,
+            "kind_yes_no_entropy": 0.0,
+        }
+        if floor:
+            chance = 0.05 if n < 150 else 0.1
+            row |= {
+                "floor_forced": 30.0,
+                "floor_trained": 30.0,
+                "floor_lost": 17.0,
+                "floor_weight": 10.0 / 17.0,
+                "floor_dual_clipped": 0.0,
+                "floor_chance": chance,
+                "floor_chain_activations": 20.0,
+            }
+            for name in ("idle", "battle", "chain", "yes_no"):
+                row |= {
+                    f"floor_{name}_{part}": 0.0
+                    for part in ("trained", "lost", "weight_sum", "advantage", "push", "chance_sum")
+                }
+            row |= {
+                "floor_idle_trained": 10.0,
+                "floor_idle_lost": 5.0,
+                "floor_idle_weight_sum": 4.0,
+                "floor_idle_advantage": -1.0,
+                "floor_idle_push": -0.6,
+                "floor_idle_chance_sum": 10.0 * chance,
+                "floor_chain_trained": 20.0,
+                "floor_chain_lost": 12.0,
+                "floor_chain_weight_sum": 6.0,
+                "floor_chain_advantage": -2.0,
+                "floor_chain_push": 1.0,
+                "floor_chain_chance_sum": 20.0 * chance,
+            }
+        rows.append(row)
+    return rows
+
+
+def test_an_arm_tells_its_decisions_by_kind_where_its_runs_counted_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    arms = {"control": CONTROL, "seed": CONTROL, "chance1": CONTROL, "chance3": AHEAD}
+    paths = laid(tmp_path, arms, {}, {arm: 0.3 for arm in arms})
+    for deck in FOUND["test"]:
+        for arm in ("chance1", "chance3"):
+            metrics = paths["runs"] / arm / f"{deck}-clusters" / "metrics.jsonl"
+            metrics.write_text("".join(json.dumps(row) + "\n" for row in kind_rows(True)))
+    result = read(paths, list(arms))
+    # The control's runs were made before the kinds were counted.
+    assert "kinds" not in result["duels"]["control"]
+    kinds = result["duels"]["chance3"]["kinds"]
+    assert list(kinds) == ["idle", "battle", "chain", "yes_no"]
+    assert kinds["idle"]["a duel"] == pytest.approx(30.0)
+    assert kinds["idle"]["entropy"] == pytest.approx([0.4, 0.5])
+    assert kinds["yes_no"]["a duel"] == 0.0 and kinds["yes_no"]["entropy"] == [None, None]
+    assert kinds["yes_no"]["floor"]["lost"] is None
+    chain = kinds["chain"]
+    assert chain["entropy"] == pytest.approx([0.1, 0.3])
+    assert chain["floor"]["a duel"] == pytest.approx(0.2)
+    assert chain["floor"]["lost"] == pytest.approx(0.6)
+    assert chain["floor"]["weight"] == pytest.approx(0.5)
+    assert chain["floor"]["advantage"] == pytest.approx(-0.1)
+    assert chain["floor"]["push"] == pytest.approx(0.05)
+    assert chain["floor"]["chance"] == pytest.approx([0.05, 0.1])
+    # Of the 10 windows a duel, 0.2 forced, every one an activation: the network's own draws
+    # activated at 1.8 of the other 9.8.
+    assert chain["own activated"] == pytest.approx(1.8 / 9.8)
+    assert kinds["idle"]["floor"]["weight"] == pytest.approx(0.8)
+    assert "own activated" not in kinds["idle"]
+    text = tool.shown(result)
+    assert (
+        "      Main Phase commands: 30.0 a duel, entropy 0.400, 0.500\n"
+        "        forced 0.10 a duel, 50.0% under zero at a mean weight of 0.800; a forced"
+        " answer's mean advantage -0.100, with the losers weighted -0.060; the network's chance"
+        " of them 0.0500 over the first half, 0.1000 over the second"
+    ) in text
+    assert "        activated at by the network's own draw: 18.4%" in text
+    assert "      yes-or-no questions: 0.0 a duel, entropy -, -" in text
