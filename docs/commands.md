@@ -3590,6 +3590,33 @@ reads the experiment's rules on a short champion's search and a long one's.
 lowest priority (`THREADS`, and `CORES` to keep it to some processors). The
 experiment is `experiments/2026-11-29-network-search.md`.
 
+### A value for every answer, from the search's results
+
+```sh
+.venv/bin/python tools/answer_values.py features analysis/network-search/960.json \
+    analysis/search-teacher/960 analysis/answer-values/960/features.npz
+.venv/bin/python tools/answer_values.py fit FEATURES.npz FITTED.pt \
+    --head answer|kind|both --standardized
+.venv/bin/python tools/answer_values.py read FEATURES.npz READ.json \
+    --answer ANSWER.pt --kind KIND.pt --both BOTH.pt
+.venv/bin/python tools/answer_values.py decide READ_960.json READ_15360.json OUT.txt
+```
+
+`features` joins each decision of a network search to its row of the search
+teacher's labels (`tools/search_teacher.py labels`). It keeps the searched
+champion's state and the representation of each answer the search played on,
+from one pass of its frozen body over the views. With them it keeps each
+answer's kind, its log chance and its results in the search's first eight
+worlds. `fit` fits a head of every answer's value to the alternatives' leads
+over the first choice, on the games whose place is 0 mod 4. The epoch kept is
+the one with the least error on the places 2 mod 4. The heads are three: the
+model's `lead` head, a head of the state by the kind of answer, and both added.
+`--standardized` rescales the body's outputs, which run to the hundreds. `read`
+rates the odd places' alternatives by each head, by the log chance and by a
+table of kind pairs, and tells T, G and the rest that
+`experiments/2026-12-04-answer-values-gate.md` fixes. `decide` applies that
+record's rules. Each part runs in seconds on the card.
+
 ## Changing the model's input
 
 The model's input has one definition: the crates of `native/ygo-model-input`

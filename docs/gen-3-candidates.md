@@ -118,12 +118,13 @@ Most of the changes can be read at the pool's scale in one of two places.
        forced on them. The floor is the second, and this is the first.
      - Its gate runs on the search's files, with no duel played. A head of every answer's
        lead is fitted on half the searched games and read on the other half
-       ([its record](../experiments/2026-12-04-answer-values-gate.md)). It is designed and
-       waiting to be agreed.
-     - Heads by the kind of answer, proposed on 2026-12-04, are read in the same gate
-       beside the head of the answer.
-     - Three earlier records are against it. A pass would be followed by two more gates
-       before any method.
+       ([its record](../experiments/2026-12-04-answer-values-gate.md)).
+     - **Closed on 2026-12-05.** The alternatives the heads rate highest trail the first
+       choice by about two points, more than those the network itself rates next, and their
+       switches gain nothing over the network's log chance. Heads by the kind of answer,
+       read in the same gate, add nothing to the head of the answer.
+     - It closes the family on this deck's data only: a second searched deck is the check it
+       does not make.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest

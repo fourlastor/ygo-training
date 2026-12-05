@@ -1,6 +1,6 @@
 # A value for every answer, learned from the search's results: its gate
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-04, as the first step a consultation that day set for gen 3
 (`reports/2026-12-04 methods beyond PPO (Fable panel).md`: four researchers, three judges and
@@ -8,7 +8,11 @@ an adversarial review, on training methods other than PPO that start from gen 2)
 method shown to buy more strength a duel than PPO from a trained start, and put a gate on
 files that exist before any method. To be agreed before it runs.
 
-**Last updated:** 2026-12-04 (proposed)
+**Agreed:** 2026-12-05, as written, and amended the same day before any reading: the heads
+read the body's outputs rescaled (Design, The heads).
+
+**Last updated:** 2026-12-05 (agreed, amended before any reading, and read the same day:
+closed)
 
 The questions:
 - Can a head learn, from the results the network search played, which of the answers the
@@ -106,6 +110,13 @@ The questions:
   Each is fitted by squared error to the target, every alternative alike, with Adam at 1e-3,
   minibatches of 512 alternatives and seed 2012. It runs up to 50 epochs, and the epoch with
   the least error on the choosing quarter is kept.
+
+  Each head reads the body's outputs rescaled: each dimension less its mean and over its
+  spread on the decisions of the fitted quarter, a dimension that does not vary there at 0.
+  The information is the same. This was amended on 2026-12-05, before any T or G was read.
+  Read raw, the state's dimensions reach 667 at 960, and a head of the state alone began at
+  errors of 150 points; after 50 epochs it was still worse than no head (19.5 points against
+  15.6 on the choosing quarter).
 - **The baselines,** on the same halves:
   - **the chance:** an alternative rated by the log chance the network gives it;
   - **the kinds:** each pair of kinds (the first choice's and the alternative's) rated by the
@@ -172,3 +183,63 @@ On the development machine, beside its queue, at the lowest priority. It plays n
 
 It is made by a tool of its own, `tools/answer_values.py`, whose parts are tested apart from
 the machine.
+
+## Results (read on 2026-12-05)
+
+- **The decisions.** Every searched decision joined to its label, each game's in order, and
+  every one as recorded: 31,429 at 960 and 35,326 at 15,360. The network's first choice over
+  each view packed again is the record's at every decision. Alternatives with a lead: 75,975
+  at 960 (859 left out) and 84,868 at 15,360 (1,806); at 960, 20,618 fitted, 19,727 choosing
+  and 35,630 read.
+- **The fits.** On the choosing quarter none beats a constant. With no head (a lead of 0) the
+  root error there is 15.6 points at 960 and 17.3 at 15,360, and 15.3 and 16.9 with the mean
+  lead. The heads read 16.1, 17.0 and 18.0 at 960, kept after 4, 4 and 9 epochs. Their error
+  on the fitted quarter falls to 7 to 9 points by the fiftieth epoch: they learn the fitted
+  quarter's results by heart. This is what the noise allows: eight worlds leave some 12 points
+  of noise in a lead, whose spread is 14 to 17.
+- **Read on the odd half, at 960** (it decides), in points, standard errors by game:
+
+  | | T | G a game | Switches | Correlation within a decision |
+  | --- | --- | --- | --- | --- |
+  | (a) by answer | −2.08 ± 0.27 | −0.63 ± 0.73 | 126 | 0.09 |
+  | (b) by kind | −2.24 ± 0.45 | −1.97 ± 0.63 | 197 | 0.09 |
+  | (c) both | −1.66 ± 0.35 | −0.51 ± 0.49 | 80 | 0.09 |
+  | The chance | −0.46 ± 0.16 | −2.30 ± 1.40 | 1,410 | 0.15 |
+  | The kinds | −1.04 ± 0.27 | −0.05 ± 0.05 | 1 | 0.15 |
+
+  - The tenth of alternatives each head rates highest trails the first choice by 1.7 to 2.2
+    points. That is further behind than the tenth the network itself gives the most chance,
+    and further than the kind pairs' table rates highest.
+  - Paired by game, (c) over the chance is +1.79 ± 1.31, and (a) +1.67 ± 1.36. Neither is
+    two standard errors over: every switch of the chance's rule loses, and the heads' rules
+    switch less.
+  - By the kind of decision, the best head's T is negative in each: Idle −1.35 ± 0.37,
+    Battle −2.60 ± 0.67, Chain −2.06 ± 0.84, YesNo −7.03 ± 5.06. No kind's G is two
+    standard errors from zero.
+- **At 15,360** (told beside): T −2.10 ± 0.30, −2.40 ± 0.36 and −1.53 ± 0.28 for (a), (b)
+  and (c), against −0.47 ± 0.15 for the chance. On the choosing quarter (b) and (c) find no
+  margin that gains, and (a) switches 4 times on the odd half (+0.15 ± 0.11 a game).
+- **What it decides,** by the rules fixed before it ran: **closed.** The best head by G at
+  960 is (c): its T is −1.66, at zero or below, and its G is not over the chance's by two
+  standard errors. The kind is not kept: (b) less (a) is −1.34 ± 0.93, and (c) less (a)
+  +0.12 ± 0.61.
+
+## Conclusion
+
+A head fitted on the search's results in a quarter of the games does not find, at the other
+half's decisions, the answers the network gives little chance that beat its first choice. The
+alternatives it rates highest lose about two points to the first choice: more than those the
+network itself rates next. What it learns of eight worlds' results is mostly their noise. A
+head that knows only the answer's kind does no better: told the kind beside the answer, the
+head reads as the answer alone. By the rules fixed before it ran, a value of the answers not
+played, learned from their results, is not built on this deck's data. Like
+[Learning the search's leads](2026-10-07-search-leads.md), it tells what loses rather than
+what wins; like [the search as a teacher](2026-11-30-search-teacher-gate.md), what it learns
+of the search does not carry to the games it was not fitted on.
+
+The failure closes the family on this data and this one deck only. A second searched deck is
+the check this gate does not make.
+
+Next step: none for a value of every answer. The other way to move an answer the network almost
+never plays is play forced on it: [the floor](2026-12-03-floor-by-chance.md), whose arms run
+after the champions.
