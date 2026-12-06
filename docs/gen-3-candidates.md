@@ -241,6 +241,14 @@ Most of the changes can be read at the pool's scale in one of two places.
         decks' variants, so that only what holds for a card pays;
       - thinking ahead with the engine, which knows every card's rules: a search at play
         (the section below);
+      - thinking inside the network, raised on 2026-12-06 as a model that reasons where
+        ours answers at once: more passes over a decision before answering, the same
+        layers run again, or a learned model of what a card does to plan with. Small
+        networks have learned to plan in narrow tasks: a recurrent agent trained by RL in
+        Sokoban that solves more levels given more steps (Guez et al. 2019), recursive
+        networks of a few million weights on hard puzzles (2025). Those tasks show
+        everything and are learned from exact answers; ours hides cards and teaches by
+        results. Untested here;
       - a language model's knowledge brought in: its reading of each card, or its first
         duels of a new deck as a start;
       - a few duels' practice: how fast a new deck is learned, and from the student (13).
