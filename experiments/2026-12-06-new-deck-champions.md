@@ -1,6 +1,6 @@
 # Champions of new decks, against the 256 students
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-06, as a fairer yardstick of what a network brings to a deck it was
 never trained on than batch seven alone: a champion trained from batch seven on such a deck,
@@ -8,11 +8,11 @@ against the students of the 256 champions
 ([Champions distilled on-policy into the pool's network](2026-11-17-champions-distilled.md),
 its section on the students from the record), on decks every card of which a deck of the 256
 teachers holds, so that cards never seen are not part of the answer. Agreed the same day, its
-design and reading fixed below before it runs, on the development machine.
+design and reading fixed below before it ran, on the development machine. Read the same day.
 
-**Last updated:** 2026-12-06 (agreed; on the development machine's queue ahead of its lots of
-champions; the same day its champions also set against Rogue Duelist's AI on that game's own
-decks: [New decks' champions against Rogue Duelist's AI](2026-12-06-new-deck-champions-against-the-ai.md))
+**Last updated:** 2026-12-06 (read: neither student keeps a new deck's champion's gain; its
+champions are also set against Rogue Duelist's AI on that game's own decks:
+[New decks' champions against Rogue Duelist's AI](2026-12-06-new-deck-champions-against-the-ai.md))
 
 The question:
 - On a deck no network was trained on, made only of cards the 256 champions played, how much
@@ -106,3 +106,45 @@ Told beside, without a mark:
   whether batch seven plays a new deck of known cards further from what a champion reaches
   than it plays the pool's;
 - the students' gains on the new decks beside their gains on the rest of the pool.
+
+## Results (read on 2026-12-06)
+
+Each network's gain over batch seven on each deck's deals, the decks met each cluster alike,
+and its share of the champion's gain (`analysis/new-deck-champions/report.txt`), in points:
+
+| Deck | Champion at 960 | `37m-record` | Its share | `16m-record` | Its share |
+|---|---|---|---|---|---|
+| `rd-0001` | +9.0 ± 0.7 | +1.4 ± 0.5 | 0.15 | +2.2 ± 0.5 | 0.24 |
+| `rd-0002` | +7.6 ± 0.5 | +2.2 ± 0.5 | 0.28 | +0.6 ± 0.5 | 0.08 |
+| `rd-0003` | +26.0 ± 0.7 | +1.1 ± 0.6 | 0.04 | +4.8 ± 0.6 | 0.19 |
+| The three pooled | +14.2 ± 0.4 | +1.5 ± 0.3 | 0.11 | +2.5 ± 0.3 | 0.18 |
+
+1. *The student on a new deck*: **does not**, for both.
+   - `37m-record` keeps 0.11 of the champions' gains. Its gain less three quarters of theirs
+     is −9.1 ± 0.3 points, and less half of theirs −5.6 ± 0.3.
+   - `16m-record` keeps 0.18: −8.1 ± 0.3 and −4.6 ± 0.3.
+   - On every deck each keeps under a third.
+
+Told beside, without a mark:
+- **The champions gain more on the new decks than the 256 teachers did on their own.** The
+  teachers gained +6.1 points on average, with a deviation of 3.1. `rd-0001`'s champion gains
+  more than 88% of them, `rd-0002`'s more than 75%, and `rd-0003`'s more than every one.
+  Batch seven plays a new deck of known cards further from what a champion reaches than it
+  plays the pool's, the Exodia deck most of all.
+- **The students gain more on the new decks than on the pool's decks they were not taught.**
+  On those they gained +0.51 ± 0.18 and +0.47 ± 0.19 (read on 2026-12-05); here +1.5 and
+  +2.5. That is little beside what each deck's own champion finds.
+- **No order between the two students is read.** The smaller gains more on `rd-0001` and
+  `rd-0003`, the larger on `rd-0002`; no mark was set between them.
+
+## Conclusion
+
+**Does not, for both students.** A student of the 256 champions keeps a tenth to a fifth of a
+new deck's champion's gain. On the decks it was taught it keeps 0.85 (`37m-record`) and 0.78
+(`16m-record`). What a champion adds is the deck's own play more than its cards'.
+- As proposed when it was agreed: a deck brought in, a person's or one made for a game, is
+  played well once it is trained on, by a champion of its own and a distillation. A student
+  of many champions does not play it as its own champion does, though every card of it was
+  taught.
+- **Next step.** The same champions are read against Rogue Duelist's AI, on that game's own
+  decks ([New decks' champions against Rogue Duelist's AI](2026-12-06-new-deck-champions-against-the-ai.md)).

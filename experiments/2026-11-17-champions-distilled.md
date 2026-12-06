@@ -1170,7 +1170,9 @@ from the same record, to find where width stops paying
 ([A student eight times as wide](2026-12-05-width-ceiling.md)). Agreed on 2026-12-06: the two
 students are measured on three decks no network was trained on, every card of which a
 teacher's deck holds, against each deck's own champion from batch seven
-([Champions of new decks](2026-12-06-new-deck-champions.md)).
+([Champions of new decks](2026-12-06-new-deck-champions.md)). Read the same day: neither keeps
+the champions' gains, `37m-record` 0.11 of them and `16m-record` 0.18; a deck brought in is
+played well once it is trained on, by a champion of its own and a distillation.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
