@@ -1,4 +1,6 @@
 import json
+import os
+import sys
 from argparse import Namespace
 from typing import ClassVar
 
@@ -7,12 +9,18 @@ import torch
 
 from ygo_training.__main__ import (
     DEFAULT_LEARNER,
+    TRIED,
     _latest_checkpoint,
     _resume_path,
     _suite_path,
     _training_suite,
+    evaluate_suite_checkpoints,
     measured_as_ever,
+    out_of_card_memory,
     run_defaults,
+    start_again,
+    started_again,
+    status,
     train,
     trainer_config,
 )
@@ -706,3 +714,122 @@ def test_a_run_goes_on_across_a_move_of_the_pins_only_when_told(tmp_path, monkey
     # Told nothing more, it goes on at the pins it moved to, the move kept.
     _train(tmp_path, run, "--continue", "--updates", "1")
     assert json.loads(run.config_path.read_text())["pin_moves"] == described["pin_moves"]
+
+
+def test_a_training_the_card_ran_out_of_memory_for_goes_on_from_its_latest_checkpoint(
+    tmp_path, monkeypatch
+):
+    run = RunRepository(tmp_path / "run")
+
+    class Short(_Trainer):
+        """The card without the memory asked of it in the update of step 3, once."""
+
+        told = False
+
+        def train_update(self, checkpoint=None, step=1, *, finish=True, ahead=False):
+            if step == 3 and not Short.told:
+                Short.told = True
+                raise torch.OutOfMemoryError("CUDA out of memory. Tried to allocate 54.00 MiB.")
+            return super().train_update(checkpoint, step, finish=finish, ahead=ahead)
+
+    monkeypatch.setattr("ygo_training.__main__.PpoTrainer", Short)
+    begun = ["train", "--root", str(tmp_path), "--run", str(run.run_dir), "--eval-every", "0"]
+
+    def given(argv):
+        args = parser().parse_args(argv)
+        args.func = train
+        return args
+
+    args = given([*begun, "--updates", "5"])
+    with pytest.raises(torch.OutOfMemoryError) as raised:
+        train(args)
+    assert out_of_card_memory(raised.value) and args.updates_made == 2
+    # Started again, it goes on from its latest checkpoint for the three updates
+    # it had left, and ends where it would have.
+    again = started_again([*begun, "--updates", "5"], args)
+    assert again == [*begun, "--continue", "--updates", "3"]
+    train(given(again))
+    versions = [json.loads(row)["version"] for row in run.metrics_path.read_text().splitlines()]
+    assert versions == [0, 1, 2, 3, 4]
+
+
+def test_a_branch_started_again_goes_on_at_the_learning_rate_its_checkpoint_keeps():
+    args = Namespace(func=train, continue_run=False, updates=960, updates_made=118)
+    argv = ["train", "--resume", "start.pt", "--resume-learning-rate=1e-4", "--updates=960"]
+    assert started_again([*argv, "--seed", "2012"], args) == [
+        "train",
+        "--seed",
+        "2012",
+        "--continue",
+        "--updates",
+        "842",
+    ]
+    # Going on already, it keeps all it was told, but the updates it has left.
+    going = Namespace(func=train, continue_run=True, updates=202, updates_made=2)
+    told = ["train", "--continue", "--resume-learning-rate", "1e-4", "--updates", "202"]
+    assert started_again(told, going) == [*told[:-2], "--updates", "200"]
+    # Before its first update, or a suite, as it was.
+    assert started_again(argv, Namespace(func=train, continue_run=False, updates=960)) == argv
+    suite = ["evaluate-suite", "net.pt", "--suite", "suite.json"]
+    assert started_again(suite, Namespace(func=evaluate_suite_checkpoints)) == suite
+
+
+def test_what_the_card_ran_out_of_memory_for_is_started_again_so_many_times_at_most(
+    monkeypatch, tmp_path
+):
+    waited, started = [], []
+
+    class Started(Exception):
+        pass
+
+    def execv(path, argv):
+        started.append((path, argv))
+        raise Started
+
+    monkeypatch.setattr("ygo_training.__main__.os.execv", execv)
+    monkeypatch.setattr("ygo_training.__main__.time.sleep", waited.append)
+    monkeypatch.delenv(TRIED, raising=False)
+    suite = ["evaluate-suite", "net.pt", "--suite", "suite.json"]
+    args = Namespace(func=evaluate_suite_checkpoints)
+    short = RuntimeError("CUDA error: out of memory")
+    with pytest.raises(Started):
+        start_again(short, args, suite)
+    assert started == [(sys.executable, [sys.executable, "-m", "ygo_training", *suite])]
+    assert waited == [120.0]
+    assert os.environ[TRIED] == "1"
+    # Past its tries, an error of another kind, or another command: raised as it was.
+    monkeypatch.setenv(TRIED, "3")
+    with pytest.raises(RuntimeError, match="out of memory"):
+        start_again(short, args, suite)
+    monkeypatch.setenv(TRIED, "0")
+    with pytest.raises(ValueError, match="no deck"):
+        start_again(ValueError("no deck"), args, suite)
+    with pytest.raises(RuntimeError, match="out of memory"):
+        start_again(short, Namespace(func=status), ["status"])
+    # A stop asked before it would wait, or while it waits: not started again.
+    stop = tmp_path / "stop"
+    stopping = Namespace(func=evaluate_suite_checkpoints, stop_file=stop)
+    stop.touch()
+    with pytest.raises(RuntimeError, match="out of memory"):
+        start_again(short, stopping, suite)
+    stop.unlink()
+    monkeypatch.setattr("ygo_training.__main__.time.sleep", lambda seconds: stop.touch())
+    with pytest.raises(RuntimeError, match="out of memory"):
+        start_again(short, stopping, suite)
+    # What came of the card's error, as what it left was closed, is of it too;
+    # not what was raised in its place (`from None`).
+    try:
+        try:
+            raise torch.OutOfMemoryError("CUDA out of memory.")
+        except RuntimeError:
+            raise ValueError("the pool would not close") from None
+    except ValueError as closing:
+        assert not out_of_card_memory(closing)
+    try:
+        try:
+            raise torch.OutOfMemoryError("CUDA out of memory.")
+        except RuntimeError:
+            raise ValueError("the pool would not close")
+    except ValueError as closing:
+        assert out_of_card_memory(closing)
+    assert len(started) == 1

@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import shlex
 import sys
 import time
 from pathlib import Path
@@ -637,6 +639,8 @@ def train(args: argparse.Namespace) -> None:
             _note_failed_duels(repository.run_dir / FAILED_DUELS, version, failed)
             record["wall_seconds"] = time.perf_counter() - wall_started
             finish(checkpoint)
+            # The updates this process has made, for a start again (`started_again`).
+            args.updates_made = place
             logger.log(record)
             # The checkpoint a failed duel was played with is kept, to play it again.
             repository.thin(
@@ -900,6 +904,92 @@ def status(args: argparse.Namespace) -> None:
         print(format_status(records, verbose=args.verbose))
 
 
+# A training or a suite the card ran out of memory for, its memory taken by
+# something beside it (another run, another program), is started again in a
+# process of its own after a wait, so many times at most: TRIED counts them
+# across the starts.
+CARD_MEMORY_TRIES = 3
+CARD_MEMORY_WAIT = 120.0
+TRIED = "YGO_CARD_MEMORY_TRIED"
+_CARD_MEMORY_TOLD = (
+    "CUDA out of memory",
+    "CUDA error: out of memory",
+    "CUBLAS_STATUS_ALLOC_FAILED",
+)
+
+
+def out_of_card_memory(error: BaseException | None) -> bool:
+    """Whether ``error`` is the card without the memory a process asked of it,
+    or came of that (raised as what the card's error left was closed)."""
+    seen = 0
+    while error is not None and seen < 8:
+        if isinstance(error, torch.OutOfMemoryError) or (
+            isinstance(error, RuntimeError)
+            and any(told in str(error) for told in _CARD_MEMORY_TOLD)
+        ):
+            return True
+        if error.__cause__ is not None or error.__suppress_context__:
+            error = error.__cause__
+        else:
+            error = error.__context__
+        seen += 1
+    return False
+
+
+def started_again(argv: list[str], args: argparse.Namespace) -> list[str]:
+    """The command line a command the card ran out of memory for is started
+    again with: a training that has made updates goes on from its latest
+    checkpoint (`--continue`) for the updates it had left, its learning rate
+    the one that checkpoint's optimizer keeps; anything else as it was."""
+    made = getattr(args, "updates_made", 0)
+    if args.func is not train or not made:
+        return list(argv)
+    dropped = {"--updates"} | (
+        set() if args.continue_run else {"--resume", "--resume-learning-rate"}
+    )
+    again: list[str] = []
+    words = iter(argv)
+    for word in words:
+        name = word.split("=", 1)[0]
+        if name in dropped:
+            if "=" not in word:
+                next(words, None)
+            continue
+        again.append(word)
+    if not args.continue_run:
+        again.append("--continue")
+    return [*again, "--updates", str(args.updates - made)]
+
+
+def start_again(error: BaseException, args: argparse.Namespace, argv: list[str]) -> None:
+    """A training or a suite the card ran out of memory for, started again in
+    this process's place after CARD_MEMORY_WAIT seconds, CARD_MEMORY_TRIES
+    times at most; anything else, past them, or where a stop is asked before
+    it starts again (`--stop-file`), raises ``error`` as it was."""
+    tried = int(os.environ.get(TRIED, "0"))
+    if (
+        args.func not in (train, evaluate_suite_checkpoints)
+        or not out_of_card_memory(error)
+        or tried >= CARD_MEMORY_TRIES
+        or _stop_asked(args)
+    ):
+        raise error
+    again = started_again(argv, args)
+    print(
+        f"The card ran out of memory: started again in {CARD_MEMORY_WAIT:g} s "
+        f"({tried + 1} of {CARD_MEMORY_TRIES}): {shlex.join(again)}",
+        file=sys.stderr,
+        flush=True,
+    )
+    time.sleep(CARD_MEMORY_WAIT)
+    if _stop_asked(args):
+        print("A stop was asked meanwhile: not started again.", file=sys.stderr, flush=True)
+        raise error
+    os.environ[TRIED] = str(tried + 1)
+    sys.stdout.flush()
+    os.execv(sys.executable, [sys.executable, "-m", "ygo_training", *again])
+
+
 def main() -> None:
     parser = build_parser(
         handlers={
@@ -917,6 +1007,8 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nInterrupted; training stopped.", file=sys.stderr)
         raise SystemExit(130) from None
+    except Exception as error:  # noqa: BLE001 - raised again unless the card ran out of memory
+        start_again(error, args, sys.argv[1:])
 
 
 if __name__ == "__main__":

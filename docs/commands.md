@@ -537,6 +537,16 @@ update has been evaluated, where an evaluation is due; its row in
 interrupted, goes on from the checkpoint before and makes the update again:
 no checkpoint is there without its row and its evaluation.
 
+A training or a suite (`evaluate-suite`) the card runs out of memory for,
+its memory taken by something beside it, starts again by itself after two
+minutes, three times at most (`YGO_CARD_MEMORY_TRIED` counts them). It
+starts again in the same process, so a script waiting on it waits on. A
+training that has made updates goes on from its latest checkpoint
+(`--continue`) for the updates it had left, at the learning rate that
+checkpoint keeps; anything else starts as it began. A stop asked
+(`--stop-file`) ends it instead. The card's memory, MPS's too, is let go of
+as it starts again.
+
 `run.json` records the run's protocol, and a continuation that changes it is
 refused. The protocol includes `duel_revisions`: the commits of the pilots,
 the engine, the card scripts and the card database the duels run on, since
