@@ -41,6 +41,12 @@ Most of the changes can be read at the pool's scale in one of two places.
        the answers. Ataraxos's networks (arXiv 2511.07312) are transformers whose moves
        are scored as products of queries and keys.
      - A network that learns hundreds of decks, where room is likeliest to bind.
+   - **Bound to thinking inside the network (14),** noted on 2026-12-06. The tokens tried
+     were read once by each answer alone, in a network that answers in one pass, and an
+     answer already carries its own cards. A network that reasons over a board needs its
+     cards apart, to be read again at each pass; a mean cannot be asked which card. Not
+     told apart on results pooled over every decision, most of them easy, does not say
+     how either does in the few that need a line worked out.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
