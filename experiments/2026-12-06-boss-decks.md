@@ -1,13 +1,14 @@
 # One network for a game's boss decks, trained in the duels the game sets up
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-06, for a game that seats our networks: seven boss decks of one
 theme, nearly alike, each with a rule the game runs for the boss's seat before the duel
 starts. Agreed the same day, its design and reading fixed below before it runs, on the
 development machine's queue once the new decks' champions are made.
 
-**Last updated:** 2026-12-06 (agreed)
+**Last updated:** 2026-12-07 (read: the mean at 960 gains over batch seven, +10.6 ± 0.4
+points, and over its start, +17.0 ± 0.4; it is the bosses' player)
 
 The question:
 - Does one network, trained from a champion on the bosses' decks in the duels the game
@@ -67,3 +68,46 @@ What follows, as proposed when it was agreed:
 - Where it does not gain over its start, the game's duels are not learned in 960 updates
   from a champion, and what the rule changes is looked at before training longer.
 - The reading at 480 tells whether 960 updates are needed for the bosses that follow.
+
+## Results (read on 2026-12-07)
+
+The run at `310f628c`, the engine at `0b056d1` (ygo-policies `f6c347c`): the Set of a
+monster that has no way to be Set ends there, and a run at the engine before it ended in
+that crash and is not read. Each network on the same 15,288 deals, the seven decks pooled,
+each cluster of opponents alike (`tools/boss_decks.py report`;
+`analysis/boss-decks/report.txt`), in points:
+
+| Network | Score | Over its start | Over batch seven |
+|---|---|---|---|
+| The start, `game-0365`'s champion | 56.6% ± 0.5 | | |
+| Batch seven | 63.0% ± 0.5 | | |
+| The mean at 480 | 72.3% ± 0.5 | +15.7 ± 0.4, gains | +9.3 ± 0.4, gains |
+| The mean at 960 | 73.7% ± 0.5 | +17.0 ± 0.4, gains | +10.6 ± 0.4, gains |
+
+- **Every deck gains** at 960, over its start and over batch seven. Six of the seven gain
+  between +6.8 ± 1.0 and +9.4 ± 1.0 points over batch seven, from 69.6% to 77.9% taken
+  together (+8.3 ± 0.4). The seventh, the weakest deck at every network, gains
+  +24.5 ± 1.3, from 23.8% to 48.4%: the largest gain is where batch seven played worst.
+- **The start was the weakest network.** The champion of the deck that shares the most
+  cards with the bosses' lists scored 6.4 points under batch seven in their games.
+- **Most of it by 480 updates.** The mean at 480 has 0.88 of the 960's gain over batch
+  seven; the mean at 960 over that at 480 is +1.3 ± 0.3 points, not told apart, each
+  deck between +0.9 and +2.3.
+- **Clean games.** At every network at most 3 of a deck's 2,184 games were cut at the
+  answers' limit or drawn. The weakest deck's wins by its opponent's deck-out are 83 of
+  its 1,040 at 960 (68 of 515 for batch seven): its gain is not won by running the
+  opponent out of cards.
+
+## Conclusion
+
+**The network is the bosses' player.** As fixed when it was agreed, the mean at 960 gains
+over batch seven, and it is the one seated: `runs/boss-decks/bosses-3-mean/960.pt`, in
+seat 1 with each boss's rule, handed to the game on 2026-12-07. Its scores are against the
+pool's decks played by batch seven, which stand for the persons the bosses meet, not
+against the game's own opponents.
+
+For the bosses that follow:
+- 480 updates bring 0.88 of the gain over batch seven; a network the game seats keeps 960,
+  as the networks that are released do.
+- The training paid from a start 6.4 points under batch seven. Whether batch seven itself,
+  or a champion nearer the bosses' cards, is the better start is not tested.
