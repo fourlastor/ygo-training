@@ -99,6 +99,13 @@ each cluster of opponents alike (`tools/boss_decks.py report`;
   its 1,040 at 960 (68 of 515 for batch seven): its gain is not won by running the
   opponent out of cards.
 
+Told beside, from the game's own boss check on 2026-12-07 (30 duels on the same seeds
+each way, the boss in seat 1 with its rule, against the game's starter deck): the weakest
+deck's gain is the network bringing out its Immortal, Earthbound Immortal Wiraqocha
+Rasca, which that deck must Tribute Summon from the hand. With the network it was on the
+field by the boss's third turn in 16 of the 30 duels and at some point in 25; with batch
+seven in 2 and 3.
+
 ## Conclusion
 
 **The network is the bosses' player.** As fixed when it was agreed, the mean at 960 gains
