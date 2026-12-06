@@ -34,11 +34,10 @@ import numpy as np
 
 from . import apart
 from .environment import (
-    CARD_SCRIPTS,
-    CARDS_DATABASE,
     DuelError,
     Environment,
     _load,
+    card_paths,
     deck_folders,
     library_path,
 )
@@ -114,8 +113,7 @@ class DuelPool:
         root = Path(root).resolve()
         self._lib = _load(str(library_path(root)))
         self._handle = self._lib.ygo_pool_open(
-            str(root / CARDS_DATABASE).encode(),
-            str(root / CARD_SCRIPTS).encode(),
+            *card_paths(root),
             deck_folders(root),
             int(threads),
             int(slots),

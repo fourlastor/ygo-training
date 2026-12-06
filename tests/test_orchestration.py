@@ -3,7 +3,7 @@ from collections import Counter
 import pytest
 
 from ygo_training.config import TrainerConfig
-from ygo_training.orchestration import Coordinator
+from ygo_training.orchestration import Coordinator, evaluation_assignments
 from ygo_training.rewards import OutcomeRewardModel
 from ygo_training.schedules import (
     OTHER_SEATS,
@@ -475,3 +475,39 @@ def test_the_first_updates_metrics_say_the_weights_its_duels_against_itself_had(
     assert "self_play_weights" not in second
     _, plain = coordinator(TrainerConfig(**several)).collect()
     assert "self_play_weights" not in plain
+
+
+def test_a_learner_held_to_one_seat_sits_there_in_every_duel_and_every_game():
+    """The deals, decks and seeds of the duels as where its seat is drawn: only the seat
+    is its own, in a rollout, an evaluation and the duels a held checkpoint plays."""
+    opponents = ["burn", "heroes", "gishki", "burn", "heroes", "gishki", "burn"]
+    drawn = rollout_games(5 * 1024, 3, opponents)
+    second = rollout_games(5 * 1024, 3, opponents, seat=1)
+    assert {game["learner_player"] for game in drawn} == {0, 1}
+    assert {game["learner_player"] for game in second} == {1}
+    assert [{**game, "learner_player": 1} for game in drawn] == second
+    assert {game["learner_player"] for game in evaluation_assignments(opponents, 4, 9)} == {0, 1}
+    first = evaluation_assignments(opponents, 4, 9, seat=0)
+    assert first == [
+        {**game, "learner_player": 0} for game in evaluation_assignments(opponents, 4, 9)
+    ]
+    held = {
+        "workers": 2,
+        "duels": 8,
+        "seed": 3,
+        "self_play_duels": 8,
+        "pool_threads": 1,
+        "learner_decks": ["blackwing", "cyber", "monarch"],
+        "opponent_decks": ["monarch"],
+        "self_play_weights": {"blackwing>cyber": 1.0, "blackwing>monarch": 1.0},
+        "self_play_held": True,
+        "opponent_checkpoint": "held.pt",
+    }
+    games = coordinator(TrainerConfig(learner_seat=1, **held))._games(
+        7 * 1024, imitation_only=False
+    )
+    assert {game["learner_player"] for game in games} == {1}
+    assert {game["learner"] for game in games} == {"blackwing"}
+    assert {game["other"] for game in games} == {"checkpoint"}
+    with pytest.raises(ValueError, match="learner_seat"):
+        TrainerConfig(learner_seat=2, **held)

@@ -86,6 +86,11 @@ Current representation invariants:
   (`tests/test_pool.py`), and nothing that plays holds the critic.
 - The environment plays the duel `policy-bench` plays. Two pilots seated in it
   reproduce the bench's digest of every question and answer; keep that test.
+  A list brought in from outside the pool (`YGO_EXTRA_DECKS`) may carry a
+  rule, the `.lua` beside it, which the engine runs for its seat before the
+  duel starts, as a game runs a setup of its own (decided on 2026-12-06).
+  The pool's decks have none, and their duels are the bench's
+  (`tests/test_environment.py`); a duel's record keeps its rules.
 - An attack and its target are two decisions of one transaction. A
   transaction is a command and the selections it leads to, until the other
   seat has something to answer, and the optimizer treats it as one action.

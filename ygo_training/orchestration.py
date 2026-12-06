@@ -35,10 +35,11 @@ Streamed = Callable[[Blocks, int, bool], tuple[list[dict[str, Any]], dict[str, f
 
 
 def evaluation_assignments(
-    opponents: list[str], games_per_opponent: int, seed: int
+    opponents: list[str], games_per_opponent: int, seed: int, seat: int | None = None
 ) -> list[dict[str, Any]]:
     """The games of an evaluation: against each opponent as many, the seats
-    in turn, each opponent on seeds of its own."""
+    in turn or the learner's always ``seat``, each opponent on seeds of its
+    own."""
     assignments: list[dict[str, Any]] = []
     for opponent_index, opponent in enumerate(opponents):
         for game in range(games_per_opponent):
@@ -46,7 +47,7 @@ def evaluation_assignments(
                 {
                     "index": len(assignments),
                     "opponent": opponent,
-                    "learner_player": game % 2,
+                    "learner_player": game % 2 if seat is None else seat,
                     "seed": seed + opponent_index * 10_000 + game,
                 }
             )
@@ -246,6 +247,7 @@ class Coordinator:
             learner_assignments,
             other_seats,
             stride=self.schedule.stride,
+            seat=self.config.learner_seat,
         )
 
     def _rollout_metrics(

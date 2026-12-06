@@ -900,14 +900,16 @@ class PpoTrainer(Trainer):
                 learner,
                 [
                     {**game, "other": "checkpoint"}
-                    for game in evaluation_assignments(opponents, games_per_opponent, seed)
+                    for game in evaluation_assignments(
+                        opponents, games_per_opponent, seed, self.config.learner_seat
+                    )
                 ],
                 pilot=pilot,
                 learner_list=learner_list,
             )
         return self.evaluate_games(
             learner,
-            evaluation_assignments(opponents, games_per_opponent, seed),
+            evaluation_assignments(opponents, games_per_opponent, seed, self.config.learner_seat),
             pilot=pilot,
             learner_list=learner_list,
         )

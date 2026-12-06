@@ -169,6 +169,96 @@ def test_a_choice_that_is_not_offered_is_refused(environment):
         assert episode.advance()["over"] is None
 
 
+# A card of no database, for a folder of further cards: a Field Spell with no effect.
+FIELD = 999_000_001
+# The rule of a deck beside its list: the field in its seat's Field Zone at its first Standby
+# Phase, as a game's rule places one.
+FIELD_RULE = f"""local tp = ...
+local place = Effect.GlobalEffect()
+place:SetType(EFFECT_TYPE_FIELD + EFFECT_TYPE_CONTINUOUS)
+place:SetCode(EVENT_PHASE + PHASE_STANDBY)
+place:SetCountLimit(1)
+place:SetCondition(function() return Duel.IsTurnPlayer(tp) end)
+place:SetOperation(function(e)
+	Duel.MoveToField(Duel.CreateToken(tp, {FIELD}), tp, tp, LOCATION_FZONE, POS_FACEUP, true)
+	e:Reset()
+end)
+Duel.RegisterEffect(place, tp)
+"""
+
+
+def further_cards(folder: Path) -> Path:
+    """A folder of further cards: the field's row and its script."""
+    import sqlite3
+
+    folder.mkdir()
+    with sqlite3.connect(folder / "cards.cdb") as cards:
+        cards.execute(
+            "CREATE TABLE datas (id INTEGER PRIMARY KEY, ot INTEGER, alias INTEGER, "
+            "setcode INTEGER, type INTEGER, atk INTEGER, def INTEGER, level INTEGER, "
+            "race INTEGER, attribute INTEGER, category INTEGER)"
+        )
+        cards.execute("CREATE TABLE texts (id INTEGER PRIMARY KEY, name TEXT, desc TEXT)")
+        cards.execute("INSERT INTO datas VALUES (?, 3, 0, 0, 524290, 0, 0, 0, 0, 0, 0)", (FIELD,))
+        cards.execute("INSERT INTO texts VALUES (?, 'A field', 'No effect.')", (FIELD,))
+    (folder / f"c{FIELD}.lua").write_text(
+        "local s,id=GetID()\nfunction s.initial_effect(c)\nend\n", encoding="utf8"
+    )
+    return folder
+
+
+def test_a_decks_rule_runs_for_its_seat_with_a_card_of_further_cards(tmp_path, monkeypatch):
+    """A further card is the engine's beside its own, and a deck's rule runs for whichever seat
+    the deck sits in, in its record played again too; the pool's duels are as they were."""
+    from ygo_training.environment import EXTRA_CARDS, EXTRA_DECKS
+
+    decks = tmp_path / "decks"
+    decks.mkdir()
+    source = ROOT / "data/decks/games/game-0001.ydk"
+    (decks / "ruled-0001.ydk").write_text(source.read_text())
+    (decks / "ruled-0001.lua").write_text(FIELD_RULE, encoding="utf8")
+    monkeypatch.setenv(EXTRA_DECKS, str(decks))
+    monkeypatch.setenv(EXTRA_CARDS, str(further_cards(tmp_path / "cards")))
+    with Environment(ROOT) as opened:
+        spells = opened.vocabulary["location"]["SpellTrapZone"]
+        for seat in (0, 1):
+            setup = pilots(7, ["blackwing", "ruled-0001"][:: 1 if seat else -1], keep_record=True)
+            setup["seats"][seat]["observe"] = True
+            samples, _, over = play(opened, setup)
+            assert over["failure"] is None and over["record"]["rules"][seat] == [FIELD_RULE]
+            assert over["record"]["rules"][1 - seat] == []
+            # Its own Field Zone, from the first turn the seat plays (the second, going second),
+            # once its Standby Phase is past.
+            placed = {
+                sample["turn"]
+                for sample in samples
+                if any(
+                    card["controller"] == 0 and card["location"] == spells and card["code"] == FIELD
+                    for card in sample["cards"]
+                )
+            }
+            assert min(placed) == 2 - (1 - seat) and max(placed) == over["turns"]
+            again = {
+                "seed": 7,
+                "decks": setup["decks"],
+                "seats": [
+                    {"control": "record", "alone": True},
+                    {"control": "record", "alone": True},
+                ],
+                "record": over["record"],
+            }
+            again["seats"][seat] = {"control": "record", "observe": True}
+            replayed, _, end = play(opened, again)
+            assert outcome(end) == outcome(over) and replayed == samples
+        with_further = play(opened, pilots(7, ["blackwing", "monarch"]))[2]
+    monkeypatch.delenv(EXTRA_DECKS)
+    monkeypatch.delenv(EXTRA_CARDS)
+    with Environment(ROOT) as opened:
+        assert outcome(play(opened, pilots(7, ["blackwing", "monarch"]))[2]) == outcome(
+            with_further
+        )
+
+
 def test_an_unknown_deck_is_refused(environment):
     with pytest.raises(DuelError, match="no deck"):
         environment.start(pilots(7, ["blackwing", "no-such-deck"]))

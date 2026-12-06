@@ -298,6 +298,11 @@ class TrainerConfig:
     # choice in place of its own network, and only the learner's own seat
     # learned from (`train --self-play-held`, experiments/2026-11-26-champion-other-seat.md).
     self_play_held: bool = False
+    # The seat the learner's deck sits in, 0 going first, in every duel it
+    # trains on and every game of an evaluation, where it is drawn for each
+    # otherwise (`train --learner-seat`): a deck that only ever plays from
+    # one seat, as a game's opponent may.
+    learner_seat: int | None = None
     # Where named, that checkpoint in the other seat of an evaluation's games
     # draws its answers at this temperature, each by a seed of its duel and of
     # its place among that seat's decisions, in place of its first choice
@@ -516,6 +521,8 @@ class TrainerConfig:
                 "self_play_held puts opponent_checkpoint in the other seat of the duels "
                 "against itself: it needs both"
             )
+        if self.learner_seat not in (None, 0, 1):
+            raise ValueError("learner_seat is 0 or 1")
         if not self.learner_deck:
             raise ValueError("learner_deck must name a deck")
         if self.opponent_decks is not None and not self.opponent_decks:

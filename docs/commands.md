@@ -550,7 +550,11 @@ as it starts again.
 `run.json` records the run's protocol, and a continuation that changes it is
 refused. The protocol includes `duel_revisions`: the commits of the pilots,
 the engine, the card scripts and the card database the duels run on, since
-at other revisions a seed can be another duel. Two changes are taken: a
+at other revisions a seed can be another duel; and where `YGO_EXTRA_DECKS`
+or `YGO_EXTRA_CARDS` name folders, a digest of each (`extra_decks`,
+`extra_cards`: its lists, rules, scripts and database, by name and
+content), since a list, a rule or a card changed there is another duel too.
+Two changes are taken: a
 run that has made only imitation-only updates may be continued with a
 larger `--imitation-only-updates`, and goes on imitating; and one told
 `--new-pins` goes on at the pins it is made at. Only checkpoints of the
@@ -715,6 +719,27 @@ a list has the name of a deck or a pilot it already has.
 `experiments/commands/new-deck-champions.sh` makes champions of such decks
 and measures them beside the 256 students
 ([Champions of new decks](../experiments/2026-12-06-new-deck-champions.md)).
+
+Such a list may carry a rule: the `.lua` of its name beside it, run for the
+seat the deck sits in once both Decks are in and before the duel starts, as
+a game runs its own rules (`Duel::rule` in `native/ygo-policies`). The file
+is the body of a function given the seat as its argument (`local tp = ...`):
+a global effect it registers is the duel's from then on. A duel's record
+keeps its rules (`rules`, each seat's in order), and plays again with them.
+The pool's decks have none, and their duels are as they were. Cards no
+database of ours has are added where `YGO_EXTRA_CARDS` names folders (as
+`PATH`'s are separated), each holding a `cards.cdb` of their rows and their
+scripts (`cNNN.lua`) beside it: they add to the engine's cards, scripts and
+printed data, and never replace one.
+
+`--learner-seat 0` or `1` (`train`, `evaluate-suite`) seats the learner's
+deck there in every duel and every game, where its seat is otherwise drawn
+for each duel and taken in turns in a suite's games: a deck that only ever
+plays from one seat, as a game seats its opponents. Seat 0 goes first. The
+seats are drawn all the same, so that the duels' deals, decks and seeds are
+those of a run without it. `experiments/commands/boss-decks.sh` makes one
+network of a game's boss decks, each with its rule, in seat 1 against the
+whole pool ([Boss decks](../experiments/2026-12-06-boss-decks.md)).
 
 ```sh
 uv run python -m ygo_training evaluate-suite \

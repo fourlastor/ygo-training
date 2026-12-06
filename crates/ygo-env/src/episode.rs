@@ -313,6 +313,9 @@ pub struct Environment {
     catalog: Vec<Entry>,
     /// The decks no policy was written for.
     unwritten: HashSet<String>,
+    /// The rule of a deck that has one, run for its seat before its duels
+    /// start ([`Duel::rule`]).
+    rules: HashMap<String, String>,
     /// Printed card data.
     features: Features,
 }
@@ -321,15 +324,29 @@ impl Environment {
     /// `cards` is the card database, `scripts` the card scripts and `decks`
     /// the folder of the policies' deck lists, then, as a search path has
     /// them, any folders of lists no policy was written for: each `.ydk` a
-    /// deck named by its file, the generic policy its pilot.
+    /// deck named by its file, the generic policy its pilot, and the `.lua`
+    /// of its name beside it, where there is one, its rule.  `cards` and
+    /// `scripts` are search paths as well: a database or a folder after the
+    /// first adds the cards or the scripts those before it lack, and never
+    /// replaces one, so that the duels of their cards play as they did.
     pub fn open(cards: &Path, scripts: &Path, decks: &Path) -> Result<Self> {
+        let databases = std::env::split_paths(cards).collect::<Vec<_>>();
+        let script_folders = std::env::split_paths(scripts).collect::<Vec<_>>();
+        let (cards, scripts) = (&databases[0], &script_folders[0]);
         // Its duels keep their arenas, which make luna's updates a tenth faster
         // than duels without (2026-11-03): a duel that fills its arena ends
         // there, as one whose script fails does.
-        let core = Core::open(None, cards, scripts)?;
-        let db: Arc<dyn CardDatabase> =
-            Arc::new(SqliteCards::open(cards).map_err(|e| format!("{}: {e}", cards.display()))?);
-        let features = features::open(cards)?;
+        let mut core = Core::open(None, cards, scripts)?;
+        let mut read = SqliteCards::open(cards).map_err(|e| format!("{}: {e}", cards.display()))?;
+        for database in &databases[1..] {
+            core.add_cards(database)?;
+            read.add(database).map_err(|e| format!("{}: {e}", database.display()))?;
+        }
+        for folder in &script_folders[1..] {
+            core.add_scripts(folder)?;
+        }
+        let db: Arc<dyn CardDatabase> = Arc::new(read);
+        let features = features::open(&databases)?;
         let mut lists = HashMap::new();
         let mut catalog = Vec::new();
         let mut folders = std::env::split_paths(decks);
@@ -345,6 +362,7 @@ impl Environment {
             lists.insert(entry.id.to_owned(), deck);
         }
         let mut unwritten = HashSet::new();
+        let mut rules = HashMap::new();
         for folder in folders {
             let found = std::fs::read_dir(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
             let mut files = found.filter_map(|entry| Some(entry.ok()?.path())).collect::<Vec<_>>();
@@ -358,10 +376,19 @@ impl Environment {
                 let deck = Deck::load(&file)?;
                 catalog.push(Entry { id: id.clone(), deck: id.clone(), main: deck.main.clone(), extra: deck.extra.clone() });
                 lists.insert(id.clone(), deck);
+                let rule = file.with_extension("lua");
+                if rule.is_file() {
+                    rules.insert(id.clone(), std::fs::read_to_string(&rule).map_err(|e| format!("{}: {e}", rule.display()))?);
+                }
                 unwritten.insert(id);
             }
         }
-        Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, features })
+        Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, rules, features })
+    }
+
+    /// The rules of `deck`'s seat: its own, if it has one.
+    fn rules(&self, deck: &str) -> Vec<String> {
+        self.rules.get(deck).cloned().into_iter().collect()
     }
 
     /// The policy that pilots `deck`, where a seat names none.
@@ -410,14 +437,16 @@ impl Environment {
             life_points: setup.life_points.unwrap_or([DuelOptions::LIFE_POINTS; 2]),
             ..DuelOptions::seeded(setup.seed)
         };
+        // A recorded duel runs the rules it was recorded with.
+        let rules = [self.rules(&setup.decks[0]), self.rules(&setup.decks[1])];
         let duel = match &record {
             Some(record) => record.duel(&self.core)?,
-            None => self.core.deal(&options, &lists)?,
+            None => self.core.deal_ruled(&options, &lists, &rules)?,
         };
         // Kept whatever the setup asks, for a duel the engine stops.
         let kept = match &record {
             Some(record) => Recorded { responses: Vec::new(), ..record.clone() },
-            None => Recorded::dealt(&options, &lists),
+            None => Recorded { rules, ..Recorded::dealt(&options, &lists) },
         };
         let mut answers = [VecDeque::new(), VecDeque::new()];
         for (player, answer) in record.into_iter().flat_map(|record| record.responses) {

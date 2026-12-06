@@ -99,6 +99,18 @@ def _opponent_checkpoint_argument(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def _learner_seat_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--learner-seat",
+        type=int,
+        choices=(0, 1),
+        help=(
+            "the seat the learner's deck sits in, 0 going first, in every duel and game, "
+            "where it is drawn for each otherwise"
+        ),
+    )
+
+
 def _resume_arguments(parser: argparse.ArgumentParser) -> None:
     resume = parser.add_mutually_exclusive_group()
     resume.add_argument("--resume", type=Path)
@@ -623,6 +635,7 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "learner's own seat is learned from"
         ),
     )
+    _learner_seat_argument(parser)
     parser.add_argument(
         "--self-play-weights",
         type=Path,
@@ -756,6 +769,7 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         ),
     )
     _opponent_checkpoint_argument(parser)
+    _learner_seat_argument(parser)
     parser.add_argument(
         "--opponent-temperature",
         type=float,

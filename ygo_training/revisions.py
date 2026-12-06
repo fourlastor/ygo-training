@@ -8,11 +8,12 @@ across a change of them.
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 from pathlib import Path
 from typing import Any
 
-from .environment import POLICIES_DIRECTORY
+from .environment import EXTRA_CARDS, EXTRA_DECKS, POLICIES_DIRECTORY, extra_folders
 
 
 def _git(directory: Path, *arguments: str) -> str | None:
@@ -44,22 +45,40 @@ def trainer_revision(root: str | Path) -> dict[str, Any]:
     return _checkout(Path(root).resolve())
 
 
+def _contents(folder: Path) -> str:
+    """A digest of what a folder of extra cards or decks gives the duels: its lists,
+    rules, scripts and card database, by name and content."""
+    digest = hashlib.sha256()
+    for path in sorted(folder.iterdir()):
+        if path.is_file() and path.suffix in {".cdb", ".lua", ".ydk"}:
+            digest.update(f"{path.name}\0{path.stat().st_size}\0".encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
 def duel_revisions(root: str | Path) -> dict[str, Any]:
     """What the duels of this checkout run on.
 
     The pilots' commit and, as checked out below it, the engine, the card
     scripts and the card database.  Everything is ``None`` where git cannot
-    say (an export without history).
+    say (an export without history).  Where `EXTRA_DECKS` or `EXTRA_CARDS`
+    name folders outside the repository, a digest of each, in their order, as
+    ``extra_decks`` and ``extra_cards``: a deck's list or rule, or a card,
+    changed there is another duel too.
     """
     policies = Path(root).resolve() / POLICIES_DIRECTORY
     if not (policies / ".git").exists():
         # Not a checkout of its own: git would answer for the trainer's.
-        return {"commit": None, "clean": False}
-    revisions = _checkout(policies)
-    listed = _git(policies, "submodule", "status", "--recursive") or ""
-    for line in listed.splitlines():
-        # "<state><commit> <path> (<description>)"
-        fields = line[1:].split()
-        if len(fields) >= 2:
-            revisions[fields[1]] = fields[0]
+        revisions: dict[str, Any] = {"commit": None, "clean": False}
+    else:
+        revisions = _checkout(policies)
+        listed = _git(policies, "submodule", "status", "--recursive") or ""
+        for line in listed.splitlines():
+            # "<state><commit> <path> (<description>)"
+            fields = line[1:].split()
+            if len(fields) >= 2:
+                revisions[fields[1]] = fields[0]
+    for key, variable in (("extra_decks", EXTRA_DECKS), ("extra_cards", EXTRA_CARDS)):
+        if folders := extra_folders(variable):
+            revisions[key] = [_contents(folder) for folder in folders]
     return revisions

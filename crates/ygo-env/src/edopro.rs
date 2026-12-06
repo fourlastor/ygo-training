@@ -437,6 +437,7 @@ impl Environment {
             hand: kept.start_hand,
             per_turn: kept.draw_count,
             decks: [deck(&kept.decks[0]), deck(&kept.decks[1])],
+            rules: Default::default(),
             responses: Vec::new(),
         };
         let mut duel = recorded.duel(&self.core)?;

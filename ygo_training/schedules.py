@@ -258,6 +258,7 @@ def rollout_games(
     others: list[str] | None = None,
     *,
     stride: int = ROLLOUT_SEED_STRIDE,
+    seat: int | None = None,
 ) -> list[dict[str, int | str]]:
     """The duels of a rollout against the listed opponents, one each, in the
     order of their episodes: as ``workers`` worker processes come to them.
@@ -270,6 +271,8 @@ def rollout_games(
     the pilot in every duel.  The rollout owns the run of ``stride`` seeds
     that begins at ``rollout_seed`` (`TrainingSchedule.stride`), and deals
     no more duels than that: those after would be the next rollout's.
+    With ``seat`` the learner sits there in every duel, its seat drawn all
+    the same, so that the generators draw as they do otherwise.
     """
     if len(opponents) > stride:
         raise ValueError(f"a rollout of {len(opponents)} duels owns no more than {stride} seeds")
@@ -278,12 +281,13 @@ def rollout_games(
     for worker, (offset, count) in enumerate(zip(episode_offsets(counts), counts, strict=True)):
         drawn = random.Random(worker_rng_seed(rollout_seed, worker))
         for episode in range(offset, offset + count):
+            player = drawn.randrange(2)
             game: dict[str, int | str] = {
                 "episode_index": episode,
                 "worker": worker,
                 "seed": episode_seed(rollout_seed, episode),
                 "opponent": opponents[episode],
-                "learner_player": drawn.randrange(2),
+                "learner_player": player if seat is None else seat,
             }
             if learners is not None:
                 game["learner"] = learners[episode]

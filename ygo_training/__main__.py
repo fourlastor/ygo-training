@@ -339,6 +339,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         ),
         self_play_pairs=args.self_play_pairs,
         self_play_held=args.self_play_held,
+        learner_seat=args.learner_seat,
         opponent_checkpoint=(
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),
@@ -547,6 +548,8 @@ def train(args: argparse.Namespace) -> None:
         run_config["identity_learning_rate_scale"] = config.identity_learning_rate_scale
     if config.floor > 0.0:
         run_config["floor"] = config.floor
+    if config.learner_seat is not None:
+        run_config["learner_seat"] = config.learner_seat
     if config.frozen_play is not None:
         run_config["frozen_play"] = config.frozen_play
     if config.distill_record is not None:
@@ -769,6 +772,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),
         opponent_temperature=args.opponent_temperature,
+        learner_seat=args.learner_seat,
         chain_pass=args.chain_pass,
         chain_order=args.chain_order,
         **_told_as(args.checkpoints),
@@ -872,6 +876,8 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
     # The checkpoint in the other seat of the cases against one.
     if held is not None:
         result["opponent_checkpoint"] = held
+    if config.learner_seat is not None:
+        result["learner_seat"] = config.learner_seat
     # The list the learner's seat played in place of its deck's own.
     if learner_list is not None:
         result["learner_list"] = {

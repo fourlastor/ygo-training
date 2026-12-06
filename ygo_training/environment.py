@@ -36,6 +36,12 @@ GAME_DECKS = "data/decks/games"
 # network was trained on that a test seats (experiments/2026-12-06-new-deck-champions.md),
 # separated as PATH's folders are.
 EXTRA_DECKS = "YGO_EXTRA_DECKS"
+# Folders of further cards, outside the repository, separated as PATH's folders are: each
+# a `cards.cdb` of cards the policies' database lacks and their scripts beside it, which
+# add to the engine's own and never replace one (a game's own cards). A `.lua` beside a
+# list of `EXTRA_DECKS`, of its name, is that deck's rule, run for its seat before its
+# duels start, as a game runs its own rules.
+EXTRA_CARDS = "YGO_EXTRA_CARDS"
 LIBRARY = "target/release/libygo_env.so"
 BUILD_COMMAND = "cargo build --release"
 
@@ -173,9 +179,21 @@ def pool(root: str | Path = ".") -> dict[str, str]:
     return {str(entry["id"]): str(entry["deck"]) for entry in entries}
 
 
-def extra_folders() -> list[Path]:
-    """The folders `EXTRA_DECKS` names, if any."""
-    return [Path(folder) for folder in os.environ.get(EXTRA_DECKS, "").split(os.pathsep) if folder]
+def extra_folders(variable: str = EXTRA_DECKS) -> list[Path]:
+    """The folders `EXTRA_DECKS`, or another such variable, names, if any."""
+    return [Path(folder) for folder in os.environ.get(variable, "").split(os.pathsep) if folder]
+
+
+def card_paths(root: Path) -> tuple[bytes, bytes]:
+    """The card databases and the folders of their scripts, as the library takes
+    them: the policies', then those of the folders `EXTRA_CARDS` names."""
+    extra = extra_folders(EXTRA_CARDS)
+    databases = [root / CARDS_DATABASE, *(folder / "cards.cdb" for folder in extra)]
+    scripts = [root / CARD_SCRIPTS, *extra]
+    return (
+        os.pathsep.join(map(str, databases)).encode(),
+        os.pathsep.join(map(str, scripts)).encode(),
+    )
 
 
 def listed(root: str | Path = ".") -> list[str]:
@@ -202,11 +220,7 @@ class Environment:
         root = Path(root).resolve()
         self.root = root
         self._lib = _load(str(library_path(root)))
-        handle = self._lib.ygo_env_open(
-            str(root / CARDS_DATABASE).encode(),
-            str(root / CARD_SCRIPTS).encode(),
-            deck_folders(root),
-        )
+        handle = self._lib.ygo_env_open(*card_paths(root), deck_folders(root))
         if not handle:
             raise self._error("cannot open the environment")
         self._handle: int | None = handle
