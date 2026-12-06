@@ -142,6 +142,20 @@ def test_a_batch_within_its_slots_is_planned_whole():
     assert apart.plan(answers, members) is None
 
 
+def test_a_batch_padded_past_its_decisions_is_planned_in_one_part_trimmed():
+    answers = np.array([2, 3, 2, 30])
+    members = np.array([0, 0, 1, 8])
+    # Padded as its own widest, or not padded at all: given whole.
+    assert apart.plan(answers, members, (30, 8)) is None
+    # Answers that hold no card are padded to one member at least.
+    assert apart.plan(answers, np.zeros(4, dtype=int), (30, 1)) is None
+    # Padded to a round's widest that none of its decisions reach.
+    for padded in ((3_775, 8), (30, 9)):
+        found = apart.plan(answers, members, padded)
+        assert found is not None
+        assert [part.tolist() for part in found] == [[0, 1, 2, 3]]
+
+
 def test_a_heavy_decision_is_planned_apart_from_the_light_ones(monkeypatch):
     monkeypatch.setattr(apart, "SLOTS", 64)
     answers = np.array([2, 3, 2, 30, 2])
@@ -179,6 +193,61 @@ def test_a_part_planned_is_planned_whole_again(monkeypatch):
         held = apart.slots(len(part), answers[part].max(), members[part].max())
         assert held <= apart.SLOTS or len(part) == 1
     assert any(len(part) > 1 for part in found)
+
+
+def test_a_seats_decisions_taken_from_a_round_are_given_trimmed_to_their_own():
+    # The other seat's decisions of a round in which a card is named: padded to
+    # its answers, which none of them offers.
+    round_ = arrays(ORDINARY, NAMING, PICKED, ORDINARY)
+    theirs = {name: array[[0, 2, 3]] for name, array in round_.items()}
+    assert theirs["action_mask"].shape == (3, apart.WIDE + 44)
+    split = apart.parts(theirs)
+    assert split is not None
+    ((rows, part),) = split
+    assert rows.tolist() == [0, 1, 2]
+    assert part["action_mask"].shape == (3, 2)
+    assert part["action_member_mask"].shape == (3, 2, 2)
+    # Trimmed, it is given whole: a part is not given apart again.
+    assert apart.parts(part) is None
+
+
+@pytest.mark.parametrize("board", ["mean-pool", "individual-tokens"])
+def test_a_seats_decisions_given_trimmed_are_answered_as_given_whole(board):
+    torch.manual_seed(5)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16, board_representation=board)
+    round_ = arrays(ORDINARY, NAMING, PICKED, HEAVY, ORDINARY)
+    theirs = {name: array[[0, 2, 3, 4]] for name, array in round_.items()}
+    given = {name: torch.from_numpy(array) for name, array in theirs.items()}
+    offered = given["action_mask"]
+    with torch.no_grad():
+        expected = model(given)
+        found = apart.answered(model.eval(), theirs, "cpu")
+    assert torch.allclose(found[0][offered], expected[0][offered], atol=1e-5)
+    assert torch.isneginf(found[0][~offered]).all()
+    assert torch.allclose(found[1], expected[1], atol=1e-5)
+
+    def run(called: bool) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
+        model.train().zero_grad()
+        logits, values, leads = (
+            apart.called(model.evaluate, given, apart.EVALUATED)
+            if called
+            else model.evaluate(given)
+        )
+        loss = logits.masked_fill(~offered, 0.0).pow(2).sum() + values.sum()
+        loss = loss + leads.masked_fill(~offered, 0.0).sum()
+        loss.backward()
+        return logits, {
+            name: parameter.grad.clone()
+            for name, parameter in model.named_parameters()
+            if parameter.grad is not None
+        }
+
+    whole, whole_grads = run(False)
+    apart_, apart_grads = run(True)
+    assert torch.allclose(apart_[offered], whole[offered], atol=1e-5)
+    assert whole_grads.keys() == apart_grads.keys()
+    for name, grad in whole_grads.items():
+        assert torch.allclose(apart_grads[name], grad, atol=1e-4), name
 
 
 # A selection of many answers, each of several cards.

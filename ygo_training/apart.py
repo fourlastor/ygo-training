@@ -28,7 +28,13 @@ its own, and an answer, or a card of an answer, that only pads is none.
 
 A batch padded to no more than `SLOTS`, with no decision wider than `WIDE` or
 with only such decisions, is given whole, as it always was: its padded shape
-alone tells, so nothing is asked of the card to know it. Training keeps wide
+alone tells, so nothing is asked of the card to know it. The decisions of one
+seat taken from a round keep the round's padding, which the other seat's may
+set: a card to name, some thousands of answers wide, padded each of some
+hundreds of the other seat's ordinary decisions to it and stopped a run of a
+game's boss decks by the card's memory on 2026-12-06. Where a batch is padded
+past what its own decisions reach and is not cut, it is given in one part
+trimmed to them. Training keeps wide
 decisions apart before they are batched (`ygo_training.optimization`), from
 the widths the pool tells (`DuelPool.widths`); its calls on a minibatch are
 given apart here as play's are (`called`).
@@ -69,17 +75,31 @@ def own(arrays: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
     return mask.sum(1), members.sum(-1).max(-1, initial=0)
 
 
-def plan(answers: np.ndarray, members: np.ndarray) -> list[np.ndarray] | None:
+def plan(
+    answers: np.ndarray, members: np.ndarray, padded: tuple[int, int] | None = None
+) -> list[np.ndarray] | None:
     """The rows of a batch whose decisions offer ``answers`` answers of at most
     ``members`` cards each, in the parts it is given in, each to be trimmed to
-    its own widest; none where it is given whole."""
+    its own widest; none where it is given whole. A batch ``padded`` to more
+    answers or members than its decisions reach is one part trimmed where it
+    is not cut: the decisions of one seat taken from a round keep the round's
+    padding, a card of the other seat's to name say."""
     rows = np.arange(len(answers))
     groups = [rows]
     broad = answers > WIDE
     if broad.any() and not broad.all():
         groups = [rows[~broad], rows[broad]]
     found = [part for group in groups for part in _within(group, answers, members)]
-    return None if len(found) == 1 else found
+    if len(found) > 1:
+        return found
+    # The library pads an answer to one member at least (`ygo_model_input`'s
+    # `batch`): a batch of answers that hold none is padded no further.
+    if padded is not None and (
+        int(answers.max(initial=0)) < padded[0]
+        or max(int(members.max(initial=0)), 1) < padded[1]
+    ):
+        return found
+    return None
 
 
 def _within(rows: np.ndarray, answers: np.ndarray, members: np.ndarray) -> list[np.ndarray]:
@@ -122,7 +142,7 @@ def planned(arrays: dict[str, Any]) -> list[np.ndarray] | None:
     members = arrays["action_member_mask"].shape[2]
     if width <= WIDE and slots(count, width, members) <= SLOTS:
         return None
-    return plan(*own(arrays))
+    return plan(*own(arrays), (width, members))
 
 
 def trimmed(
@@ -213,7 +233,7 @@ def called(
     answers, members = own(
         {name: given[name].detach().cpu().numpy() for name in ("action_mask", "action_member_mask")}
     )
-    found = plan(answers, members)
+    found = plan(answers, members, (width, given["action_member_mask"].shape[2]))
     if found is None:
         return function(given)
     made: list[Any] | None = None
