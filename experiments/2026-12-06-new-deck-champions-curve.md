@@ -9,7 +9,7 @@ taught: how fast a champion learns a deck no network was trained on, from the ch
 the same day, its design and reading fixed below before it ran, on the development machine.
 Read the same day.
 
-**Last updated:** 2026-12-06 (read: 0.85 of a new deck's champion's gain is there by 320 updates, sooner than the pool's champions')
+**Last updated:** 2026-12-06 (read: 0.85 of a new deck's champion's gain is there by 320 updates, sooner than the pool's champions'; agreed: a champion made only for a test may stop at 320)
 
 The question:
 - How much of a new deck's champion's gain over batch seven is there at a third and at two
@@ -108,4 +108,8 @@ of the deck's duels.
   figures. One of 320 updates would hold some 0.85 of the gain at a third of the updates.
 - The curve is the baseline against which a champion started from a student is read, if one
   is made (`docs/gen-3-candidates.md`, 13).
+- Agreed the same day: a champion made only for a test's reading, and not kept for further work,
+  may stop at 320 updates; the champions that teach, or are released, keep 960. A pool deck's
+  champion holds less of its gain by then (the pool's sixteen, some 0.7 between 240 and 480), so
+  such a test compares its arms at the same length, or counts what the rest would add.
 
