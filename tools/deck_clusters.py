@@ -19,6 +19,8 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
     .venv/bin/python tools/deck_clusters.py lengths-report TEACHERS.json DIR --points 120 240 480 960
     .venv/bin/python tools/deck_clusters.py distilled-report CLUSTERS.json DIR --before BEFORE \\
         --taught 1 2 --teachers single --points 240 480 --runs RUNS
+    .venv/bin/python tools/deck_clusters.py new-decks-report CLUSTERS.json DIR \\
+        --names 37m-record 16m-record --before BEFORE
 
 `counts` reads measured pairings (`evaluate-suite` files whose cases are a deck
 against each of the others): each learner deck's wins, losses and games against
@@ -68,6 +70,9 @@ gives every cluster a test deck, chosen as the largest clusters' were, and PER_C
 less one more of its game Decks drawn at random, for a teacher of each; `distilled-report` reads the measure in DIR (the taught clusters'
 measured decks in cluster-CLUSTER/DECK beside BEFORE's start and champion, the others in
 others/DECK) and takes that design's readings, and `merge-keeps` its first on the merge.
+`new-decks-report` reads the champions of decks no network was trained on, the test
+decks of CLUSTERS, against the students NAMES measured beside them on the same deals in
+DIR/DECK (experiments/2026-12-06-new-deck-champions.md), BEFORE's champions beside.
 """
 
 from __future__ import annotations
@@ -652,6 +657,115 @@ def lengths_shown(result: dict[str, Any], points: list[int]) -> str:
     return "\n".join(lines)
 
 
+# Champions of decks no network was trained on (experiments/2026-12-06-new-deck-champions.md).
+
+
+def new_decks_report(
+    found: dict[str, Any], directory: Path, names: list[str], before: Path | None = None
+) -> dict[str, Any]:
+    """The measure of the champions of the test decks in ``directory``, decks no network
+    was trained on: on each deck's suite, `DECK/start.json`, `DECK/clusters-960.json` and
+    a file for each of ``names``, the gain of the champion and of each of ``names`` over
+    the start against the decks met, each cluster alike; the decks pooled, the share of
+    the champions' gains each of ``names`` keeps, read by the distillation's marks; and,
+    with ``before`` (`cluster-N/DECK/start.json` and `single.json`, the champions a
+    student was taught by), those champions' gains on their own decks beside."""
+    clusters, held = found["clusters"], set(found["held"])
+    result: dict[str, Any] = {"decks": {}, "names": {}, "teachers": None}
+    parts: dict[str, dict[str, list[tuple[float, float]]]] = {
+        name: {"gain": [], "champion": [], "keeps": [], "loses": []} for name in names
+    }
+    for deck in found["test"]:
+        start_path = directory / deck / "start.json"
+        champion_path = directory / deck / "clusters-960.json"
+        if not start_path.is_file() or not champion_path.is_file():
+            continue
+        start, champion = shares(start_path), shares(champion_path)
+        met = [o for o in start if o not in held]
+        told: dict[str, Any] = {"champion": gain(champion, start, clusters, met, True)}
+        for name in names:
+            path = directory / deck / f"{name}.json"
+            if not path.is_file():
+                continue
+            ours = shares(path)
+            told[name] = gain(ours, start, clusters, met, True)
+            parts[name]["gain"].append(told[name])
+            parts[name]["champion"].append(told["champion"])
+            parts[name]["keeps"].append(kept(ours, champion, start, clusters, met, KEEPS))
+            parts[name]["loses"].append(kept(ours, champion, start, clusters, met, LOSES))
+        result["decks"][deck] = told
+    if result["decks"]:
+        result["champion"] = pooled([told["champion"] for told in result["decks"].values()])
+    for name, each in parts.items():
+        if not each["gain"]:
+            continue
+        ours, theirs = pooled(each["gain"]), pooled(each["champion"])
+        keeps, loses = pooled(each["keeps"]), pooled(each["loses"])
+        result["names"][name] = {
+            "decks": len(each["gain"]), "gain": ours, "champion": theirs,
+            "share": ours[0] / theirs[0] if theirs[0] else math.nan,
+            "keeps": keeps, "loses": loses, "reading": keeps_reading(keeps, loses),
+        }  # fmt: skip
+    if before is not None:
+        gains = []
+        for place in sorted(before.glob("cluster-*/*")):
+            start_path, champion_path = place / "start.json", place / "single.json"
+            if start_path.is_file() and champion_path.is_file():
+                start = shares(start_path)
+                met = [o for o in start if o not in held]
+                gains.append(gain(shares(champion_path), start, clusters, met, True)[0])
+        if gains:
+            mean = sum(gains) / len(gains)
+            deviation = math.sqrt(sum((g - mean) ** 2 for g in gains) / max(len(gains) - 1, 1))
+            result["teachers"] = {
+                "decks": len(gains), "mean": mean, "deviation": deviation,
+                "under": {
+                    deck: sum(g < told["champion"][0] for g in gains) / len(gains)
+                    for deck, told in result["decks"].items()
+                },
+            }  # fmt: skip
+    return result
+
+
+def new_decks_shown(result: dict[str, Any], names: list[str]) -> str:
+    def p(pair: tuple[float, float]) -> str:
+        return f"{pair[0] * 100:+.1f} ± {pair[1] * 100:.1f}"
+
+    lines = []
+    for name in names:
+        entry = result["names"].get(name)
+        if entry is None:
+            continue
+        lines.append(
+            f"{name} keeps a new deck's champion's gain: {entry['reading']}. It keeps "
+            f"{entry['share']:.2f} of the gains ({p(entry['gain'])} of {p(entry['champion'])} "
+            f"points); its gain less three quarters of the champion's {p(entry['keeps'])}, "
+            f"less half of it {p(entry['loses'])}; {entry['decks']} decks pooled."
+        )
+    if "champion" in result:
+        lines.append(f"The champions' gain, the decks pooled: {p(result['champion'])} points.")
+    lines.append("Each deck (the champion's gain; each network's and its share of it):")
+    for deck, told in result["decks"].items():
+        parts = [f"  {deck}: champion {p(told['champion'])};"]
+        for name in names:
+            if name in told:
+                whole = told["champion"][0]
+                share = told[name][0] / whole if whole else math.nan
+                parts.append(f"{name} {p(told[name])} ({share:.2f});")
+        lines.append(" ".join(parts))
+    teachers = result.get("teachers")
+    if teachers:
+        lines.append(
+            f"Beside, the champions that taught, each on its own deck: {teachers['mean'] * 100:+.1f}"
+            f" points on average, {teachers['deviation'] * 100:.1f} their deviation, "
+            f"{teachers['decks']} decks; "
+            + ", ".join(
+                f"{deck}'s over {share:.0%} of theirs" for deck, share in teachers["under"].items()
+            )
+        )
+    return "\n".join(lines)
+
+
 # The report.
 
 
@@ -1027,6 +1141,11 @@ def main() -> None:
     drawing_others.add_argument("--taught", type=int, nargs="+", default=[1, 2])
     drawing_others.add_argument("--seed", type=int, default=2012)
     drawing_others.add_argument("--among", choices=AMONG, default="untaught")
+    new_decks = commands.add_parser("new-decks-report")
+    new_decks.add_argument("clusters", type=Path)
+    new_decks.add_argument("directory", type=Path)
+    new_decks.add_argument("--names", nargs="+", default=["37m-record", "16m-record"])
+    new_decks.add_argument("--before", type=Path, default=None)
     lengths = commands.add_parser("lengths-report")
     lengths.add_argument("clusters", type=Path)
     lengths.add_argument("directory", type=Path)
@@ -1083,6 +1202,11 @@ def main() -> None:
     elif args.command == "others":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         print(" ".join(others(found, args.taught, args.seed, args.among)))
+    elif args.command == "new-decks-report":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        result = new_decks_report(found, args.directory, args.names, args.before)
+        (args.directory / "report.json").write_text(json.dumps(result, indent=1) + "\n")
+        print(new_decks_shown(result, args.names))
     elif args.command == "lengths-report":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         result = lengths_report(found, args.directory, found["test"], args.points, args.arm)

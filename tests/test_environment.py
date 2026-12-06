@@ -172,3 +172,17 @@ def test_a_choice_that_is_not_offered_is_refused(environment):
 def test_an_unknown_deck_is_refused(environment):
     with pytest.raises(DuelError, match="no deck"):
         environment.start(pilots(7, ["blackwing", "no-such-deck"]))
+
+
+def test_a_folder_of_further_lists_is_seated_as_the_games_decks_are(tmp_path, monkeypatch):
+    from ygo_training.environment import EXTRA_DECKS, deck_folders, listed
+
+    source = ROOT / "data/decks/games/game-0001.ydk"
+    (tmp_path / "outside-0001.ydk").write_text(source.read_text())
+    monkeypatch.setenv(EXTRA_DECKS, str(tmp_path))
+    assert "outside-0001" in listed(ROOT)
+    assert deck_folders(ROOT).decode().split(":")[-1] == str(tmp_path)
+    with Environment(ROOT) as opened:
+        assert opened.decklist("outside-0001") == opened.decklist("game-0001")
+        over = play(opened, pilots(7, ["outside-0001", "blackwing"]))[2]
+        assert over["winner"] in (0, 1, 2)

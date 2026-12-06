@@ -32,6 +32,10 @@ DECKS_DIRECTORY = f"{POLICIES_DIRECTORY}/decks"
 # Lists no policy was written for, each a deck named by its file, the generic
 # policy its pilot: the Decks of the games of the era, under neutral names.
 GAME_DECKS = "data/decks/games"
+# Folders of further lists, outside the repository, read as `GAME_DECKS` is: decks no
+# network was trained on that a test seats (experiments/2026-12-06-new-deck-champions.md),
+# separated as PATH's folders are.
+EXTRA_DECKS = "YGO_EXTRA_DECKS"
 LIBRARY = "target/release/libygo_env.so"
 BUILD_COMMAND = "cargo build --release"
 
@@ -169,17 +173,25 @@ def pool(root: str | Path = ".") -> dict[str, str]:
     return {str(entry["id"]): str(entry["deck"]) for entry in entries}
 
 
+def extra_folders() -> list[Path]:
+    """The folders `EXTRA_DECKS` names, if any."""
+    return [Path(folder) for folder in os.environ.get(EXTRA_DECKS, "").split(os.pathsep) if folder]
+
+
 def listed(root: str | Path = ".") -> list[str]:
-    """The decks of `GAME_DECKS`, which can be seated as the pool's can."""
-    return sorted(path.stem for path in (Path(root).resolve() / GAME_DECKS).glob("*.ydk"))
+    """The decks of `GAME_DECKS` and of the folders `EXTRA_DECKS` names, which can be
+    seated as the pool's can."""
+    folders = [Path(root).resolve() / GAME_DECKS, *extra_folders()]
+    return sorted(path.stem for folder in folders for path in folder.glob("*.ydk"))
 
 
 def deck_folders(root: Path) -> bytes:
-    """The folders of the deck lists, as the library takes them: the policies', and
-    `GAME_DECKS` where the root has them."""
+    """The folders of the deck lists, as the library takes them: the policies',
+    `GAME_DECKS` where the root has them, and those `EXTRA_DECKS` names."""
     folders = [root / DECKS_DIRECTORY]
     if (root / GAME_DECKS).is_dir():
         folders.append(root / GAME_DECKS)
+    folders += extra_folders()
     return os.pathsep.join(map(str, folders)).encode()
 
 

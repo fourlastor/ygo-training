@@ -498,3 +498,44 @@ def test_the_lengths_report_tells_each_points_share_of_the_last(tmp_path: Path):
     assert longer["pooled"]["960"]["last adds"][0] == pytest.approx(2 / 64)
     shown = tool.lengths_shown(longer, [960, 2040])
     assert "2040 adds" in shown and "Each champion:" in shown
+
+
+def test_the_new_decks_report_reads_the_students_against_each_decks_champion(tmp_path: Path):
+    found = found_clusters()
+    found["clusters"] |= {"n1": 0, "n2": 1}
+    found["test"] = ["n1", "n2"]
+    opponents = ["a", "b", "c", "d", "e", "f"]
+
+    def file(path: Path, rate: float) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        won = round(100 * rate)
+        measure_file(path, {"x-vs-met-checkpoint": {o: (won, 100 - won, 100) for o in opponents}})
+
+    out, before = tmp_path / "out", tmp_path / "before"
+    # n1: the champion gains 0.2, the student 0.15 (three quarters); n2: 0.1 and 0.05 (a
+    # half). The other student was measured on n1 alone, and keeps all of it.
+    for deck, start, champion, student in (("n1", 0.5, 0.7, 0.65), ("n2", 0.4, 0.5, 0.45)):
+        file(out / deck / "start.json", start)
+        file(out / deck / "clusters-960.json", champion)
+        file(out / deck / "37m-record.json", student)
+    file(out / "n1" / "16m-record.json", 0.7)
+    # The champions that taught: 0.1 and 0.3 on their own decks.
+    for place, gained in (("cluster-0/a", 0.1), ("cluster-1/d", 0.3)):
+        file(before / place / "start.json", 0.5)
+        file(before / place / "single.json", 0.5 + gained)
+    result = tool.new_decks_report(found, out, ["37m-record", "16m-record"], before)
+    wide = result["names"]["37m-record"]
+    assert result["decks"]["n1"]["champion"][0] == pytest.approx(0.2)
+    assert wide["share"] == pytest.approx(0.10 / 0.15)
+    assert wide["keeps"][0] == pytest.approx((0.0 - 0.025) / 2)
+    assert wide["loses"][0] == pytest.approx((0.05 + 0.0) / 2)
+    assert wide["reading"] == "not told apart"
+    narrow = result["names"]["16m-record"]
+    assert narrow["decks"] == 1 and narrow["share"] == pytest.approx(1.0)
+    assert narrow["reading"] == "keeps it"
+    teachers = result["teachers"]
+    assert teachers["decks"] == 2 and teachers["mean"] == pytest.approx(0.2)
+    assert teachers["under"] == {"n1": pytest.approx(0.5), "n2": pytest.approx(0.0)}
+    shown = tool.new_decks_shown(result, ["37m-record", "16m-record"])
+    assert "37m-record keeps a new deck's champion's gain: not told apart" in shown
+    assert "n2: champion +10.0 ± 0.0; 37m-record +5.0 ± 0.0 (0.50);" in shown

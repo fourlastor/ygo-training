@@ -696,6 +696,16 @@ Blackwing list, and `eval_suites/ygo-policies-blackwing-wide.json` the
 Blackwing screen with 512 games a pairing, its first 128 the screen's own
 ([Darker Than Black](../experiments/2026-10-19-darker-than-black.md)).
 
+Lists outside the repository are seated as the pool's are, by name, where
+`YGO_EXTRA_DECKS` names their folders (separated as `PATH`'s are): each
+`.ydk` there is a deck named by its file's stem, played by the generic pilot
+where a pilot plays it, and every command that names decks takes it, `train`
+and `evaluate-suite` among them. The environment does not open where such
+a list has the name of a deck or a pilot it already has.
+`experiments/commands/new-deck-champions.sh` makes champions of such decks
+and measures them beside the 256 students
+([Champions of new decks](../experiments/2026-12-06-new-deck-champions.md)).
+
 ```sh
 uv run python -m ygo_training evaluate-suite \
   runs/a/checkpoints/model-02279.pt runs/b/checkpoints/model-02279.pt \
