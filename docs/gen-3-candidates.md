@@ -219,6 +219,29 @@ Most of the changes can be read at the pool's scale in one of two places.
         cards, or with how near the deck is to one of the pool's;
       - a student's share kept on decks held out of its distillation, read beside the
         decks taught, as a measure of each generation.
+14. **Any deck: the game and the cards.**
+    - The aim set on 2026-12-06 for gen 3, once 13 was read, gen 2 being finished first: a
+      network that plays a deck it was never trained on as a player who knows the cards
+      does, well from the first duels and better after a few. Ours keeps a tenth of the
+      deck's own champion's gain.
+    - What such a player has that the network lacks: the cards' text read for what it
+      says, and thinking ahead at a decision. A language model that never played a duel
+      won some games against batch seven, watched, not measured. Our networks know a card
+      only by an identity learned in the duels it was played in (format 15 holds no text),
+      and answer in one pass.
+    - Routes, none designed:
+      - cards known by their text alone, with no identity of their own, at the pool's
+        scale (11), the text read better than one fixed vector: its mechanics from the
+        scripts, or a language model's reading of it;
+      - decks it cannot learn by heart: lists drawn anew from the pool's cards, or its
+        decks' variants, so that only what holds for a card pays;
+      - thinking ahead with the engine, which knows every card's rules: a search at play
+        (the section below);
+      - a language model's knowledge brought in: its reading of each card, or its first
+        duels of a new deck as a start;
+      - a few duels' practice: how fast a new deck is learned, and from the student (13).
+    - Read by 13's measure: the share of a deck's own champion's gain kept on decks held
+      out of all training.
 
 ## An extension of a generation, not a priority
 
