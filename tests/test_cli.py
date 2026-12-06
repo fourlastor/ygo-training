@@ -775,7 +775,7 @@ def test_a_branch_started_again_goes_on_at_the_learning_rate_its_checkpoint_keep
 
 
 def test_what_the_card_ran_out_of_memory_for_is_started_again_so_many_times_at_most(
-    monkeypatch, tmp_path
+    monkeypatch, tmp_path, capsys
 ):
     waited, started = [], []
 
@@ -795,6 +795,11 @@ def test_what_the_card_ran_out_of_memory_for_is_started_again_so_many_times_at_m
     with pytest.raises(Started):
         start_again(short, args, suite)
     assert started == [(sys.executable, [sys.executable, "-m", "ygo_training", *suite])]
+    # What ran out is told before it starts again.
+    told = capsys.readouterr().err
+    assert told.index("RuntimeError: CUDA error: out of memory") < told.index(
+        "The card ran out of memory: started again"
+    )
     assert waited == [120.0]
     assert os.environ[TRIED] == "1"
     # Past its tries, an error of another kind, or another command: raised as it was.

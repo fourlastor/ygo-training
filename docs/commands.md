@@ -545,7 +545,8 @@ training that has made updates goes on from its latest checkpoint
 (`--continue`) for the updates it had left, at the learning rate that
 checkpoint keeps; anything else starts as it began. A stop asked
 (`--stop-file`) ends it instead. The card's memory, MPS's too, is let go of
-as it starts again.
+as it starts again. What ran out, and where, is told before it does, as an
+error ending the process would tell it.
 
 `run.json` records the run's protocol, and a continuation that changes it is
 refused. The protocol includes `duel_revisions`: the commits of the pilots,

@@ -9,6 +9,7 @@ import os
 import shlex
 import sys
 import time
+import traceback
 from pathlib import Path
 from typing import Any
 
@@ -970,8 +971,9 @@ def started_again(argv: list[str], args: argparse.Namespace) -> list[str]:
 def start_again(error: BaseException, args: argparse.Namespace, argv: list[str]) -> None:
     """A training or a suite the card ran out of memory for, started again in
     this process's place after CARD_MEMORY_WAIT seconds, CARD_MEMORY_TRIES
-    times at most; anything else, past them, or where a stop is asked before
-    it starts again (`--stop-file`), raises ``error`` as it was."""
+    times at most, the error told first; anything else, past them, or where a
+    stop is asked before it starts again (`--stop-file`), raises ``error`` as
+    it was."""
     tried = int(os.environ.get(TRIED, "0"))
     if (
         args.func not in (train, evaluate_suite_checkpoints)
@@ -981,6 +983,8 @@ def start_again(error: BaseException, args: argparse.Namespace, argv: list[str])
     ):
         raise error
     again = started_again(argv, args)
+    # What ran out, and where, as an error ending the process would tell it.
+    traceback.print_exception(error, file=sys.stderr)
     print(
         f"The card ran out of memory: started again in {CARD_MEMORY_WAIT:g} s "
         f"({tried + 1} of {CARD_MEMORY_TRIES}): {shlex.join(again)}",
