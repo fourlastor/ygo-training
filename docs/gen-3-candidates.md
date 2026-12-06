@@ -248,7 +248,16 @@ Most of the changes can be read at the pool's scale in one of two places.
         Sokoban that solves more levels given more steps (Guez et al. 2019), recursive
         networks of a few million weights on hard puzzles (2025). Those tasks show
         everything and are learned from exact answers; ours hides cards and teaches by
-        results. Untested here;
+        results. Untested here. Agreed on 2026-12-06 to be planned as a line of work of
+        gen 3, not a probe: our recipe took months of experiments to reach what it is, and
+        one cheap run of an approach so different would mostly test its first settings; a
+        run that does not pay is not a conclusion. It needs a way to iterate fast first,
+        stages that do not end it early (whether the passes are used at all, then whether
+        what they learn carries to decks not taught, then the comparison with our
+        students), a network bootstrapped from ours and one made from scratch, and an
+        investment counted in weeks. One fast measure: positions from recorded duels with
+        a winning line the engine can check, a win in the turn or a line of several
+        answers, where a network that reasons solves more as it is given more passes;
       - a language model's knowledge brought in: its reading of each card, or its first
         duels of a new deck as a start;
       - a few duels' practice: how fast a new deck is learned, and from the student (13).
