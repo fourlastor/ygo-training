@@ -188,6 +188,24 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Duels aimed at a deck's weaker pairings, or narrow specialists distilled in, were
       discussed on 2026-11-07. Nothing is designed.
     - The exploiters (5) are one form of it.
+13. **A deck the student was not taught.**
+    - On three new decks of known cards, each deck's own champion gains +14.2 points over
+      batch seven; the 256 champions' students keep 0.11 and 0.18 of it, where they keep
+      0.85 and 0.78 on the decks they were taught
+      ([2026-12-06](../experiments/2026-12-06-new-deck-champions.md)). The champions' gain
+      holds against another family's AI
+      ([2026-12-06](../experiments/2026-12-06-new-deck-champions-against-the-ai.md)).
+    - So the student is a generalist of the decks it was taught. On a deck it was not, it
+      brings little more than batch seven does, though it knows the cards.
+    - Raised on 2026-12-06 as a question to understand before the word is relied on.
+      Nothing is designed. What would tell it:
+      - how fast a new deck's champion gains: its checkpoints at 320 and 640 updates, kept,
+        beside 960; and whether a champion started from the student gains sooner than one
+        from batch seven;
+      - whether the share kept rises with how many teachers' decks hold the new deck's
+        cards, or with how near the deck is to one of the pool's;
+      - a student's share kept on decks held out of its distillation, read beside the
+        decks taught, as a measure of each generation.
 
 ## An extension of a generation, not a priority
 
