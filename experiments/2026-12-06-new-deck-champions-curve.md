@@ -1,14 +1,15 @@
 # The curve of the new decks' champions
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-06, once the 256 champions' students were read on decks they were not
 taught: how fast a champion learns a deck no network was trained on, from the checkpoints at
 320 and 640 updates the three champions of
 [Champions of new decks](2026-12-06-new-deck-champions.md) kept when they were made. Agreed
-the same day, its design and reading fixed below before it runs, on the development machine.
+the same day, its design and reading fixed below before it ran, on the development machine.
+Read the same day.
 
-**Last updated:** 2026-12-06 (agreed)
+**Last updated:** 2026-12-06 (read: 0.85 of a new deck's champion's gain is there by 320 updates, sooner than the pool's champions')
 
 The question:
 - How much of a new deck's champion's gain over batch seven is there at a third and at two
@@ -67,3 +68,44 @@ What follows, as proposed when it was agreed:
 - Where a new deck's champion holds most of its gain by 320 updates, a shorter champion for a
   deck brought in is weighed on these figures, as the pool's champions' length was weighed on
   theirs.
+
+## Results (read on 2026-12-06)
+
+Each checkpoint's gain over batch seven on its deck's deals, the decks met each cluster
+alike, and its share of the gain of the champion as made, the mean at 960
+(`analysis/new-deck-champions/curve/report.txt` and `lengths.txt`), in points:
+
+| Deck | 320 updates | 640 updates | 960 updates | The mean at 960 |
+|---|---|---|---|---|
+| `rd-0001` | +6.6 ± 0.6 (0.73) | +8.1 ± 0.6 (0.89) | +9.0 ± 0.6 (1.00) | +9.0 ± 0.7 |
+| `rd-0002` | +6.0 ± 0.5 (0.79) | +6.6 ± 0.5 (0.87) | +7.5 ± 0.5 (0.99) | +7.6 ± 0.5 |
+| `rd-0003` | +23.5 ± 0.7 (0.90) | +25.5 ± 0.7 (0.98) | +26.2 ± 0.7 (1.01) | +26.0 ± 0.7 |
+| The three pooled | +12.0 ± 0.4 (0.85) | +13.4 ± 0.4 (0.94) | +14.2 ± 0.4 (1.00) | +14.2 ± 0.4 |
+
+- Paired deal by deal against the champion as made, the checkpoint at 320 updates is
+  +1.4 ± 0.3 points over three quarters of its gain and +4.9 ± 0.3 over half; at 640,
+  +2.8 ± 0.2 and +6.3 ± 0.3.
+- The single checkpoints' curve: 0.84 of the gain at 960 by 320 updates, 0.94 by 640. The
+  checkpoint at 960 adds +2.2 ± 0.5 points to that at 320 and +0.8 ± 0.5 to that at 640
+  (errors as if measured apart, which overstates them). The mean adds nothing over the single
+  checkpoint at 960.
+
+Told beside:
+- **Sooner than the pool's champions.** The pool's sixteen reached 0.64 of their gain by 240
+  updates and 0.83 by 480, of +5.9 points; they were made before a champion's other seat was
+  held to batch seven, a change not told apart from it. The new decks' champions reach 0.84
+  by 320, of a gain more than twice as large.
+- **The students beside the curve.** On these decks `37m-record` gains +1.5 points and
+  `16m-record` +2.5: an eighth and a fifth of what each deck's champion has at 320 updates.
+
+## Conclusion
+
+**Most of it early.** A new deck's champion has 0.85 of its gain at a third of its length, 0.94
+at two thirds, every deck at least 0.73 at a third. What batch seven lacks on a deck of known
+cards is learned sooner than what the pool's champions add to theirs. 320 updates are 166,400
+of the deck's duels.
+- As proposed when it was agreed: a shorter champion for a deck brought in is weighed on these
+  figures. One of 320 updates would hold some 0.85 of the gain at a third of the updates.
+- The curve is the baseline against which a champion started from a student is read, if one
+  is made (`docs/gen-3-candidates.md`, 13).
+

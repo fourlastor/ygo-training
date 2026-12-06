@@ -217,10 +217,11 @@ Most of the changes can be read at the pool's scale in one of two places.
       opponents, and not to the student's other decks.
     - Raised on 2026-12-06 as a question to understand before the word is relied on.
       Nothing is designed. What would tell it:
-      - how fast a new deck's champion gains: its checkpoints at 320 and 640 updates, kept,
-        beside 960 (the three new decks' champions keep them, the lots' champions only
-        their last); and whether a champion started from the student gains sooner than
-        one from batch seven;
+      - how fast a new deck's champion gains: read on 2026-12-06, 0.85 of its gain by 320
+        updates and 0.94 by 640, sooner than the pool's champions
+        ([the curve](../experiments/2026-12-06-new-deck-champions-curve.md)); and whether a
+        champion started from the student gains sooner than one from batch seven, read
+        against that curve;
       - whether the share kept rises with how many teachers' decks hold the new deck's
         cards, or with how near the deck is to one of the pool's;
       - a student's share kept on decks held out of its distillation, read beside the
