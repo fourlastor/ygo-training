@@ -8,7 +8,8 @@ starts. Agreed the same day, its design and reading fixed below before it runs, 
 development machine's queue once the new decks' champions are made.
 
 **Last updated:** 2026-12-07 (read: the mean at 960 gains over batch seven, +10.6 ± 0.4
-points, and over its start, +17.0 ± 0.4; it is the bosses' player)
+points, and over its start, +17.0 ± 0.4; it is the bosses' player, released as
+`model/earthbound-bosses`)
 
 The question:
 - Does one network, trained from a champion on the bosses' decks in the duels the game
@@ -102,7 +103,8 @@ each cluster of opponents alike (`tools/boss_decks.py report`;
 
 **The network is the bosses' player.** As fixed when it was agreed, the mean at 960 gains
 over batch seven, and it is the one seated: `runs/boss-decks/bosses-3-mean/960.pt`, in
-seat 1 with each boss's rule, handed to the game on 2026-12-07. Its scores are against the
+seat 1 with each boss's rule, handed to the game on 2026-12-07 and released as
+[earthbound-bosses](../models/earthbound-bosses.md) (`model/earthbound-bosses`). Its scores are against the
 pool's decks played by batch seven, which stand for the persons the bosses meet, not
 against the game's own opponents.
 
