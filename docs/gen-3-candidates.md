@@ -195,13 +195,26 @@ Most of the changes can be read at the pool's scale in one of two places.
       ([2026-12-06](../experiments/2026-12-06-new-deck-champions.md)). The champions' gain
       holds against another family's AI
       ([2026-12-06](../experiments/2026-12-06-new-deck-champions-against-the-ai.md)).
-    - So the student is a generalist of the decks it was taught. On a deck it was not, it
-      brings little more than batch seven does, though it knows the cards.
+    - The same on the pool's own decks, read the same day from measures already made
+      (`analysis/students-untaught-decks/report.txt`). The rest of the pool the students
+      were measured on is sixteen decks, one of each cluster, whose champions were made
+      after the 256. On the same deals, those champions gain +5.4 ± 0.2 points over batch
+      seven, near the teachers' +6.1 on their own decks. `37m-record`, `16m-record` and
+      `16m` keep 0.10, 0.09 and 0.07 of it (+0.5, +0.5 and +0.4 ± 0.2). Batch seven was
+      trained on these decks; the students were not taught them.
+    - What a champion adds carries to opponents it never met. Against the 32 decks held out
+      of all training, the same sixteen champions gain +4.8 ± 0.3 points, against
+      +5.4 ± 0.1 against the decks met.
+    - So the student is a generalist of the decks it was taught. On a deck it was not, a
+      new list or the pool's own, it brings little more than batch seven does, though it
+      knows the cards. What a champion adds is its own deck's play: it carries to other
+      opponents, and not to the student's other decks.
     - Raised on 2026-12-06 as a question to understand before the word is relied on.
       Nothing is designed. What would tell it:
       - how fast a new deck's champion gains: its checkpoints at 320 and 640 updates, kept,
-        beside 960; and whether a champion started from the student gains sooner than one
-        from batch seven;
+        beside 960 (the three new decks' champions keep them, the lots' champions only
+        their last); and whether a champion started from the student gains sooner than
+        one from batch seven;
       - whether the share kept rises with how many teachers' decks hold the new deck's
         cards, or with how near the deck is to one of the pool's;
       - a student's share kept on decks held out of its distillation, read beside the
