@@ -3,9 +3,11 @@ as the worker runs it, on a checkout of its own."""
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import importlib.util
 import os
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -54,13 +56,33 @@ def task(commit: str, command: str, **more) -> dict:
     )
 
 
+ZSTD = shutil.which("zstd")
+needs_zstd = pytest.mark.skipif(ZSTD is None, reason="the machine has no zstd")
+
+
+def kept(logs: Path) -> Path:
+    """Where a task's log is kept once the task has ended: compressed where the
+    machine has zstd."""
+    return logs / ("try-1.log.zst" if ZSTD else "try-1.log")
+
+
+def told(logs: Path) -> str:
+    """Everything the task's log holds, compressed or not."""
+    running = logs / "try-1.log"
+    if running.exists():
+        return running.read_text()
+    return subprocess.run(
+        ["zstd", "-dcq", str(logs / "try-1.log.zst")], capture_output=True, text=True, check=True
+    ).stdout
+
+
 def test_a_task_runs_in_the_checkout_at_its_commit_with_its_variables(place):
     checkout, (first, second), logs = place
     done = tool.run(task(first, 'cat told.txt > seen.txt; echo "said $SAID"', env=["SAID=it"]))
-    assert done == {"exit": 0, "log": str(logs / "try-1.log"), "commit": first}
+    assert done == {"exit": 0, "log": str(kept(logs)), "commit": first}
     assert git(checkout, "rev-parse", "HEAD") == first
     assert (checkout / "seen.txt").read_text() == "first"
-    log = (logs / "try-1.log").read_text()
+    log = told(logs)
     assert f"try at {first}, low priority, 1 hours" in log
     assert "SAID=it" in log and "said it" in log and log.rstrip().endswith("exited 0")
     # The next task moves the checkout to its own commit.
@@ -72,7 +94,7 @@ def test_a_task_that_fails_fails_its_job_and_says_where_its_log_is(place):
     _, (first, _), logs = place
     with pytest.raises(RuntimeError, match="exited 3: .*try-1.log"):
         tool.run(task(first, "echo before; exit 3"))
-    assert "before" in (logs / "try-1.log").read_text()
+    assert "before" in told(logs)
 
 
 def test_no_task_runs_over_changes_to_what_the_checkout_tracks(place):
@@ -165,7 +187,7 @@ def test_a_task_told_to_stop_lets_its_command_stop_what_runs_in_a_group_of_its_o
     assert tool.told_to_stop("try-1")
     _, status = os.waitpid(child, 0)
     assert os.waitstatus_to_exitcode(status) == 0
-    assert "stopped" in (logs / "try-1.log").read_text()
+    assert "stopped" in told(logs)
     assert not (logs / "try-1.horse").exists()
     assert not tool.told_to_stop("try-1")
     pid = int(started.read_text())
@@ -246,7 +268,7 @@ def test_a_task_runs_with_the_machines_settings_its_own_variables_first(place, m
     assert seen[0] == f"at once 4 threads 8 stop {stop} cores none"
     assert int(seen[1]) >= 7
     assert seen[2].endswith(": 0")
-    log = (logs / "try-1.log").read_text()
+    log = told(logs)
     assert "THREADS=8" in log and "by day: NICE=7 THREADS=4 CORES=0 AT_ONCE=4" in log
 
 
@@ -258,7 +280,7 @@ def test_a_task_that_ends_while_the_queue_is_paused_fails_as_paused(place):
     stop.touch()
     with pytest.raises(RuntimeError, match="paused: resume queues it again"):
         tool.run(task(first, command))
-    log = (logs / "try-1.log").read_text()
+    log = told(logs)
     assert "Stopped as asked" in log and log.rstrip().endswith("paused")
     stop.unlink()
     assert tool.run(task(first, command))["exit"] == 0
@@ -305,3 +327,40 @@ def test_a_checkouts_submodules_are_filled_from_another_checkouts_copies(place, 
     monkeypatch.setenv("YGO_QUEUE_SUBMODULES", str(main))
     tool.run(task(git(main, "rev-parse", "HEAD"), "cat inner/inside.txt > seen.txt"))
     assert (worker / "seen.txt").read_text() == "inside"
+
+
+@needs_zstd
+def test_a_tasks_log_is_kept_compressed_once_it_ends_a_task_queued_again_adding_its_own(place):
+    _, (first, _), logs = place
+    tool.run(task(first, "echo once"))
+    with pytest.raises(RuntimeError, match="exited 3: .*try-1.log.zst"):
+        tool.run(task(first, "echo twice; exit 3"))
+    assert sorted(path.name for path in logs.iterdir()) == ["try-1.log.zst"]
+    log = told(logs)
+    assert log.index("once") < log.index("exited 0") < log.index("twice")
+    assert log.rstrip().endswith("exited 3")
+
+
+@needs_zstd
+def test_the_end_of_a_log_is_read_compressed_or_not(place, capsys):
+    _, (first, _), logs = place
+    tool.run(task(first, "echo said"))
+    tool.log(argparse.Namespace(job="try-1", lines=2))
+    printed = capsys.readouterr().out.splitlines()
+    assert printed[0] == str(logs / "try-1.log.zst")
+    assert printed[1] == "said" and printed[2].endswith("exited 0") and len(printed) == 3
+    running = logs / "other.log"
+    running.write_text("one\ntwo\nthree\n")
+    tool.log(argparse.Namespace(job="other", lines=2))
+    assert capsys.readouterr().out == f"{running}\ntwo\nthree\n"
+
+
+def test_a_log_stays_as_it_is_where_it_cannot_be_compressed(tmp_path, monkeypatch):
+    log = tmp_path / "try-1.log"
+    log.write_text("said\n")
+    failing = shutil.which("false")
+    monkeypatch.setattr(tool.shutil, "which", lambda _name: failing)
+    assert tool.compressed(log) == log
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["try-1.log"]
+    monkeypatch.setattr(tool.shutil, "which", lambda _name: None)
+    assert tool.compressed(log) == log and log.read_text() == "said\n"

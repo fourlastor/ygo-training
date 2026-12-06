@@ -60,7 +60,10 @@ ssh daniele@luna ygo-training/queue/luna-queue requeue champions-gishki-1a2b3c
 - `list`: by priority, the tasks running, queued (in their order), waiting
   for a task before them, failed, and the last ten finished.
 - `log JOB`: the end of a task's log (`~/ygo-training/queue/logs/JOB.log`),
-  which holds what it was told and everything it printed.
+  which holds what it was told and everything it printed. Once the task has
+  ended its log is kept compressed, `JOB.log.zst` (zstd, where the machine has
+  it; a task queued again adds its own to the end): `log` reads either, and
+  `zstdcat` the whole of one.
 - `cancel JOB`: out of the queue, or stopped where it runs, with what its
   command runs at once: it returns when they are gone.
 - `requeue JOB`: a failed or stopped task, queued again.

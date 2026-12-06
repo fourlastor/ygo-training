@@ -40,10 +40,12 @@ commit to commit.
 from __future__ import annotations
 
 import argparse
+import collections
 import datetime as dt
 import os
 import re
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -84,6 +86,38 @@ def stop_file() -> Path:
 
 def logs() -> Path:
     return Path(os.environ.get("YGO_QUEUE_LOGS", Path.home() / "ygo-training/queue/logs"))
+
+
+def compressed(log: Path) -> Path:
+    """A task's log once the task has ended: compressed (zstd) onto the end of
+    LOG.zst, and LOG removed. A task queued again adds its own the same way:
+    zstd's frames read one after another as one text. Where the machine has no
+    zstd, or it fails, LOG stays as it is."""
+    zstd = shutil.which("zstd")
+    if zstd is None or not log.is_file():
+        return log
+    kept = log.with_name(log.name + ".zst")
+    part = log.with_name(log.name + ".zst.part")
+    try:
+        done = subprocess.run(
+            ["nice", "-n", "19", zstd, "-q", "-f", "-6", str(log), "-o", str(part)],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+        if done.returncode:
+            part.unlink(missing_ok=True)
+            return log
+        if kept.exists():
+            with kept.open("ab") as onto, part.open("rb") as added:
+                shutil.copyfileobj(added, onto)
+            part.unlink()
+        else:
+            part.rename(kept)
+    except OSError:
+        return log
+    log.unlink()
+    return kept
 
 
 def redis_url() -> str:
@@ -281,9 +315,10 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
     (filled from the checkout YGO_QUEUE_SUBMODULES names, where it names one),
     its command from the checkout's root with the machine's settings for this
     hour and its own variables beside the worker's, everything it prints in
-    its log. A checkout with changes of its own to what it tracks is left as
-    it is, and the task fails. A task that ends while the queue is paused
-    (`pause`) fails as paused, for `resume` to queue it again."""
+    its log, compressed once it ends (`compressed`). A checkout with changes
+    of its own to what it tracks is left as it is, and the task fails. A task
+    that ends while the queue is paused (`pause`) fails as paused, for
+    `resume` to queue it again."""
     where = checkout()
     if git(where, "status", "--porcelain", "--untracked-files=no"):
         raise RuntimeError(f"{where} has changes of its own: no task runs over them")
@@ -310,57 +345,64 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
     job = os.environ.get("RQ_JOB_ID") or f"{task['name']}-{uuid.uuid4().hex[:6]}"
     log = logs() / f"{job}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    with log.open("a", encoding="utf8") as told:
-        told.write(
-            f"{now()} {task['name']} at {task['commit']}, {task['priority']} priority, "
-            f"{task['hours']:g} hours\n"
-            + "".join(f"  {name}={value}\n" for name, value in task["env"].items())
-            + (
-                f"  by {mode}: "
-                + " ".join(f"{name}={value}" for name, value in settings.items())
-                + "\n"
-                if settings
-                else ""
+    paused = False
+    try:
+        with log.open("a", encoding="utf8") as told:
+            told.write(
+                f"{now()} {task['name']} at {task['commit']}, {task['priority']} priority, "
+                f"{task['hours']:g} hours\n"
+                + "".join(f"  {name}={value}\n" for name, value in task["env"].items())
+                + (
+                    f"  by {mode}: "
+                    + " ".join(f"{name}={value}" for name, value in settings.items())
+                    + "\n"
+                    if settings
+                    else ""
+                )
+                + f"  {task['command']}\n"
             )
-            + f"  {task['command']}\n"
-        )
-        told.flush()
-        process = subprocess.Popen(
-            [*runs, "bash", "-c", task["command"]],
-            cwd=where,
-            env={**os.environ, **given},
-            stdout=told,
-            stderr=subprocess.STDOUT,
-        )
-        horse = logs() / f"{job}.horse"
-        horse.write_text(str(os.getpid()))
-        previous = signal.signal(signal.SIGTERM, stop_told)
-        try:
-            code = process.wait()
-        except BaseException:
-            # A timeout, or the horse asked to stop: the command goes with it.
-            stopped(process)
-            told.write(f"{now()} stopped\n")
-            raise
-        finally:
-            signal.signal(signal.SIGTERM, previous)
-            horse.unlink(missing_ok=True)
-        told.write(f"{now()} exited {code}\n")
-        if stop_file().exists():
-            # Stopped as asked, or ended while the queue was paused: either way
-            # it is queued again at `resume`, and goes on from where it stands.
-            running = None
+            told.flush()
+            process = subprocess.Popen(
+                [*runs, "bash", "-c", task["command"]],
+                cwd=where,
+                env={**os.environ, **given},
+                stdout=told,
+                stderr=subprocess.STDOUT,
+            )
+            horse = logs() / f"{job}.horse"
+            horse.write_text(str(os.getpid()))
+            previous = signal.signal(signal.SIGTERM, stop_told)
             try:
-                from rq import get_current_job
-            except ImportError:  # run outside RQ's work horse: a try
-                pass
-            else:
-                running = get_current_job()
-            if running is not None:
-                running.meta["paused"] = True
-                running.save_meta()
-            told.write(f"{now()} paused\n")
-            raise RuntimeError(f"{task['name']} paused: resume queues it again ({log})")
+                code = process.wait()
+            except BaseException:
+                # A timeout, or the horse asked to stop: the command goes with it.
+                stopped(process)
+                told.write(f"{now()} stopped\n")
+                raise
+            finally:
+                signal.signal(signal.SIGTERM, previous)
+                horse.unlink(missing_ok=True)
+            told.write(f"{now()} exited {code}\n")
+            if stop_file().exists():
+                # Stopped as asked, or ended while the queue was paused: either way
+                # it is queued again at `resume`, and goes on from where it stands.
+                running = None
+                try:
+                    from rq import get_current_job
+                except ImportError:  # run outside RQ's work horse: a try
+                    pass
+                else:
+                    running = get_current_job()
+                if running is not None:
+                    running.meta["paused"] = True
+                    running.save_meta()
+                told.write(f"{now()} paused\n")
+                paused = True
+    finally:
+        # However it ended, its log is kept compressed from here on.
+        log = compressed(log)
+    if paused:
+        raise RuntimeError(f"{task['name']} paused: resume queues it again ({log})")
     if code:
         raise RuntimeError(f"{task['name']} exited {code}: {log}")
     return {"exit": code, "log": str(log), "commit": git(where, "rev-parse", "HEAD")}
@@ -431,12 +473,29 @@ def listed(_: argparse.Namespace) -> None:
 
 
 def log(args: argparse.Namespace) -> None:
+    """The end of a task's log: of LOG while the task runs, of LOG.zst once it
+    has ended (`compressed`)."""
     path = logs() / f"{args.job}.log"
-    if not path.is_file():
+    kept = path.with_name(path.name + ".zst")
+    if path.is_file():
+        with path.open(encoding="utf8", errors="replace") as lines:
+            end = collections.deque(lines, maxlen=args.lines)
+    elif kept.is_file():
+        with subprocess.Popen(
+            ["zstd", "-dcq", str(kept)],
+            stdout=subprocess.PIPE,
+            text=True,
+            encoding="utf8",
+            errors="replace",
+        ) as reading:
+            assert reading.stdout is not None
+            end = collections.deque(reading.stdout, maxlen=args.lines)
+        path = kept
+    else:
         raise SystemExit(f"No log at {path}")
-    lines = path.read_text(encoding="utf8", errors="replace").splitlines()
+    told = "".join(end)
     print(path)
-    print("\n".join(lines[-args.lines :]))
+    print(told, end="" if told.endswith("\n") else "\n")
 
 
 def cancel(args: argparse.Namespace) -> None:
