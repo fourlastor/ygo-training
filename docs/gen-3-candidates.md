@@ -232,7 +232,11 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Routes, none designed:
       - cards known by their text alone, with no identity of their own, at the pool's
         scale (11), the text read better than one fixed vector: its mechanics from the
-        scripts, or a language model's reading of it;
+        scripts, or a language model's reading of it. Doubted on 2026-12-06: to the network
+        a text is data, not reading; at most it tells similar effects apart, which the
+        test at thirteen decks did not show. Every card of the three new decks of 13 was
+        known, and the student still kept a tenth: what is missing is working out a
+        deck's play, not knowing its cards;
       - decks it cannot learn by heart: lists drawn anew from the pool's cards, or its
         decks' variants, so that only what holds for a card pays;
       - thinking ahead with the engine, which knows every card's rules: a search at play
