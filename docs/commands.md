@@ -3988,6 +3988,10 @@ A pilot told only that plays the duel two pilots play
 the cards of 2004 and 2005, against CHECKPOINT at its first choice (the
 generic pilot placing its cards for a list) or the pilots (`--pilot`): every
 pairing of the decks named, `--games` deals each, half with each side first.
+With `--their-decks` the AI plays those lists and our side the decks named,
+each of ours against each of its
+([New decks' champions against Rogue Duelist's AI](../experiments/2026-12-06-new-deck-champions-against-the-ai.md),
+`experiments/commands/new-deck-champions-ai.sh`, read by `tools/new_deck_outside.py`).
 The bridge needs `android/web/system-strings.js`, which its repository's build
 makes; one holding `export const systemStrings={};` does. `report` tells our
 side's share of the games won in all, by deck and by seat, and the games that

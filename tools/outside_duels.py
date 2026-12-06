@@ -2,12 +2,14 @@
 
     uv run python tools/outside_duels.py play OUT.json --bridge BRIDGE.mjs \\
         [--checkpoint CHECKPOINT | --pilot] --decks A.ydk B.ydk ... [--pool-decks NAME ...] \\
-        [--games 2] [--seed 2012] [--cards CARDS.json] [--node node] [--against outside|pilot]
+        [--their-decks C.ydk ...] [--games 2] [--seed 2012] [--cards CARDS.json] [--node node] \\
+        [--against outside|pilot]
     uv run python tools/outside_duels.py report OUT.json
     uv run python tools/outside_duels.py yardstick NETWORK-VS-AI.json PILOT-VS-AI.json \\
         NETWORK-VS-PILOT.json [--resamples 2000]
 
-`play`: every pairing of the decks named, each deck against each and itself, `--games`
+`play`: every pairing of the decks named, each deck against each and itself, or with
+`--their-decks` each of ours against each of those, the other side's alone; `--games`
 deals a pairing (half with each side first), our side played by `--checkpoint` at its first
 choice (its deck's pilot, or the generic one for a list no pilot was written for, placing its
 cards) or by the pilots themselves (`--pilot`), the other side by the outside AI. The outside
@@ -111,12 +113,14 @@ class Bridge:
         self.process.wait(timeout=30)
 
 
+def listed_deck(path: Path) -> dict[str, Any]:
+    """A `.ydk` list as a deck: its name, played in a deck of the pool's place, its cards."""
+    return {"name": path.stem, "id": PLACEHOLDER, "list": str(path.resolve()), **ydk(path)}
+
+
 def decks_of(args: argparse.Namespace, environment) -> list[dict[str, Any]]:
     """Each deck named: its name, the pool's deck or list it is, and its cards."""
-    found = []
-    for path in args.decks:
-        cards = ydk(path)
-        found.append({"name": path.stem, "id": PLACEHOLDER, "list": str(path.resolve()), **cards})
+    found = [listed_deck(path) for path in args.decks]
     for name in args.pool_decks:
         deck = environment.decks[name]
         found.append(
@@ -126,6 +130,12 @@ def decks_of(args: argparse.Namespace, environment) -> list[dict[str, Any]]:
 
 
 AGAINST = ("outside", "pilot")
+
+
+def pairings(ours: list[dict], theirs: list[dict]) -> list[tuple[dict, dict]]:
+    """Each of our side's decks against each of the other side's, or, where the other side
+    has none of its own, against each of ours and itself."""
+    return list(itertools.product(ours, theirs or ours))
 
 
 def seats_of(
@@ -259,13 +269,14 @@ def play(args: argparse.Namespace) -> None:
     done = {(g["ours"], g["theirs"], g["outside"], g["seed"]) for g in games}
     with Environment(ROOT) as environment:
         decks = decks_of(args, environment)
+        others = [listed_deck(path) for path in args.their_decks]
         bridge = None
         if args.against == "outside":
             if args.bridge is None:
                 raise SystemExit("--bridge names the outside AI's bridge")
             bridge = Bridge(args.node, args.bridge, args.cards)
         try:
-            for ours, theirs in itertools.product(decks, repeat=2):
+            for ours, theirs in pairings(decks, others):
                 for game in range(args.games):
                     seed = args.seed + game
                     outside = game % 2
@@ -511,6 +522,10 @@ def main() -> None:
     side.add_argument("--pilot", action="store_true")
     playing.add_argument("--decks", type=Path, nargs="*", default=[])
     playing.add_argument("--pool-decks", nargs="*", default=[])
+    playing.add_argument(
+        "--their-decks", type=Path, nargs="*", default=[],
+        help="the other side's lists, where they are not our side's",
+    )  # fmt: skip
     playing.add_argument("--games", type=int, default=2)
     playing.add_argument("--seed", type=int, default=2012)
     playing.add_argument("--device", default="cpu")

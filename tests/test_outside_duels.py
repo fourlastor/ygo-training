@@ -178,3 +178,14 @@ def test_a_duel_against_the_pilots_needs_no_outside_ai() -> None:
         )
     assert "failed" not in game and game["winner"] in (0, 1, None) and game["turns"] > 0
     assert game["asked"] == 0
+
+
+def test_the_other_side_plays_its_own_decks_where_they_are_named(tmp_path: Path) -> None:
+    for name in "abc":
+        (tmp_path / f"{name}.ydk").write_text("#main\n89631139\n#extra\n!side\n")
+    a, b, c = (tool.listed_deck(tmp_path / f"{name}.ydk") for name in "abc")
+    assert a["main"] == [89631139] and a["id"] == tool.PLACEHOLDER
+    named = [(ours["name"], theirs["name"]) for ours, theirs in tool.pairings([a], [b, c])]
+    assert named == [("a", "b"), ("a", "c")]
+    alone = [(ours["name"], theirs["name"]) for ours, theirs in tool.pairings([b, c], [])]
+    assert alone == [("b", "b"), ("b", "c"), ("c", "b"), ("c", "c")]

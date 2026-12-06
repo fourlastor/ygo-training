@@ -11,7 +11,8 @@ teachers holds, so that cards never seen are not part of the answer. Agreed the 
 design and reading fixed below before it runs, on the development machine.
 
 **Last updated:** 2026-12-06 (agreed; on the development machine's queue ahead of its lots of
-champions)
+champions; the same day its champions also set against Rogue Duelist's AI on that game's own
+decks: [New decks' champions against Rogue Duelist's AI](2026-12-06-new-deck-champions-against-the-ai.md))
 
 The question:
 - On a deck no network was trained on, made only of cards the 256 champions played, how much
