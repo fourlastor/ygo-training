@@ -3608,6 +3608,35 @@ gained: a tenth of a 16m's, a seventh of a 37m's. A student that asks its
 teachers on the card holds them besides: 256 networks of 7M, 6.9 GiB whole and
 1.6 GiB kept.
 
+## The lead head worked out only where it is asked for
+
+The lead head (`PolicyValueNet.lead`, from format 14) predicts each answer's
+lead over the pilot's answer. Since its loss went on 2026-11-05 nothing that
+plays or trains reads it, yet every call of the network worked it out over
+every answer. From 2026-12-07 only `evaluate` does: a call of the network
+(play and its CUDA graphs, the teachers, training's passes) and `parts` leave
+it unworked. Its weights stay in the network and in every checkpoint.
+
+- **The same answers and the same learning**: the scores, the values and
+  every gradient are the same to the bit, since no gradient reached the head
+  (`tests/test_ppo.py`; on the card too, under deterministic algorithms, with
+  the graphs' answers).
+- **Where it was spent**: in the forward alone, over every answer of every
+  decision, a share that grows with the network's width. On 2026-10-13 it was
+  measured at 7M among the changes to an update's time and gained nothing
+  that could be told apart (+0.01 ± 0.03 s an update).
+- **No memory**: what the head works out is freed before a step's peak.
+
+Measured on 2026-12-07 on the development machine's card, shared with champion
+runs: the same network called both ways, in pairs on the same 24 minibatches
+of 512 (144 pairs) and on play's calls at the graphs' widths (300 pairs).
+
+| what the head cost | 7M | 16m | 37m |
+|---|---|---|---|
+| a training step | 0.5 ± 0.2 ms of 22.6, 2% | 1.3 ± 0.4 ms of 31.9, 4% | 2.3 ± 0.5 ms of 67.1, 3.5% |
+| an answer with no gradient, a teacher's | 0.2 ± 0.1 ms of 4.5, 4% | 1.4 ± 0.1 ms of 13.5, 11% | 1.8 ± 0.4 ms of 22.7, 8% |
+| play's calls of 8, 64, 256 decisions | 4, 7, 4% | 6, 7, 5% | 9, 6, 11% |
+
 ## `status`
 
 ```sh

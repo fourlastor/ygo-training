@@ -697,7 +697,7 @@ def test_a_value_head_that_only_reads_sends_nothing_into_the_state():
     model = PolicyValueNet(embedding_dim=8, hidden_dim=16)
     tensor = batched(view(), view())
 
-    model.evaluate(tensor, detach_value=True)[1].sum().backward()
+    model(tensor, detach_value=True)[1].sum().backward()
 
     reached = {
         name.split(".")[0]
@@ -706,7 +706,7 @@ def test_a_value_head_that_only_reads_sends_nothing_into_the_state():
     }
     assert reached == {"value"}
     model.zero_grad()
-    model.evaluate(tensor)[1].sum().backward()
+    model(tensor)[1].sum().backward()
     assert float(model.state[0].weight.grad.abs().sum()) > 0.0
 
 
@@ -914,6 +914,39 @@ def test_the_model_predicts_a_lead_for_every_answer_and_none_where_there_is_none
         leads[~tensor["action_mask"]], torch.zeros_like(leads[~tensor["action_mask"]])
     )
     assert leads[tensor["action_mask"]].abs().sum() > 0
+
+
+@pytest.mark.parametrize("detach_value", [False, True])
+def test_a_call_of_the_model_works_out_no_lead_and_answers_as_evaluate_does(detach_value):
+    """Nothing that plays or trains reads the lead: a call of the model, and
+    its `parts`, leave the head unworked, with the answers and the gradients
+    `evaluate` gives, to the bit."""
+    torch.manual_seed(0)
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16)
+    tensor = batched(view(), view())
+    worked: list[int] = []
+    model.lead.register_forward_hook(lambda *_: worked.append(1))
+
+    def gradients(logits: torch.Tensor, value: torch.Tensor) -> dict[str, torch.Tensor]:
+        model.zero_grad()
+        (logits.masked_fill(~tensor["action_mask"], 0.0).sum() + value.sum()).backward()
+        return {
+            name: parameter.grad.clone()
+            for name, parameter in model.named_parameters()
+            if parameter.grad is not None
+        }
+
+    logits, value = model(tensor, detach_value=detach_value)
+    called = gradients(logits, value)
+    model.parts(tensor)
+    assert not worked
+    evaluated_logits, evaluated_value, _ = model.evaluate(tensor, detach_value=detach_value)
+    evaluated = gradients(evaluated_logits, evaluated_value)
+    assert worked == [1]
+    assert torch.equal(logits, evaluated_logits) and torch.equal(value, evaluated_value)
+    assert called.keys() == evaluated.keys()
+    assert not any(name.startswith("lead.") for name in called)
+    assert all(torch.equal(called[name], evaluated[name]) for name in called)
 
 
 def test_a_checkpoint_keeps_its_board_representation(tmp_path):

@@ -254,6 +254,8 @@ class PolicyValueNet(nn.Module):
         # The lead an answer is predicted to have over the pilot's (see
         # `evaluate`).  The last parameters of the model: a checkpoint saved
         # before the head existed holds every one before it, in its place.
+        # Worked out only where it is asked for: since its loss went
+        # (2026-11-05) nothing that plays or trains reads it.
         self.lead = nn.Sequential(
             nn.Linear(hidden_dim * 2, hidden_dim), nn.ReLU(), nn.Linear(hidden_dim, 1)
         )
@@ -534,9 +536,15 @@ class PolicyValueNet(nn.Module):
         context = torch.einsum("bac,bch->bah", weights, values)
         return action + self.board_fusion(context)
 
-    def forward(self, tensor: dict[str, Tensor]) -> tuple[Tensor, Tensor]:
-        """Logits over the answers, masked where there is none, and the state's value."""
-        logits, value, _ = self.evaluate(tensor)
+    def forward(
+        self, tensor: dict[str, Tensor], *, detach_value: bool = False
+    ) -> tuple[Tensor, Tensor]:
+        """Logits over the answers, masked where there is none, and the state's value.
+
+        With ``detach_value`` the value head reads the state and no gradient
+        of its own reaches it.  The lead of each answer is not worked out:
+        nothing that plays or trains reads it (`evaluate` gives it)."""
+        logits, value, _, _, _, _ = self._evaluated(tensor, detach_value=detach_value)
         return logits, value
 
     def evaluate(
@@ -556,8 +564,9 @@ class PolicyValueNet(nn.Module):
         ``detach_value`` the value head reads the state the same way.
         """
         logits, value, leads, _, _, _ = self._evaluated(
-            tensor, detach_lead=detach_lead, detach_value=detach_value
+            tensor, leads=True, detach_lead=detach_lead, detach_value=detach_value
         )
+        assert leads is not None
         return logits, value, leads
 
     def parts(self, tensor: dict[str, Tensor]) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
@@ -572,9 +581,10 @@ class PolicyValueNet(nn.Module):
         self,
         tensor: dict[str, Tensor],
         *,
+        leads: bool = False,
         detach_lead: bool = False,
         detach_value: bool = False,
-    ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor, Tensor]:
+    ) -> tuple[Tensor, Tensor, Tensor | None, Tensor, Tensor, Tensor]:
         described = self._descriptions()
         state, board_tokens, board_mask = self.encode_state(tensor, described)
         scalars = tensor["action_scalars"]
@@ -612,7 +622,13 @@ class PolicyValueNet(nn.Module):
         logits = (
             self.score(state_action).squeeze(-1).masked_fill(~tensor["action_mask"], float("-inf"))
         )
-        read = state_action.detach() if detach_lead else state_action
-        leads = self.lead(read).squeeze(-1).masked_fill(~tensor["action_mask"], 0.0)
+        # The lead of each answer, where it is asked for. Worked out at every
+        # call it was some 4% of a 16m or 37m student's training step and
+        # more of a call with no gradient (docs/commands.md, its section on
+        # the lead head).
+        lead = None
+        if leads:
+            read = state_action.detach() if detach_lead else state_action
+            lead = self.lead(read).squeeze(-1).masked_fill(~tensor["action_mask"], 0.0)
         value = self.value(state.detach() if detach_value else state).squeeze(-1)
-        return logits, value, leads, state, board_tokens, action
+        return logits, value, lead, state, board_tokens, action

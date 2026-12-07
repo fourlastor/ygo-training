@@ -914,15 +914,14 @@ class PpoOptimizer:
                 if asked:
                     with torch.no_grad():
                         taught = self._taught(given, [decks[place] for place in places])
-                logits, values, _ = apart.called(
-                    lambda part: self.model.evaluate(part, detach_value=detach_value),
+                logits, values = apart.called(
+                    lambda part: self.model(part, detach_value=detach_value),
                     given,
-                    apart.EVALUATED,
+                    apart.SCORES,
                 )
                 return logits, values, taught
             if detach_value:
-                logits, values, _ = self.evaluate_steps(self.model, chunk, detach_value=True)
-                return logits, values, None
+                return (*self.forward_steps(self.model, chunk, detach_value=True), None)
             return (*self.forward_steps(self.model, chunk), None)
 
         self.model.eval()
@@ -1263,24 +1262,15 @@ class PpoOptimizer:
         self,
         model: torch.nn.Module,
         steps: list[dict[str, Any]],
-    ) -> tuple[torch.Tensor, torch.Tensor]:
-        """The model's answers to ``steps``, read where their decisions are kept,
-        a minibatch padded far past what its decisions hold given apart (`apart`)."""
-        return apart.called(model, self._input(steps), apart.SCORES)
-
-    def evaluate_steps(
-        self,
-        model: torch.nn.Module,
-        steps: list[dict[str, Any]],
         *,
         detach_value: bool = False,
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """The same path, with the lead predicted for every answer."""
-        return apart.called(
-            lambda given: model.evaluate(given, detach_value=detach_value),
-            self._input(steps),
-            apart.EVALUATED,
-        )
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """The model's answers to ``steps``, read where their decisions are kept,
+        a minibatch padded far past what its decisions hold given apart (`apart`);
+        with ``detach_value`` its value head reads the state and no gradient of
+        its own reaches it."""
+        call = (lambda given: model(given, detach_value=True)) if detach_value else model
+        return apart.called(call, self._input(steps), apart.SCORES)
 
     def _input(self, steps: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
         """The batch the model is given for ``steps``, built where their
