@@ -3769,6 +3769,25 @@ an update's games took 12.4 s, 6.8 s of them the student's own answers, and,
 sampled, the gradient was 28% of the pass, the network's answers 15% and
 `prepare_samples` 13%.
 
+**On a champion** the two changes of the distillation do nothing: a champion
+has no teachers. The other two shorten its pass. This was measured the same
+day with a fresh champion's first 6 updates, by the queue's arguments with
+`game-0061`'s weights. This morning's code and today's ran in turns, twice
+each, on the card the queue's champion runs shared. Both played the same
+games and trained the same to the bit, in every number of the metrics and
+every tensor of the last checkpoint.
+
+| a champion | the pass | its games | an update |
+|---|---|---|---|
+| this morning's code | 2.01, 1.94 s | 7.11, 7.41 s | 10.39, 10.62 s |
+| today's | 1.49, 1.55 s | 7.49, 7.18 s | 10.25, 10.04 s |
+
+The pass is a quarter shorter, but a champion's update is mostly its games, so
+the update is some 3% shorter. Part of that is the clip's change, which takes
+away a wait that this morning's trim of the tables (`07bedd02`) had added at
+every step. The queue's champions run at `94e734f1`, which has neither the
+trim nor its wait: for them the gain is the rest.
+
 ## `status`
 
 ```sh
