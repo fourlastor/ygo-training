@@ -20,6 +20,7 @@ from torch.profiler import record_function
 
 from . import copies, managed
 from .card_head import PREFIX, CardHead
+from .card_rows import CardRows, database_rows, parameter_count, whole_optimizer
 from .card_table import CardTable
 from .champion_records import Recordings
 from .checkpoints import (
@@ -128,6 +129,17 @@ class PpoTrainer(Trainer):
             descriptions=config.card_descriptions,
             hide_identities=config.hide_identities,
         ).to(self.device)
+        # The rows of the cards' identity tables that duels read, to which the
+        # learner and every network the run holds are kept (`card_rows`): the
+        # same answers and the same learning, for a ninth of the tables. A run
+        # may keep them whole, and one with a critic or a card head, which
+        # learn from copies of the learner beside it, keeps the learner's.
+        self.card_rows: CardRows | None = None
+        if not config.whole_card_tables:
+            self.card_rows = database_rows(self.root)
+            self.card_rows.places(self.device)
+            if not (config.critic or config.card_head):
+                self.model.card_identity.keep(self.card_rows, learns=True)
         # Of a model that hides identities, in the update under way: the
         # cards of its table hidden, and those it has been trained on.
         self._hidden: np.ndarray | None = None
@@ -169,6 +181,8 @@ class PpoTrainer(Trainer):
                     "board_representation": teacher.board_representation,
                     "targets": config.imitation_teacher_targets,
                 }
+                if self.card_rows is not None:
+                    teacher.card_identity.keep(self.card_rows)
             torch.set_rng_state(drawn)
             self.teacher_description = (
                 described[config.learner_deck] if config.imitation_teacher else described
@@ -212,6 +226,8 @@ class PpoTrainer(Trainer):
                 "fingerprint": value_fingerprint(self.held.state_dict()),
                 "board_representation": self.held.board_representation,
             }
+            if self.card_rows is not None:
+                self.held.card_identity.keep(self.card_rows)
             folded = saved.get("metadata", {}).get("folded_deck_lists")
             if folded is not None:
                 self.held_description["folded_deck_lists"] = folded
@@ -285,6 +301,8 @@ class PpoTrainer(Trainer):
             parameter_groups(self.model, config.learning_rate, config.identity_learning_rate_scale),
             lr=config.learning_rate,
         )
+        # Its moments of tables kept to rows written and read whole.
+        whole_optimizer(self.optimizer, self.model)
         self.reward_model = OutcomeRewardModel()
         self.policy_optimizer = PpoOptimizer(
             self.model,
@@ -385,23 +403,27 @@ class PpoTrainer(Trainer):
         self, named: str, device: str | None = None
     ) -> tuple[PolicyValueNet, dict[str, Any]]:
         """A frozen network the run holds decks to, and what tells it apart, on
-        ``device`` (the run's where not given); kept in pinned memory where that
-        is the machine's and the run's is a card, to be brought to it in turns
-        (`rotation.kept_off_card`). As with a teacher, the generator is left
-        where the learner's left it."""
+        ``device`` (the run's where not given); kept to the rows of its card
+        identity that duels read, where the run keeps them (`card_rows`); and
+        kept in pinned memory where that is the machine's and the run's is a
+        card, to be brought to it in turns (`rotation.kept_off_card`). As
+        with a teacher, the generator is left where the learner's left it."""
         drawn = torch.get_rng_state()
         path = Path(named).resolve()
         where = device or self.device
         network, saved = load_inference_model(path, device=where)
         torch.set_rng_state(drawn)
         network.requires_grad_(False)
-        if torch.device(where).type == "cpu" and copies.on_card(self.device):
-            kept_off_card(network)
-        return network, {
+        described = {
             "path": str(path),
             "step": saved.get("step"),
             "fingerprint": value_fingerprint(network.state_dict()),
         }
+        if self.card_rows is not None:
+            network.card_identity.keep(self.card_rows)
+        if torch.device(where).type == "cpu" and copies.on_card(self.device):
+            kept_off_card(network)
+        return network, described
 
     def close(self, force: bool = False) -> None:
         """Close the pool; ``force`` is kept for callers that stop on an
@@ -1112,9 +1134,7 @@ class PpoTrainer(Trainer):
         if self.config.leave_out:
             metrics["leave_out"] = list(self.config.leave_out)
         metrics["initial_model_fingerprint"] = self.initial_model_fingerprint
-        metrics["model_parameter_count"] = float(
-            sum(parameter.numel() for parameter in self.model.parameters())
-        )
+        metrics["model_parameter_count"] = float(parameter_count(self.model))
         metrics["board_attention_parameter_count"] = float(
             sum(
                 parameter.numel()

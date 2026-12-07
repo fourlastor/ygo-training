@@ -263,6 +263,7 @@ def shares(parts: list[dict[str, Any]], workers: int) -> list[list[dict[str, Any
 def record(args: argparse.Namespace) -> None:
     import torch
 
+    from ygo_training.card_rows import database_rows
     from ygo_training.checkpoints import load_inference_model, value_fingerprint
     from ygo_training.pool import DuelPool, taught_games
 
@@ -289,14 +290,19 @@ def record(args: argparse.Namespace) -> None:
         known.write_text(json.dumps(made, indent=1) + "\n", encoding="utf8")
     loaded: dict[Path, Any] = {}
     fingerprints: dict[str, str] = {}
+    # The networks kept to the rows of their card identity that duels read, as a
+    # run keeps them (`card_rows`): the same answers for under a quarter of the card.
+    rows = None if args.whole_card_tables else database_rows(ROOT)
 
     def network(path: Path) -> Any:
         if path not in loaded:
             model, _ = load_inference_model(path, device=args.device)
             model.requires_grad_(False)
             model.eval()
-            loaded[path] = model
             fingerprints[str(path)] = value_fingerprint(model.state_dict())
+            if rows is not None:
+                model.card_identity.keep(rows)
+            loaded[path] = model
         return loaded[path]
 
     mine = shares(planned["parts"], args.workers)[args.worker]
@@ -497,6 +503,11 @@ def main() -> None:
     recording.add_argument("--workers", type=int, default=1)
     recording.add_argument("--pool-threads", type=int, default=8)
     recording.add_argument("--pool-slots", type=int, default=84)
+    recording.add_argument(
+        "--whole-card-tables",
+        action="store_true",
+        help="keep the networks' card identity tables whole, as `train --whole-card-tables`",
+    )
     recording.set_defaults(func=record)
     joining = commands.add_parser("join")
     joining.add_argument("out")

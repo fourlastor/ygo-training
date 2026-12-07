@@ -14,6 +14,7 @@ import torch
 
 from . import apart, copies
 from .card_head import card_loss, chosen_answers, labels_of, scaled
+from .card_rows import clip_grad_norm_
 from .config import GAE_UNIT, TrainerConfig
 from .ppo import (
     PpoConfig,
@@ -1546,7 +1547,7 @@ class PpoOptimizer:
         if self.card_head_optimizer is not None:
             self.card_head_optimizer.zero_grad()
         loss.backward()
-        norm = torch.nn.utils.clip_grad_norm_(self.model.parameters(), 1.0)
+        norm = clip_grad_norm_(self.model, 1.0)
         self.optimizer.step()
         # The head's own parameters, where a minibatch taught it.
         if self.card_head_optimizer is not None and self.card_head is not None:

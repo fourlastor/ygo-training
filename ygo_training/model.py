@@ -9,6 +9,7 @@ import torch
 from torch import Tensor, nn
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
+from .card_rows import HALVES, CardRows, kept_of_whole, kept_table, whole_tables
 from .card_table import CODES, ROWS, TABLE, CardTable
 from .config import BOARD_REPRESENTATIONS, LEAVE_OUT, left_out
 from .schema import (
@@ -88,7 +89,11 @@ class _LookedUp(torch.autograd.Function):
 
 
 class CardIdentityEmbedding(nn.Module):
-    """Collision-free uint32 card identity using two 16-bit components."""
+    """Collision-free uint32 card identity using two 16-bit components.
+
+    It may be kept to the rows of the codes duels show (`keep`, `card_rows`):
+    a code's halves are then found among the rows kept, and a half that is
+    not kept reads a last row of zeros, which never learns."""
 
     def __init__(self, embedding_dim: int):
         super().__init__()
@@ -96,15 +101,56 @@ class CardIdentityEmbedding(nn.Module):
         high_dim = embedding_dim - low_dim
         self.low = nn.Embedding(CARD_COMPONENT_VOCAB, low_dim)
         self.high = nn.Embedding(CARD_COMPONENT_VOCAB, high_dim)
+        # The rows kept, where the tables are kept to some; whether they learn;
+        # and of tables that learn, the whole tables as they were read, in the
+        # machine's memory, for them to be written whole.
+        self.rows: CardRows | None = None
+        self.learns = False
+        self._whole: dict[str, Tensor] | None = None
+
+    def keep(self, rows: CardRows, *, learns: bool = False) -> None:
+        """The tables kept to ``rows``, each with a last row of zeros. Tables
+        that do not learn (a teacher's, a checkpoint's held for the other
+        seat) are kept once their state is taken, and never write it again.
+        Tables that ``learns`` keep their whole tables beside, write them
+        whole with the rows kept as they are, and read whole tables to the
+        rows kept: their optimizer is told (`card_rows.whole_optimizer`)."""
+        if self.rows is not None:
+            raise ValueError("A card identity is kept to its rows once")
+        if learns:
+            self._whole = {
+                half: getattr(self, half).weight.detach().to("cpu", copy=True) for half in HALVES
+            }
+        self.low = kept_table(self.low.weight, rows.low, learns=learns)
+        self.high = kept_table(self.high.weight, rows.high, learns=learns)
+        self.rows = rows
+        self.learns = learns
+        rows.places(self.low.weight.device)
+        self.register_state_dict_post_hook(whole_tables)
+
+    def _load_from_state_dict(
+        self,
+        state_dict: dict[str, Any],
+        prefix: str,
+        local_metadata: dict[str, Any],
+        strict: bool,
+        missing_keys: list[str],
+        unexpected_keys: list[str],
+        error_msgs: list[str],
+    ) -> None:
+        if self.rows is not None:
+            kept_of_whole(self, state_dict, prefix)
+        super()._load_from_state_dict(
+            state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs
+        )
 
     def forward(self, card: Tensor) -> Tensor:
-        return torch.cat(
-            (
-                self.low(card & 0xFFFF),
-                self.high((card >> 16) & 0xFFFF),
-            ),
-            dim=-1,
-        )
+        low = card & 0xFFFF
+        high = (card >> 16) & 0xFFFF
+        if self.rows is not None:
+            low_places, high_places = self.rows.places(card.device)
+            low, high = low_places[low], high_places[high]
+        return torch.cat((self.low(low), self.high(high)), dim=-1)
 
 
 class PolicyValueNet(nn.Module):

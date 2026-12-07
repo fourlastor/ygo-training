@@ -184,14 +184,18 @@ def extra_folders(variable: str = EXTRA_DECKS) -> list[Path]:
     return [Path(folder) for folder in os.environ.get(variable, "").split(os.pathsep) if folder]
 
 
+def card_databases(root: Path) -> list[Path]:
+    """The card databases the engine reads: the policies', then those of the
+    folders `EXTRA_CARDS` names."""
+    return [root / CARDS_DATABASE, *(folder / "cards.cdb" for folder in extra_folders(EXTRA_CARDS))]
+
+
 def card_paths(root: Path) -> tuple[bytes, bytes]:
     """The card databases and the folders of their scripts, as the library takes
     them: the policies', then those of the folders `EXTRA_CARDS` names."""
-    extra = extra_folders(EXTRA_CARDS)
-    databases = [root / CARDS_DATABASE, *(folder / "cards.cdb" for folder in extra)]
-    scripts = [root / CARD_SCRIPTS, *extra]
+    scripts = [root / CARD_SCRIPTS, *extra_folders(EXTRA_CARDS)]
     return (
-        os.pathsep.join(map(str, databases)).encode(),
+        os.pathsep.join(map(str, card_databases(root))).encode(),
         os.pathsep.join(map(str, scripts)).encode(),
     )
 

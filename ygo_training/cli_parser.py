@@ -585,6 +585,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--whole-card-tables",
+        action="store_true",
+        help=(
+            "keep the cards' identity tables of the learner and of every network the run "
+            "holds whole, 65,536 rows each, instead of the rows of the cards the duels can "
+            "show (ygo_training/card_rows.py): the same answers and the same learning, for more "
+            "of the card and more time"
+        ),
+    )
+    parser.add_argument(
         "--managed-memory",
         action="store_true",
         help=(

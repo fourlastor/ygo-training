@@ -129,6 +129,11 @@ class TrainerConfig:
     # (ygo_training/managed.py): RMM's pool in the place of PyTorch's
     # allocator, on a card and with no calls from graphs, which need PyTorch's.
     managed_memory: bool = False
+    # The cards' identity tables of the learner and of every network the run
+    # holds kept whole, 65,536 rows each, instead of to the rows of the cards
+    # the duels can show (`card_rows`): the same answers and the same learning,
+    # for more of the card and more time.
+    whole_card_tables: bool = False
     seed: int = 2011
     device: str = "cpu"
     learning_rate: float = 3e-4
@@ -161,9 +166,10 @@ class TrainerConfig:
     distill_teacher_decks: list[list[str]] | None = None
     # How many teachers a run keeps on the card, the first of them. The rest are
     # kept in the machine's memory, pinned, each brought to the card in its turn
-    # while an update asks it and given back after (`rotation`; some 28 MB a
-    # network: 32 are under 1 GB). The answers are the same either way; only the
-    # card's memory and the time to bring them differ.
+    # while an update asks it and given back after (`rotation`; a 7M network is
+    # 6.3 MiB kept to the rows of the cards duels show, `card_rows`, and 27.6 MiB
+    # whole: 32 are under 1 GB either way). The answers are the same either way;
+    # only the card's memory and the time to bring them differ.
     resident_teachers: int = 32
     # The deck the learner plays, and the decks it meets: every other deck of
     # the pool when none is named.

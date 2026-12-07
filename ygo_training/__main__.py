@@ -331,6 +331,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         rollout_estimates=args.rollout_estimates,
         duels_in_flight=args.duels_in_flight,
         managed_memory=args.managed_memory,
+        whole_card_tables=args.whole_card_tables,
         overlap=args.overlap,
         self_play_duels=args.self_play_duels,
         self_play_weights=(
@@ -547,6 +548,8 @@ def train(args: argparse.Namespace) -> None:
     }
     if config.identity_learning_rate_scale != 1.0:
         run_config["identity_learning_rate_scale"] = config.identity_learning_rate_scale
+    if config.whole_card_tables:
+        run_config["whole_card_tables"] = True
     if config.floor > 0.0:
         run_config["floor"] = config.floor
     if config.learner_seat is not None:
@@ -559,7 +562,7 @@ def train(args: argparse.Namespace) -> None:
         run_config["distill"] = trainer.reference_description
     # A run goes on with the model asked another way than it began with: it
     # is the same model that plays, and the description says the last way.
-    mutable = {"updates_per_invocation", "trainer_revision", "model_calls"}
+    mutable = {"updates_per_invocation", "trainer_revision", "model_calls", "whole_card_tables"}
     if args.resume_learning_rate is not None:
         mutable.add("learning_rate")
     # A run that has only imitated so far may go on imitating for longer

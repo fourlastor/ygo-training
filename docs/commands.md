@@ -3491,9 +3491,10 @@ same either way; the setting trades the card's memory for a little time.
 
 - **Kept**: a teacher in the machine's memory is one buffer of pinned memory,
   its weights and buffers views of it, which the card copies from by itself
-  (`rotation.kept_off_card`). PyTorch takes pinned memory in powers of two: a
-  7M teacher of 27.6 MiB holds 32 MiB, some 8 GB at 260 teachers and 16 GB at
-  510.
+  (`rotation.kept_off_card`). A 7M teacher kept to the rows of the cards duels
+  show holds 6.3 MiB of it, some 3.2 GB at 510 teachers (below). Whole
+  (`--whole-card-tables`), it is 27.6 MiB, which PyTorch takes as 32 MiB: some
+  16 GB at 510.
 - **Brought in turns**: the next teacher's copy is made on a stream of its own
   while the one before answers, and the card's work waits for a copy only where
   it uses it. Two teachers at most are on the card at once beside those it
@@ -3532,6 +3533,80 @@ is left is mostly Python's own work in moving a network's 50 tensors.
   helper read where it was after moving it. From a run's second update all its
   teachers sat on the card, 7.4 GB of them at 256, and every timing of a run
   with more than 32 teachers before that day was made so.
+
+## The cards' identity tables kept to their rows
+
+A card's identity is a row of each of two tables of 65,536 rows, found by the
+low and the high halves of its code (`model.CardIdentityEmbedding`, from format
+8): any code has its rows, and no list of cards was needed. A duel shows no code
+but a card's of the databases the engine reads, or 0 for a card that is hidden.
+The policies' 14,759 cards have 13,206 low halves and 1,526 high, 11% of the
+rows. From 2026-12-07 a run keeps the learner and every network it holds to
+those rows (`ygo_training/card_rows.py`); `train --whole-card-tables` keeps them
+whole.
+
+- **The same answers**: a code's halves are found among the rows kept and read
+  the same numbers. A half not kept would read a row of zeros that never
+  learns; no duel shows one.
+- **The same learning**: the rows read learn the same, and the others never
+  move, as Adam's moments stay 0 for a row no gradient reaches. The norm a
+  step's gradient is clipped by is summed as the whole tables lay the gradient
+  out, since a sum's rounding follows where its numbers lie.
+- **Whole checkpoints**: the learner keeps its whole tables in the machine's
+  memory and writes them whole, its optimizer's moments too, 0 at the rows not
+  kept. It reads whole tables and moments back to the rows kept, and refuses
+  moments that moved a row no card of the run's databases reads: a network
+  trained with cards they lack is given them (`YGO_EXTRA_CARDS`) or learns
+  whole. A frozen network is known by its whole tables' fingerprint, taken
+  before it is kept, and writes nothing after.
+- **Kept whole**: the learner of a run with a critic or a card head, which
+  learn from copies of it beside it; and every network that plays outside the
+  trainer (`edopro`, the tools), where a person's deck may hold any card.
+
+`tests/test_card_rows.py` holds a run kept to the rows and a whole one to the
+same games, the same two updates and the same checkpoints, to the bit, and
+each goes on from the other's checkpoint as the other would.
+
+Measured on 2026-12-07 on the development machine's card (an RTX 5070), shared
+with champion runs:
+
+| a 7M network | whole | kept to the rows |
+|---|---|---|
+| on the card | 27.6 MiB | 6.3 MiB |
+| 512 of them | 13.8 GiB | 3.2 GiB |
+| kept off the card, pinned | 32 MiB | 6.3 MiB |
+
+A training step spends its time on the whole tables in the gradient each of
+the five lookups of a card's identity makes, one row for each of the 65,536,
+and in the optimizer and the clipping over every row and both moments, though
+an update reads some 800 rows of each. Timed before it was built, in pairs on
+the same 24 minibatches of 512, 72 pairs a network, the tables trimmed by a
+stand-in to the pool's rows:
+
+| a step | whole | trimmed | the tables |
+|---|---|---|---|
+| 7M | 16.8 ms | 16.4 ms | 0.5 ± 0.4 ms, 3% |
+| 16m | 25.8 ms | 23.2 ms | 2.6 ± 0.2 ms, 10% |
+| 37m | 73.5 ms | 62.3 ms | 11.1 ± 0.6 ms, 15% |
+
+In a student's updates, measured the same day: the 256 decks' record
+(`runs/distill-record-256`), 5 updates from each student's start with the
+arguments its students were made with, the tables whole and kept, on the same
+card beside the champion runs of its queue. Whole and kept played the same
+games, with the same losses and gradient norms, at every update.
+
+| a student from the record | whole | kept to the rows |
+|---|---|---|
+| 16m, the card's peak, allocated / reserved | 1.44 / 1.63 GB | 1.29 / 1.48 GB |
+| 37m, the same | 2.57 / 2.96 GB | 2.21 / 2.58 GB |
+| 37m, its passes | 108.2 s | 102.5 s |
+
+The 37m's steps took 11.3 ms less each, as in the pairs above; the 16m's 2.6 ms
+is lost in the noise of a card the queue's runs share. Where the card is what
+runs at once wait for, as students through MPS do, the steps' share is what is
+gained: a tenth of a 16m's, a seventh of a 37m's. A student that asks its
+teachers on the card holds them besides: 256 networks of 7M, 6.9 GiB whole and
+1.6 GiB kept.
 
 ## `status`
 

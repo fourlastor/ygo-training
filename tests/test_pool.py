@@ -614,6 +614,21 @@ def saved(folder: Path, seed: int, **shape) -> Path:
     return path
 
 
+def whole_fingerprint(path: Path) -> str:
+    """The fingerprint of a checkpoint's network as a run reads it, its card
+    identity's tables whole, before it is kept to the rows duels read."""
+    from ygo_training.checkpoints import load_inference_model
+
+    network, _ = load_inference_model(path.resolve(), device="cpu")
+    return value_fingerprint(network.state_dict())
+
+
+def held_fingerprint(network: Any) -> str:
+    """The fingerprint of a frozen network's tensors as they lie: kept to the
+    rows of its card identity, it writes no state of its own."""
+    return value_fingerprint({**dict(network.named_parameters()), **dict(network.named_buffers())})
+
+
 def deals(trajectories: list[dict]) -> list[tuple]:
     return [
         (game["episode_index"], game["worker"], game["learner_player"], game["opponent_deck"])
@@ -649,7 +664,7 @@ def test_updates_that_imitate_a_checkpoint_play_its_games_through_the_pool(tmp_p
         assert one.teacher_description == {
             "path": str(teacher.resolve()),
             "step": 7,
-            "fingerprint": value_fingerprint(one.teachers["blackwing"].state_dict()),
+            "fingerprint": whole_fingerprint(teacher),
             "board_representation": "mean-pool",
             "targets": "choice",
         }
@@ -659,6 +674,7 @@ def test_updates_that_imitate_a_checkpoint_play_its_games_through_the_pool(tmp_p
         assert not any(
             parameter.requires_grad for parameter in one.teachers["blackwing"].parameters()
         )
+        taught_by = held_fingerprint(one.teachers["blackwing"])
 
         ours, rolled = one.collect()
         assert deals(ours) == deals(theirs)
@@ -682,10 +698,7 @@ def test_updates_that_imitate_a_checkpoint_play_its_games_through_the_pool(tmp_p
             other.model.state_dict()
         )
         assert value_fingerprint(one.model.state_dict()) != started
-        assert (
-            value_fingerprint(one.teachers["blackwing"].state_dict())
-            == one.teacher_description["fingerprint"]
-        )
+        assert held_fingerprint(one.teachers["blackwing"]) == taught_by
 
         # What is imitated of the teacher changes the lesson and not the
         # games, which are the teacher's whatever the learner has become.
@@ -1826,11 +1839,12 @@ def test_an_update_with_duels_against_itself_and_a_held_checkpoint(tmp_path):
         assert one.held_description == {
             "path": str(checkpoint.resolve()),
             "step": 7,
-            "fingerprint": value_fingerprint(one.held.state_dict()),
+            "fingerprint": whole_fingerprint(checkpoint),
             "board_representation": "mean-pool",
         }
         assert not one.held.training
         assert not any(parameter.requires_grad for parameter in one.held.parameters())
+        holding = held_fingerprint(one.held)
 
         ours, rolled = one.collect()
         kinds = [game["other"] for game in ours]
@@ -1876,7 +1890,7 @@ def test_an_update_with_duels_against_itself_and_a_held_checkpoint(tmp_path):
             other.model.state_dict()
         )
         assert value_fingerprint(one.model.state_dict()) != started
-        assert value_fingerprint(one.held.state_dict()) == one.held_description["fingerprint"]
+        assert held_fingerprint(one.held) == holding
 
         # Measured against the checkpoint it holds: the games of the pool's own
         # function, and of no other opponent.
