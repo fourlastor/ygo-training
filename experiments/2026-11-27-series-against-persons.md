@@ -1,13 +1,14 @@
 # Games against persons
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-11-27, as a series on decks assigned to persons. Rewritten the same day,
 before any game was played: the games persons play on a site of its own, on decks of their
 own, each saved as it comes.
 
-**Last updated:** 2026-12-05 (what the persons' decks carry told beside: the network seated
-with them, added after the results so far were looked at before the reading)
+**Last updated:** 2026-12-07 (read at 100 counted games and closed: on the same deals and
+decks the network plays as the persons do; its 17 of 100 is the ladder's rungs, the
+persons' decks and the deals they kept; the ladder stays as it is)
 
 How the network fares against persons who play the format: the first measure of the network
 that is not relative to another network or a pilot.
@@ -143,3 +144,146 @@ seated with them on the same deals and on new ones.
 ## Where and when
 
 On a site of its own next to the public one, published apart from it; then read here.
+
+## Results (read on 2026-12-07)
+
+The first 100 counted games by the time they ended, the 100th on 2026-12-07: 13 persons,
+with 43, 20, 15 and 9 games, and 13 between the other nine. All of them, and the 29
+surrendered beside them, play again to the same duel, byte for byte. No run was named a
+test of the site, and none was left out. Beside the rate: 29 games surrendered and 9 left
+unfinished; none stopped by an error.
+
+**The network's rate**: 17 of the 100 games, each person alike 6.7% ± 3.5. By seat: second
+12 of 55 (each person alike 11.3% ± 4.9, 10 persons), first 5 of 45 (7.6% ± 6.3, 9
+persons). By the network's deck, the ladder's rungs in order:
+
+| Rung | The network's deck | Games | Persons | The network won | Each person alike |
+|---|---|---|---|---|---|
+| 1 | `toon` | 28 | 13 | 0 | 0% |
+| 2 | `pyramid` | 16 | 7 | 0 | 0% |
+| 3 | `spellcaster` | 10 | 5 | 2 | 6.7% ± 6.7 |
+| 4 | `fortune-lady` | 8 | 4 | 1 | 12.5% ± 12.5 |
+| 5 | `crystal` | 9 | 4 | 4 | 29.2% ± 17.2 |
+| 6 | `cyber` | 5 | 4 | 0 | 0% |
+| 7 | `fabled` | 4 | 4 | 1 | 25.0% ± 25.0 |
+| 8 | `dark-world` | 4 | 3 | 1 | 16.7% ± 16.7 |
+| 9 | `blackwing` | 3 | 3 | 1 | 33.3% ± 33.3 |
+| 10 | `quickdraw-plant` | 3 | 2 | 2 | 50.0% ± 50.0 |
+| 11 | `gravekeeper` | 1 | 1 | 0 | |
+| 12 | `agents` | 5 | 1 | 4 | |
+| 13 | `six-samurai` | 1 | 1 | 0 | |
+| 14 | `machina` | 2 | 1 | 1 | |
+| 15 | `verdict` | 1 | 1 | 0 | |
+
+44 of the games are at the first two rungs, 76 at the first six; the top five rungs hold
+10 games of one person.
+
+**The deals the persons kept.** A game lost or surrendered on the ladder is played again on
+a new deal, so a surrender deals again. The 29 surrendered games came from seven persons,
+22 of them from one, and 21 were at the first two rungs. The network in the persons' seats
+with their decks (`seated`), pooled:
+
+| Deals | The network in the persons' seats | The same pairings, 64 new duels each |
+|---|---|---|
+| The 100 counted | 83 of 100 | 74.9% |
+| The 29 surrendered | 12 of 29 | 71.9% |
+| The 129 together | 73.6% | 74.2% |
+
+The site's deals were ordinary; those played to their end were the easier ones, some 8
+points easier, pooled, than their pairings on new deals. Where the surrendered games
+stopped, the person's chances by the network's value head (`stopped`, each told for 25 of
+the 29, the rest stopped before that seat answered): a median of 0.38 at the person's last
+decision, 0.37 at the network's last, told as the person's.
+
+**What the persons' decks carry** (`seated`), each person alike, standard errors over
+persons, differences in points:
+
+| | |
+|---|---|
+| The persons, the counted games | 93.3% ± 3.5 |
+| The network in their seats, the same deals | 93.1% ± 3.8 |
+| The persons less the network, game by game | +0.2 ± 2.0 |
+| The network with their decks, new deals at the same rungs | 77.7% ± 4.6 |
+| The persons less it | +15.6 ± 4.9 |
+| The 71 tournament decks against the same rungs | 79.2% ± 3.8 |
+| The network with their decks less the 71's | −1.5 ± 4.8 |
+
+- On the same deals, game by game: both won 74, the person alone 9, the network alone 9,
+  neither 8; pooled, each won 83 of the 100. The 18 deals whose results differ are at
+  rungs 3 to 14, six of them at the fifth (`crystal`), and come from four of the 13
+  persons. At the first two rungs both won every deal.
+- The persons' 29 decks: 24 lists of the pool, four of them variants (88% to 98% of a pool
+  list's Main Deck), and 5 lists of their own. The network had met every card of every deck in
+  training, but for 8% of one list of their own. Its rate with a deck less the 71's
+  against the same rungs, each deck alike: the pool's lists −2.2 ± 3.4 points, the
+  persons' own −2.6 ± 7.8.
+
+**Where the games turn** (`what-if`). All 100 games play whole as recorded. In every game
+the network's first choice was another answer at some of the person's Main and Battle
+Phase commands: 1,311 branches in all, 90 of them, in 34 games, a sixth of the playouts
+apart or more. Chance alone, were both answers of each branch equally good, would mark
+about 12 (each branch's 128 playouts pooled): the marked differences are real on their
+deals. The playouts keep the duel's deal, its Decks' order and the engine's seed, so a
+branch tells which answer won more on that deal's own draws, as the network played on.
+
+| The person's answer | Branches | A sixth apart | The network's better | The person's better | Playouts won where marked: the person's, the network's |
+|---|---|---|---|---|---|
+| An attack | 146 | 1 | 0 | 1 | 94%, 61% |
+| A summon | 210 | 26 | 11 | 15 | 63%, 61% |
+| A set | 173 | 12 | 6 | 6 | 55%, 54% |
+| An activation | 151 | 12 | 4 | 8 | 66%, 54% |
+| A pass | 604 | 35 | 14 | 21 | 57%, 49% |
+| Any other | 27 | 4 | 2 | 2 | 55%, 58% |
+| All | 1,311 | 90 | 37 | 53 | 60%, 54% |
+
+- The person's answer was the better in 53 of the 90, the network's in 37: not told apart
+  from half (sign test, p = 0.11).
+- Over all 1,311 branches, marked or not, the persons' answers won 83.3% of their playouts
+  and the network's 82.8%: +0.4 ± 0.2 points each game alike, +0.6 ± 0.3 each person
+  alike.
+- By the network's deck, the network's better and the person's: `crystal` 7 and 9, `toon`
+  5 and 7, `fortune-lady` 6 and 2, `blackwing` 2 and 6, `pyramid` 2 and 5, `spellcaster`
+  3 and 3, `agents` 3 and 3, `quickdraw-plant` 3 and 2, `machina` 1 and 4, `cyber` 1 and
+  3, `dark-world` 2 and 2, `verdict` 1 and 3, `gravekeeper` 1 and 2, `fabled` 0 and 2. No
+  deck stands out.
+- Looked at after these counts, not fixed before: where the person passed and the network
+  would have set a spell or trap, activated a card, summoned or attacked (360 branches),
+  the pass was the better in 18 of the 24 marked (sign test p = 0.02, not corrected for a
+  slice chosen after the counts). It is the patience the exploiters learnt
+  ([What the exploiters found](2026-11-25-exploiters-found.md)). Where both answers
+  passed, mostly the person ending the turn where the network would have gone on to Main
+  Phase 2 (244 branches), the network's was the better in 8 of the 11 marked.
+
+## Conclusion
+
+**On the same deals and decks, the network plays as the persons do.** In their seats, with
+their decks, it won the same 83 of the 100 deals (+0.2 ± 2.0 points each person alike);
+where they answered otherwise than its first choice, their answers fared no better and no
+worse in its playouts (53 to 37 of the marked, not told apart; +0.6 ± 0.3 points over all
+the branches). No difference between the persons' play and the network's was found. It
+rests on few deals and few persons: the 18 deals whose results differ split 9 to 9, which
+leaves the persons' share of them anywhere from about a quarter to three quarters, and
+they come from four persons, at rungs 3 to 14.
+
+**The network's 17 of 100 measures the ladder more than the network.** Three things make
+it, none of them play:
+- the rungs: 44 of the games were at the network's two weakest decks, where the persons
+  won all 44 and so did the network in their seats;
+- the persons' decks: strong lists of the format, which carry about what the 71
+  tournament decks carry against the same rungs (−1.5 ± 4.8 points);
+- the deals they kept: a surrendered game is dealt again, and the 29 surrendered deals
+  were hard (the network in their seats won 12) where the 100 played out were easy (83,
+  against 74.9% for the same pairings on new deals). The 129 together were as the site
+  deals them (73.6% against 74.2%).
+
+**The ladder stays as it is**, agreed on 2026-12-07 once this reading was seen. It is a
+tool rather than a game played in earnest, and what it brings out of persons' habits, a
+deal surrendered to be dealt again among them, is worth finding and is taken into account
+when it is read: the same-deal comparison first, the deals kept told beside. That the
+network in the persons' seats wins as they did on the same deals is a result in itself.
+
+**Not agreed, a way on.** The same-deal comparison is the measure of persons' play the site
+gives, and told firmly it needs many deals where play decides, from many persons. The
+replays of Rogue Duelist's players against its AI would give it at scale, should they come:
+the network in each player's seat on the same deal
+([Another family's AI, on a yardstick](2026-12-01-outside-ai-yardstick.md)).
