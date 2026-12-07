@@ -1743,7 +1743,51 @@ is measured unless it says so, and none of it is in the trainer.
   a decision.
 - **Minibatches of 512 decisions** save 0.8 s of a pass (measured, above)
   and are another update.
-- **Half precision** on the card: not tried.
+- **Half precision on the card makes a 37m student's pass a quarter
+  shorter, and its update an eighth** (measured 2026-12-07 on the
+  development machine's card, shared with three or four champion runs of
+  the queue). A wrapper around the trainer, not the trainer itself,
+  worked out each minibatch's objective (the network's answers and the
+  losses) under `torch.autocast` in bfloat16. The gradient and the
+  optimizer's step ran as in training, and so did the games' calls, in
+  float32. The 37m's start (`--embedding-dim 384 --hidden-dim 768`) was
+  taught from the record of the 256 champions with its students'
+  arguments, for 6 updates each way, in turns, twice:
+
+  | 37m, updates 2 to 6 | the pass | its games | an update |
+  |---|---|---|---|
+  | float32 | 11.2, 11.0 s | 10.3, 10.2 s | 24.8, 24.4 s |
+  | bfloat16 | 8.3, 8.1 s | 10.4, 10.3 s | 21.7, 21.4 s |
+
+  - **The speed.** The pass is 1.36 times as fast (1.27 to 1.49 times,
+    update by update). The update is only 1.14 times as fast, because its
+    games, now the larger part, are as they were.
+  - **What six updates tell.** A process's first updates have a shorter
+    pass, about half what it is from the tenth update on. From there it
+    stays the same for the whole run (luna's 37m and 95m, over 4,096
+    updates). Six updates tell the two settings apart, not what a run
+    takes.
+  - **The runs.** A student taught from a record replays the record's
+    duels whatever its weights, so every run had the same decisions at
+    every update (the same fingerprint of them). The deterministic
+    algorithms refused no operation. The two runs in bfloat16 were the
+    same to the bit, in every number of their metrics and in the model and
+    its optimizer after five updates, and so were the two in float32.
+  - **The numbers move.** In bfloat16 the distillation's loss reads 0.012
+    to 0.015 (about 3%) higher at every update, and the gap does not grow.
+    Each setting's model after five updates was then taken one update
+    further in float32. The weights trained in bfloat16 gave 0.4738, those
+    trained in float32 0.4731. Over five updates, then, most of the gap is
+    how bfloat16 works the loss out, not what it learned.
+  - **TF32 is not the same lever.** By NVIDIA's figures for the GeForce
+    cards of both machines, TF32's peak on their tensor cores is that of
+    plain float32, where bfloat16's is about twice. TF32 saved nothing on
+    2026-10-17 (above).
+  - **Not taken up** (decided on 2026-12-07). The gain is about what
+    overlapping the games with the pass gave (1.17 times), and it is not
+    exact, so a recipe would need a learning check first. It would pay
+    where a step does far more arithmetic: a student of the 95m's width,
+    or a network that works a decision out in several passes.
 - **Compiling the model**: the list above.
 - **With a checkpoint held in the other seat the model's part of the games
   triples** (measured in the base of the experiment on self-play,
