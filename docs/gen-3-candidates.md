@@ -47,6 +47,18 @@ Most of the changes can be read at the pool's scale in one of two places.
      cards apart, to be read again at each pass; a mean cannot be asked which card. Not
      told apart on results pooled over every decision, most of them easy, does not say
      how either does in the few that need a line worked out.
+   - **What a fair test needs,** from a review of the network's shape on 2026-12-07. The
+     tokens tried attend to the cards on the field alone, not the hands or the
+     Graveyards, in one layer with one head and no normalization, and the state and the
+     value still read the mean. A fair test:
+     - the cards the seat sees attending to each other, over two layers or more, with
+       several heads, LayerNorm and residual connections (20);
+     - the state and the value read from the attended cards, pooled or through a learned
+       summary token;
+     - then the answers attending to those cards, and to each other.
+     So what the tokens gave at fourteen decks says little of attention as such. The
+     board read by groups (21) is its control: what attention adds over a board that is
+     not blurred.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
@@ -54,6 +66,13 @@ Most of the changes can be read at the pool's scale in one of two places.
      keeps more (the active record).
    - That reading belongs to gen 2. It is listed here because gen 3's student starts from
      its answer.
+   - **Two widths in one.** Our sizes widen the cards' identity and the trunk together:
+     an identity of 96, 192 and 384 beside a trunk of 192, 384 and 768 at 7M, 16m and
+     37m. So a larger network keeping more does not say which of the two paid. Outside
+     the identity tables only some 0.74M of the 7M's weights learn, and 8.5M of the
+     37m's. `tools/widen_checkpoint.py` widens each apart. Once one row per card (15) is
+     in, two arms from the same record: the identity widened with the trunk held, and
+     the trunk widened with the identity held.
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -285,8 +304,10 @@ Most of the changes can be read at the pool's scale in one of two places.
 
 ## The network and its optimizer
 
-Agreed on 2026-12-07 for gen 3, from what the card identity tables showed
-(`docs/commands.md`, the cards' identity tables kept to their rows).
+Agreed on 2026-12-07 for gen 3: 15 to 17 from what the card identity tables showed
+(`docs/commands.md`, the cards' identity tables kept to their rows), and 18 to 21 from a
+review of the network's shape the same day, its findings checked in the code, in trained
+weights and in eight champions' updates (260,018 decisions of their learners).
 
 15. **One row per card.**
     - A card's identity is two rows side by side, of the low and the high 16 bits of its
@@ -320,6 +341,68 @@ Agreed on 2026-12-07 for gen 3, from what the card identity tables showed
       card reads would be written otherwise, unless the whole tables kept beside decay
       too.
     - Read on the step fork's design, and as a student taught from the record.
+18. **What the network reads of an answer's members and effects.**
+    - A member's value is the engine's number for a card of a selection: its level in a
+      sum, its worth as a tribute, the counters a split removes from it. The input gives
+      it whole, and the network reads it divided by 65,535, where an answer's own card
+      reads its value capped at 16 and divided by 16. A level 4 reads as 0.25 on the
+      answer's card and as 0.00006 on a member.
+    - It does not learn past it. In the 7M chaos champion and in the 16m and 37m
+      students, the weights that read a member's value grew to a norm of 14.6, above those
+      of any of a card's features (at most 8.8), and a level-4 member still adds some
+      0.001 to what its member's encoder works out, where its place among the members
+      adds some 1.5.
+    - What is muted: a split of counters, whose answers differ in their members' values
+      alone; a sum's running total, which the members' printed levels partly tell; and
+      Finish, which has members and no card. Legality is not at stake: the policies offer
+      only the picks that can still complete a legal answer.
+    - The effect an answer names (an index among its card's strings) is read as a
+      quantity, capped at 15 and divided by 15, in the answers and in the history, though
+      the second effect is not between the first and the third. An embedding of the
+      sixteen, as the phase and a card's location have.
+    - Changes of the network alone, the input's arrays as they are: a new format, read as
+      a student taught from the record.
+19. **Answers the input cannot tell apart.**
+    - An answer's description is all that tells some answers apart: an option's string,
+      or the race, attribute or number an answer announces. The input gives it only as
+      the effect's index, capped at 15, and whether it names a card. Options from the
+      engine's own strings, past 15 and naming no card, read alike, as do the races from
+      Zombie to Reptile, those from Psychic up (their bits past the index's 20), and the
+      attributes LIGHT, DARK and DIVINE.
+    - In eight champions' updates (2026-12-07, 260,018 decisions), 9 of the 197 decisions
+      among options and 1 of the 3 announcements (five answers alike) offered answers the
+      network could not tell apart; at argmax it then takes the first. Answers alike that
+      are copies of one card in one place, 16% of the Main Phase's decisions and 41% of
+      card selections, are the same answer in effect.
+    - The input to give what an answer announces as what it is, and an option from the
+      engine's strings its own id or its place among the options. Three inputs that are
+      1.0 on every row, each doing a bias's work (`scalars[7]`, `action_scalars[7]`,
+      `history_scalars[1]`), can go with it.
+    - A change of the input: a commit in `native/ygo-model-input`, read on students taught
+      on-policy or on a record of its own.
+20. **Depth.**
+    - The state is worked out by two layers, an answer's score by two, a card by one.
+      There is no normalization in the network, and one residual connection, in the
+      tokens' attention. Every capacity test widened this shape (2; champions twice as
+      wide, settled); none deepened it.
+    - Width lets a layer read more features at once; depth lets a feature be built from
+      others, as a card being a threat given another on the field.
+    - More layers in the trunk, each a residual block with LayerNorm, `x + f(norm(x))`.
+      Without both, a deeper network tends to train worse, which would read as depth not
+      paying for the wrong reason. BatchNorm fits poorly: the data moves as the policy
+      does.
+    - Bound to 1, whose attention is depth where the relations between cards are, and to
+      thinking inside the network (14).
+    - A change of the network: read as a student taught from the record.
+21. **The board read by groups.**
+    - The state reads one mean over every card the seat sees, up to 160. It cannot say
+      how many there were, where, or whether one stood out; the piles' sizes among the
+      scalars tell how many.
+    - A mean and a max for each controller and place (one's own field and the other's,
+      one's hand, one's Graveyard and so on), side by side: a wider first layer of the
+      state and nothing else, no change of the input.
+    - The control for 1: what attention adds over a board that is not blurred. Read as a
+      student taught from the record.
 
 ## An extension of a generation, not a priority
 
