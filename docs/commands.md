@@ -1395,6 +1395,14 @@ harness of the session's, not kept).
   out network by network (258 of them, each with its own gather, copy and
   dozen small operations in every minibatch), 18% the gradient, 7% the
   clip and 5% the network's answers.
+- **Nor once the pass's waits were gone** ("A student's pass", below). With
+  the first two of its changes the compiled pass took 11.0 s on average
+  over updates 4 to 8, where the plain one took 11.5 s over updates 2 to 6.
+  Compiling took some 4 minutes of the first three updates. On a champion
+  the pass is 2 to 3 s of a 15 to 17 s update (two of the queue's champion
+  runs, read the same day). The step's 7 to 10% would be 1 to 2% of an
+  update, 3 to 5 minutes over a run of 960 updates: about what compiling
+  took the student.
 
 A suite is a JSON file:
 
@@ -3707,6 +3715,59 @@ of 512 (144 pairs) and on play's calls at the graphs' widths (300 pairs).
 | a training step | 0.5 ± 0.2 ms of 22.6, 2% | 1.3 ± 0.4 ms of 31.9, 4% | 2.3 ± 0.5 ms of 67.1, 3.5% |
 | an answer with no gradient, a teacher's | 0.2 ± 0.1 ms of 4.5, 4% | 1.4 ± 0.1 ms of 13.5, 11% | 1.8 ± 0.4 ms of 22.7, 8% |
 | play's calls of 8, 64, 256 decisions | 4, 7, 4% | 6, 7, 5% | 9, 6, 11% |
+
+## A student's pass
+
+A student taught from the record of the 256 champions spent most of its pass
+waiting, not computing. This was found on 2026-12-07, when compiling its step
+gained nothing ("The training step compiled again", above). It was sampled with
+py-spy, which has to start the run itself on the development machine (a
+process may watch only its children there):
+
+```sh
+py-spy record --rate 40 --idle --threads --format raw --output spy.txt -- \
+  .venv/bin/python -m ygo_training train ARGUMENTS...
+```
+
+Four changes followed. Each was checked with 6 updates of `16m-record`'s
+start, with the arguments the record's students use, on the development
+machine's card (shared with four champion runs). After the first three, every
+number of every update's metrics was the same to the bit. After the fourth,
+the model and its optimizer were the same to the bit, and so were all the
+metrics but a few sums, which differ in their last digits.
+
+- **The distillation's term for every network at once** (`688dbd95`). A
+  minibatch holds decisions of hundreds of networks, and the term was worked
+  out network by network: a gather, a copy and a dozen small operations for
+  each of 258. This was 46% of the pass.
+- **The clip's rows kept on the card** (`d63c1786`). The rows that lay the
+  tables' gradient out whole were copied from the processor at every step,
+  and such a copy waits for the card to finish what it was given before.
+- **Nothing read back at a minibatch** (`b2910310`). `Categorical` checked
+  its arguments, which reads an answer back from the card. The recorded
+  answers were gathered on the processor and copied at every minibatch; they
+  are now copied to the card once an update.
+- **The loss as one sum** (`ff085e32`). The loss was each network's sum
+  added up: a slice, a sum and an addition for each network, in the pass and
+  again in its gradient. Each network's divergence for the metrics was also
+  summed on the card at every minibatch; it is now read with the update's
+  other numbers. The gradient is the same to the bit. The loss, the
+  optimization's loss and each network's divergence moved in their last
+  digits (at most 3.4e-8 of their value).
+
+| | the pass | an update |
+|---|---|---|
+| before | 23.6 s | 38.5 s |
+| the term at once | 12.3 s | 27.2 s |
+| and the rows on the card | 11.5 s | 26.0 s |
+| and nothing read back | 8.7 s | 23.2 s |
+| and the loss as one sum | 6.6 s | 21.2 s |
+
+The figures are means over updates 2 to 6. With all four, a student makes
+1.82 times as many updates an hour. What was left before the fourth change:
+an update's games took 12.4 s, 6.8 s of them the student's own answers, and,
+sampled, the gradient was 28% of the pass, the network's answers 15% and
+`prepare_samples` 13%.
 
 ## `status`
 
