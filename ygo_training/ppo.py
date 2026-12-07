@@ -144,7 +144,9 @@ def ppo_loss_components(
     # Rollout sampling and PPO must use the same distribution.  A lower
     # temperature keeps stochastic exploration valid while making it much more
     # likely to visit the argmax branches used at deployment.
-    distribution = torch.distributions.Categorical(logits=logits / config.rollout_temperature)
+    distribution = torch.distributions.Categorical(
+        logits=logits / config.rollout_temperature, validate_args=False
+    )
     new_log_probs = distribution.log_prob(actions)
     log_ratio = new_log_probs - old_log_probs
     ratio = log_ratio.exp()
@@ -200,7 +202,13 @@ def joint_ppo_loss_components(
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
-    distribution = torch.distributions.Categorical(logits=logits / config.rollout_temperature)
+    # Its arguments are not checked: a check reads its answer back from the card,
+    # and the step waited there for the network's answers at every minibatch
+    # (2026-12-07). A score gone wrong still stops the run once the update's
+    # numbers are read (`optimization.PpoOptimizer.update`).
+    distribution = torch.distributions.Categorical(
+        logits=logits / config.rollout_temperature, validate_args=False
+    )
     step_log_probs = distribution.log_prob(actions)
     groups = int(root_positions.numel())
     new_joint = torch.zeros(groups, dtype=step_log_probs.dtype, device=logits.device)

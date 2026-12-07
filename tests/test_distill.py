@@ -546,14 +546,27 @@ def test_an_update_asks_each_frozen_network_once_for_all_its_decisions(model):
     assert held._answers is None
 
 
-def test_stored_answers_are_padded_to_the_minibatch_and_never_lent_to_others():
+@pytest.mark.parametrize(
+    "device",
+    [
+        "cpu",
+        pytest.param(
+            "cuda",
+            marks=pytest.mark.skipif(not torch.cuda.is_available(), reason="no card"),
+        ),
+    ],
+)
+def test_stored_answers_are_padded_to_the_minibatch_and_never_lent_to_others(device):
     answers = FrozenAnswers(
         torch.tensor([1.0, 2.0, 3.0, 4.0, 5.0]),
         torch.tensor([0, -1, 2]),
         torch.tensor([2, 0, 3]),
         calls=1,
     )
+    # Kept on a card, they are gathered there.
+    answers.kept_on(device)
     found = answers.gathered([2, 0], 4)
+    assert found.device.type == device
     assert found[0, :3].tolist() == [3.0, 4.0, 5.0] and torch.isneginf(found[0, 3])
     assert found[1, :2].tolist() == [1.0, 2.0] and torch.isneginf(found[1, 2:]).all()
     with pytest.raises(RuntimeError, match="held to no network"):

@@ -151,7 +151,9 @@ def kind_entropy(
     ordered = [position for found in places.values() for position in found]
     with torch.no_grad():
         chosen = logits[copies.tensor(ordered, logits.device, torch.long)].float()
-        entropy = torch.distributions.Categorical(logits=chosen / temperature).entropy()
+        entropy = torch.distributions.Categorical(
+            logits=chosen / temperature, validate_args=False
+        ).entropy()
     told: dict[str, tuple[torch.Tensor, int]] = {}
     at = 0
     for name, found in places.items():
@@ -217,18 +219,36 @@ class FrozenAnswers:
     offsets: torch.Tensor
     lengths: torch.Tensor
     calls: int
+    # The three on the card the update's minibatches are on, where they are
+    # (`kept_on`): a minibatch's answers are gathered there.
+    card: tuple[torch.Tensor, torch.Tensor, torch.Tensor] | None = None
+
+    def kept_on(self, device: Any) -> None:
+        """Keep the answers on ``device`` too, a card, copied there once for the
+        update: gathered on the processor, each minibatch's were some 6% of a
+        student's pass (2026-12-07)."""
+        if copies.on_card(device):
+            flat, offsets, lengths = (
+                copies.moved(value, device) for value in (self.flat, self.offsets, self.lengths)
+            )
+            self.card = (flat, offsets, lengths)
 
     def gathered(self, indices: list[int], width: int) -> torch.Tensor:
         """The answers of the decisions ``indices`` as a minibatch pads them, to
-        ``width`` answers, minus infinity past each one's own."""
+        ``width`` answers, minus infinity past each one's own: on the card they
+        are kept on (`kept_on`), the same numbers."""
         index = torch.as_tensor(indices, dtype=torch.long)
-        offsets, lengths = self.offsets[index], self.lengths[index]
-        if bool((offsets < 0).any()):
+        if bool((self.offsets[index] < 0).any()):
             raise RuntimeError("a decision held to no network was asked its answers")
-        columns = torch.arange(width)
+        flat, offsets, lengths = self.flat, self.offsets, self.lengths
+        if self.card is not None:
+            flat, offsets, lengths = self.card
+            index = copies.moved(index, flat.device)
+        offsets, lengths = offsets[index], lengths[index]
+        columns = torch.arange(width, device=flat.device)
         within = columns[None, :] < lengths[:, None]
-        places = (offsets[:, None] + columns[None, :]).clamp(0, len(self.flat) - 1)
-        return torch.where(within, self.flat[places], torch.tensor(float("-inf")))
+        places = (offsets[:, None] + columns[None, :]).clamp(0, len(flat) - 1)
+        return torch.where(within, flat[places], float("-inf"))
 
 
 class PpoOptimizer:
@@ -433,6 +453,8 @@ class PpoOptimizer:
         # What each frozen network answers at the decisions held to it, asked once
         # for the update, before its minibatches (`_frozen_answers`).
         self._answers = self._frozen_answers(samples)
+        if self._answers is not None:
+            self._answers.kept_on(self.device)
         metrics["distill_frozen_calls"] = float(0 if self._answers is None else self._answers.calls)
 
         # Where the pool keeps the decisions, another thread builds the next
@@ -1408,17 +1430,24 @@ class PpoOptimizer:
             # beside each answer, no network asked.
             if len(recorded) != sum(len(indices) for indices in held.values()):
                 raise RuntimeError("an update holds decisions with recorded scores and without")
-            offsets = torch.full((len(samples),), -1, dtype=torch.long)
-            lengths = torch.zeros(len(samples), dtype=torch.long)
+            # Each decision's place and length written into a list, not into a
+            # tensor a decision at a time.
+            places = [-1] * len(samples)
+            counts = [0] * len(samples)
             parts = []
             filled = 0
             for index in sorted(recorded):
-                scores = samples[index].step["frozen_scores"].float()
+                scores = samples[index].step["frozen_scores"]
                 parts.append(scores)
-                offsets[index] = filled
-                lengths[index] = len(scores)
+                places[index] = filled
+                counts[index] = len(scores)
                 filled += len(scores)
-            return FrozenAnswers(torch.cat(parts), offsets, lengths, 0)
+            return FrozenAnswers(
+                torch.cat(parts).float(),
+                torch.tensor(places, dtype=torch.long),
+                torch.tensor(counts, dtype=torch.long),
+                0,
+            )
         networks = {0: self.reference, 1: self.second_reference}
         networks.update({2 + index: teacher for index, teacher in enumerate(self.distill_teachers)})
         asked = [
