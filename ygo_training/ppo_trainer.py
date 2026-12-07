@@ -860,6 +860,12 @@ class PpoTrainer(Trainer):
         started = time.perf_counter()
         if self._player is None:
             self._player = copy.deepcopy(self.model)
+            # A copied LSTM's weights are no longer one run of memory, and
+            # cuDNN then packs them again at every call; loading weights into
+            # them later keeps them apart. Put them back in one.
+            for module in self._player.modules():
+                if isinstance(module, torch.nn.RNNBase):
+                    module.flatten_parameters()
             if self.device == "cuda":
                 self._player_stream = torch.cuda.Stream()
         else:
