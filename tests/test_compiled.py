@@ -42,7 +42,9 @@ def _nowhere(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     include = tmp_path / "include"
     include.mkdir()
     real = sysconfig.get_paths
-    monkeypatch.setattr(sysconfig, "get_paths", lambda *a, **k: {**real(*a, **k), "include": str(include)})
+    monkeypatch.setattr(
+        sysconfig, "get_paths", lambda *a, **k: {**real(*a, **k), "include": str(include)}
+    )
     monkeypatch.delenv("CPATH", raising=False)
     home = tmp_path / "uv"
     home.mkdir()
@@ -114,7 +116,9 @@ def test_a_compiled_pass_gives_the_plain_ones_answers_and_gradients():
     )
     offered = batch["action_mask"].bool()
 
-    def answers(call: torch.nn.Module) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
+    def answers(
+        call: torch.nn.Module,
+    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         model.zero_grad()
         logits, values = call(batch)
         loss = torch.where(offered, logits, 0.0).logsumexp(-1).sum() + values.square().sum()
@@ -129,7 +133,11 @@ def test_a_compiled_pass_gives_the_plain_ones_answers_and_gradients():
     torch._dynamo.reset()
     plain = answers(model)
     optimizer = PpoOptimizer(
-        model, torch.optim.Adam(model.parameters()), TrainerConfig(compile=True), OutcomeRewardModel(), "cpu"
+        model,
+        torch.optim.Adam(model.parameters()),
+        TrainerConfig(compile=True),
+        OutcomeRewardModel(),
+        "cpu",
     )
     call = optimizer.learner
     assert call is not model and optimizer.learner is call
@@ -147,7 +155,11 @@ def test_a_compiled_pass_gives_the_plain_ones_answers_and_gradients():
     # A run that is not compiled calls the model itself.
     assert (
         PpoOptimizer(
-            model, torch.optim.Adam(model.parameters()), TrainerConfig(), OutcomeRewardModel(), "cpu"
+            model,
+            torch.optim.Adam(model.parameters()),
+            TrainerConfig(),
+            OutcomeRewardModel(),
+            "cpu",
         ).learner
         is model
     )

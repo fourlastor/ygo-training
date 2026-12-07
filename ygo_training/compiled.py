@@ -54,6 +54,7 @@ def python_headers() -> Path:
     home = os.environ.get("UV_PYTHON_INSTALL_DIR") or str(
         Path.home() / ".local" / "share" / "uv" / "python"
     )
+
     def release(header: Path) -> tuple[bool, int]:
         # This version's own first, then the latest of its minor's.
         named = header.parents[2].name.split("-")[1].split(".")
