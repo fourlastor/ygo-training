@@ -283,6 +283,44 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Read by 13's measure: the share of a deck's own champion's gain kept on decks held
       out of all training.
 
+## The network and its optimizer
+
+Agreed on 2026-12-07 for gen 3, from what the card identity tables showed
+(`docs/commands.md`, the cards' identity tables kept to their rows).
+
+15. **One row per card.**
+    - A card's identity is two rows side by side, of the low and the high 16 bits of its
+      passcode (format 8, 2026-07-30): every passcode had its own pair, with no list of
+      cards. The halves are shared by passcode alone: 94% of the pool's 4,066 cards share
+      their high row with other cards of the pool, 2.8 a row and up to nine, and 7% their
+      low row.
+    - One row per card gives each card a vector of its own. The run keeps its identities to
+      the database's cards since 2026-12-07, so the list is at hand. Never tried.
+    - A start carries over: each card's row begins as its two halves side by side, so the
+      network plays as its start does when it begins, and only the sharing differs.
+    - A change of the network, not of the input. Read as a student taught from the record.
+16. **The gradient clip.**
+    - Every step's gradient is clipped to a norm of 1, since the first training
+      (2026-07-20). Never tested.
+    - It acts at nearly every step. The mean of an update's norms before the clip was over
+      1 in every update read on 2026-12-07: medians of 1.19 to 1.27 for champions and the
+      boss decks' run, 1.85 for the floor's check, 1.4 to 2.2 for the record's students.
+    - Under Adam the threshold itself mostly washes out while the clip always acts. What
+      it does is give every step's gradient the same weight in Adam's averages, whatever
+      its size, and cap a rare spike.
+    - An arm with the clip off, or far above the norms seen. Read on the step fork's
+      design, and as a student taught from the record.
+17. **AdamW.**
+    - Plain Adam with no weight decay since the first training (2026-07-20). AdamW was
+      never tried.
+    - Its decay pulls every weight toward zero at each step, read or not: the rows of a
+      card between the duels it is seen in, and those of the database's cards outside the
+      pool, which are never trained, from their random start toward zero.
+    - The identity tables kept to their rows answer the same under it. Only the rows no
+      card reads would be written otherwise, unless the whole tables kept beside decay
+      too.
+    - Read on the step fork's design, and as a student taught from the record.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
