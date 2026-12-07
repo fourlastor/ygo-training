@@ -197,7 +197,10 @@ def headers() -> bool:
 
 
 def compile_model(model: torch.nn.Module) -> None:
-    """Compile what every caller of the model goes through.
+    """Compile what every caller of the model goes through: its call
+    (`forward`), which the games and the pass make.  Since 2026-12-07 the
+    call no longer goes through `evaluate`, which is what was compiled
+    before.
 
     Three settings, each for what this model is.  Every size of a batch is
     left free from the start, since no two batches have the same.  The LSTM
@@ -208,7 +211,7 @@ def compile_model(model: torch.nn.Module) -> None:
     """
     torch._dynamo.config.allow_rnn = True
     torch._dynamo.config.recompile_limit = 64
-    model.evaluate = torch.compile(model.evaluate, dynamic=True)
+    model.forward = torch.compile(model.forward, dynamic=True)
 
 
 def furthest(one: torch.Tensor, other: torch.Tensor) -> float:
