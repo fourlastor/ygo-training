@@ -211,6 +211,20 @@ def test_tables_kept_that_learn_learn_and_write_as_the_whole_tables(device, widt
     assert torch.equal(kept(codes().to(device)), whole(codes().to(device)))
 
 
+@pytest.mark.parametrize("device", DEVICES)
+def test_the_rows_kept_are_copied_to_a_device_once(device):
+    """The clip reads each table's rows where its gradient is at every step: copied
+    there once, not from the processor at each step, which waits for the card."""
+    rows = CardRows.of_codes([0x0001_0002, 0x0003_0002, 0xFFFF_FFFF])
+    for half in ("low", "high"):
+        found = rows.on(half, device)
+        assert found.device.type == device
+        assert torch.equal(found.cpu(), rows.of(half))
+        assert rows.on(half, device) is found
+    # A network copied shares its rows, and so their copies.
+    assert copy.deepcopy(rows).on("low", device) is rows.on("low", device)
+
+
 def test_tables_kept_that_learn_read_whole_tables_and_moments_to_their_rows():
     whole = Read(5)
     optimizer = torch.optim.Adam(whole.parameters(), lr=1e-2)

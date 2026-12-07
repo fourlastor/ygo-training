@@ -66,6 +66,11 @@ class CardRows:
     _places: dict[torch.device, tuple[Tensor, Tensor]] = field(
         default_factory=dict, init=False, repr=False
     )
+    # The rows kept of each table, on each device other than the processor
+    # they are read on.
+    _rows_on: dict[tuple[str, torch.device], Tensor] = field(
+        default_factory=dict, init=False, repr=False
+    )
 
     def __post_init__(self) -> None:
         for kept in (self.low, self.high):
@@ -90,6 +95,21 @@ class CardRows:
     def of(self, half: str) -> Tensor:
         """The rows kept of the table ``half`` (`HALVES`)."""
         return {"low": self.low, "high": self.high}[half]
+
+    def on(self, half: str, device: torch.device | str) -> Tensor:
+        """The rows kept of the table ``half`` on ``device``, copied there once:
+        a copy from the processor at each step that reads them waits for the
+        card to finish what it was given before."""
+        device = torch.device(device)
+        if device.type == "cpu":
+            return self.of(half)
+        if device.type == "cuda" and device.index is None:
+            device = torch.device("cuda", torch.cuda.current_device())
+        found = self._rows_on.get((half, device))
+        if found is None:
+            found = self.of(half).to(device)
+            self._rows_on[(half, device)] = found
+        return found
 
     def places(self, device: torch.device | str) -> tuple[Tensor, Tensor]:
         """For each table, where each of its rows lies among those kept, on
@@ -203,9 +223,18 @@ def clip_grad_norm_(network: nn.Module, max_norm: float) -> Tensor:
     so that the norm, and every gradient clipped by it, are the whole
     tables' to the bit."""
     weights = list(network.parameters())
-    kept = _learning(network)
+    # Each table's rows where its gradient is: read from the processor at each
+    # step, they made the step wait there for the card's gradient
+    # (2026-12-07).
+    kept = {
+        id(weight): module.rows.on(half, weight.device)
+        for module in network.modules()
+        if getattr(module, "learns", False)
+        for half in HALVES
+        for weight in [getattr(module, half).weight]
+    }
     grads = [
-        _whole(weight.grad, kept[id(weight)][1]) if id(weight) in kept else weight.grad
+        _whole(weight.grad, kept[id(weight)]) if id(weight) in kept else weight.grad
         for weight in weights
         if weight.grad is not None
     ]
