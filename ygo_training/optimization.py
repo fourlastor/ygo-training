@@ -1220,49 +1220,69 @@ class PpoOptimizer:
             # each one's divergence, summed, over the minibatch's transactions,
             # as PPO weighs a transaction. A decision is asked of the network
             # its duel is held to (`_held_to`).
-            crossed_parts: list[torch.Tensor] = []
-            divergence_parts: list[torch.Tensor] = []
-            networks = [(0, self.reference), (1, self.second_reference)]
-            networks += [
-                (2 + index, teacher) for index, teacher in enumerate(self.distill_teachers)
-            ]
+            networks = {0: self.reference, 1: self.second_reference}
+            networks.update(
+                {2 + index: teacher for index, teacher in enumerate(self.distill_teachers)}
+            )
+            # The decisions by the network each is held to, in the networks'
+            # order, found in one pass over them: a minibatch holds decisions
+            # of hundreds of teachers, and a pass, a copy, a gather and a
+            # dozen small operations for each took half of the pass of a
+            # student of 256 (2026-12-07). Each decision's divergence is its
+            # own row's, worked out in one call for all of them, and each
+            # network's sum is that of its own rows, as before.
             by_network = {}
-            for held_to, network in networks:
-                held = [place for place in distilled if chunk[place].get("_held_to", 0) == held_to]
-                if not held or network is None:
-                    continue
-                places = copies.tensor(held, self.device)
+            groups: dict[int, list[int]] = defaultdict(list)
+            for place in distilled:
+                groups[int(chunk[place].get("_held_to", 0))].append(place)
+            held = [
+                (held_to, places)
+                for held_to, places in sorted(groups.items())
+                if networks.get(held_to) is not None
+            ]
+            if held:
+                order = [place for _, places in held for place in places]
+                spans: list[tuple[int, int, int]] = []
+                for held_to, places in held:
+                    start = spans[-1][2] if spans else 0
+                    spans.append((held_to, start, start + len(places)))
+                rows = copies.tensor(order, self.device)
                 with torch.no_grad():
                     if self._answers is not None:
                         # Asked before the update's minibatches (`_frozen_answers`).
                         taught = copies.moved(
                             self._answers.gathered(
-                                [indices[place] for place in held], logits.shape[1]
+                                [indices[place] for place in order], logits.shape[1]
                             ),
                             self.device,
                         )
                     else:
-                        # The network is asked those decisions alone: each array
+                        # Each network is asked its decisions alone: each array
                         # of the input has a decision in each of its rows.
-                        taught = apart.called(
-                            network,
-                            {
-                                key: value[places] if value.shape[:1] == (len(chunk),) else value
-                                for key, value in batch.items()
-                            },
-                            apart.SCORES,
-                        )[0]
+                        taught = torch.cat(
+                            [
+                                apart.called(
+                                    networks[held_to],
+                                    {
+                                        key: value[rows[start:end]]
+                                        if value.shape[:1] == (len(chunk),)
+                                        else value
+                                        for key, value in batch.items()
+                                    },
+                                    apart.SCORES,
+                                )[0]
+                                for held_to, start, end in spans
+                            ]
+                        )
                     own = self._teacher_cross_entropy(taught, taught)
-                crossed = self._teacher_cross_entropy(logits[places], taught)
-                crossed_parts.append(crossed)
-                divergence_parts.append((crossed - own).detach())
-                by_network[held_to] = divergence_parts[-1]
-                if held_to == 1:
-                    second = divergence_parts[-1]
-            if crossed_parts:
+                crossed = self._teacher_cross_entropy(logits[rows], taught)
+                divergences = (crossed - own).detach()
+                by_network = {held_to: divergences[start:end] for held_to, start, end in spans}
+                second = by_network.get(1)
                 transactions = len({step["_transaction_key"] for step in chunk})
-                distill_loss = sum(part.sum() for part in crossed_parts) / transactions
-                divergences = torch.cat(divergence_parts)
+                distill_loss = (
+                    sum(crossed[start:end].sum() for _, start, end in spans) / transactions
+                )
         return ObjectiveBatch(
             components,
             imitation_loss,

@@ -426,6 +426,74 @@ def test_scores_recorded_beside_the_answers_stand_in_for_the_networks(model):
         held._frozen_answers(samples)
 
 
+def _one_by_one(held: PpoOptimizer, samples, indices) -> tuple:
+    """The distillation's term as it was worked out until 2026-12-07, network by
+    network, each with its own gather and its own small operations."""
+    from ygo_training import apart
+
+    chunk = [samples[index].step for index in indices]
+    distilled = [place for place, step in enumerate(chunk) if step.get("_distilled")]
+    logits, _ = apart.called(held.model, held._input(chunk), apart.SCORES)
+    networks = [(0, held.reference), (1, held.second_reference)]
+    networks += [(2 + index, teacher) for index, teacher in enumerate(held.distill_teachers)]
+    crossed_parts, divergence_parts, by_network = [], [], {}
+    for held_to, network in networks:
+        mine = [place for place in distilled if chunk[place].get("_held_to", 0) == held_to]
+        if not mine or network is None:
+            continue
+        places = torch.tensor(mine)
+        with torch.no_grad():
+            taught = held._answers.gathered([indices[place] for place in mine], logits.shape[1])
+            own = held._teacher_cross_entropy(taught, taught)
+        crossed = held._teacher_cross_entropy(logits[places], taught)
+        crossed_parts.append(crossed)
+        divergence_parts.append((crossed - own).detach())
+        by_network[held_to] = divergence_parts[-1]
+    transactions = len({step["_transaction_key"] for step in chunk})
+    loss = sum(part.sum() for part in crossed_parts) / transactions
+    return loss, torch.cat(divergence_parts), by_network
+
+
+def test_the_networks_terms_worked_out_at_once_are_those_worked_out_one_by_one(model):
+    """The term of a minibatch held to many networks, worked out for all of them in
+    one call, is what it was network by network, to the bit: the loss, each
+    decision's divergence, each network's, and the gradient the network gets."""
+    held = taught(model, shaken(model), [shaken(model), shaken(model)])
+    duels = [
+        duel("old", "fresh"),
+        duel("older", "old"),
+        duel("old", "older", decisions=4),
+        duel("fresh", "older", decisions=5),
+        duel("older", "older", decisions=3),
+    ]
+    samples, advantages, _ = held.prepare_samples(duels)
+    indices = list(range(len(samples)))[::-1]
+    held._answers = held._frozen_answers(samples)
+
+    def gradient(loss: torch.Tensor) -> dict[str, torch.Tensor]:
+        model.zero_grad()
+        loss.backward()
+        return {
+            name: weight.grad.clone()
+            for name, weight in model.named_parameters()
+            if weight.grad is not None
+        }
+
+    at_once = held.objective(samples, advantages, indices)
+    assert len(at_once.distill_by_network) == 3
+    one_by_one = _one_by_one(held, samples, indices)
+    assert torch.equal(at_once.distill_loss, one_by_one[0])
+    assert torch.equal(at_once.distill_divergences, one_by_one[1])
+    assert at_once.distill_by_network.keys() == one_by_one[2].keys()
+    for network, part in one_by_one[2].items():
+        assert torch.equal(at_once.distill_by_network[network], part)
+    found, expected = gradient(at_once.distill_loss), gradient(one_by_one[0])
+    assert found.keys() == expected.keys()
+    for name, grad in expected.items():
+        assert torch.equal(found[name], grad), name
+    held._answers = None
+
+
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="teachers are brought to a card")
 def test_teachers_kept_off_the_card_answer_an_update_as_those_it_keeps(model):
     """Teachers kept in the machine's memory and brought to the card in turns
