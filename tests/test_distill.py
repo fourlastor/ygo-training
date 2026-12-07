@@ -305,6 +305,38 @@ def test_each_seat_is_asked_of_its_own_teacher(model):
     assert metrics["distill_decisions"] == 6.0
 
 
+def test_each_networks_divergence_is_read_from_its_own_decisions(model):
+    """Each network's divergence, summed once the update's steps are made, is that
+    of its own decisions in every minibatch: only the first teacher's answers are
+    not the model's own, and nothing moves the model."""
+    held = taught(
+        model,
+        copy.deepcopy(model),
+        [shaken(model), copy.deepcopy(model)],
+        lr=0.0,
+        minibatch=2,
+    )
+    metrics = held.update(
+        [
+            duel("old", "fresh"),
+            duel("older", "old"),
+            duel("fresh", "older", decisions=5),
+            duel("old", "older", decisions=4),
+        ]
+    )
+    assert metrics["ppo_optimizer_steps"] > 2
+    assert metrics["distill_teacher_0_divergence"] > 0.0
+    assert metrics["distill_reference_divergence"] == pytest.approx(0.0, abs=1e-6)
+    assert metrics["distill_teacher_1_divergence"] == pytest.approx(0.0, abs=1e-6)
+    every = sum(
+        metrics[f"distill_{name}_divergence"] * metrics[f"distill_{name}_decisions"]
+        for name in ("reference", "teacher_0", "teacher_1")
+    )
+    assert every == pytest.approx(
+        metrics["distill_divergence"] * metrics["distill_decisions"], rel=1e-5
+    )
+
+
 def test_the_teacher_pulls_its_seat_towards_its_answers(model):
     teacher = shaken(model)
     held = taught(
@@ -456,8 +488,9 @@ def _one_by_one(held: PpoOptimizer, samples, indices) -> tuple:
 
 def test_the_networks_terms_worked_out_at_once_are_those_worked_out_one_by_one(model):
     """The term of a minibatch held to many networks, worked out for all of them in
-    one call, is what it was network by network, to the bit: the loss, each
-    decision's divergence, each network's, and the gradient the network gets."""
+    one call, is what it was network by network: each decision's divergence, each
+    network's and the gradient the network gets to the bit, and the loss, one sum
+    where it was each network's added up, to its last digits."""
     held = taught(model, shaken(model), [shaken(model), shaken(model)])
     duels = [
         duel("old", "fresh"),
@@ -482,7 +515,9 @@ def test_the_networks_terms_worked_out_at_once_are_those_worked_out_one_by_one(m
     at_once = held.objective(samples, advantages, indices)
     assert len(at_once.distill_by_network) == 3
     one_by_one = _one_by_one(held, samples, indices)
-    assert torch.equal(at_once.distill_loss, one_by_one[0])
+    assert float(at_once.distill_loss.detach()) == pytest.approx(
+        float(one_by_one[0].detach()), rel=1e-6
+    )
     assert torch.equal(at_once.distill_divergences, one_by_one[1])
     assert at_once.distill_by_network.keys() == one_by_one[2].keys()
     for network, part in one_by_one[2].items():

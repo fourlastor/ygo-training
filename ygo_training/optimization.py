@@ -431,8 +431,11 @@ class PpoOptimizer:
         # Of those, the decisions held to the second network.
         second_sums: list[Any] = []
         second_decisions = 0
-        # And for each frozen network by its index, where the run has teachers.
-        network_sums: dict[int, list[Any]] = defaultdict(list)
+        # And for each frozen network by its index, where the run has teachers:
+        # each minibatch's divergences with how many of them are each network's,
+        # in order, summed once the update's steps are made. Summed at each
+        # minibatch they were a sum on the card for each of hundreds of networks.
+        network_rows: list[tuple[torch.Tensor, list[tuple[int, int]]]] = []
         network_decisions: dict[int, int] = defaultdict(int)
         # The floor's forced transactions under zero, their weights and their dual clips, summed
         # over the update's steps (`ppo.joint_ppo_loss_components`).
@@ -505,9 +508,14 @@ class PpoOptimizer:
                             second = objective.distill_second_divergences
                             second_sums.append(second.sum())
                             second_decisions += len(second)
-                        for index, part in (objective.distill_by_network or {}).items():
-                            network_sums[index].append(part.sum())
-                            network_decisions[index] += len(part)
+                        counts = [
+                            (index, len(part))
+                            for index, part in (objective.distill_by_network or {}).items()
+                        ]
+                        if counts:
+                            network_rows.append((objective.distill_divergences, counts))
+                        for index, count in counts:
+                            network_decisions[index] += count
                     if objective.imitation_loss is not None:
                         total_loss = (
                             total_loss + teacher_imitation_weight * objective.imitation_loss
@@ -561,7 +569,6 @@ class PpoOptimizer:
             epoch_kls,
             distill_sums,
             second_sums,
-            *network_sums.values(),
             *floor_sums.values(),
             *kind_sums.values(),
         ]
@@ -590,9 +597,15 @@ class PpoOptimizer:
         for value in second_sums:
             second_divergence += value
         network_divergence: dict[int, float] = defaultdict(float)
-        for index, values in network_sums.items():
-            for value in values:
-                network_divergence[index] += value
+        if network_rows:
+            # Read after the card has finished the update's steps (above).
+            rows = torch.cat([divergences for divergences, _ in network_rows]).tolist()
+            at = 0
+            for _, counts in network_rows:
+                for index, count in counts:
+                    for value in rows[at : at + count]:
+                        network_divergence[index] += value
+                    at += count
 
         for name, values in observed.items():
             metrics[name] = sum(values) / max(1, len(values))
@@ -1302,9 +1315,12 @@ class PpoOptimizer:
                 by_network = {held_to: divergences[start:end] for held_to, start, end in spans}
                 second = by_network.get(1)
                 transactions = len({step["_transaction_key"] for step in chunk})
-                distill_loss = (
-                    sum(crossed[start:end].sum() for _, start, end in spans) / transactions
-                )
+                # One sum of every network's rows. Each network's sum added up
+                # was a slice, a sum and an addition for each of hundreds, in
+                # the pass and again in the gradient (6% of a student's pass on
+                # 2026-12-07): the gradient is the same to the bit, the loss's
+                # value the same to its last digits.
+                distill_loss = crossed.sum() / transactions
         return ObjectiveBatch(
             components,
             imitation_loss,
