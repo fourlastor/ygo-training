@@ -1325,6 +1325,61 @@ request, 2026-10-09). Nothing below is measured.
     from the plain model's; a compiled answer is recorded in a graph as
     the plain one is, so it can come after.
 
+**The training step compiled again on 2026-12-07**, once the lead head was
+no longer worked out (its section, below). On the development machine's card
+(RTX 5070, PyTorch 2.13, shared with champion runs, where the plain step
+took 20 to 31 ms at 16m and 45 to 57 ms at 37m from run to run), a 16m and
+a 37m student of the 256 distillation at 4,096 updates, on 16 minibatches
+of 512 from one update's games of a 7M champion: 64 steps of each arm in
+pairs whose order turns, under training's deterministic algorithms, the
+network's call compiled and the loss and Adam as training has them (a
+harness of the session's, not kept).
+
+| A training step of 512 decisions | 16m | 37m |
+|---|---|---|
+| Plain, as training takes it | 21.5 ms | 49.0 ms |
+| Compiled as the compiler is, sizes fixed | 195.3 ms | 243.4 ms |
+| Compiled, the tables' gradient by its own kernel, sizes fixed | +2.7 ± 1.2% | +7.4 ± 1.3% |
+| The same, sizes free | −9.5 ± 1.4% | −6.9 ± 0.9% |
+| The same, in the compiler's deterministic mode (two runs) | −8.1 ± 0.7%, −8.6 ± 1.4% | −4.4 ± 0.8%, −3.9 ± 0.4% |
+
+- **Why the compiled gradient was slow.** The compiler rewrites a table's
+  gradient (`embedding_dense_backward`) as an index_put that adds into a
+  table of zeros, and under deterministic algorithms it hands that to
+  ATen's deterministic index_put (`torch/_inductor/lowering.py`), which
+  sorts the rows looked up and adds each repeated row in turn: 140 to
+  155 ms of the card's kernels a step (`indexing_backward_kernel`), where
+  the network's own lookup (`_LookedUp`) adds up all its tables in about
+  1 ms. The compiler leaves that gradient to ATen's kernel on Intel's cards
+  only. Neither the lead head nor the tables' size had a part in it.
+- **Left to its own kernel** (`aten.embedding_dense_backward` out of the
+  decompositions given to `compile_fx`, and lowered by
+  `make_fallback(..., override_decomp=True)`), the tables' gradient takes
+  what the plain one takes, and compiling gains in the answer (6 to 18%)
+  and a little in the gradient (3 to 8%).
+- **Sizes fixed cost more than compiling gains.** Filled out to the widest
+  of the minibatches (86 cards of the state, 21 answers of 2 members), the
+  plain step takes 10 to 13% longer; at equal sizes the compiled step is
+  7.0 ± 0.8% (16m) and 5.1 ± 1.0% (37m) shorter than the plain one.
+- **Numbers.** Compiled answers are 3e-5 to 6e-5 from the plain ones in a
+  score, and gradients up to 2.8e-4 of their own size (the history LSTM's
+  input weights); filling out moves no answer, and gradients up to 2.6e-5.
+  Without the compiler's deterministic mode (`TORCHINDUCTOR_DETERMINISTIC=1`,
+  off by default) the compiler picks some kernels' settings by timing them
+  on the card; with it, two processes gave the same answers and gradients
+  to the bit, as the plain network does.
+- **What it costs.** 27 to 34 s to compile at the start, the network in five
+  graphs broken at the LSTM (which stays cuDNN's), and one version more
+  over the first 16 minibatches (18 to 22 s). Peak memory 6 to 10% lower.
+  The compiler wants a C compiler and Python's headers, which the
+  development machine's environment lacks: borrowed from uv's Python
+  (`CPATH`, the head of `tools/update_timing.py`).
+- **Not built.** Where a run's cost is the step (a student taught from a
+  record), 4 to 9% of it on this card; not measured on the CUDA machine,
+  nor over a run's changing sizes. `tools/update_timing.py --compile`
+  compiles as the compiler is, with the LSTM taken apart, and so still
+  shows the slow gradient.
+
 A suite is a JSON file:
 
 ```json
