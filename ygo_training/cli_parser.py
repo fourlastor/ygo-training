@@ -595,6 +595,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--compile",
+        action="store_true",
+        help=(
+            "compile the learner's call in the passes that take a gradient (torch.compile, "
+            "ygo_training/compiled.py): the same weights and learning but for the last digits, "
+            "a shorter step on a card, some 30 to 60 s of compiling at the start of a process; "
+            "the games, the teachers and the passes without a gradient call the plain network"
+        ),
+    )
+    parser.add_argument(
         "--managed-memory",
         action="store_true",
         help=(

@@ -134,6 +134,11 @@ class TrainerConfig:
     # the duels can show (`card_rows`): the same answers and the same learning,
     # for more of the card and more time.
     whole_card_tables: bool = False
+    # The learner's call in the passes that take a gradient compiled by
+    # `torch.compile` (ygo_training/compiled.py): the same weights, the same
+    # learning but for the last digits, a shorter step on a card.  The games,
+    # the teachers and the passes without a gradient call the plain network.
+    compile: bool = False
     seed: int = 2011
     device: str = "cpu"
     learning_rate: float = 3e-4

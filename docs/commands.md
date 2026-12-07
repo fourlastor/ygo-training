@@ -1374,11 +1374,27 @@ harness of the session's, not kept).
   The compiler wants a C compiler and Python's headers, which the
   development machine's environment lacks: borrowed from uv's Python
   (`CPATH`, the head of `tools/update_timing.py`).
-- **Not built.** Where a run's cost is the step (a student taught from a
-  record), 4 to 9% of it on this card; not measured on the CUDA machine,
-  nor over a run's changing sizes. `tools/update_timing.py --compile`
-  compiles as the compiler is, with the LSTM taken apart, and so still
-  shows the slow gradient.
+- **Built the same day as `train --compile`**, off by default
+  (`ygo_training/compiled.py`): the learner's call in the passes that take
+  a gradient, compiled as above (the tables' gradient by its own kernel,
+  sizes free, the compiler's deterministic mode, the LSTM left to cuDNN),
+  Python's headers borrowed from uv's Python where the environment lacks
+  them; the games, the teachers, the passes without a gradient and the
+  card head's `parts` call the plain network, whose weights the compiled
+  call holds. `tools/update_timing.py --compile` still compiles as the
+  compiler is, with the LSTM taken apart, and so still shows the slow
+  gradient.
+- **On a student taught from the record it gains nothing.** 6 updates of
+  `16m-record`'s start each way on the development machine's card (shared
+  with four champion runs): the compiled pass took 231, 68 and 42 s in the
+  first three updates, compiling a version for each kind of minibatch met,
+  then 22.1, 26.0 and 25.7 s where the plain pass took 24.0, 24.4 and
+  25.3 s; the divergence from the teachers the same to 3 or 4 digits at
+  every update (0.1179 both at the sixth). The step is not where that
+  pass goes: sampled (py-spy), 46% of it is the distillation's loss worked
+  out network by network (258 of them, each with its own gather, copy and
+  dozen small operations in every minibatch), 18% the gradient, 7% the
+  clip and 5% the network's answers.
 
 A suite is a JSON file:
 

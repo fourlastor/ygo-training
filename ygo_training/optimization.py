@@ -15,6 +15,7 @@ import torch
 from . import apart, copies
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .card_rows import clip_grad_norm_
+from .compiled import python_headers, training_call
 from .config import GAE_UNIT, TrainerConfig
 from .ppo import (
     PpoConfig,
@@ -281,6 +282,23 @@ class PpoOptimizer:
         self.card_head: torch.nn.Module | None = None
         self.card_head_optimizer: torch.optim.Optimizer | None = None
         self.card_head_weight = 0.0
+        # The learner's call compiled for the passes that take a gradient, and
+        # the model it was compiled from (`learner`).
+        self._compiled: tuple[torch.nn.Module, torch.nn.Module] | None = None
+        if config.compile:
+            # Before the first game: a Python without its headers stops here.
+            python_headers()
+
+    @property
+    def learner(self) -> torch.nn.Module:
+        """The learner's call in a pass that takes a gradient: the model, or
+        with `TrainerConfig.compile` the model compiled (`compiled`), which
+        holds its weights.  The passes without a gradient call the model."""
+        if not self.config.compile:
+            return self.model
+        if self._compiled is None or self._compiled[0] is not self.model:
+            self._compiled = (self.model, training_call(self.model))
+        return self._compiled[1]
 
     @staticmethod
     def _transaction_key(trajectory_index: int, step_index: int, step: dict[str, Any]) -> object:
@@ -906,6 +924,8 @@ class PpoOptimizer:
         def forward(
             chunk: list[dict[str, Any]], places: list[int], asked: bool = True
         ) -> tuple[torch.Tensor, torch.Tensor, Any]:
+            # The learner's call where a gradient is taken (`learner`).
+            model = self.learner if torch.is_grad_enabled() else self.model
             if teachers:
                 # One batch for the networks: the teachers' where what they
                 # give the answers is asked for.
@@ -915,14 +935,14 @@ class PpoOptimizer:
                     with torch.no_grad():
                         taught = self._taught(given, [decks[place] for place in places])
                 logits, values = apart.called(
-                    lambda part: self.model(part, detach_value=detach_value),
+                    lambda part: model(part, detach_value=detach_value),
                     given,
                     apart.SCORES,
                 )
                 return logits, values, taught
             if detach_value:
-                return (*self.forward_steps(self.model, chunk, detach_value=True), None)
-            return (*self.forward_steps(self.model, chunk), None)
+                return (*self.forward_steps(model, chunk, detach_value=True), None)
+            return (*self.forward_steps(model, chunk), None)
 
         self.model.eval()
         agreed: list[bool] = []
@@ -1102,9 +1122,9 @@ class PpoOptimizer:
         if self.card_head is None:
             if distilled:
                 batch = self._input(chunk)
-                logits, values = apart.called(self.model, batch, apart.SCORES)
+                logits, values = apart.called(self.learner, batch, apart.SCORES)
             else:
-                logits, values = self.forward_steps(self.model, chunk)
+                logits, values = self.forward_steps(self.learner, chunk)
             actions = copies.tensor([step["chosen"] for step in chunk], self.device)
         else:
             # The network's own parts, which the head that learns how cards
