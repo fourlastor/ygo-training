@@ -244,6 +244,18 @@ Most of the changes can be read at the pool's scale in one of two places.
         test at thirteen decks did not show. Every card of the three new decks of 13 was
         known, and the student still kept a tenth: what is missing is working out a
         deck's play, not knowing its cards;
+      - the cards' knowledge held by the network, raised on 2026-12-07 to test what it
+        changes in the results: a table its checkpoint carries of what each card is, looked
+        up by the passcode the input carries, as format 16 looks up its text, in place of
+        the printed data the input sends with every card at every decision (124 of a card
+        slot's 216 bytes). What is printed tells the network nothing it is not told now.
+        What it lacks is what a card's effect does, which it learns only for the cards it
+        was trained on, so the table is worth a test once it holds that too, read on the
+        decks held out (13), where an identity learned in training cannot stand in for it.
+        It would also be faster, fewer bytes built and copied and each card worked out once
+        a pass, though that is not why it was raised. A card outside the table would have
+        no printed data, which matters little: a card is mostly its effect, and a card
+        never trained on costs some 2.1 points a copy with its printed data given (11);
       - decks it cannot learn by heart: lists drawn anew from the pool's cards, or its
         decks' variants, so that only what holds for a card pays;
       - thinking ahead with the engine, which knows every card's rules: a search at play
