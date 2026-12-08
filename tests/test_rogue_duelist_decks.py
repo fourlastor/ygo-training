@@ -4,7 +4,10 @@ from one copy to the next, and checked against the engine's data."""
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -70,3 +73,32 @@ def test_the_check_tells_what_the_engine_cannot_play(tmp_path: Path) -> None:
     assert checked["names a card"] == [("rd-0002", PROHIBITION)]
     # Monster Reborn, Prohibition and the unknown code are in no list of this pool.
     assert checked["new cards"] == 3
+
+
+def test_a_batch_trains_every_list_but_those_that_name_a_card(tmp_path: Path) -> None:
+    folder = tmp_path / "decks"
+    write_list(folder / "rd-0001.ydk", [DARK_MAGICIAN] * 40)
+    write_list(folder / "rd-0002.ydk", [MONSTER_REBORN] * 39 + [PROHIBITION])
+    write_list(folder / "rd-0003.ydk", [MONSTER_REBORN] * 40, [PROHIBITION])
+    write_list(folder / "rd-0004.ydk", [MONSTER_REBORN] * 40)
+    assert tool.names_cards(folder) == {"rd-0002": [PROHIBITION], "rd-0003": [PROHIBITION]}
+    assert tool.trained(folder) == ["rd-0001", "rd-0004"]
+
+
+def test_the_lists_the_game_fields_by_their_names(tmp_path: Path) -> None:
+    clone, folder = tmp_path / "clone", tmp_path / "decks"
+    write_list(clone / "data/decks/b-tier-1.ydk", [DARK_MAGICIAN] * 40)
+    write_list(clone / "data/decks/a-tier-1.ydk", [MONSTER_REBORN] * 40)
+    write_list(clone / "data/decks/a-tier-2.ydk", [MONSTER_REBORN] * 40)
+    tool.stage(clone, folder, "first")
+    index = {"opponent-1-tier-1": "a-tier-1", "opponent-2-tier-1": "b-tier-1",
+             "opponent-3-tier-1": "b-tier-1"}  # fmt: skip
+    (clone / "data/decks/index.json").write_text(json.dumps(index), encoding="utf-8")
+    # The names follow the files' order: a-tier-1, a-tier-2, b-tier-1.
+    assert tool.indexed(clone, folder) == ["rd-0001", "rd-0003"]
+    # A list the index names that is not staged stops it.
+    (clone / "data/decks/index.json").write_text(
+        json.dumps({**index, "opponent-4-tier-1": "c-tier-1"}), encoding="utf-8"
+    )
+    with pytest.raises(SystemExit):
+        tool.indexed(clone, folder)

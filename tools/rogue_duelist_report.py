@@ -1,0 +1,222 @@
+"""The readings of a batch of Rogue Duelist's decks (experiments/2026-12-08-rogue-duelist-batch.md).
+
+    uv run python tools/rogue_duelist_report.py analysis/rogue-duelist/batch-one \\
+        --points 3840,6660 --run batch-one --decks runs/rogue-duelist/batch-one.decks
+
+The directory is what `experiments/commands/rogue-duelist-batch.sh` leaves: `ai/start/DECK.json`
+and `ai/network/DECK.json`, batch seven's network and the batch's network at its last point
+against their AI, each with each of the decks their game fields (`indexed.txt`) against each of
+them on the same deals (tools/outside_duels.py play); `0/learn.json` and `POINT/learn.json`,
+each deck the batch trained against batch seven at the lists drawn for it, played by batch
+seven and by the batch's network at each point (evaluate-suite).
+
+The readings, fixed on 2026-12-08 before anything was built:
+
+1. Against their AI: the network's share of the games won against their AI, draws as half,
+   less batch seven's on the same deals, each deck their game fields taken as ours with its
+   games against all of theirs, and those decks alike, with its standard error over them: over
+   zero by two standard errors **gains**, under zero by two **loses**, otherwise **not told
+   apart**.
+2. Their decks learn: the mean over the decks the batch trained of their share against batch
+   seven at the last point, less at the start, the deals paired: at least 2 points by two
+   standard errors **learns**, at most 1 point by two **does not**, otherwise **not decided**.
+
+Told beside them, without a mark: each network's share against their AI, and by who went
+first; the decks their game fields that the batch did not train; the gain at the points before
+the last, and its share of the last; the decks that gained most and least; the games their AI
+could not finish, left out; the hours of the run's updates.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from first_batch_report import cases, games, learns
+from fourteen_decks_report import ERRORS
+from specialist_distillation_report import spent
+from two_decks_report import error, mean, paired
+
+# Reading 2's marks, batch seven's.
+LEARNS = 0.02
+DOES_NOT = 0.01
+NETWORKS = ("start", "network")
+# The decks named among those that gained most and least.
+NAMED = 5
+
+
+def against_ai(path: Path) -> tuple[list[float], list[float], int]:
+    """Our side's games against their AI in a file, won or not, draws as half: all of them,
+    and those our side began; and how many their AI could not finish, left out."""
+    played: list[float] = []
+    first: list[float] = []
+    failed = 0
+    for game in json.loads(path.read_text(encoding="utf8"))["games"]:
+        if game.get("failed") or game.get("failure"):
+            failed += 1
+            continue
+        ours = 1 - game["outside"]
+        won = 0.5 if game["winner"] is None else float(game["winner"] == ours)
+        played.append(won)
+        # Seat 0 goes first.
+        if ours == 0:
+            first.append(won)
+    return played, first, failed
+
+
+def gains(gain: float, error_: float) -> str:
+    """Reading 1."""
+    if gain - ERRORS * error_ > 0:
+        return "gains"
+    if gain + ERRORS * error_ < 0:
+        return "loses"
+    return "not told apart"
+
+
+def ai_reading(directory: Path, trained: set[str]) -> dict[str, Any]:
+    fielded = (directory / "indexed.txt").read_text(encoding="utf8").split()
+    shares: dict[str, dict[str, float]] = {name: {} for name in NETWORKS}
+    first: dict[str, list[float]] = {name: [] for name in NETWORKS}
+    failed = {name: 0 for name in NETWORKS}
+    for deck in fielded:
+        for name in NETWORKS:
+            path = directory / "ai" / name / f"{deck}.json"
+            if not path.is_file():
+                raise SystemExit(f"Missing {path}")
+            played, began, lost = against_ai(path)
+            shares[name][deck] = mean(played)
+            first[name] += began
+            failed[name] += lost
+    gaps = [shares["network"][deck] - shares["start"][deck] for deck in fielded]
+    gain, error_ = mean(gaps), error(gaps)
+    each = {deck: shares["network"][deck] - shares["start"][deck] for deck in fielded}
+    ranked = sorted(each, key=lambda deck: each[deck])
+    return {
+        "decks": len(fielded),
+        "gain": gain,
+        "error": error_,
+        "reading": gains(gain, error_),
+        "shares": {name: mean(list(shares[name].values())) for name in NETWORKS},
+        "first": {name: mean(first[name]) if first[name] else None for name in NETWORKS},
+        "failed": failed,
+        "untrained": {
+            deck: {"start": shares["start"][deck], "network": shares["network"][deck]}
+            for deck in fielded
+            if deck not in trained
+        },
+        "most": [(deck, each[deck]) for deck in reversed(ranked[-NAMED:])],
+        "least": [(deck, each[deck]) for deck in ranked[:NAMED]],
+    }
+
+
+def learn_reading(directory: Path, points: list[int]) -> dict[str, Any]:
+    start = cases(directory / "0" / "learn.json")
+    tables = {point: cases(directory / str(point) / "learn.json") for point in points}
+    last = points[-1]
+    found = {point: paired(games(tables[point]), games(start)) for point in points}
+    each = {name: mean(tables[last][name]) - mean(start[name]) for name in start}
+    ranked = sorted(each, key=lambda name: each[name])
+    return {
+        "start": mean(games(start)),
+        "gains": found,
+        "reading": learns(found[last]["gap"], found[last]["error"], LEARNS, DOES_NOT),
+        "of the last": {
+            point: found[point]["gap"] / found[last]["gap"] if found[last]["gap"] else None
+            for point in points[:-1]
+        },
+        "most": [(name.split("-vs-")[0], each[name]) for name in reversed(ranked[-NAMED:])],
+        "least": [(name.split("-vs-")[0], each[name]) for name in ranked[:NAMED]],
+    }
+
+
+def report(directory: Path, points: list[int], run: str, trained: set[str]) -> dict[str, Any]:
+    return {
+        "against their AI": ai_reading(directory, trained),
+        "learn": learn_reading(directory, points),
+        "hours": spent(directory, run),
+    }
+
+
+def points_(value: float) -> str:
+    return f"{100 * value:+.1f}"
+
+
+def shown(found: dict[str, Any], points: list[int]) -> str:
+    ai, learned = found["against their AI"], found["learn"]
+    last = points[-1]
+    lines = [
+        (
+            f"1. Against their AI: {ai['reading']}, {points_(ai['gain'])} ±"
+            f" {100 * ai['error']:.1f} points over batch seven, the {ai['decks']} decks their"
+            " game fields alike."
+        ),
+        (
+            f"2. Their decks learn: {learned['reading']},"
+            f" {points_(learned['gains'][last]['gap'])} ±"
+            f" {100 * learned['gains'][last]['error']:.1f} points against batch seven at"
+            f" {last:,} updates, the deals paired."
+        ),
+        "Told beside:",
+        (
+            f"  Against their AI, the share won: batch seven {ai['shares']['start']:.1%}, the"
+            f" network {ai['shares']['network']:.1%}; where our side began, batch seven"
+            f" {ai['first']['start']:.1%}, the network {ai['first']['network']:.1%}."
+        ),
+        (
+            f"  Games their AI could not finish, left out: batch seven {ai['failed']['start']},"
+            f" the network {ai['failed']['network']}."
+        ),
+    ]
+    for deck, told in ai["untrained"].items():
+        lines.append(
+            f"  {deck}, not trained (it names a card): batch seven {told['start']:.1%},"
+            f" the network {told['network']:.1%} against their AI."
+        )
+    lines.append(
+        "  Against their AI, most: "
+        + ", ".join(f"{deck} {points_(gain)}" for deck, gain in ai["most"])
+        + "; least: "
+        + ", ".join(f"{deck} {points_(gain)}" for deck, gain in ai["least"])
+    )
+    lines.append(f"  Against batch seven, batch seven itself at the start: {learned['start']:.1%}.")
+    for point in points[:-1]:
+        gap = learned["gains"][point]
+        share = learned["of the last"][point]
+        lines.append(
+            f"  At {point:,} updates: {points_(gap['gap'])} ± {100 * gap['error']:.1f} points"
+            + (f", {share:.0%} of the last point's gain." if share is not None else ".")
+        )
+    lines.append(
+        "  Against batch seven, most: "
+        + ", ".join(f"{deck} {points_(gain)}" for deck, gain in learned["most"])
+        + "; least: "
+        + ", ".join(f"{deck} {points_(gain)}" for deck, gain in learned["least"])
+    )
+    hours = found["hours"]
+    lines.append(f"  The run's updates: {'not measured' if hours is None else f'{hours:.1f} h'}.")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--points", required=True)
+    parser.add_argument("--run", required=True)
+    parser.add_argument("--decks", type=Path, required=True, help="the run's trained decks")
+    args = parser.parse_args()
+    points = [int(point) for point in args.points.split(",")]
+    trained = {
+        line for line in args.decks.read_text(encoding="utf8").split() if line.startswith("rd-")
+    }
+    found = report(args.directory, points, args.run, trained)
+    (args.directory / "report.json").write_text(json.dumps(found, indent=1) + "\n", encoding="utf8")
+    print(shown(found, points))
+
+
+if __name__ == "__main__":
+    main()

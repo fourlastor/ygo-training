@@ -722,17 +722,30 @@ and measures them beside the 256 students
 ([Champions of new decks](../experiments/2026-12-06-new-deck-champions.md)).
 
 ```sh
-uv run python tools/rogue_duelist_decks.py ~/Documents/ygo-rogue-duelist \
+uv run python tools/rogue_duelist_decks.py stage ~/Documents/ygo-rogue-duelist \
   ~/ygo-training/rogue-duelist-decks --check
 ```
 
 copies the lists of a clone of Rogue Duelist (`data/decks`) into such a
 folder under neutral names, `rd-0001` on, as their file names are
 characters': those stay in the folder's `names.txt`, outside the
-repository. A list keeps its name from one copy to the next, a new one takes
-the next number and one gone moves to `gone/`; `--check` tells, by counts and
-neutral names, the cards the database or the scripts lack, decks of odd
-sizes, the cards that name a card and the cards no list of the pool holds.
+repository, below the commit they were copied at. A list keeps its name from
+one copy to the next, a new one takes the next number and one gone moves to
+`gone/`; `--check` tells, by counts and neutral names, the cards the database
+or the scripts lack, decks of odd sizes, the cards that name a card and the
+cards no list of the pool holds. `trained FOLDER` names the lists a batch
+trains, all but those that hold a card that names a card (left out as the
+pool's are), and `indexed CLONE FOLDER` those the game fields as its
+computer opponents (its `data/decks/index.json`), by their neutral names.
+
+`experiments/commands/rogue-duelist-batch.sh` teaches the lists so staged to
+batch seven's network by the batch recipe (`pool-batch.sh`), in plain duels,
+in parts that go on from one another (`TO`), then measures the network
+against batch seven on the card and against Rogue Duelist's AI, beside batch
+seven, on the processor, with the decks the game fields, their clone at the
+commit the lists were staged from
+([Rogue Duelist's decks, a batch from batch seven](../experiments/2026-12-08-rogue-duelist-batch.md)).
+`tools/rogue_duelist_report.py` reads it.
 
 Such a list may carry a rule: the `.lua` of its name beside it, run for the
 seat the deck sits in once both Decks are in and before the duel starts, as

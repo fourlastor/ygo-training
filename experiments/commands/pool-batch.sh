@@ -94,6 +94,9 @@ BOARD=${BOARD:-}
 # Reading 1's marks, where a batch fixed others than the first batch's.
 LEARNS=${LEARNS:-}
 DOES_NOT=${DOES_NOT:-}
+# A file whose presence stops the run once the update it is making is made, its checkpoint
+# written (train --stop-file): a queue's pause.
+STOP_FILE=${STOP_FILE:-}
 PYTHON=${PYTHON:-}
 LOGS=${LOGS:-$OUT/logs}
 # shellcheck source=experiments/commands/at-once.sh
@@ -117,7 +120,10 @@ if [ -n "$MIRROR_DECKS" ]; then
 else
   mirrored=("${seventy_one[@]}")
 fi
-for path in "$NETWORK" "$PAIRINGS" ${HELD_OUT:+"$HELD_OUT"} "$PILOTS" "$OLD" $DISTILL_SECOND; do
+# The suites only where the measure is made: a run's parts need none.
+suites=()
+[[ " $PARTS " != *" measure "* ]] || suites=("$PAIRINGS" ${HELD_OUT:+"$HELD_OUT"} "$PILOTS" "$OLD")
+for path in "$NETWORK" "${suites[@]}" $DISTILL_SECOND; do
   if [ ! -f "$path" ]; then
     echo "Missing $path" >&2
     exit 1
@@ -276,6 +282,7 @@ if [[ " $PARTS " == *" run "* ]]; then
     --self-play-duels "$DUELS" --self-play-weights "$RUNS/$RUN.weights.json"
     --identity-learning-rate-scale "$IDENTITY_SCALE" "${board[@]}"
   )
+  [ -z "$STOP_FILE" ] || arguments+=(--stop-file "$STOP_FILE")
   if [ -n "$DISTILL_REFERENCE" ]; then
     arguments+=(
       --distill-reference "$DISTILL_REFERENCE" --distill-weight "$DISTILL_WEIGHT"

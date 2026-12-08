@@ -1,11 +1,13 @@
 """Rogue Duelist's deck lists, seated as lists from outside the repository.
 
-    uv run python tools/rogue_duelist_decks.py CLONE FOLDER --check
+    uv run python tools/rogue_duelist_decks.py stage CLONE FOLDER --check
+    uv run python tools/rogue_duelist_decks.py trained FOLDER
+    uv run python tools/rogue_duelist_decks.py indexed CLONE FOLDER
 
-CLONE is a clone of github.com/Thronior/ygo-rogue-duelist. Its `data/decks/*.ydk` are
-copied into FOLDER under neutral names, `rd-0001.ydk` on: their file names are characters',
-and stay in FOLDER's `names.txt` (a line `rd-NNNN FILE` each, the copy's commit above
-them), outside the repository. A list keeps its name from one copy to the next, its
+CLONE is a clone of github.com/Thronior/ygo-rogue-duelist. `stage`: its `data/decks/*.ydk`
+are copied into FOLDER under neutral names, `rd-0001.ydk` on: their file names are
+characters', and stay in FOLDER's `names.txt` (a line `rd-NNNN FILE` each, the copy's commit
+above them), outside the repository. A list keeps its name from one copy to the next, its
 content the newest; a list new to CLONE takes the next number, in the order of the files'
 names; a list gone from it moves to FOLDER/gone. FOLDER is then what `YGO_EXTRA_DECKS`
 names. A `names.txt` written beforehand gives lists the names they had elsewhere.
@@ -15,11 +17,17 @@ and neutral names only: cards not in the card database, cards with no script tha
 Main Decks outside 40 to 60 cards and Extra Decks over 15, the cards that name a card, those
 no card can name (outside the policies' list of the game's cards), and the cards no list of
 the pool holds, which the network has never played.
+
+`trained`: the lists of FOLDER a batch trains, one a line: every list but those that hold a
+card that names a card, left out as the pool's are (agreed on 2026-11-16,
+experiments/2026-11-02-expanded-pool.md). `indexed`: the lists CLONE's game fields as its
+computer opponents (`data/decks/index.json`), by their names in FOLDER, one a line.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import shutil
 import sqlite3
@@ -115,6 +123,42 @@ def names_a_card(scripts: Path, code: int) -> bool:
     return False
 
 
+def names_cards(folder: Path, policies: Path = POLICIES) -> dict[str, list[int]]:
+    """The lists of FOLDER that hold a card that names a card, with those cards."""
+    scripts = policies / "vendor/CardScripts"
+    found: dict[str, list[int]] = {}
+    for path in sorted(folder.glob("rd-*.ydk")):
+        listed = load_list(path)
+        codes = sorted(
+            code for code in set(listed["main"] + listed["extra"]) if names_a_card(scripts, code)
+        )
+        if codes:
+            found[path.stem] = codes
+    return found
+
+
+def trained(folder: Path, policies: Path = POLICIES) -> list[str]:
+    """The lists of FOLDER a batch trains: every one but those that name a card."""
+    left = names_cards(folder, policies)
+    return [path.stem for path in sorted(folder.glob("rd-*.ydk")) if path.stem not in left]
+
+
+def indexed(clone: Path, folder: Path) -> list[str]:
+    """The lists CLONE's game fields as its computer opponents, by their names in FOLDER."""
+    index = json.loads((clone / "data/decks/index.json").read_text(encoding="utf-8"))
+    if not isinstance(index, dict) or not all(isinstance(file, str) for file in index.values()):
+        raise SystemExit("data/decks/index.json is not a list of opponents' decks by file")
+    by_file = {file: name for name, file in read_names(folder).items()}
+    found = set()
+    for file in index.values():
+        name = by_file.get(f"{file}.ydk")
+        # The file's name is a character's: it is not told.
+        if name is None or not (folder / f"{name}.ydk").is_file():
+            raise SystemExit(f"A list the index names is not staged in {folder}")
+        found.add(name)
+    return sorted(found)
+
+
 def check(
     folder: Path, policies: Path = POLICIES, pool: list[Path] | None = None
 ) -> dict[str, Any]:
@@ -201,10 +245,23 @@ def shown(report: dict[str, list[str]], checked: dict[str, Any] | None) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("clone", type=Path)
-    parser.add_argument("folder", type=Path)
-    parser.add_argument("--check", action="store_true")
+    commands = parser.add_subparsers(dest="command", required=True)
+    staging = commands.add_parser("stage")
+    staging.add_argument("clone", type=Path)
+    staging.add_argument("folder", type=Path)
+    staging.add_argument("--check", action="store_true")
+    training = commands.add_parser("trained")
+    training.add_argument("folder", type=Path)
+    fielded = commands.add_parser("indexed")
+    fielded.add_argument("clone", type=Path)
+    fielded.add_argument("folder", type=Path)
     args = parser.parse_args()
+    if args.command == "trained":
+        print("\n".join(trained(args.folder)))
+        return
+    if args.command == "indexed":
+        print("\n".join(indexed(args.clone, args.folder)))
+        return
     commit = subprocess.run(
         ["git", "-C", str(args.clone), "rev-parse", "HEAD"],
         capture_output=True,
