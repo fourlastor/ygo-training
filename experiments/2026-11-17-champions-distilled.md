@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-06 (active; read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-08 (active; agreed: the distillation of every deck is one run, taught on-policy from its champions, not from a record, at `37m`'s width once a student eight times as wide was read; on 2026-12-06 read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1263,3 +1263,13 @@ its champions' strength or over it.
 - Agreed the same day: tried first on the student the 256 champions' readings keep, about
   half a day of the CUDA machine, before a much longer run at every deck
   ([A tail of self-play after the distillation](2026-12-03-self-play-tail.md)).
+
+Agreed on 2026-12-08: the distillation of every deck is one run, taught on-policy from its
+champions as `16m` was, not from a record; this replaces what was agreed on 2026-12-05. A
+record pays where several students share its duels, and one student of every deck is planned.
+Its start then waits only on the last champions and their measures. Agreed the same day, once
+[A student eight times as wide](2026-12-05-width-ceiling.md) was read: the student is made at
+`37m`'s width, batch seven's network four times as wide. Eight times as wide kept
++0.21 ± 0.02 points more of the champions' gains than `37m-record`, where the step before it
+had kept +0.44, at some 49 seconds an update alone on the card against some 31 for
+`37m-record` beside another student.

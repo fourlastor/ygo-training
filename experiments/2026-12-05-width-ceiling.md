@@ -9,7 +9,8 @@ day, its design and reading fixed below before it runs, on the CUDA machine.
 
 **Last updated:** 2026-12-08 (read: keeps more, +0.21 ± 0.02 points over `37m-record`, 0.89
 of the champions' gains against 0.85; a probe of where imitation stops paying, not a width to
-ship, as agreed on 2026-12-07; closed)
+ship, as agreed on 2026-12-07; agreed after the reading: the student of every deck at `37m`;
+closed)
 
 The question:
 - On the 256 champions' record, does a student eight times as wide as batch seven's network
@@ -119,8 +120,9 @@ What the design set to follow, the student of every deck made at least this wide
 superseded before the reading. On 2026-12-07 it was agreed that `95m` is a probe of where
 imitation stops paying, not a width to ship. A game that seats a network ships it with
 everything else in a few hundred megabytes, and `95m`'s network alone is 378 MB in 32-bit
-floats. The student of every deck is made at a width between `16m` and `37m`, chosen with the
-size a game can ship.
+floats. The student of every deck was then to be made at a width between `16m` and `37m`,
+chosen with the size a game can ship. Agreed on 2026-12-08, after the reading: `37m`. The step
+past it gives a fifth of a point for a much longer training.
 
 Its rest of the pool, 0.35 points under `37m-record`'s and not told apart, is the one reading
 that went the other way. It rests on sixteen decks.
