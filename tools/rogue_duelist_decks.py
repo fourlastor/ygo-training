@@ -1,0 +1,220 @@
+"""Rogue Duelist's deck lists, seated as lists from outside the repository.
+
+    uv run python tools/rogue_duelist_decks.py CLONE FOLDER --check
+
+CLONE is a clone of github.com/Thronior/ygo-rogue-duelist. Its `data/decks/*.ydk` are
+copied into FOLDER under neutral names, `rd-0001.ydk` on: their file names are characters',
+and stay in FOLDER's `names.txt` (a line `rd-NNNN FILE` each, the copy's commit above
+them), outside the repository. A list keeps its name from one copy to the next, its
+content the newest; a list new to CLONE takes the next number, in the order of the files'
+names; a list gone from it moves to FOLDER/gone. FOLDER is then what `YGO_EXTRA_DECKS`
+names. A `names.txt` written beforehand gives lists the names they had elsewhere.
+
+With --check, each list's Main and Extra Deck against the engine's data, told by counts
+and neutral names only: cards not in the card database, cards with no script that need one,
+Main Decks outside 40 to 60 cards and Extra Decks over 15, the cards that name a card, those
+no card can name (outside the policies' list of the game's cards), and the cards no list of
+the pool holds, which the network has never played.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import sqlite3
+import subprocess
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICIES = ROOT / "native/ygo-policies"
+NAME = re.compile(r"rd-(\d{4})")
+TYPE_MONSTER, TYPE_NORMAL, TYPE_EFFECT = 0x1, 0x10, 0x20
+
+
+def load_list(path: Path) -> dict[str, list[int]]:
+    """A `.ydk` list's Main, Extra and Side Decks."""
+    sections: dict[str, list[int]] = {"main": [], "extra": [], "side": []}
+    part = "main"
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line.startswith("#main"):
+            part = "main"
+        elif line.startswith("#extra"):
+            part = "extra"
+        elif line.startswith("!side"):
+            part = "side"
+        elif line.isdigit():
+            sections[part].append(int(line))
+    return sections
+
+
+def read_names(folder: Path) -> dict[str, str]:
+    """FOLDER's names: each list's file in the clone by its neutral name."""
+    path = folder / "names.txt"
+    names: dict[str, str] = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            parts = line.split()
+            if len(parts) == 2 and NAME.fullmatch(parts[0]):
+                names[parts[0]] = parts[1]
+    return names
+
+
+def stage(clone: Path, folder: Path, commit: str) -> dict[str, list[str]]:
+    """Copy the clone's lists into FOLDER under their neutral names; what changed, by name."""
+    folder.mkdir(parents=True, exist_ok=True)
+    names = read_names(folder)
+    by_file = {file: name for name, file in names.items()}
+    files = sorted(path.name for path in (clone / "data/decks").glob("*.ydk"))
+    number = max((int(NAME.fullmatch(name).group(1)) for name in names), default=0)
+    report: dict[str, list[str]] = {"new": [], "changed": [], "kept": [], "gone": []}
+    for file in files:
+        if file not in by_file:
+            number += 1
+            by_file[file] = f"rd-{number:04d}"
+            names[by_file[file]] = file
+        name = by_file[file]
+        source, target = clone / "data/decks" / file, folder / f"{name}.ydk"
+        if not target.exists():
+            report["new"].append(name)
+        elif target.read_bytes() != source.read_bytes():
+            report["changed"].append(name)
+        else:
+            report["kept"].append(name)
+            continue
+        shutil.copyfile(source, target)
+    for name, file in sorted(names.items()):
+        if file not in files and (folder / f"{name}.ydk").exists():
+            (folder / "gone").mkdir(exist_ok=True)
+            (folder / f"{name}.ydk").rename(folder / "gone" / f"{name}.ydk")
+            report["gone"].append(name)
+    lines = [f"# data/decks of github.com/Thronior/ygo-rogue-duelist at {commit}"]
+    lines += [f"{name} {file}" for name, file in sorted(names.items())]
+    (folder / "names.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return report
+
+
+def scripted(scripts: Path) -> set[int]:
+    """The cards with a script, where the engine looks: the folder, `official`, `pre-errata`."""
+    codes = set()
+    for directory in (scripts, scripts / "official", scripts / "pre-errata"):
+        for path in directory.glob("c*.lua"):
+            if path.stem[1:].isdigit():
+                codes.add(int(path.stem[1:]))
+    return codes
+
+
+def names_a_card(scripts: Path, code: int) -> bool:
+    for directory in (scripts, scripts / "official", scripts / "pre-errata"):
+        path = directory / f"c{code}.lua"
+        if path.exists():
+            return "AnnounceCard" in path.read_text(encoding="utf-8", errors="replace")
+    return False
+
+
+def check(
+    folder: Path, policies: Path = POLICIES, pool: list[Path] | None = None
+) -> dict[str, Any]:
+    """The lists of FOLDER against the engine's data and the pool's lists."""
+    database = sqlite3.connect(f"file:{policies / 'vendor/BabelCdb/cards.cdb'}?mode=ro", uri=True)
+    kinds = dict(database.execute("SELECT id, type FROM datas"))
+    scripts_folder = policies / "vendor/CardScripts"
+    scripts = scripted(scripts_folder)
+    nameable = set()
+    for line in (policies / "data/wc2011.lflist.conf").read_text(encoding="utf-8").splitlines():
+        parts = line.split()
+        if parts and parts[0].isdigit():
+            nameable.add(int(parts[0]))
+    known: set[int] = set()
+    for directory in (
+        pool
+        if pool is not None
+        else [policies / "decks", ROOT / "data/decks", ROOT / "data/decks/games"]
+    ):
+        for path in directory.glob("*.ydk"):
+            listed = load_list(path)
+            known.update(listed["main"] + listed["extra"])
+    copies: Counter[int] = Counter()
+    found: dict[str, list[Any]] = {
+        "not in the database": [],
+        "no script": [],
+        "main deck size": [],
+        "extra deck size": [],
+        "names a card": [],
+    }
+    lists = sorted(folder.glob("rd-*.ydk"))
+    for path in lists:
+        listed = load_list(path)
+        played = listed["main"] + listed["extra"]
+        if not 40 <= len(listed["main"]) <= 60:
+            found["main deck size"].append((path.stem, len(listed["main"])))
+        if len(listed["extra"]) > 15:
+            found["extra deck size"].append((path.stem, len(listed["extra"])))
+        copies.update(played)
+        for code in sorted(set(played)):
+            kind = kinds.get(code)
+            if kind is None:
+                found["not in the database"].append((path.stem, code))
+                continue
+            normal = kind & TYPE_MONSTER and kind & TYPE_NORMAL and not kind & TYPE_EFFECT
+            if code not in scripts and not normal:
+                found["no script"].append((path.stem, code))
+            if code in scripts and names_a_card(scripts_folder, code):
+                found["names a card"].append((path.stem, code))
+    new = [code for code in copies if code not in known]
+    unnameable = [code for code in copies if code in kinds and code not in nameable]
+    return {
+        "lists": len(lists),
+        "cards": len(copies),
+        "copies": sum(copies.values()),
+        "new cards": len(new),
+        "new copies": sum(copies[code] for code in new),
+        "not nameable cards": len(unnameable),
+        "not nameable copies": sum(copies[code] for code in unnameable),
+        **found,
+    }
+
+
+def shown(report: dict[str, list[str]], checked: dict[str, Any] | None) -> str:
+    lines = [
+        f"{kind}: {len(names)} {' '.join(names[:20])}".rstrip() for kind, names in report.items()
+    ]
+    if checked is not None:
+        lines.append(
+            f"{checked['lists']} lists, {checked['cards']} cards ({checked['copies']} copies); "
+            f"new to the network {checked['new cards']} ({checked['new copies']} copies); "
+            f"no card can name {checked['not nameable cards']} ({checked['not nameable copies']} copies)"
+        )
+        for kind in (
+            "not in the database",
+            "no script",
+            "main deck size",
+            "extra deck size",
+            "names a card",
+        ):
+            lines.append(f"{kind}: {len(checked[kind])} {checked[kind][:20]}")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("clone", type=Path)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    commit = subprocess.run(
+        ["git", "-C", str(args.clone), "rev-parse", "HEAD"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    report = stage(args.clone, args.folder, commit)
+    print(f"{args.folder}: data/decks at {commit[:7]}")
+    print(shown(report, check(args.folder) if args.check else None))
+
+
+if __name__ == "__main__":
+    main()

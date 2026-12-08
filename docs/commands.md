@@ -721,6 +721,19 @@ a list has the name of a deck or a pilot it already has.
 and measures them beside the 256 students
 ([Champions of new decks](../experiments/2026-12-06-new-deck-champions.md)).
 
+```sh
+uv run python tools/rogue_duelist_decks.py ~/Documents/ygo-rogue-duelist \
+  ~/ygo-training/rogue-duelist-decks --check
+```
+
+copies the lists of a clone of Rogue Duelist (`data/decks`) into such a
+folder under neutral names, `rd-0001` on, as their file names are
+characters': those stay in the folder's `names.txt`, outside the
+repository. A list keeps its name from one copy to the next, a new one takes
+the next number and one gone moves to `gone/`; `--check` tells, by counts and
+neutral names, the cards the database or the scripts lack, decks of odd
+sizes, the cards that name a card and the cards no list of the pool holds.
+
 Such a list may carry a rule: the `.lua` of its name beside it, run for the
 seat the deck sits in once both Decks are in and before the duel starts, as
 a game runs its own rules (`Duel::rule` in `native/ygo-policies`). The file
