@@ -9,7 +9,7 @@ training. Its design and readings fixed below and agreed on 2026-12-08, before i
 development machine's card after the self-play tail's trial, while the distillation of every
 deck runs on the CUDA machine.
 
-**Last updated:** 2026-12-08 (agreed; built and tried on the processor)
+**Last updated:** 2026-12-09 (what follows a gain: persons first, then networks fitted to their players)
 
 The question:
 - Does a batch of Rogue Duelist's decks, taught to batch seven's network as batch seven was
@@ -114,6 +114,20 @@ What follows, as proposed when it was agreed:
   is read before the next step.
 - **Where their decks do not learn**: the recipe does not teach these decks. Why (the new
   cards, the pilot) is read before anything else.
+
+Agreed on 2026-12-09, beyond the gain:
+- **Persons first.** Where it gains, the network is offered to their game as its AI, as it is,
+  its rules unseen. Its duels against their players, millions within weeks, are its measure
+  against persons.
+- **Then the players' replays of those duels:**
+  - played again in our engine with their digests;
+  - split by player, or by upload batch where no player is told;
+  - fitted into two networks imitating their players, built the same way:
+    - one an opponent in training, among the pool's opponents and never the only one;
+    - the other, from the other half, used only to measure: the held-out network, as
+      AutoTavern's exam libraries were never trained against
+      ([arXiv 2610.33845](https://arxiv.org/abs/2610.33845)).
+- **Their game's rules as inputs of their own** stay a step of their own.
 
 Told beside, without a mark:
 - each network's share against their AI, in all and where our side began;
