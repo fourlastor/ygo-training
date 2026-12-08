@@ -72,6 +72,8 @@ BANISHED = 6
 # The pool's groups: the games, and what is played on from their decisions.
 GAMES, BRANCHES = 0, 1
 MASK = 0xFFFF_FFFF_FFFF_FFFF
+# The world of a game played on from a decision with nothing dealt again: the game's own.
+ACTUAL = None
 # The chances an answer that left the first choice is told by.
 BINS = (0.01, 0.05, 0.2, 0.5)
 
@@ -230,13 +232,14 @@ def play_branches(
     networks: tuple[Any, Any],
     device: str,
     games: list[dict[str, Any]],
-    plan: list[tuple[dict[str, Any], int, int]],
+    plan: list[tuple[dict[str, Any], int, int | None]],
     stats: Counter,
 ) -> None:
     """Each of `plan` (a searched decision, an answer, a world) played on from its decision: the
-    game played again to it by its own answers, the world dealt there and the answer given, then
-    the searching checkpoint's seat and the held one's at their first choices; its result for
-    the searching seat kept under the answer and the world."""
+    game played again to it by its own answers, the world dealt there (none at `ACTUAL`: the
+    game's own world, its chance going on as it would) and the answer given, then the searching
+    checkpoint's seat and the held one's at their first choices; its result for the searching
+    seat kept under the answer and the world."""
     if not plan:
         return
     model, held = networks
@@ -251,7 +254,9 @@ def play_branches(
                 "answers": game["answers"],
                 "cut": task["cut"],
                 "seat": int(game["game"]["learner_player"]),
-                "seed": world_seed(int(game["game"]["seed"]), task["engine_answer"], world),
+                "seed": None
+                if world is ACTUAL
+                else world_seed(int(game["game"]["seed"]), task["engine_answer"], world),
                 "step": 0,
                 "came": None,
             }
@@ -295,7 +300,8 @@ def play_branches(
                     and int(mask[row].sum()) == task["offered"]
                 )
                 if branch["came"]:
-                    pool.deal(duel, branch["seed"])
+                    if branch["seed"] is not None:
+                        pool.deal(duel, branch["seed"])
                     chosen[row] = branch["answer"]
                     continue
             (own if int(round_.player[row]) == branch["seat"] else theirs).append(row)
@@ -525,20 +531,13 @@ def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> d
     return kept
 
 
-def play(args: argparse.Namespace) -> None:
-    from ygo_training.checkpoints import load_inference_model
-    from ygo_training.edopro import describer
-    from ygo_training.environment import Environment
+def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
+    """The games of the suite's case (its primary unless --case names another, one played
+    against a checkpoint): PER_OPPONENT against each opponent deck, on the deals a measure of
+    the suite plays them on (the first GAMES with --games). Its name, its learner and them."""
     from ygo_training.evaluation_suite import against_checkpoint, load_evaluation_suite
     from ygo_training.orchestration import evaluation_assignments
-    from ygo_training.pool import DuelPool, evaluate_games
 
-    device = args.device
-    model = load_inference_model(args.checkpoint, device=device)[0].eval()
-    held = load_inference_model(args.opponent, device=device)[0].eval()
-    compare = None
-    if args.compare is not None:
-        compare = load_inference_model(args.compare, device=device)[0].eval()
     suite = load_evaluation_suite(args.suite)
     names = [str(case["name"]) for case in suite["cases"]]
     name = args.case or str(suite["primary"])
@@ -557,6 +556,22 @@ def play(args: argparse.Namespace) -> None:
     ]
     if args.games is not None:
         games = games[: args.games]
+    return name, learner, games
+
+
+def play(args: argparse.Namespace) -> None:
+    from ygo_training.checkpoints import load_inference_model
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    device = args.device
+    model = load_inference_model(args.checkpoint, device=device)[0].eval()
+    held = load_inference_model(args.opponent, device=device)[0].eval()
+    compare = None
+    if args.compare is not None:
+        compare = load_inference_model(args.compare, device=device)[0].eval()
+    name, learner, games = suite_games(args)
     print(f"{len(games)} games of {name}", flush=True)
     started = time.perf_counter()
     with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:

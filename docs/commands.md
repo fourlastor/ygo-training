@@ -3973,6 +3973,61 @@ reads the experiment's rules on a short champion's search and a long one's.
 lowest priority (`THREADS`, and `CORES` to keep it to some processors). The
 experiment is `experiments/2026-11-29-network-search.md`.
 
+### Duels a seat could have won
+
+```sh
+.venv/bin/python tools/winnable_duels.py find OUT.json --checkpoint CHECKPOINT \
+    --opponent runs/expanded-pool/batch-seven-mean/3840.pt \
+    --suite analysis/many-teachers/champions/DECK/suite.json [--games N] \
+    [--last-turns 3] [--most-finds 4]
+.venv/bin/python tools/winnable_duels.py report OUT.json [--z 1.645]
+```
+
+A search that sees what the seat could not finds the games it could have won,
+cheaply, and a fair one keeps those it could have won for what it saw (the tool
+agreed on 2026-12-08). `find` plays the network search's games, at both
+networks' first choice. In each game CHECKPOINT's seat lost, at each of the
+network search's decisions, every one of its six likeliest answers but the one
+it gave is played on in the game's own world: nothing dealt again (`ACTUAL` in
+`tools/network_search.py`), the engine's chance going on as it would, both
+networks then at their first choice. Each is one play. With `--last-turns K`,
+only the decisions at most K turns before the game's last are. An answer that
+wins is a find: the game was winnable in hindsight. As a check, the answer
+given at each lost game's first such decision is played on the same way and
+ends as the game did. Each find (the first `--most-finds` of a game) and the
+answer given are then played in 32 worlds dealt again from what the seat could
+see (`--judge`), as the network search judges an answer. `report` sorts the
+lost games: of skill (a find leads the answer given there by 1.645 standard
+errors, more where the game had more finds tested, by Bonferroni's correction,
+so that a game is held to the level one find is: one answer would have done
+better for what the seat saw), of hindsight only (finds, none of them so), and
+nothing found by one answer. Beside: how many games chance alone would make of
+skill (each find's gaps in its worlds given random signs, 200 draws); the
+finds' mean lead in the fresh worlds, game by game, which one find's 32 worlds
+cannot tell alone, each game's last find's, and by the turns between the
+decision and the game's last; the fair rates of the answers found and given;
+the finds by kind of decision and by the chance the network gave them; the
+share of the answers tried that won, by their chance; the check; and what each
+step played. It sees only the mistakes that turned a game into a loss; for
+every mistake, the network search remains.
+
+Read first on 2026-12-08: game-0104's champion at 960 updates against batch
+seven, the first 128 games of its suite (75 lost), on the development
+machine's card beside training. Every decision searched, 56 lost games were
+winnable in hindsight (17 finds a game) and 14 of skill, where chance alone
+makes some 3, in 23 minutes (141 games played on a lost game in hindsight, 670
+in fresh worlds). Without the correction for a game's finds, 34 were of skill
+where chance makes 27. A find's lead in fresh worlds was +6.0 ± 5.3 points
+within a turn of the game's last (12 finds), +5.7 ± 3.3 two or three turns
+before it (41), +1.5 ± 0.8 four to seven (195) and −1.4 ± 0.5 eight or more
+(669): a win in hindsight far from the end is mostly the hidden cards and the
+engine's chance, though not all. With `--last-turns 3`, 6 games were of skill
+where chance makes 0.8, all of them among the 14, in 3 minutes (70 games a
+lost game). The games of skill beyond chance, by K: 1.9 at 1, 5.2 at 3, 7.1 at
+7, 10.0 at 11 and 10.9 searching all. The last three turns are the cheap
+screen, some half of the games of skill for an eighth of the time; the whole
+search is for counting them.
+
 ### A value for every answer, from the search's results
 
 ```sh
