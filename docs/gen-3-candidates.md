@@ -320,6 +320,34 @@ weights and in eight champions' updates (260,018 decisions of their learners).
     - A start carries over: each card's row begins as its two halves side by side, so the
       network plays as its start does when it begins, and only the sharing differs.
     - A change of the network, not of the input. Read as a student taught from the record.
+    - A card printed again under another passcode, raised on 2026-12-08: an alternate
+      artwork, or a reprint such as Polymerization 27847700. It is the same card, but the
+      input carries the passcode, so the network learns it as a card of its own. An
+      artwork a code or two from its original shares the high row and learns its own low
+      row; the Polymerization, 3.7 million codes away, shares neither.
+      - The pool plays eleven such printings: 26 copies in 8 of the 555 decks, all eight of
+        the 71, each beside its original in many more (Monster Reborn in 195 decks and its artwork in 4, Stardust
+        Dragon in 55 and 5, Black Rose Dragon in 50 and 5). Their rows learn from those few
+        decks' duels only.
+      - Lists from outside the pool name printings it never plays: two of the five lists
+        EDOPro ships name Harpie's Feather Duster's artwork, and Structure Deck lists of the
+        time those of Mystic Tomato, Red-Eyes Black Dragon and Ultimate Offering, whose
+        originals the pool plays (in 29, 3 and 10 decks). A network playing outside the
+        trainer keeps whole tables, so such a printing's low row is, in most cases, one no
+        duel trained: its random start, beside correct printed data. It is a card never
+        trained on (11).
+      - With one row per card, a printing takes its card's row. Without 15, the passcode
+        can be mapped to its card's before the halves are read.
+      - An alias also marks a card only treated as another by name, which keeps its own
+        row: in the pool A Legendary Ocean (alias Umi), and Harpie Lady 1, 2 and 3 and
+        Cyber Harpie Lady (alias Harpie Lady). Of the database's 438 aliases, 393 are within
+        20 codes, the pilots' rule for a printing (`ctx.canonical`); 24 are farther with
+        the same name, data and text, tokens and the Polymerization; the other 21 differ in
+        name, text or data.
+      - Nothing to read at the pool's scale. It is checked by a printing answering as its
+        card, except where the database's row of the printing differs, as the input reads
+        that row: the Cyber Dragon artwork 70095155 lacks its set code (in the pool it is
+        only in a Side Deck, which duels do not use).
 16. **The gradient clip.**
     - Every step's gradient is clipped to a norm of 1, since the first training
       (2026-07-20). Never tested.
