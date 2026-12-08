@@ -100,6 +100,15 @@ Current representation invariants:
 - A card is shown with its current ATK and DEF, each with its own scaling,
   beside its printed data. One encoder of a card where it lies serves the
   state, the decision's context and the answers.
+- A card printed again under another passcode, an alternate artwork or a
+  reprint, is read as the card it prints, its code and its printed data
+  (`Features::with_printings` in
+  `native/ygo-model-input/input/src/features.rs`, decided on 2026-12-08):
+  a card whose alias has its name, and lies fewer than 20 codes from it or
+  is printed and worded as it is. A card only named as another keeps its
+  own. The eleven printings the pool plays (`LEARNED_PRINTINGS`) and every
+  token are read as they are, as gen 1 and 2 learned them, and no duel of
+  the pool is read otherwise (`crates/ygo-env/tests/printings.rs`).
 - From checkpoint format 16 a model may be told more of a card than its
   input gives, by the code the input carries, from a table its checkpoint
   carries (`ygo_training/card_table.py`, `data/card-descriptions.npz`):

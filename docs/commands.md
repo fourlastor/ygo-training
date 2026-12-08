@@ -733,6 +733,18 @@ database of ours has are added where `YGO_EXTRA_CARDS` names folders (as
 scripts (`cNNN.lua`) beside it: they add to the engine's cards, scripts and
 printed data, and never replace one.
 
+A card printed again under another passcode, an alternate artwork or a
+reprint, is shown to a network as the card it prints, its code and its
+printed data: here, in EDOPro, and wherever else the crates of
+`native/ygo-model-input` seat it with the card database's words
+(`Features::with_printings`, from 2026-12-08). Lists from outside the pool
+name printings the pool never plays (Harpie's Feather Duster's artwork in
+two of the lists EDOPro ships), which a network was never trained on until
+then. The eleven the pool plays and every token are read as they are, as
+gen 1 and 2 learned them, so the pool's duels are read as they were
+(`crates/ygo-env/tests/printings.rs`);
+[the gen 3 list](gen-3-candidates.md), under one row per card, has the rest.
+
 `--learner-seat 0` or `1` (`train`, `evaluate-suite`) seats the learner's
 deck there in every duel and every game, where its seat is otherwise drawn
 for each duel and taken in turns in a suite's games: a deck that only ever

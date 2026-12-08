@@ -337,17 +337,23 @@ weights and in eight champions' updates (260,018 decisions of their learners).
         duel trained: its random start, beside correct printed data. It is a card never
         trained on (11).
       - With one row per card, a printing takes its card's row. Without 15, the passcode
-        can be mapped to its card's before the halves are read.
+        can be mapped to its card's before the halves are read: done for gen 1 and 2 on
+        2026-12-08, in the input (`Features::with_printings` of `native/ygo-model-input`),
+        so that a printing's printed data is its card's as well. The pool's eleven and
+        every token are read as they are, as gen 1 and 2 learned them (Scapegoat's Sheep
+        Tokens 73915053 to 73915055 are artworks of 73915052), so no duel of the pool reads
+        otherwise (`crates/ygo-env/tests/printings.rs`). Gen 3 may read those as their
+        cards too.
       - An alias also marks a card only treated as another by name, which keeps its own
         row: in the pool A Legendary Ocean (alias Umi), and Harpie Lady 1, 2 and 3 and
         Cyber Harpie Lady (alias Harpie Lady). Of the database's 438 aliases, 393 are within
         20 codes, the pilots' rule for a printing (`ctx.canonical`); 24 are farther with
         the same name, data and text, tokens and the Polymerization; the other 21 differ in
         name, text or data.
-      - Nothing to read at the pool's scale. It is checked by a printing answering as its
-        card, except where the database's row of the printing differs, as the input reads
-        that row: the Cyber Dragon artwork 70095155 lacks its set code (in the pool it is
-        only in a Side Deck, which duels do not use).
+      - Nothing to read at the pool's scale. It was checked by a printing answering as its
+        card, except where the database's row of the printing differs, as the input read
+        that row until 2026-12-08: the Cyber Dragon artwork 70095155 lacks its set code (in
+        the pool it is only in a Side Deck, which duels do not use).
 16. **The gradient clip.**
     - Every step's gradient is clipped to a norm of 1, since the first training
       (2026-07-20). Never tested.
