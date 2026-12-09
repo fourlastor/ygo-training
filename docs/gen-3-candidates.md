@@ -542,6 +542,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Read as a change of the champions on the step fork's design: the duels' rate not
       lower, less waste where the network's chances are under a tenth, and the decks that
       win without damage read apart.
+    - **Counted on 2026-12-09** (the count of 24): an attack into a stronger monster, lost
+      with nothing else happening, comes 41 to 70 times per 1,000 attacks where batch
+      seven's value head gives the attacking seat under a tenth, 6 to 10 where it gives
+      between a tenth and nine tenths, and about once where it gives over nine tenths, for
+      batch seven, `37m-record` and the champions alike. Training on the deck halves it
+      where the duel is open (the champions 5.7 against batch seven's 10.2) and not where
+      it is lost (70 against 64): what the result cannot tell apart, training does not
+      correct.
 24. **Known mistakes, told in training.**
     - Some answers are mistakes by the seat's own view alone: an attack into a stronger
       face-up monster in Attack Position, with nothing of the seat's able to change the
@@ -562,6 +570,26 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       champions on the evaluation suites' duels, each with its cost by the value head (the
       chances before and after). Where the champions avoid them and the student does not,
       the cure is the distillation, not a signal.
+    - **Counted on 2026-12-09.** Batch seven, `37m-record` and each deck's champion played
+      the same 1,312 duels a network against batch seven: two decks of each cluster among
+      the 256 teachers' and the ladder's nine with a champion, sixteen deals each from both
+      seats. Each duel's record was replayed, and an attack counted where, at its
+      declaration, the target was face-up in Attack Position with more ATK, and by the
+      seat's next command nothing had changed but the attacker gone to the Graveyard and
+      the seat's Life Points less by the difference.
+      - Such attacks: 5.4 per 100 duels for batch seven, 3.7 for `37m-record`, 3.5 for the
+        champions, each costing 6 to 10 points of the network's chances by its own value
+        head.
+      - Nearly nine in ten lacked 300 ATK or less, about half only 100: close comparisons,
+        which a board read as a mean blurs (1, 21).
+      - Where the duel is open (batch seven's value head between a tenth and nine tenths),
+        per 1,000 attacks: batch seven 10.2, `37m-record` 7.6, the champions 5.7. Batch
+        seven less the champions +4.5 ± 1.7, `37m-record` less the champions +1.9 ± 1.6,
+        by bootstrap over the decks. The student keeps part of the champions' cut, not
+        told apart from all of it or half.
+      - The two wasted plays of the person's account are rarer: a removal with only the
+        seat's own cards to choose, 3 to 7 in 1,312 duels; a Field Spell over its own copy,
+        7 to 16, some on purpose (another once-per-turn use).
     - Then the signal: a small penalty in the reward when one is played, or a small pull
       away from the marked answers in the policy's loss. Read as a change of the champions
       on the step fork's design: the marked answers fewer, the duels' rate not lower, and
