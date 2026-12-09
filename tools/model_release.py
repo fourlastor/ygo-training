@@ -31,6 +31,12 @@ commit `--ref` names, `HEAD` unless said, the card's title, its notes as
 it. The card, the commit on GitHub and a tag not taken yet are checked
 before anything is written. Without it, the workflow drafts the release
 and the files are attached by hand.
+
+A release published, its networks are put on Hugging Face beside every
+other release's, in `fourlastor/ygo-model-releases`, where a page fetches
+them directly, and the repository is held to the releases
+(`tools/hf_releases.py`; `--no-hub` leaves it, for `hf_releases.py publish
+NAME` to do later).
 """
 
 from __future__ import annotations
@@ -49,6 +55,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from export_checkpoint import ROOT, VECTORS, export
+from hf_releases import publish as publish_on_hub
 from release_notes import notes
 
 from ygo_training.checkpoints import load_inference_model
@@ -194,6 +201,11 @@ def main() -> None:
     parser.add_argument("--vectors", type=Path, default=ROOT / VECTORS)
     parser.add_argument("--publish", action="store_true", help="make the release, published")
     parser.add_argument("--ref", default="HEAD", help="the commit the tag points at (HEAD)")
+    parser.add_argument(
+        "--no-hub",
+        action="store_true",
+        help="published, leave the networks off Hugging Face (fourlastor/ygo-model-releases)",
+    )
     args = parser.parse_args()
     if not NAME.fullmatch(args.name):
         raise SystemExit(f"A release's name is lowercase words joined by dashes, not {args.name!r}")
@@ -208,6 +220,8 @@ def main() -> None:
         print(f"{path.stat().st_size / 1e6:8.1f} MB  {path}")
     if ready is not None:
         publish(args.name, files, *ready)
+        if not args.no_hub:
+            publish_on_hub({args.name}, sources={args.name: output}, repository=ready[2])
         return
     card = ROOT / "models" / f"{args.name}.md"
     if not card.is_file():

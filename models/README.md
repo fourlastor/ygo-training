@@ -14,6 +14,15 @@ with `gh` (signed in, the commit pushed): the tag on `HEAD`, or the commit
 publishes it. The card, the commit on GitHub and a tag not taken yet are
 checked before anything is written.
 
+Then it puts the release's networks on Hugging Face, beside every other
+release's, in `fourlastor/ygo-model-releases`, where a page fetches them
+directly (a release's own files answer no page of another site), with
+`releases.json`, the list of every release's networks, and holds that
+repository to the releases (`tools/hf_releases.py`, `hf` signed in). A
+release whose files change after it is made (`gh release upload
+--clobber`) is put there again with
+`uv run python tools/hf_releases.py publish NAME`.
+
 Or in three, from the browser:
 
 1. Write the files with `uv run python tools/model_release.py NAME CHECKPOINT`.
