@@ -489,6 +489,85 @@ weights and in eight champions' updates (260,018 decisions of their learners).
     - The control for 1: what attention adds over a board that is not blurred. Read as a
       student taught from the record.
 
+## From a person's games
+
+Read on 2026-12-09: a person's account of nineteen games of the ladder
+([Games against persons](../experiments/2026-11-27-series-against-persons.md)), each replayed
+exactly as the site played it, at the decisions they pointed to. Batch seven, which played
+them, `37m-record` at 4,096 updates and each deck's gen-2 champion where one was at hand were
+asked at each. Seven of the eight were found: two came from what the input does not give
+(22), two were made in duels the network had already lost (23), and three were mistakes in
+positions still open, of which the deck's champion avoided the two it could be asked about.
+Of the ladder's fifteen decks `37m-record` was taught one, and it gave batch seven's answer
+at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
+
+22. **What lingers on a card.**
+    - The input gives a card's current ATK and DEF, and nothing of an effect that ends
+      with the turn or acts at its End Phase. A monster whose ATK was doubled until the End
+      Phase, to be destroyed then (Limiter Removal), reads as any monster of that ATK. The
+      card that did it is in the Graveyard, but the input keeps neither the Graveyard's
+      order nor the turn a card came there.
+    - Two of the decisions came from it. Two monsters switched to Defense Position in Main
+      Phase 2 against such a monster at 2,800: 98%. In the same view with its ATK put back
+      to its printed 1,400, End Turn at 81%. And an effect that destroys a card spent on
+      that same monster, which the End Phase was to destroy, at 99.7%, beside two Set cards.
+      `37m-record` and the decks' champions answer both the same way (89% to 99.8%).
+    - The input to mark a card under an effect that ends at the End Phase, or that will
+      destroy it or send it away then. The engine holds both, the effect on the card with
+      its reset and the delayed effect; whether its interface can report them to a seat is
+      to be found. First, how often such a card is on the field at a decision.
+    - A change of the input: a commit in `native/ygo-model-input` and in the projection,
+      read on students taught on-policy or on a record of its own.
+23. **A margin beside the result.**
+    - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
+      a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to
+      the same result, none is credited over another. The network's play there is what
+      carries over from positions where answers mattered, and nothing corrects it.
+    - Two of the decisions were made at chances of 11% and 2% by the network's value head,
+      in duels it lost: a second copy of its Field Spell activated over the first, and a
+      Mystical Space Typhoon spent on its own Spell, the only cards it could choose. The
+      decks' champions answer both the same way (92%, 99.9%). Neither cost a duel, but a
+      person reads them as weakness.
+    - KataGo's search maximizes, beside the result, a bounded utility of the score's
+      margin: an arctangent of its distance from the margin expected at the search's root,
+      weighted 0.4 to 0.5 against the result's 1 (Wu 2019, arXiv 1902.10565, appendix F).
+      It acts in the search; its training learns the score only as an auxiliary target.
+      Ours has no search in training, so here it would be a term of the reward: the Life
+      Points' difference at the duel's end, small, beside the result. Once the result is
+      settled it is the only thing an answer still changes: damage dealt when losing, Life
+      Points kept when winning. In close duels it adds a little signal too.
+    - Against: it can trade a duel for Life Points, and it pulls on decks that win without
+      damage (Exodia, Destiny Board, the stall decks). It must be small enough to break ties
+      only.
+    - Read as a change of the champions on the step fork's design: the duels' rate not
+      lower, less waste where the network's chances are under a tenth, and the decks that
+      win without damage read apart.
+24. **Known mistakes, told in training.**
+    - Some answers are mistakes by the seat's own view alone: an attack into a stronger
+      face-up monster in Attack Position, with nothing of the seat's able to change the
+      battle and nothing of its own set off by the loss. One of the decisions was such an
+      attack (2,000 into 2,400, at 81%); the deck's champion goes to Main Phase 2 instead
+      (94%).
+    - Proposed on 2026-12-09: patterns known to make no sense told to the network in
+      training.
+    - Not a filter. The invariant keeps every legal answer, losing battle targets named
+      among them (`AGENTS.md`); a signal in training leaves every answer offered, and an
+      exception the result rewards can still be learned. The exceptions are real: Machina
+      Fortress destroyed by battle destroys a card, and a DARK or LIGHT monster in the
+      Graveyard pays for a Chaos monster. So the mark is the engine's, from what the seat
+      sees: the battle played on with the other seat passing, the seat offered nothing that
+      changes it and nothing of its own activating. The card-script records tell which
+      cards can change a battle or act on their own destruction (11).
+    - First, how often: such answers counted in batch seven, `37m-record` and the
+      champions on the evaluation suites' duels, each with its cost by the value head (the
+      chances before and after). Where the champions avoid them and the student does not,
+      the cure is the distillation, not a signal.
+    - Then the signal: a small penalty in the reward when one is played, or a small pull
+      away from the marked answers in the policy's loss. Read as a change of the champions
+      on the step fork's design: the marked answers fewer, the duels' rate not lower, and
+      the marked answers the champions keep playing read apart, as the exceptions they may
+      be.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
