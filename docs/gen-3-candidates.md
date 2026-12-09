@@ -205,6 +205,24 @@ Most of the changes can be read at the pool's scale in one of two places.
       decks outside the pool.
     - It changes no array of the input. So it is read as a student taught from the
       record, on the decks held out.
+    - **What the scripts do**, begun on 2026-12-09 as the data such a table would hold in
+      place of a text's vector. Each card's script is run against a stand-in for the engine
+      (`tools/card_records.py`, its `recorder.lua`). The record keeps what the card declares,
+      its effects as initial_effect registers them. For each effect it keeps what the effect
+      asks, who chooses what among what, and what it does, branch by branch; a filter is kept
+      as the answers that make it true. A choice the players make is a branch of the record,
+      not something left out.
+      - Checked so far: on the pool's 3,836 scripted cards, every card's effects are the
+        engine's own in type, event, category, description, range, flags, cost and
+        targeting (`card_records.py engine`, against `Core::effect_profiles`). 98% of the
+        5,927 effects explored have a run that resolves. Under 1% of the 173,000 runs end in
+        an error. The pool records in about a minute on the processor.
+      - Not checked yet: what an effect does, against what the engine does when it resolves
+        in recorded duels. The records are not yet turned into what a card table holds.
+      - Agreed on 2026-12-09 to prepare while the card trains gen 2. The next reading, also
+        on the processor: whether a card's record predicts a gen-2 student's learned identity
+        for that card better than its text's vector does, on cards held out by archetype.
+        That decides whether an arm at the pool's scale is worth running.
 12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
@@ -279,7 +297,8 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Routes, none designed:
       - cards known by their text alone, with no identity of their own, at the pool's
         scale (11), the text read better than one fixed vector: its mechanics from the
-        scripts, or a language model's reading of it. Doubted on 2026-12-06: to the network
+        scripts (their records, under 11, begun on 2026-12-09), or a language model's reading
+        of it. Doubted on 2026-12-06: to the network
         a text is data, not reading; at most it tells similar effects apart, which the
         test at thirteen decks did not show. Every card of the three new decks of 13 was
         known, and the student still kept a tenth: what is missing is working out a
