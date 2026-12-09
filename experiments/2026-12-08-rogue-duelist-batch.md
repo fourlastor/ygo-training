@@ -7,9 +7,12 @@ first, in plain duels, by gen 1's batch recipe from batch seven's network; the g
 (relics, curses) later, as inputs of their own; their AI a yardstick only, never an opponent in
 training. Its design and readings fixed below and agreed on 2026-12-08, before it runs: on the
 development machine's card after the self-play tail's trial, while the distillation of every
-deck runs on the CUDA machine.
+deck runs on the CUDA machine. Agreed on 2026-12-09: before the tail's trial instead, so the
+batch can be offered to that game sooner; the trial's reading is needed only by the
+distillation's end.
 
-**Last updated:** 2026-12-09 (what follows a gain: persons first, then networks fitted to their players)
+**Last updated:** 2026-12-09 (what follows a gain: persons first, then networks fitted to their players;
+before the self-play tail's trial on the development machine's card)
 
 The question:
 - Does a batch of Rogue Duelist's decks, taught to batch seven's network as batch seven was

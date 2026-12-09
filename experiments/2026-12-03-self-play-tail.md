@@ -11,8 +11,8 @@ run. Its design
 and readings were agreed the same day, before it runs; only its student waits on the 256's
 readings.
 
-**Last updated:** 2026-12-03 (agreed; its student to be chosen by the 256's readings; run on
-the development machine's card while the distillation of every deck runs)
+**Last updated:** 2026-12-09 (its student chosen, `37m-record`; run on the development machine's
+card after the Rogue Duelist batch, while the distillation of every deck runs)
 
 The question:
 - After the distillation, does a tail of self-play with PPO's policy term on, each seat still
@@ -47,8 +47,9 @@ The question:
 
 ## Design
 
-- **The student** is the one the 256 champions' readings keep: `16m`, `16m-record` or
-  `37m-record`, at 4,096 updates, from that checkpoint and its optimizer's state.
+- **The student** is `37m-record` at 4,096 updates, from that checkpoint and its optimizer's
+  state. Chosen on 2026-12-09 of the three the 256 champions' readings kept: it keeps the most
+  of the champions' gains (0.85), at the width the distillation of every deck is made at.
 - **Two arms** from it, the same in all but PPO's policy term:
   - `tail`: the term on;
   - `control`: the term off, the distillation continued. `16m` still rose +0.44 ± 0.02 points
@@ -87,7 +88,7 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
 ## What it decides (fixed before it runs)
 
 `L` is what the student at 4,096 falls short of its champions' gains, the 256 decks pooled
-(`16m`: some 1.3 points).
+(`37m-record`: some 0.9 points, 0.15 of the champions' +6.11).
 - **Pays.** `tail` is over `control` at 1,024 updates by a quarter of `L` or more and by two
   standard errors, and the rest of the pool is not under `control` by half a point and two
   standard errors. The distillation of every deck then carries a tail, its length and its
@@ -102,8 +103,14 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
   chosen, while the distillation of every deck runs on the CUDA machine (agreed on
   2026-12-03). Its reading decides that run's tail, so it is needed by the run's end, not its
   start. Until the run starts, the CUDA machine makes champions.
+- Agreed on 2026-12-09: after the Rogue Duelist batch on the same card
+  ([Rogue Duelist's decks](2026-12-08-rogue-duelist-batch.md)), so that batch can be offered
+  to that game sooner. The distillation of every deck runs for days; this reading is needed
+  only by its end.
 - The two arms one after the other: each holds the 256 teachers on the card, which a 16M
-  student's distillation filled to 8.8 GB of 12. Then their measures.
+  student's distillation filled to 8.8 GB of 12. Kept to the cards' rows (from 2026-12-07), a
+  teacher takes 6.3 MiB, 1.6 GiB for the 256. Then their measures. The arms' hours are timed on
+  their first updates.
 
 ## Built, and to build before it runs
 
