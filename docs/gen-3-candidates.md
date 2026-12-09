@@ -495,9 +495,14 @@ Read on 2026-12-09: a person's account of nineteen games of the ladder
 ([Games against persons](../experiments/2026-11-27-series-against-persons.md)), each replayed
 exactly as the site played it, at the decisions they pointed to. Batch seven, which played
 them, `37m-record` at 4,096 updates and each deck's gen-2 champion where one was at hand were
-asked at each. Seven of the eight were found: two came from what the input does not give
-(22), two were made in duels the network had already lost (23), and three were mistakes in
-positions still open, of which the deck's champion avoided the two it could be asked about.
+asked at each. All eight were found, the eighth once the person had named it: two came from
+what the input does not give (22), two were made in duels the network had already lost (23),
+and four were mistakes in positions still open, of which the deck's champion avoided the three
+it could be asked about. The eighth was a monster of 2,300 ATK kept from attacking one of 2,100
+in Attack Position, at chances of 12%: batch seven chose Main Phase 2 at 55% against the
+attack's 45%, `37m-record` alike, and the deck's champion attacks at 99.7%. Without the other
+seat's face-down card, or with the network's Life Points given back, batch seven stays near
+even (57%, 37% for the attack): no reason it was shown, only a comparison it had not learned.
 Of the ladder's fifteen decks `37m-record` was taught one, and it gave batch seven's answer
 at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 
