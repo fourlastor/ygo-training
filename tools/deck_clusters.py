@@ -5,6 +5,7 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
     .venv/bin/python tools/deck_clusters.py clusters COUNTS.json --output CLUSTERS.json
     .venv/bin/python tools/deck_clusters.py weights CLUSTERS.json DECK ARM --output WEIGHTS.json
     .venv/bin/python tools/deck_clusters.py suite CLUSTERS.json DECK --output SUITE.json
+    .venv/bin/python tools/deck_clusters.py cut-suite SUITE.json --games 4 --output CUT.json
     .venv/bin/python tools/deck_clusters.py report CLUSTERS.json DIR --points 480 960
     .venv/bin/python tools/deck_clusters.py cluster-weights CLUSTERS.json CLUSTER --output W.json
     .venv/bin/python tools/deck_clusters.py measured CLUSTERS.json CLUSTER --count 7
@@ -14,8 +15,10 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
         --teachers single --learner taught --output W.json
     .venv/bin/python tools/deck_clusters.py distill-teachers CLUSTERS.json --taught 1 2 \\
         --teachers single --checkpoints ONE.pt TWO.pt --output TEACHERS.json
-    .venv/bin/python tools/deck_clusters.py others CLUSTERS.json --taught 1 2 [--among all]
+    .venv/bin/python tools/deck_clusters.py others CLUSTERS.json --taught 1 2 [--among all] \
+        [--per-cluster 4]
     .venv/bin/python tools/deck_clusters.py teachers CLUSTERS.json [--per-cluster 4] --output TEACHERS.json
+    .venv/bin/python tools/deck_clusters.py every CLUSTERS.json --first TEACHERS.json --output EVERY.json
     .venv/bin/python tools/deck_clusters.py lengths-report TEACHERS.json DIR --points 120 240 480 960
     .venv/bin/python tools/deck_clusters.py distilled-report CLUSTERS.json DIR --before BEFORE \\
         --taught 1 2 --teachers single --points 240 480 --runs RUNS
@@ -44,7 +47,12 @@ cluster alike and each deck of a cluster alike; by `uniform`, each deck alike.
 
 `suite`: a champion's measure, its deck against every deck of the pool played by
 another network (`--opponent-checkpoint`): GAMES against each deck it met in
-training, HELD_GAMES against each held out.
+training, HELD_GAMES against each held out (none, and no case of them, at 0).
+`cut-suite`: a measure of fewer games, SUITE's case of the decks met alone, GAMES
+against each: the first GAMES of its deals (`orchestration.evaluation_assignments`
+deals a case's games by its place in the suite, each opponent's place and the game),
+so that a network measured on it is paired deal by deal with those measured on SUITE
+(experiments/2026-12-02-student-measure-budget.md, a quarter of the games).
 
 `report` reads the measure in DIR (DECK/start.json, DECK/ARM-POINT.json) and takes
 the readings fixed before anything was built.
@@ -65,11 +73,16 @@ that deck alone. `distill-weights` gives the student its duels against itself, i
 learner's seat every deck not held out with the taught decks at SHARE times another's
 share, or by `--learner taught` the taught decks alone, the other seat by cluster; `distill-teachers` names each teacher and the decks it teaches
 (`train --distill-teachers`); `others` draws a deck of each other cluster to measure the
-rest of the pool on (`--among all`: of every cluster, its test deck aside); `teachers`
+rest of the pool on (`--among all`: of every cluster, its test deck aside; PER_CLUSTER
+of each where named); `teachers`
 gives every cluster a test deck, chosen as the largest clusters' were, and PER_CLUSTER
-less one more of its game Decks drawn at random, for a teacher of each; `distilled-report` reads the measure in DIR (the taught clusters'
+less one more of its game Decks drawn at random, for a teacher of each; `every` makes
+every deck that takes a learner's seat a test deck, FIRST's in their order and the rest
+by name, for the distillation of every deck; `distilled-report` reads the measure in DIR (the taught clusters'
 measured decks in cluster-CLUSTER/DECK beside BEFORE's start and champion, the others in
-others/DECK) and takes that design's readings, and `merge-keeps` its first on the merge.
+others/DECK, the decks held out in held/DECK) and takes that design's readings, and
+`merge-keeps` its first on the merge. A student measured on fewer games than BEFORE's
+(`cut-suite`) is read against BEFORE's first deals alone, the same deals.
 `new-decks-report` reads the champions of decks no network was trained on, the test
 decks of CLUSTERS, against the students NAMES measured beside them on the same deals in
 DIR/DECK (experiments/2026-12-06-new-deck-champions.md), BEFORE's champions beside.
@@ -269,28 +282,46 @@ def weights(found: dict[str, Any], deck: str, arm: str) -> dict[str, float]:
 
 
 def suite(found: dict[str, Any], deck: str, games: int, held_games: int) -> dict[str, Any]:
+    """A deck's measure: ``games`` against each deck met, first, and ``held_games``
+    against each held out, a case of its own where there are any."""
     held = set(found["held"])
     met = [other for other in sorted(found["clusters"]) if other not in held]
-    return {
-        "name": f"cluster-champions-{deck}",
-        "primary": f"{deck}-vs-met-checkpoint",
-        "cases": [
-            {
-                "name": f"{deck}-vs-met-checkpoint",
-                "learner": deck,
-                "opponent": ",".join(met),
-                "opponent_policy": "checkpoint",
-                "games": games,
-            },
+    cases = [
+        {
+            "name": f"{deck}-vs-met-checkpoint",
+            "learner": deck,
+            "opponent": ",".join(met),
+            "opponent_policy": "checkpoint",
+            "games": games,
+        }
+    ]
+    if held_games > 0:
+        cases.append(
             {
                 "name": f"{deck}-vs-held-checkpoint",
                 "learner": deck,
                 "opponent": ",".join(sorted(held)),
                 "opponent_policy": "checkpoint",
                 "games": held_games,
-            },
-        ],
+            }
+        )
+    return {
+        "name": f"cluster-champions-{deck}",
+        "primary": f"{deck}-vs-met-checkpoint",
+        "cases": cases,
     }
+
+
+def cut_suite(measured: dict[str, Any], games: int) -> dict[str, Any]:
+    """``measured``'s case of the decks met alone, ``games`` against each: the first of
+    its deals, since a case's deals are dealt by its place in the suite, the first here
+    as there, each opponent's place and the game."""
+    first = measured["cases"][0]
+    if not first["name"].endswith("-vs-met-checkpoint") or "seed_index" in first:
+        raise SystemExit("the suite's first case is not of the decks met, dealt by its place")
+    if not 0 < games <= int(first["games"]):
+        raise SystemExit(f"a cut plays from 1 to {first['games']} games, not {games}")
+    return {**measured, "name": f"{measured['name']}-{games}", "cases": [{**first, "games": games}]}
 
 
 # Champions of a cluster's decks.
@@ -400,23 +431,29 @@ def distill_teachers(
 
 
 def others(
-    found: dict[str, Any], taught: list[int], seed: int, among: str = "untaught"
-) -> list[str]:
+    found: dict[str, Any], taught: list[int], seed: int, among: str = "untaught",
+    per_cluster: int = 1,
+) -> list[str]:  # fmt: skip
     """A deck drawn at random from each cluster not taught (``untaught``), or from every
     cluster but never a test deck (``all``: where each cluster's test deck is taught),
     none held out and none that fills the engine's memory: the rest of the pool,
-    measured."""
+    measured. ``per_cluster`` decks of each where more than one, drawn together."""
     if among not in AMONG:
         raise SystemExit(f"the rest is drawn among {', '.join(AMONG)}, not {among}")
     drawing = random.Random(seed)
     tests = set(found["test"])
-    return [
-        drawing.choice([deck for deck in decks if deck not in HEAVY and deck not in tests])
-        if among == "all"
-        else drawing.choice([deck for deck in decks if deck not in HEAVY])
-        for cluster, decks in sorted(members(found).items())
-        if among == "all" or cluster not in taught
-    ]
+    drawn = []
+    for cluster, decks in sorted(members(found).items()):
+        if among != "all" and cluster in taught:
+            continue
+        open_ = [d for d in decks if d not in HEAVY and (among != "all" or d not in tests)]
+        if per_cluster == 1:
+            drawn.append(drawing.choice(open_))
+            continue
+        if len(open_) < per_cluster:
+            raise SystemExit(f"cluster {cluster} has {len(open_)} decks to draw, not {per_cluster}")
+        drawn += sorted(drawing.sample(open_, per_cluster))
+    return drawn
 
 
 def teachers(found: dict[str, Any], per_cluster: int = 1, seed: int = 2012) -> dict[str, Any]:
@@ -442,6 +479,17 @@ def teachers(found: dict[str, Any], per_cluster: int = 1, seed: int = 2012) -> d
         others = [deck for deck in candidates if deck != first]
         test += [first, *sorted(drawing.sample(others, per_cluster - 1))]
     return {**found, "test": test}
+
+
+def every(found: dict[str, Any], first: list[str]) -> dict[str, Any]:
+    """Every deck that takes a learner's seat a test deck, for a champion of each to
+    teach it: ``first`` (the teachers before) in their order, then the rest by name;
+    none held out and none that fills the engine's memory."""
+    eligible = [d for d in sorted(found["clusters"]) if d not in set(found["held"]) | HEAVY]
+    unknown = [d for d in first if d not in eligible]
+    if unknown:
+        raise SystemExit(f"not decks that take a learner's seat: {' '.join(unknown)}")
+    return {**found, "test": [*first, *(d for d in eligible if d not in set(first))]}
 
 
 def _all_members(found: dict[str, Any]) -> dict[int, list[str]]:
@@ -490,7 +538,11 @@ def distilled_report(
                 )
                 if not ours_path.is_file() or not start_path.is_file():
                     continue
-                start, ours = shares(start_path), shares(ours_path)
+                # A student measured on fewer games than before is read on before's
+                # first deals alone: the same deals.
+                ours = shares(ours_path)
+                cut = fewest(ours, held)
+                start = shares(start_path, cut)
                 met = [o for o in start if o not in held]
                 told: dict[str, Any] = {"gain": gain(ours, start, clusters, met, True)}
                 if place.name in held:
@@ -498,7 +550,7 @@ def distilled_report(
                 elif place.name not in taught_by[cluster]:
                     untaught.append(told["gain"])
                 elif champion_path.is_file():
-                    champion = shares(champion_path)
+                    champion = shares(champion_path, cut)
                     told["champion"] = gain(champion, start, clusters, met, True)
                     keeps.append(kept(ours, champion, start, clusters, met, KEEPS))
                     loses.append(kept(ours, champion, start, clusters, met, LOSES))
@@ -512,6 +564,16 @@ def distilled_report(
                 met = [o for o in start if o not in held]
                 rest.append(gain(ours, start, clusters, met, True))
                 decks[f"other {place.name}"] = {"gain": rest[-1]}
+        # The decks held out of every champion's and the student's duels, each in the
+        # learner's seat against the decks met: decks never trained on.
+        unseen = []
+        for place in sorted((directory / "held").glob("*")):
+            ours_path, start_path = place / f"{name}.json", place / "start.json"
+            if ours_path.is_file() and start_path.is_file():
+                start, ours = shares(start_path), shares(ours_path)
+                met = [o for o in start if o not in held]
+                unseen.append(gain(ours, start, clusters, met, True))
+                decks[f"held {place.name}"] = {"gain": unseen[-1]}
         entry: dict[str, Any] = {"decks": decks}
         if keeps:
             entry["keeps"], entry["loses"] = pooled(keeps), pooled(loses)
@@ -528,6 +590,8 @@ def distilled_report(
             entry["untaught"] = pooled(untaught)
         if never:
             entry["held"] = pooled(never)
+        if unseen:
+            entry["unseen"] = pooled(unseen)
         result["names"][name] = entry
     metrics = None if runs is None else runs / "student" / "metrics.jsonl"
     if metrics is not None and metrics.is_file():
@@ -576,6 +640,9 @@ def distilled_shown(result: dict[str, Any], names: list[str], read: str) -> str:
             parts.append(f"held out {p(entry['held'])};")
         if "rest" in entry:
             parts.append(f"the rest {p(entry['rest'])} ({entry['reading 2']})")
+        if "unseen" in entry:
+            parts[-1] += "" if parts[-1].endswith(";") else ";"
+            parts.append(f"the decks held out, never trained on, {p(entry['unseen'])}")
         lines.append(" ".join(parts))
     if result.get("hours") is not None:
         lines.append(f"  the student: {result['hours']:.1f} hours of updates")
@@ -769,16 +836,56 @@ def new_decks_shown(result: dict[str, Any], names: list[str]) -> str:
 # The report.
 
 
-def shares(path: Path) -> dict[str, tuple[float, int]]:
-    """Each opponent's share of the games won and the games, of a measure."""
+def shares(path: Path, games: int | None = None) -> dict[str, tuple[float, int]]:
+    """Each opponent's share of the games won and the games, of a measure. With
+    ``games``, the decks met alone, and of them only the first ``games`` deals against
+    each where the measure played more (`first_deals`): a measure of fewer games played
+    the first of its deals (`cut_suite`)."""
     (record,) = json.loads(path.read_text(encoding="utf8"))["records"]
     found = {}
-    for case in record["evaluation_suite"].values():
-        for opponent, told in case["by_opponent"].items():
+    for name, case in record["evaluation_suite"].items():
+        if games is not None and not name.endswith("-vs-met-checkpoint"):
+            continue
+        told_each = case["by_opponent"]
+        if games is not None and any(int(told["games"]) > games for told in told_each.values()):
+            found.update(first_deals(path, name, case, games))
+            continue
+        for opponent, told in told_each.items():
             played = int(told["games"])
             won = told["wins"] + 0.5 * (played - told["wins"] - told["losses"])
             found[opponent] = (won / max(played, 1), played)
     return found
+
+
+def first_deals(
+    path: Path, name: str, case: dict[str, Any], games: int
+) -> dict[str, tuple[float, int]]:
+    """A case's share against each opponent over its first ``games`` deals, from how
+    each of its games ended: they are told in the order they were dealt, each
+    opponent's together in the order of its tally (`evaluation.summarize_results`), which
+    the tally of each opponent's games checks."""
+    outcomes = case.get("outcomes")
+    if outcomes is None:
+        raise SystemExit(f"{path}: {name} tells no game's end, so no deal of it is told")
+    played = {int(told["games"]) for told in case["by_opponent"].values()}
+    if len(played) != 1 or len(outcomes) != next(iter(played)) * len(case["by_opponent"]):
+        raise SystemExit(f"{path}: {name} played its opponents unevenly")
+    each = next(iter(played))
+    found = {}
+    for place, (opponent, told) in enumerate(case["by_opponent"].items()):
+        theirs = outcomes[place * each : (place + 1) * each]
+        if theirs.count("win") != told["wins"] or theirs.count("loss") != told["losses"]:
+            raise SystemExit(f"{path}: {name}'s games against {opponent} are not told together")
+        first = theirs[:games]
+        won = first.count("win") + 0.5 * (len(first) - first.count("win") - first.count("loss"))
+        found[opponent] = (won / len(first), len(first))
+    return found
+
+
+def fewest(measured: dict[str, tuple[float, int]], held: set[str]) -> int | None:
+    """The fewest games a measure played against a deck met, none where it met none."""
+    played = [games for opponent, (_, games) in measured.items() if opponent not in held]
+    return min(played) if played else None
 
 
 def gain(
@@ -1103,6 +1210,10 @@ def main() -> None:
     measuring.add_argument("--games", type=int, default=16)
     measuring.add_argument("--held-games", type=int, default=64)
     measuring.add_argument("--output", type=Path, required=True)
+    cutting = commands.add_parser("cut-suite")
+    cutting.add_argument("suite", type=Path)
+    cutting.add_argument("--games", type=int, required=True)
+    cutting.add_argument("--output", type=Path, required=True)
     reporting = commands.add_parser("report")
     reporting.add_argument("clusters", type=Path)
     reporting.add_argument("directory", type=Path)
@@ -1141,6 +1252,7 @@ def main() -> None:
     drawing_others.add_argument("--taught", type=int, nargs="+", default=[1, 2])
     drawing_others.add_argument("--seed", type=int, default=2012)
     drawing_others.add_argument("--among", choices=AMONG, default="untaught")
+    drawing_others.add_argument("--per-cluster", type=int, default=1)
     new_decks = commands.add_parser("new-decks-report")
     new_decks.add_argument("clusters", type=Path)
     new_decks.add_argument("directory", type=Path)
@@ -1157,6 +1269,10 @@ def main() -> None:
     teaching.add_argument("--per-cluster", type=int, default=1)
     teaching.add_argument("--seed", type=int, default=2012)
     teaching.add_argument("--output", type=Path, required=True)
+    everything = commands.add_parser("every")
+    everything.add_argument("clusters", type=Path)
+    everything.add_argument("--first", type=Path, required=True)
+    everything.add_argument("--output", type=Path, required=True)
     for command in ("distilled-report", "merge-keeps"):
         reading = commands.add_parser(command)
         reading.add_argument("clusters", type=Path)
@@ -1185,6 +1301,9 @@ def main() -> None:
         args.output.write_text(
             json.dumps(suite(found, args.deck, args.games, args.held_games), indent=1) + "\n"
         )
+    elif args.command == "cut-suite":
+        measured_suite = json.loads(args.suite.read_text(encoding="utf8"))
+        args.output.write_text(json.dumps(cut_suite(measured_suite, args.games), indent=1) + "\n")
     elif args.command == "cluster-weights":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         args.output.write_text(json.dumps(cluster_weights(found, args.cluster)) + "\n")
@@ -1201,7 +1320,7 @@ def main() -> None:
         args.output.write_text(json.dumps(made, indent=1) + "\n")
     elif args.command == "others":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        print(" ".join(others(found, args.taught, args.seed, args.among)))
+        print(" ".join(others(found, args.taught, args.seed, args.among, args.per_cluster)))
     elif args.command == "new-decks-report":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         result = new_decks_report(found, args.directory, args.names, args.before)
@@ -1218,6 +1337,12 @@ def main() -> None:
         made = teachers(found, args.per_cluster, args.seed)
         args.output.write_text(json.dumps(made, indent=1) + "\n", encoding="utf8")
         print(" ".join(made["test"]))
+    elif args.command == "every":
+        found = json.loads(args.clusters.read_text(encoding="utf8"))
+        first = json.loads(args.first.read_text(encoding="utf8"))["test"]
+        made = every(found, first)
+        args.output.write_text(json.dumps(made, indent=1) + "\n", encoding="utf8")
+        print(f"{len(made['test'])} test decks")
     elif args.command == "merge-keeps":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         result = distilled_report(

@@ -45,6 +45,13 @@
 # DRAWN_GAMES against each deck of the pool) by START, the student and the merge.
 # MEASURE_AT_ONCE at a time, each with MEASURE_THREADS threads, its duels taken forward
 # by MEASURE_GROUPS groups (`evaluate-suite --pool-groups`; one, as ever, unless named).
+# A quarter of the games (experiments/2026-12-02-student-measure-budget.md): MEASURE_GAMES
+# against each deck met on the taught decks, the first of BEFORE's deals
+# (tools/deck_clusters.py cut-suite: OUT/cluster-CLUSTER/DECK/suite-MEASURE_GAMES.json), and
+# no case of the decks held out (DRAWN_HELD_GAMES=0) on the rest's; REST_PER_CLUSTER decks
+# of each cluster in the rest (none at 0). HELD_LEARNERS=1 measures beside them each deck
+# held out in the learner's seat, START and the student DRAWN_GAMES against each deck met
+# (OUT/held/DECK): decks no network was trained on.
 #
 # report. tools/deck_clusters.py distilled-report, into OUT/report.txt.
 #
@@ -93,6 +100,10 @@ IN_FLIGHT=${IN_FLIGHT:-1040}
 FAST_SLOTS=${FAST_SLOTS:-$((((IN_FLIGHT + THREADS - 1) / THREADS + 1) / 2 * 2))}
 MINIBATCH=${MINIBATCH:-512}
 DRAWN_GAMES=${DRAWN_GAMES:-4}
+DRAWN_HELD_GAMES=${DRAWN_HELD_GAMES:-$DRAWN_GAMES}
+MEASURE_GAMES=${MEASURE_GAMES:-}
+REST_PER_CLUSTER=${REST_PER_CLUSTER:-1}
+HELD_LEARNERS=${HELD_LEARNERS:-0}
 # The decks of the rest of the pool: one of each other cluster drawn at random, unless named;
 # AMONG=all draws one of every cluster, its test deck aside, where every cluster is taught.
 REST=${REST:-}
@@ -203,13 +214,21 @@ playing() {
   echo "$(date +%H:%M) $file"
 }
 # taught NAME CHECKPOINT: the checkpoint on each taught cluster's measured decks, on the
-# champions' measure's suites, into OUT/cluster-CLUSTER/DECK/NAME.json.
+# champions' measure's suites, or MEASURE_GAMES of their first deals where named, into
+# OUT/cluster-CLUSTER/DECK/NAME.json.
 taught() {
-  local name=$1 network=$2 cluster folder
+  local name=$1 network=$2 cluster folder suite
   for cluster in $TAUGHT; do
     for folder in "$BEFORE/cluster-$cluster"/*/; do
       [ -f "$folder/suite.json" ] || continue
-      played "$OUT/cluster-$cluster/$(basename "$folder")/$name" "$folder/suite.json" "$network"
+      suite=$folder/suite.json
+      if [ -n "$MEASURE_GAMES" ]; then
+        suite=$OUT/cluster-$cluster/$(basename "$folder")/suite-$MEASURE_GAMES.json
+        mkdir -p "$(dirname "$suite")"
+        [ -f "$suite" ] || "${python[@]}" tools/deck_clusters.py cut-suite "$folder/suite.json" \
+          --games "$MEASURE_GAMES" --output "$suite"
+      fi
+      played "$OUT/cluster-$cluster/$(basename "$folder")/$name" "$suite" "$network"
     done
   done
 }
@@ -304,19 +323,30 @@ if [[ " $PARTS " == *" measure "* ]]; then
   done
   rest=$REST
   # shellcheck disable=SC2086
-  [ -n "$rest" ] || rest=$("${python[@]}" tools/deck_clusters.py others "$CLUSTERS" --taught $TAUGHT \
-    --seed "$SEED" --among "$AMONG")
-  for deck in $rest; do
-    folder=$OUT/others/$deck
+  [ -n "$rest" ] || [ "$REST_PER_CLUSTER" = 0 ] || rest=$("${python[@]}" tools/deck_clusters.py \
+    others "$CLUSTERS" --taught $TAUGHT --seed "$SEED" --among "$AMONG" \
+    --per-cluster "$REST_PER_CLUSTER")
+  # beside FOLDER DECK: START and the student at each of POINTS (and the merge, where
+  # made) on DECK's suite of DRAWN_GAMES against each deck met, in FOLDER.
+  beside() {
+    local folder=$1 deck=$2 held_games=$3
     mkdir -p "$folder"
     [ -f "$folder/suite.json" ] || "${python[@]}" tools/deck_clusters.py suite "$CLUSTERS" \
-      "$deck" --games "$DRAWN_GAMES" --held-games "$DRAWN_GAMES" --output "$folder/suite.json"
+      "$deck" --games "$DRAWN_GAMES" --held-games "$held_games" --output "$folder/suite.json"
     played "$folder/start" "$folder/suite.json" "$START"
     for point in $POINTS; do
       played "$folder/student-$point" "$folder/suite.json" "$RUNS/student-mean/$point.pt"
     done
     [ ! -f "$merged" ] || played "$folder/merge" "$folder/suite.json" "$merged"
+  }
+  for deck in $rest; do
+    beside "$OUT/others/$deck" "$deck" "$DRAWN_HELD_GAMES"
   done
+  if [ "$HELD_LEARNERS" = 1 ]; then
+    for deck in $(python3 -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1]))["held"]))' "$CLUSTERS"); do
+      beside "$OUT/held/$deck" "$deck" 0
+    done
+  fi
   all_done
 fi
 

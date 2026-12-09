@@ -539,3 +539,112 @@ def test_the_new_decks_report_reads_the_students_against_each_decks_champion(tmp
     shown = tool.new_decks_shown(result, ["37m-record", "16m-record"])
     assert "37m-record keeps a new deck's champion's gain: not told apart" in shown
     assert "n2: champion +10.0 ± 0.0; 37m-record +5.0 ± 0.0 (0.50);" in shown
+
+
+# A quarter of the games (experiments/2026-12-02-student-measure-budget.md).
+
+
+def outcomes_file(path: Path, deck: str, told: dict[str, str]) -> Path:
+    """An `evaluate-suite` file of the decks met, each opponent's games in the order
+    they were dealt ('w' a win, 'l' a loss, 'd' a draw), with how each ended."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ending = {"w": "win", "l": "loss", "d": "draw"}
+    by_opponent = {
+        o: {"wins": games.count("w"), "losses": games.count("l"), "games": len(games)}
+        for o, games in told.items()
+    }
+    outcomes = [ending[g] for games in told.values() for g in games]
+    case = {"by_opponent": by_opponent, "outcomes": outcomes}
+    path.write_text(
+        json.dumps({"records": [{"evaluation_suite": {f"{deck}-vs-met-checkpoint": case}}]})
+    )
+    return path
+
+
+def test_a_measure_without_games_held_out_has_no_case_of_them() -> None:
+    cases = tool.suite(found_clusters(), "a", 4, 0)["cases"]
+    assert [case["name"] for case in cases] == ["a-vs-met-checkpoint"]
+    assert cases[0]["games"] == 4
+
+
+def test_a_cut_suite_plays_the_first_deals_of_the_decks_met_alone() -> None:
+    measured = tool.suite(found_clusters(), "a", 16, 64)
+    cut = tool.cut_suite(measured, 4)
+    assert [case["name"] for case in cut["cases"]] == ["a-vs-met-checkpoint"]
+    assert cut["cases"][0] == {**measured["cases"][0], "games": 4}
+    with pytest.raises(SystemExit, match="from 1 to 16"):
+        tool.cut_suite(measured, 32)
+    swapped = {**measured, "cases": measured["cases"][::-1]}
+    with pytest.raises(SystemExit, match="not of the decks met"):
+        tool.cut_suite(swapped, 4)
+
+
+def test_the_rest_draws_several_decks_of_each_cluster_and_one_as_before() -> None:
+    # Two clusters of six decks; 00 and 10 their test decks, 05 held out, and in the
+    # second a deck that fills the engine's memory.
+    clusters = {f"{c}{i}": c for c in (0, 1) for i in range(6)}
+    found = {"clusters": {**clusters, "game-0195": 1}, "held": ["05"], "test": ["00", "10"]}
+    drawn = tool.others(found, [0, 1], seed=2012, among="all", per_cluster=4)
+    assert len(drawn) == 8 and len(set(drawn)) == 8
+    assert not {"00", "10", "05", "game-0195"} & set(drawn)
+    assert tool.others(found, [0, 1], 2012, "all") == tool.others(found, [0, 1], 2012, "all", 1)
+    with pytest.raises(SystemExit, match="to draw"):
+        tool.others(found, [0, 1], seed=2012, among="all", per_cluster=5)
+
+
+def test_a_measure_is_cut_to_its_first_deals(tmp_path: Path) -> None:
+    path = outcomes_file(tmp_path / "m.json", "a", {"b": "wwlldddd", "d": "lwwwwwww"})
+    assert tool.shares(path) == {"b": (0.5, 8), "d": (0.875, 8)}
+    assert tool.shares(path, 4) == {"b": (0.5, 4), "d": (0.75, 4)}
+    assert tool.shares(path, 2) == {"b": (1.0, 2), "d": (0.5, 2)}
+    assert tool.shares(path, 8) == tool.shares(path)
+
+
+def test_a_measure_whose_games_are_not_told_together_is_not_cut(tmp_path: Path) -> None:
+    path = outcomes_file(tmp_path / "m.json", "a", {"b": "wwll", "d": "llll"})
+    told = json.loads(path.read_text())
+    case = told["records"][0]["evaluation_suite"]["a-vs-met-checkpoint"]
+    case["outcomes"] = ["win", "loss", "win", "loss", "loss", "loss", "loss", "loss"]
+    case["by_opponent"]["b"]["wins"] = 2
+    path.write_text(json.dumps(told))
+    assert tool.shares(path, 4)["b"] == (0.5, 4)
+    case["by_opponent"]["b"]["wins"], case["by_opponent"]["d"]["wins"] = 1, 1
+    path.write_text(json.dumps(told))
+    with pytest.raises(SystemExit, match="not told together"):
+        tool.shares(path, 2)
+
+
+def test_a_student_measured_on_a_quarter_is_read_on_the_same_deals(tmp_path: Path) -> None:
+    found = found_clusters()
+    before, out = tmp_path / "before" / "cluster-0", tmp_path / "out"
+    met = ["a", "b", "d", "e", "f"]
+    # Before, sixteen games each: the start wins its first four deals' half and loses
+    # the rest; the champion wins its first four and loses the rest. The student, on
+    # those four deals alone, wins three of them.
+    outcomes_file(before / "a" / "start.json", "a", {o: "wwll" + "l" * 12 for o in met})
+    outcomes_file(before / "a" / "single.json", "a", {o: "wwww" + "l" * 12 for o in met})
+    outcomes_file(out / "cluster-0" / "a" / "student-4.json", "a", {o: "wwwl" for o in met})
+    outcomes_file(out / "held" / "c" / "start.json", "c", {o: "wwll" for o in met})
+    outcomes_file(out / "held" / "c" / "student-4.json", "c", {o: "wwwl" for o in met})
+    result = tool.distilled_report(
+        found, out, tmp_path / "before", [0], ["student-4"], None, "single"
+    )
+    end = result["names"]["student-4"]
+    # On the four deals: the champion gains 0.5, the student 0.25, half of it.
+    assert end["clusters"][0]["champion"][0] == pytest.approx(0.5)
+    assert end["clusters"][0]["ours"][0] == pytest.approx(0.25)
+    assert end["keeps"][0] == pytest.approx(0.25 - 0.75 * 0.5)
+    assert end["unseen"][0] == pytest.approx(0.25)
+    shown = tool.distilled_shown(result, ["student-4"], "student-4")
+    assert "the decks held out, never trained on, +25.0" in shown
+
+
+def test_every_deck_that_takes_a_seat_is_taught_the_first_in_their_order() -> None:
+    found = {
+        "clusters": {"z": 0, "a": 0, "b": 1, "c": 1, "game-0195": 1, "h": 0},
+        "held": ["h"],
+        "test": ["z"],
+    }
+    assert tool.every(found, ["z", "c"])["test"] == ["z", "c", "a", "b"]
+    with pytest.raises(SystemExit, match="h"):
+        tool.every(found, ["h"])

@@ -26,6 +26,8 @@
 # where they are not START's (experiments/commands/champions-distilled.sh). STUDENT_FROM and
 # STUDENT_FROM_POINT go on from a student's run before, its FROM and FROM_POINT there, and
 # STUDENT_POLICY_LOSS_WEIGHT turns PPO's policy loss on (0 by default: distillation alone).
+# The measure's own variables (MEASURE_GAMES, REST_PER_CLUSTER, DRAWN_HELD_GAMES,
+# HELD_LEARNERS, MEASURE_AT_ONCE...) reach it from the environment.
 #
 #   bash experiments/commands/many-teachers.sh
 set -euo pipefail

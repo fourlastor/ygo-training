@@ -120,6 +120,12 @@ the full measure's?
   - its suites (4 games, no held-out case);
   - the rest's 64 decks (`tools/deck_clusters.py others`, four of each cluster);
   - the report's cut of the `before` measures to the student's deals.
+
+  Built on 2026-12-09 (`tools/deck_clusters.py`: `cut-suite`, `others --per-cluster`,
+  `suite --held-games 0`, and `shares` cut to the first deals), for
+  [the tail's trial](2026-12-03-self-play-tail.md) and the distillation of every deck. A
+  champion's first four deals, played again on the processor against twelve decks, ended all
+  48 games as its measure had.
 - Not tried:
   - measuring in rounds and stopping once a reading is decided, corrected for looking more
     than once;

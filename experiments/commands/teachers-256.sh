@@ -47,7 +47,11 @@
 # cluster of the rest, MEASURE_AT_ONCE measures at a time with MEASURE_THREADS threads
 # each, their duels taken forward by MEASURE_GROUPS groups (two from 2026-12-02: the
 # games of one but where two answers of a decision score the same to their last digits;
-# `16m`'s measures were made by one), and its report, one student after the other.
+# `16m`'s measures were made by one), and its report, one student after the other. A
+# quarter of the games where named (experiments/commands/champions-distilled.sh, its
+# measure): MEASURE_GAMES against each deck met on the taught decks, REST_PER_CLUSTER decks
+# of each cluster in the rest (none at 0) with DRAWN_HELD_GAMES against each held out, and
+# with HELD_LEARNERS=1 the decks held out in the learner's seat beside them.
 #
 #   bash experiments/commands/teachers-256.sh
 set -euo pipefail
@@ -78,6 +82,10 @@ BEFORE=${BEFORE:-$OUT/before}
 LOGS=${LOGS:-$OUT/logs}
 PYTHON=${PYTHON:-}
 TRAIN_ARGS=${TRAIN_ARGS:---resident-teachers 256}
+MEASURE_GAMES=${MEASURE_GAMES:-}
+REST_PER_CLUSTER=${REST_PER_CLUSTER:-1}
+DRAWN_HELD_GAMES=${DRAWN_HELD_GAMES:-4}
+HELD_LEARNERS=${HELD_LEARNERS:-0}
 # The scripts beneath read it from the environment.
 export TRAIN_ARGS
 python=(uv run python)
@@ -138,6 +146,8 @@ student() {
     UPDATES="$LAST" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
     DUELS="$DUELS" IN_FLIGHT="$IN_FLIGHT" MEASURE_AT_ONCE="$MEASURE_AT_ONCE" \
     MEASURE_THREADS="$MEASURE_THREADS" MEASURE_GROUPS="$MEASURE_GROUPS" WIDTHS="$widths" \
+    MEASURE_GAMES="$MEASURE_GAMES" REST_PER_CLUSTER="$REST_PER_CLUSTER" \
+    DRAWN_HELD_GAMES="$DRAWN_HELD_GAMES" HELD_LEARNERS="$HELD_LEARNERS" \
     STUDENT_FROM="${FROM:+$FROM/$1}" STUDENT_FROM_POINT="$FROM_POINT" \
     STUDENT_POLICY_LOSS_WEIGHT="$POLICY_LOSS_WEIGHT" \
     START="$START" DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/many-teachers.sh"
