@@ -124,11 +124,30 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
   teachers and 8 duels an update. A student of two updates from batch seven's network, then a
   tail of two more from its second checkpoint: the tail's checkpoints follow the student's
   (`model-82802` after `model-82801`), with the policy term at 1 against the student's 0.
-- **To build**:
-  - the quarter measure's three parts, owed to the next distillation: its suites (4 games
-    against each deck met, no held-out case; a case's deals do not depend on its number of
-    games, so these are the first four of each deck met in the champions' measures), the
-    rest's 64 decks (four of each cluster), and the report's cut of the `before` measures to
-    the student's deals;
-  - a command for the two arms, their measures and the head to head;
-  - the report: the arms paired by deal, the head to head, the marks above.
+- **Built on 2026-12-09**:
+  - The quarter measure, which the distillation of every deck takes too
+    (`tools/deck_clusters.py`). `cut-suite` keeps a champion's suite's case of the decks met
+    alone at 4 games, so a student plays the first four of the champion's deals. `others
+    --per-cluster 4` draws the rest's 64 decks, and `suite --held-games 0` leaves out the
+    case of the decks held out. The report reads the `before` measures on the student's
+    deals alone (`shares`, `first_deals`), checked against each opponent's tally.
+  - Checked on the development machine's processor: four games of a champion's suite against
+    its first twelve decks met ended all 48 as its measure's first four deals had. Cut to
+    the first four deals, `37m-record` at 4,096 updates keeps 0.848 of the gains
+    (+0.60 ± 0.05 points over three quarters) against 0.850 on all sixteen (+0.61 ± 0.02).
+  - The command: `experiments/commands/self-play-tail.sh` (the arms through
+    `teachers-256.sh` with `FROM`, their measures, the student at 4,096 on the rest's decks,
+    the head to head on the first test deck of each cluster, the report). With `GAMES=16`
+    it measures the full sixteen games where a reading is near its mark.
+  - The report: `tools/self_play_tail_report.py`. `L` is read on the full measures, the
+    rest on the first four deals. The marks are read as the experiment's other marks are:
+    **pays** where `tail` less `control`, less two of its standard errors, is a quarter of
+    `L` or more, and the rest less two of its errors is not half a point under; **a cost**
+    where `tail` less `control`, plus two errors, is under nothing; **not the lever** where
+    neither, and `tail` less `control` is within a tenth of `L`. A reading within a quarter
+    of a point of one of these marks is reported as one to be measured longer.
+  - Run on the 256 students' own measures, two of `37m-record`'s checkpoints standing in for
+    the arms, the report gives `L` at +0.91 ± 0.03 points.
+- **Before it runs**: on the development machine, the student's checkpoint at 4,096 updates
+  with its optimizer's state and its mean, copied from the CUDA machine; the teachers and
+  the 256's measures are there.
