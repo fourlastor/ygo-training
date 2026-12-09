@@ -37,7 +37,9 @@ set -euo pipefail
 PARTS=${PARTS:-run measure head report}
 ARMS=${ARMS:-tail control}
 TEACHERS_FILE=${TEACHERS_FILE:-data/deck-clusters/batch-seven-teachers-256.json}
-SINGLE=${SINGLE:-runs/cluster-champions}
+# The 256 teachers where the development machine keeps them (the CUDA machine's
+# runs/cluster-champions).
+SINGLE=${SINGLE:-runs/distill-record-256/champions/runs/cluster-champions}
 BEFORE=${BEFORE:-analysis/gen2-students-256-record/before}
 FROM=${FROM:-runs/gen2-students-256-record}
 FROM_POINT=${FROM_POINT:-4096}
