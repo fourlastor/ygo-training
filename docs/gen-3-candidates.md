@@ -213,6 +213,19 @@ Most of the changes can be read at the pool's scale in one of two places.
     - Duels aimed at a deck's weaker pairings, or narrow specialists distilled in, were
       discussed on 2026-11-07. Nothing is designed.
     - The exploiters (5) are one form of it.
+    - **Stall opponents**, another, added on 2026-12-09: a deck that hardly plays the game
+      and stalls until a second win condition comes. Countdown by its pilot is the natural
+      one. Against gen 1 on the ladder's fifteen decks it won 0.841 ± 0.008, and against
+      those decks' own pilots 0.941; on each of the 71 decks 0.744, losing more than it won
+      only to the five that race it, Herald's Veto and Ice Barrier
+      ([Games against persons](../experiments/2026-11-27-series-against-persons.md#after-the-reading-a-stall-deck-2026-12-09)).
+      Trained against, as one of a champion's opponents, or measured against.
+      - Expected to pay little: the pairing decides most of these games. Its pilot plays far
+        from perfectly and still wins 0.94 against the pilots, and gen 1, much the stronger
+        player, takes back 0.10 of it.
+      - Playing one is the other side: gen 1 with Countdown is 0.126 ± 0.011 under its pilot
+        on the same deals. Countdown's gen 2 champion against its pilot would tell how much
+        of that gen 2 closes.
 13. **A deck the student was not taught.**
     - On three new decks of known cards, each deck's own champion gains +14.2 points over
       batch seven; the 256 champions' students keep 0.11 and 0.18 of it, where they keep
