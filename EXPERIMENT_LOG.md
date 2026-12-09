@@ -97,6 +97,11 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   over `37m-record`, where the step before had kept +0.44, for a much longer training).
   Agreed on 2026-12-09: it makes 8,192 updates, as many duels a deck (8,320) as the 256's
   students had at 4,096, where `37m-record` kept 0.85 of the gains against 0.80 at half.
+  Fixed the same day, before it runs: measured at 4,096 and 8,192 updates on a quarter of the
+  games, the 32 decks held out in the learner's seat beside them; read by the design's marks,
+  against `37m-record` on the 256's decks at as many duels a deck, and at 8,192 updates
+  against 4,096; every teacher kept on the card, as a trial of 8 updates on a card of the same
+  12 GB allowed.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
