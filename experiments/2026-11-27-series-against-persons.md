@@ -6,9 +6,11 @@
 before any game was played: the games persons play on a site of its own, on decks of their
 own, each saved as it comes.
 
-**Last updated:** 2026-12-07 (read at 100 counted games and closed: on the same deals and
-decks the network plays as the persons do; its 17 of 100 is the ladder's rungs, the
-persons' decks and the deals they kept; the ladder stays as it is)
+**Last updated:** 2026-12-09 (after the reading: a stall deck beats the ladder, which holds
+no deck that races it; the ladder stays as it is, and such a deck's games are read apart).
+Read at 100 counted games and closed on 2026-12-07: on the same deals and decks the network
+plays as the persons do; its 17 of 100 is the ladder's rungs, the persons' decks and the
+deals they kept; the ladder stays as it is
 
 How the network fares against persons who play the format: the first measure of the network
 that is not relative to another network or a pilot.
@@ -287,3 +289,52 @@ gives, and told firmly it needs many deals where play decides, from many persons
 replays of Rogue Duelist's players against its AI would give it at scale, should they come:
 the network in each player's seat on the same deal
 ([Another family's AI, on a yardstick](2026-12-01-outside-ai-yardstick.md)).
+
+## After the reading: a stall deck (2026-12-09)
+
+Two runs up the whole ladder, on 2026-12-07 and 2026-12-08, were one person's with one list
+of their own: Exodia behind stall cards and a draw engine, no deck of the pool, 7.5% of its
+cards never met. Their 69 games all play again byte for byte, and each of their 29 wins
+came by Exodia. Read as the 100 were (`tools/web_client_reading.py seated` and
+`stopped`):
+
+- **On the same deals, the person played their list far better than the network.** Of the
+  games played to their end they won 14 of 24 in the first run and 15 of 20 in the second,
+  the network in their seat 7 and 7. The deals whose results differ went 17 to the person
+  and 2 to the network; 17 to 6 with the surrendered deals counted as the person's losses.
+- **The network plays such a list poorly.** With it, on new deals at the same rungs, it won
+  0.24 in each run, where the 71 tournament decks win 0.48 against the same decks.
+- **What was surrendered was the openings without stall cards.** The 25 surrendered games
+  stopped at turns 3 to 5, at a median of 0.04 by the network's value head at its last
+  decision, and in their seat the network won 4 of those deals. The person's losses played
+  out came by life points between turns 5 and 20. Fabled, rung 7, took 12 of the first
+  run's 40 games.
+
+Why the ladder lets a stall deck through, measured with the pool's Countdown, a stall deck
+with an alternate win, against gen 1 at the ladder's seat (`evaluate-suite
+--opponent-checkpoint runs/expanded-pool/batch-seven-mean/3840.pt`, seed 2012, on the
+processor):
+
+- **On the ladder's 15 decks**, 128 games against each, from both seats: its pilot won
+  0.841 ± 0.008, and the network with it 0.715 ± 0.010, the pilot +0.126 ± 0.011 on the
+  same deals, where the 71 decks win 0.51. Machina and Verdict, the two strongest rungs,
+  won 0.07 and 0.05 of their games against its pilot; Fabled, its hardest rung, 0.43. A
+  run with no loss would come about 6 times in 100. The ladder decks' own pilots won 0.06
+  against it: the network does better than they (+0.10 on the same deals) and still loses
+  five games in six.
+- **On each of the 71 decks**, 64 games against each: its pilot won 0.744 ± 0.006, and lost
+  more than it won against seven decks: five that race it, Destiny Board's (its pilot won
+  0.06 of those games), Exodia's (0.13) and the three burn decks, Chain Reaction (0.25), A
+  Bitter Cure (0.25) and Burn Princess (0.42); Herald's Veto (0.31), whose Herald can
+  negate Final Countdown; and Ice Barrier, about even (0.48). None of them is a rung of the
+  ladder. The pool's Exodia, by its pilot, won 0.633 ± 0.007, its lowest against Fabled
+  (0.22).
+
+**The ladder stays as it is**, agreed on 2026-12-09: few stall players are expected. What
+it means for the readings, agreed the same day: a deck that counters a style the ladder
+lacks makes a person's rate a measure of the ladder's decks, and the person's surrenders
+bias it the most with a stall deck, whose games its opening decides. Such a deck's games are
+read apart: beside their rate, the deck's own against the ladder, in the network's hands
+and by its pilot where it has one, and the same-deal comparison with the surrendered deals
+counted. With a stall list the network never trained on, the same-deal comparison tells how
+it plays that list, not how strong it is as the ladder's opponent.
