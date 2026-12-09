@@ -219,10 +219,18 @@ Most of the changes can be read at the pool's scale in one of two places.
         an error. The pool records in about a minute on the processor.
       - Not checked yet: what an effect does, against what the engine does when it resolves
         in recorded duels. The records are not yet turned into what a card table holds.
-      - Agreed on 2026-12-09 to prepare while the card trains gen 2. The next reading, also
-        on the processor: whether a card's record predicts a gen-2 student's learned identity
-        for that card better than its text's vector does, on cards held out by archetype.
-        That decides whether an arm at the pool's scale is worth running.
+      - Agreed on 2026-12-09 to prepare while the card trains gen 2.
+      - Read on the processor on 2026-12-09
+        ([record](../experiments/2026-12-09-card-records-identities.md)): whether a card's
+        record predicts what training wrote into a gen-2 student's identity row for the
+        card, beside its text's vector, on 2,877 cards held out by archetype.
+        - What a row learns is almost all unexplained by any description of the card: 2.1%
+          of it with printed data, text and record together.
+        - The record tells three quarters of what the text does, and a little beside it:
+          +0.0044 ± 0.0006 of R², a third of the text's gain. That is under the bar fixed
+          for it, so beside the text it is not decided, and in the text's place it is worse.
+        - No arm is run on that reading. Whether a table of records helps a network that
+          reads it from the start is left to an arm, as it was for the text.
 12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
