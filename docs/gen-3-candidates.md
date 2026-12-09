@@ -550,6 +550,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       where the duel is open (the champions 5.7 against batch seven's 10.2) and not where
       it is lost (70 against 64): what the result cannot tell apart, training does not
       correct.
+    - **The stall and burn decks, a caution raised on 2026-12-09.** Few decks of the pool,
+      but a margin reads them wrong: a stall deck wins with the other's Life Points
+      untouched and pays its own (Final Countdown's 2,000), and a burn deck's cards are
+      damage, which a margin credits whether or not it wins the duel. One form, proposed the
+      same day, leaves every win alone by construction: the margin counted only in a duel
+      lost, a win worth 1 however it was won. That is also where the count finds the waste.
+      Either form is read with the stall and the burn decks apart, as the network's decks
+      and as its opponents'.
 24. **Known mistakes, told in training.**
     - Some answers are mistakes by the seat's own view alone: an attack into a stronger
       face-up monster in Attack Position, with nothing of the seat's able to change the
@@ -595,6 +603,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       on the step fork's design: the marked answers fewer, the duels' rate not lower, and
       the marked answers the champions keep playing read apart, as the exceptions they may
       be.
+    - **Set aside on 2026-12-09, once counted.** The attacks cost about 0.2 to 0.5 points
+      of the duels' rate in all, by the networks' own value heads; the champions already
+      halve them where the duel is open, and the rest come where it is lost, which the
+      margin (23) is for. The two wasted plays are rarer still, and a Field Spell over its
+      own copy is sometimes meant.
 
 ## An extension of a generation, not a priority
 
