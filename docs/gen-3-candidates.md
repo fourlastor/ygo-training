@@ -225,13 +225,15 @@ Most of the changes can be read at the pool's scale in one of two places.
         player, takes back 0.10 of it.
       - Playing one is the other side: gen 1 with Countdown is 0.126 ± 0.011 under its pilot
         on the same deals. Replayed on 1,920 other deals against the ladder's decks, the
-        pilot won 177 games more, and all of them are the turns gen 1 waits with Final
-        Countdown in hand: where it plays the card on its first turn in hand, 77% of the
-        deals, it is level with the pilot (+0.012 ± 0.010 a deal). Of the 177: the card
-        offered and not played, 42%; never offered, its five Spell & Trap zones all taken,
-        29%, the pilot keeping one free for it; the card never in hand, 12%; too few life
-        points left to pay for it, 6%. Countdown's gen 2 champion against its pilot would
-        tell how much of that gen 2 closes.
+        pilot won 9.2 points more. Where gen 1 plays Final Countdown on its first turn in
+        hand, 77% of the deals, it is level with the pilot (+0.012 ± 0.010 a deal). Tried
+        on the same deals (2026-12-09): the card played wherever the pilot would play it,
+        +4.1 ± 0.6 points; one Spell & Trap zone kept free for it until it is played, as
+        the pilot keeps it, +0.1 ± 0.3 alone and +0.4 ± 0.2 beside the first. All five
+        zones were taken in 115 of gen 1's games, but with one kept free it still waited:
+        what costs is the waiting. The rest, 4.8 ± 1.0 points, lies in the rest of the
+        stall's play. Countdown's gen 2 champion against its pilot would tell how much of
+        that gen 2 closes.
 13. **A deck the student was not taught.**
     - On three new decks of known cards, each deck's own champion gains +14.2 points over
       batch seven; the 256 champions' students keep 0.11 and 0.18 of it, where they keep
