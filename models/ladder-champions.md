@@ -36,8 +36,9 @@ taught.
 
 ## Playing one
 
-Beat the Model's lobby lists this release's networks: each plays by default the deck it
-is named after, and the player picks their own, the same deck for the mirror. In EDOPro a
+In the lobby of Beat Claudi-oh, the page for duels against this repository's released
+networks, a network of this release plays by default the deck it is named after, and the
+player picks their own, the same deck for the mirror. In EDOPro a
 champion joins a room hosted in LAN mode as a player with its deck,
 `python -m ygo_training edopro machina.pt --learner machina`, by the rules of
 training's duels: Master Rule 1, 8000 Life Points, a hand of five and one draw a turn.
