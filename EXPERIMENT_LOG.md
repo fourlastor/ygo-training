@@ -95,6 +95,8 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   champions rather than from a record (one student is planned, and a record pays where several
   share it), at `37m`'s width once a student eight times as wide was read (+0.21 ± 0.02 points
   over `37m-record`, where the step before had kept +0.44, for a much longer training).
+  Agreed on 2026-12-09: it makes 8,192 updates, as many duels a deck (8,320) as the 256's
+  students had at 4,096, where `37m-record` kept 0.85 of the gains against 0.80 at half.
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.
