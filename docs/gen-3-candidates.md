@@ -231,6 +231,8 @@ Most of the changes can be read at the pool's scale in one of two places.
           for it, so beside the text it is not decided, and in the text's place it is worse.
         - No arm is run on that reading. Whether a table of records helps a network that
           reads it from the start is left to an arm, as it was for the text.
+      - Set aside on 2026-12-09 until a card is free for that arm. The records, and their
+        reading as names and vectors (`tools/card_identities.py`), are ready for it.
 12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
