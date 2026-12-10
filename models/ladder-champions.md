@@ -28,12 +28,12 @@ In the ladder's order:
 | Quickdraw Plant | `Quickdraw Plants.ydk` | `quickdraw-plant` |
 | Gravekeepers | `Gravekeeper's Tomb.ydk` | `gravekeeper` |
 | Agents | `Heaven's Dispatch.ydk` | `agents` |
+| Six Samurai | `Legendary Six Samurai.ydk` | `six-samurai` |
 | Machina | `Machina Gadgets.ydk` | `machina` |
 | Verdict | `Claudi-oh's Verdict.ydk` | `verdict` |
 
-Of the ladder's three other decks, Six Samurai joins this release when its champion
-is made. Toon and Fortune Lady will have none: they are two of the 32 decks gen 2
-holds out, to measure its students on decks they were not taught.
+The ladder's two other decks, Toon and Fortune Lady, have none: they are two of the 32
+decks gen 2 holds out, to measure its students on decks they were not taught.
 
 ## Playing one
 
