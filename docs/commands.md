@@ -3099,6 +3099,62 @@ What a rented machine did with runs side by side is told below: there
 three runs against the pilots did 2.1 times the work of one, without MPS
 and before these changes.
 
+### Runs that take turns: one learner
+
+Runs side by side fill a machine with several learners. A ring fills it
+with one: OF runs of one recipe play their duels at the same time, each
+with its own seed, and make their passes in turn, each from the weights,
+Adam's moments and counts of steps the pass before it left
+(`ygo_training/ring.py`). The learner is one optimizer that makes every
+run's steps one after another, on OF times the duels an hour of a run
+alone; a run's duels are played with weights OF - 1 passes old when they
+are trained on.
+
+```sh
+OF=4 RUN=runs/gen-3/ring UPDATES=320 STEP=60 START=path/to/start.pt \
+  bash experiments/commands/ring.sh --learner DECKS --duels 520 --eval-every 0 ...
+```
+
+launches the runs `RUN/r0` to `RUN/r3` through MPS on a card. The arguments
+are the training's, the recipe, given to every run; the launcher adds each
+run's folder, training seed (`TRAIN_SEED` + its place), place in the ring
+(`train --ring-of`, `--ring-replica`), the folder the ring shares for the
+launch (under /dev/shm, removed when it ends) and the checkpoints it keeps:
+the last run's are the learner's, one every `STEP` and its latest; the
+others keep their latest. After N updates of each run, the last run's
+checkpoint is the learner after N x OF passes, of N x OF x the recipe's
+duels. Without `START` every run begins from the network of `TRAIN_SEED`
+(`train --init-seed`), one network, while it plays its own duels.
+
+Launched again, the ring goes on from the learner's latest checkpoint, every
+run of it (`train --continue --ring-learner`), until each run has made
+`UPDATES`: a launch is one part, as a queue's job is. Asked to stop
+(`STOP_FILE`), the ring stops after the round its first run was asked in,
+every run at the same update. A launch that failed (a run's error, Ctrl-C)
+can leave the runs at different updates; the launcher then refuses to go
+on, and they are brought to the same update by hand. A run of a ring the
+card ran out of memory for is not started again alone: the ring is
+launched again. With `AHEAD=1`, the default, a run works out its update's
+samples, and what any frozen networks answer at them, while it waits its
+turn (`train --ring-ahead`).
+
+The runs check that they are one network; a critic or a card head, which
+learn beside the network with optimizers of their own, do not go with a
+ring. Each update's row tells the learner's pass it was in its launch
+(`ring_pass`), how long the run waited for its turn (`ring_wait_seconds`),
+what taking and handing on the weights took (`ring_seconds`,
+`ring_handed_seconds`), and with `--ring-ahead` what was worked out ahead
+(`ring_prepare_seconds`).
+
+The fresh agent built it (2026-12-01): a student of sixteen teachers as four
+runs made its 512 updates in 39.5 minutes against some 84 for one run on
+the development card, and measured as the run alone did (-0.03 +- 0.08 at
+512). Brought to main on 2026-12-10 for gen 3's runs from nothing
+([docs/gen-3-candidates.md](gen-3-candidates.md), 10 and 27). Checked then
+with two and three runs on the processor: every pass a small step from the
+one before across two launches, one starting network, Adam's count carried
+on, and a stop asked mid-launch ending every run at the same update.
+
 ### A rented machine
 
 ```sh

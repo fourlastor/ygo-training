@@ -65,6 +65,12 @@ way of training changed the slope.
 playing its own duels at the same time and making its pass in turn, each pass begun from the
 weights and the optimizer's state the pass before it left; three runs taking turns are one
 optimizer making the same steps in order, by test.
+Brought to main on 2026-12-10 (`ygo_training/ring.py`, launched by
+`experiments/commands/ring.sh`) for gen 3's runs from nothing, the branch kept in
+`analysis/fresh-agent/past-the-doubling.bundle`. As ported it also hands on each weight's own
+count of steps and the cards a model was trained on, begins a ring from nothing on one
+network, goes on from the learner launch after launch, and stops as one; the session's
+summed and averaged runs and its floor held are not brought.
 
 - *A distillation's student*: the student of sixteen teachers at 7M, by the command of the
   control of [Distillation on the teachers' duels](2026-12-01-teacher-driven-distillation.md)

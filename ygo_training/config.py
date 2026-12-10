@@ -371,6 +371,21 @@ class TrainerConfig:
     # The head as a probe left it (`tools/card_head.py probe`), for a run
     # that begins one: anew where none is named.
     card_head_begun: str | None = None
+    # The run as one of `ring_of` runs of one recipe that make their passes
+    # in turn, one learner among them (`ygo_training/ring.py`): its place
+    # `ring_replica`, the folder they share `ring_dir`, a new one each
+    # launch.  `ring_ahead`: an update's samples, and what its frozen
+    # networks answer, worked out before the run's turn.  0: a run alone.
+    ring_of: int = 0
+    ring_replica: int = 0
+    ring_dir: str = ""
+    ring_ahead: bool = False
+    # How long a run of a ring waits for the pass before its own, in seconds.
+    ring_wait: float = 900.0
+    # The seed of the network a run begins with where it begins from none:
+    # the run's own (`seed`) unless told.  The runs of a ring begin from one
+    # network, each playing duels of its own seed.
+    init_seed: int | None = None
 
     @property
     def learners(self) -> list[str]:
@@ -720,6 +735,20 @@ class TrainerConfig:
                 raise ValueError("a critic gives the credit of updates of PPO alone")
             if self.hide_identities:
                 raise ValueError("a critic does not go with a model that hides identities")
+        if self.ring_of:
+            if self.ring_of < 2:
+                raise ValueError("a ring is of two runs at least (ring_of 0: a run alone)")
+            if not 0 <= self.ring_replica < self.ring_of:
+                raise ValueError("ring_replica is from 0 to ring_of less 1")
+            if not self.ring_dir:
+                raise ValueError("the runs of a ring share a folder: ring_dir")
+            if self.ring_wait <= 0.0:
+                raise ValueError("ring_wait must be positive")
+            # What else learns has an optimizer of its own, which no run hands on.
+            if self.critic or self.card_head:
+                raise ValueError("a ring hands on the network alone: no critic, no card head")
+        elif self.ring_replica or self.ring_dir or self.ring_ahead:
+            raise ValueError("ring_replica, ring_dir and ring_ahead are of a ring: ring_of")
         if self.card_head_weight < 0.0:
             raise ValueError("card_head_weight must be non-negative")
         if self.card_head_begun and not self.card_head:

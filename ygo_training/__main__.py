@@ -55,6 +55,7 @@ from .metrics import (
 from .ppo_trainer import PpoTrainer
 from .profiling import Watch, places
 from .revisions import duel_revisions, trainer_revision
+from .ring import RingStopped
 from .run_repository import RunRepository, checkpoint_version
 from .training_logging import CompositeLogger, JsonlLogger, StdoutLogger
 
@@ -73,7 +74,19 @@ def _checkpoint_version(path: Path) -> int:
 
 def _resume_path(args: argparse.Namespace, checkpoint_dir: Path) -> Path | None:
     if args.continue_run:
-        return _latest_checkpoint(checkpoint_dir)
+        latest = _latest_checkpoint(checkpoint_dir)
+        ring_learner = getattr(args, "ring_learner", None)
+        if ring_learner is not None:
+            # Every run of a ring goes on from the learner, the ring's last
+            # run, which stands where each of them does (`ring.py`).
+            learner = RunRepository(ring_learner).latest_checkpoint()
+            if _checkpoint_version(learner) != _checkpoint_version(latest):
+                raise ValueError(
+                    f"The runs of a ring stand at different updates: {latest} and the "
+                    f"learner's {learner}"
+                )
+            return learner
+        return latest
     return args.resume
 
 
@@ -354,6 +367,12 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         card_head=args.card_head,
         card_head_weight=args.card_head_weight,
         card_head_begun=None if args.card_head_begun is None else str(args.card_head_begun),
+        ring_of=args.ring_of,
+        ring_replica=args.ring_replica,
+        ring_dir=args.ring_dir,
+        ring_ahead=args.ring_ahead,
+        ring_wait=args.ring_wait,
+        init_seed=args.init_seed,
     )
 
 
@@ -555,6 +574,12 @@ def train(args: argparse.Namespace) -> None:
         run_config["compile"] = True
     if config.floor > 0.0:
         run_config["floor"] = config.floor
+    ring = getattr(trainer, "ring", None)
+    if ring is not None:
+        # Its place in a ring: not the folder the ring shares, the launch's.
+        run_config["ring"] = ring.describe()
+    if config.init_seed is not None:
+        run_config["init_seed"] = config.init_seed
     if config.learner_seat is not None:
         run_config["learner_seat"] = config.learner_seat
     if config.frozen_play is not None:
@@ -616,13 +641,22 @@ def train(args: argparse.Namespace) -> None:
             # before and makes the update again: none is there without its
             # row and the evaluation due to it.
             # A run asked to stop does not begin the next update's games.
-            with watch.update(place, version, trainer):
-                metrics = trainer.train_update(
-                    checkpoint,
-                    version + 1,
-                    finish=False,
-                    ahead=version + 1 < start + args.updates and not _stop_asked(args),
+            try:
+                with watch.update(place, version, trainer):
+                    metrics = trainer.train_update(
+                        checkpoint,
+                        version + 1,
+                        finish=False,
+                        ahead=version + 1 < start + args.updates and not _stop_asked(args),
+                    )
+            except RingStopped as stopped:
+                print(
+                    f"{stopped}: update {version} is not made, --continue goes on from the "
+                    "checkpoint before it",
+                    file=sys.stderr,
+                    flush=True,
                 )
+                break
             failed = [
                 {**report, "played_with": None if played_with is None else str(played_with)}
                 for report in trainer.failed_duels()
@@ -667,7 +701,7 @@ def train(args: argparse.Namespace) -> None:
                 kept_from=args.keep_checkpoints_from,
             )
             played_with = checkpoint
-            if _stop_asked(args) and version + 1 < start + args.updates:
+            if _stops(args, trainer) and version + 1 < start + args.updates:
                 print(
                     f"Stopped as asked ({args.stop_file}) after update {version}, its "
                     "checkpoint written: --continue goes on from it",
@@ -695,6 +729,16 @@ def _stop_asked(args: argparse.Namespace) -> bool:
     `--stop-file` is there."""
     stop = getattr(args, "stop_file", None)
     return stop is not None and Path(stop).exists()
+
+
+def _stops(args: argparse.Namespace, trainer: PpoTrainer) -> bool:
+    """Whether the run stops after the update it has just made: where it is
+    asked to, or, in a ring, where its first run was (`Ring.stops`), so that
+    every run of the ring stops after the same round."""
+    ring = getattr(trainer, "ring", None)
+    if ring is None:
+        return _stop_asked(args)
+    return ring.stops(_stop_asked(args))
 
 
 def _note_failed_duels(path: Path, version: int, failed: list[dict[str, Any]]) -> None:
@@ -989,6 +1033,9 @@ def start_again(error: BaseException, args: argparse.Namespace, argv: list[str])
     tried = int(os.environ.get(TRIED, "0"))
     if (
         args.func not in (train, evaluate_suite_checkpoints)
+        # A run of a ring started again alone would not find its place in it:
+        # the ring is launched again, every run from the learner (`ring.py`).
+        or getattr(args, "ring_of", 0)
         or not out_of_card_memory(error)
         or tried >= CARD_MEMORY_TRIES
         or _stop_asked(args)

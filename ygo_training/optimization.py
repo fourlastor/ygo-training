@@ -282,6 +282,9 @@ class PpoOptimizer:
         self._builder: ThreadPoolExecutor | None = None
         # The frozen networks' answers for the update under way (`_frozen_answers`).
         self._answers: FrozenAnswers | None = None
+        # An update's samples and those answers worked out ahead of its pass
+        # (`prepare`), with the games they are of.
+        self._prepared: tuple[Any, ...] | None = None
         # The networks the imitation-only updates imitate, by the deck each
         # teaches, when their games are theirs and not a pilot's: each is
         # asked again at the decisions of its deck's seats, for what it gives
@@ -399,7 +402,12 @@ class PpoOptimizer:
         self, trajectories: list[dict[str, Any]], teacher_imitation_weight: float = 0.0
     ) -> dict[str, float | str]:
         self.model.train()
-        samples, advantages, metrics = self.prepare_samples(trajectories)
+        prepared, self._prepared = self._prepared, None
+        ahead = prepared is not None and prepared[0] is trajectories
+        if ahead:
+            _, samples, advantages, metrics, answers = prepared
+        else:
+            samples, advantages, metrics = self.prepare_samples(trajectories)
         # The transactions the value head is taught at: every one, or so many
         # of each seat's in a duel.  Their advantages are all used as they are.
         positions = int(self.config.ppo_value_positions)
@@ -455,7 +463,7 @@ class PpoOptimizer:
 
         # What each frozen network answers at the decisions held to it, asked once
         # for the update, before its minibatches (`_frozen_answers`).
-        self._answers = self._frozen_answers(samples)
+        self._answers = answers if ahead else self._frozen_answers(samples)
         if self._answers is not None:
             self._answers.kept_on(self.device)
         metrics["distill_frozen_calls"] = float(0 if self._answers is None else self._answers.calls)
@@ -665,6 +673,22 @@ class PpoOptimizer:
                     ] / max(1, held)
                     metrics[f"distill_teacher_{index}_decisions"] = float(held)
         return metrics
+
+    def prepare(self, trajectories: list[dict[str, Any]]) -> None:
+        """An update's samples, and what its frozen networks answer at them,
+        worked out before its pass: neither depends on the model's weights, so
+        a run of a ring (`ring.py`) works them out while it waits its turn,
+        and the turn the other runs wait for is the model's own steps.
+        `update` on the same games takes them up; on any others it works them
+        out itself."""
+        samples, advantages, metrics = self.prepare_samples(trajectories)
+        self._prepared = (
+            trajectories,
+            samples,
+            advantages,
+            metrics,
+            self._frozen_answers(samples),
+        )
 
     def recompute_rollout_estimates(self, trajectories: list[dict[str, Any]]) -> int:
         """Canonicalize PPO baselines after timing-dependent rollout batching."""

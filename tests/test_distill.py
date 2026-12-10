@@ -629,3 +629,44 @@ def test_the_teachers_kept_on_the_card_are_a_run_setting():
     assert made("--resident-teachers", "256").resident_teachers == 256
     with pytest.raises(ValueError, match="resident_teachers"):
         TrainerConfig(resident_teachers=-1)
+
+
+def test_what_is_worked_out_ahead_of_a_pass_leaves_the_update_as_it_was(model):
+    # A run of a ring prepares the update while it waits its turn
+    # (`PpoOptimizer.prepare`, `train --ring-ahead`): the same steps.
+    games = [duel("old", "fresh"), duel("fresh", "older"), duel("old", "older")]
+    teachers = [shaken(model), shaken(model)]
+    reference = copy.deepcopy(model)
+    told = []
+    left = []
+    for ahead in (False, True):
+        held = taught(copy.deepcopy(model), reference, teachers)
+        asked = []
+        whole = held._frozen_answers
+        held._frozen_answers = lambda samples, whole=whole, asked=asked: (
+            asked.append(len(samples)) or whole(samples)
+        )
+        if ahead:
+            held.prepare(games)
+            assert asked == [18]
+        held.begin_update(7)
+        told.append(held.update(games))
+        # Asked once for the update, ahead of it or in it.
+        assert asked == [18]
+        left.append([parameter.detach().clone() for parameter in held.model.parameters()])
+    for one, two in zip(*left, strict=True):
+        assert torch.equal(one, two)
+    for key in (
+        "distill_teacher_0_divergence",
+        "distill_teacher_1_divergence",
+        "distill_decisions",
+    ):
+        assert told[0][key] == told[1][key]
+
+
+def test_what_was_prepared_for_other_games_is_not_taken_up(model):
+    held = taught(copy.deepcopy(model), copy.deepcopy(model), [shaken(model)])
+    held.prepare([duel("old", "fresh")])
+    metrics = held.update([duel("old", "older"), duel("old", "fresh")])
+    assert metrics["distill_decisions"] == 12.0
+    assert held._prepared is None

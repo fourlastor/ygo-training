@@ -44,6 +44,7 @@ from .pool import DuelPool, Locked, Stream, imitation_games, sampled_games, taug
 from .pool import evaluate_games as pooled_games
 from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
+from .ring import Ring
 from .rotation import kept_off_card
 from .trainer import Trainer
 
@@ -117,7 +118,9 @@ class PpoTrainer(Trainer):
             config.device if config.device == "cpu" or torch.cuda.is_available() else "cpu"
         )
         random.seed(config.seed)
-        torch.manual_seed(config.seed)
+        # The network a run begins with where it begins from none: of its own
+        # seed, or of `init_seed`, one for every run of a ring.
+        torch.manual_seed(config.seed if config.init_seed is None else config.init_seed)
         if self.device == "cuda":
             torch.cuda.manual_seed_all(config.seed)
         self.model = PolicyValueNet(
@@ -129,6 +132,9 @@ class PpoTrainer(Trainer):
             descriptions=config.card_descriptions,
             hide_identities=config.hide_identities,
         ).to(self.device)
+        if config.init_seed is not None:
+            # What follows draws from the run's own seed, as it would.
+            torch.manual_seed(config.seed)
         # The rows of the cards' identity tables that duels read, to which the
         # learner and every network the run holds are kept (`card_rows`): the
         # same answers and the same learning, for a ninth of the tables. A run
@@ -365,6 +371,19 @@ class PpoTrainer(Trainer):
         # How long an update's minibatches took to come from the pool, where
         # its decisions are kept.
         self._kept_seconds = 0.0
+        # The run's place in a ring of runs that make their passes in turn,
+        # one learner among them (`ring.py`); none for a run alone.
+        self.ring = (
+            Ring(
+                Path(config.ring_dir),
+                config.ring_replica,
+                config.ring_of,
+                wait=config.ring_wait,
+                ahead=config.ring_ahead,
+            )
+            if config.ring_of
+            else None
+        )
         # Told of every minibatch's arrays as the pool gives them, while an
         # update is watched by the profiler (`profiling.Watch`).
         self.batches_seen: Callable[[dict[str, np.ndarray]], None] | None = None
@@ -1129,6 +1148,14 @@ class PpoTrainer(Trainer):
             metrics.update(self._credit(trajectories, step))
         if ahead and self.config.overlap:
             metrics.update(self._begin_ahead())
+        if self.ring is not None:
+            if self.ring.ahead and not has_teacher_steps:
+                # What the pass needs that the weights do not change, before the turn.
+                prepare_started = time.perf_counter()
+                self.policy_optimizer.prepare(trajectories)
+                metrics["ring_prepare_seconds"] = time.perf_counter() - prepare_started
+            # The pass begins where the learner's last one ended, another run's.
+            metrics.update(self.ring.before(self.model, self.optimizer))
         update_started = time.perf_counter()
         self.policy_optimizer.begin_update(step)
         with record_function(PASS):
@@ -1136,6 +1163,13 @@ class PpoTrainer(Trainer):
                 metrics.update(self.imitation_update(trajectories))
             else:
                 metrics.update(self.update(trajectories, metrics["teacher_imitation_weight"]))
+        if self._trained is not None:
+            self.model.trained_on(torch.from_numpy(self._trained))
+            metrics["cards_trained"] = float(self._trained.sum())
+        if self.ring is not None:
+            # Handed on as soon as the pass is made, the cards it was trained on
+            # with it: the next run's pass waits for it.
+            metrics.update(self.ring.after(self.model, self.optimizer))
         metrics["board_representation"] = self.config.board_representation
         if self.config.leave_out:
             metrics["leave_out"] = list(self.config.leave_out)
@@ -1168,9 +1202,6 @@ class PpoTrainer(Trainer):
             self._stream.trained()
         if isinstance(self._duel_pool, Locked):
             metrics["overlap_pass_lock_seconds"] = self._duel_pool.take_waited()
-        if self._trained is not None:
-            self.model.trained_on(torch.from_numpy(self._trained))
-            metrics["cards_trained"] = float(self._trained.sum())
         # Of the update and of what precedes it: the building of the
         # minibatches where the decisions are kept.
         metrics["pool_minibatch_seconds"] = self._kept_seconds

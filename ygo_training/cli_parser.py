@@ -626,6 +626,59 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--ring-of",
+        type=int,
+        default=0,
+        help=(
+            "the run as one of so many runs of one recipe, launched together, that make their "
+            "passes in turn, one learner among them (ygo_training/ring.py; "
+            "experiments/commands/ring.sh launches them): 0, a run alone"
+        ),
+    )
+    parser.add_argument(
+        "--ring-replica",
+        type=int,
+        default=0,
+        help="the run's place in its ring, from 0; the last run's checkpoints are the learner's",
+    )
+    parser.add_argument(
+        "--ring-dir",
+        default="",
+        help="the folder the runs of a ring share, a new one each launch (in /dev/shm: no disk)",
+    )
+    parser.add_argument(
+        "--ring-learner",
+        type=Path,
+        default=None,
+        help=(
+            "the run folder of the ring's last run, whose checkpoints are the learner's: with "
+            "--continue, every run of the ring goes on from its latest checkpoint"
+        ),
+    )
+    parser.add_argument(
+        "--ring-ahead",
+        action="store_true",
+        help=(
+            "in a ring, an update's samples and what its frozen networks answer worked out "
+            "before the run's turn, so that the turn is the model's own steps"
+        ),
+    )
+    parser.add_argument(
+        "--init-seed",
+        type=int,
+        default=None,
+        help=(
+            "the seed of the network a run begins with where it begins from none, beside the "
+            "training's: one for every run of a ring"
+        ),
+    )
+    parser.add_argument(
+        "--ring-wait",
+        type=float,
+        default=900.0,
+        help="seconds a run of a ring waits for the pass before its own before it fails",
+    )
+    parser.add_argument(
         "--self-play-duels",
         type=int,
         default=0,
