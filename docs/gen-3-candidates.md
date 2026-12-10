@@ -733,6 +733,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         is read at each doubling of its duels against batch seven, gen 2's student and
         each deck's champion of gen 2 on its own deck, and the pilots, when it passes them
         being what the copy saves at the pool's scale; the strong decks apart (26).
+      - Once as strong as gen 1, it is the first opponent from outside batch seven's
+        lineage. Gen 2's champions train against batch seven and are read against it. Read
+        against each other they meet most of batch seven's habits again, so a gain that
+        holds there does not tell strength from what exploits those habits: set aside on
+        2026-12-10, not run. A champion's edge read against the network from nothing does.
 
 ## An extension of a generation, not a priority
 
