@@ -692,6 +692,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       and the plays of 25: the mirror's lone Dark Hole fewer with no more duels in the
       mirror would be play learned in general. How to draw by strength, and whether the
       decks a student plays are drawn so too, is the design's question.
+    - How the decks themselves are made better is open (2026-12-10). One source needs no
+      design of ours: the 252 complete tournament lists of September 2010 to September 2011
+      in `analysis/meta-decks-2011/decks.json`, gathered for the deck variants' record
+      ([2026-10-22](../experiments/2026-10-22-deck-variants.md)): decks built to win, in
+      the format the pool plays. Measured first as the pool's decks are, to place them
+      beside the game decks.
 
 ## Where gen 3 starts
 
