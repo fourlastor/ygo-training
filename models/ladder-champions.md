@@ -24,13 +24,14 @@ In the ladder's order:
 | Cyber | `Power Surge.ydk` | `cyber` |
 | Fabled | `Fabled Encore.ydk` | `fabled` |
 | Dark World | `Gates Unopened.ydk` | `dark-world` |
+| Blackwing | `Blackwing Assassin.ydk` | `blackwing` |
 | Gravekeepers | `Gravekeeper's Tomb.ydk` | `gravekeeper` |
 | Agents | `Heaven's Dispatch.ydk` | `agents` |
 | Machina | `Machina Gadgets.ydk` | `machina` |
 | Verdict | `Claudi-oh's Verdict.ydk` | `verdict` |
 
-Of the ladder's five other decks, Blackwing, Quickdraw Plant and Six Samurai join this
-release when their champions are made. Toon and Fortune Lady will have none: they are
+Of the ladder's four other decks, Quickdraw Plant and Six Samurai join this release
+when their champions are made. Toon and Fortune Lady will have none: they are
 two of the 32 decks gen 2 holds out, to measure its students on decks they were not
 taught.
 
