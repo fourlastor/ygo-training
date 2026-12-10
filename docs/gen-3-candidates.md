@@ -723,9 +723,16 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         released network of 32 decks took over a hundred million games, and a champion of
         gen 2 is about half a million duels (960 updates of 520), of some five hundred.
       - Read: the floor's arms (6), whether a policy's sureness is corrected where it
-        stands; then a run from nothing, read against batch seven at each doubling, staged
-        over weeks and continued while its curve can still cross. A gen 3 of another shape
-        (1, 2, 15, 20, 21) carries no weights over in any case.
+        stands; then a run from nothing, staged over weeks and continued while its curve
+        can still cross. A gen 3 of another shape (1, 2, 15, 20, 21) carries no weights
+        over in any case.
+      - The run's measure, agreed on 2026-12-10: how many duels a network from nothing
+        takes to reach gen 1's strength and gen 2's, with neither in its training, no duel
+        against them and nothing taught by them, so that it does not become their
+        exploiter. It plays itself, and its own earlier checkpoints if the design asks. It
+        is read at each doubling of its duels against batch seven, gen 2's student and
+        each deck's champion of gen 2 on its own deck, and the pilots, when it passes them
+        being what the copy saves at the pool's scale; the strong decks apart (26).
 
 ## An extension of a generation, not a priority
 
