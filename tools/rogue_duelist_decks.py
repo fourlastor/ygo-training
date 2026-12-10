@@ -20,8 +20,10 @@ the pool holds, which the network has never played.
 
 `trained`: the lists of FOLDER a batch trains, one a line: every list but those that hold a
 card that names a card, left out as the pool's are (agreed on 2026-11-16,
-experiments/2026-11-02-expanded-pool.md). `indexed`: the lists CLONE's game fields as its
-computer opponents (`data/decks/index.json`), by their names in FOLDER, one a line.
+experiments/2026-11-02-expanded-pool.md), and those the engine cannot play, with a card not in
+its database or one with no script that needs one (from 2026-12-10, when a list first held a
+card of their game's own). `indexed`: the lists CLONE's game fields as its computer opponents
+(`data/decks/index.json`), by their names in FOLDER, one a line.
 """
 
 from __future__ import annotations
@@ -137,9 +139,42 @@ def names_cards(folder: Path, policies: Path = POLICIES) -> dict[str, list[int]]
     return found
 
 
+def card_kinds(policies: Path = POLICIES) -> dict[int, int]:
+    """Each card of the engine's database, by its code: its type."""
+    database = sqlite3.connect(f"file:{policies / 'vendor/BabelCdb/cards.cdb'}?mode=ro", uri=True)
+    try:
+        return dict(database.execute("SELECT id, type FROM datas"))
+    finally:
+        database.close()
+
+
+def needs_script(kind: int) -> bool:
+    """Every card but a Normal Monster needs a script to be played."""
+    return not (kind & TYPE_MONSTER and kind & TYPE_NORMAL and not kind & TYPE_EFFECT)
+
+
+def unplayable(folder: Path, policies: Path = POLICIES) -> dict[str, list[int]]:
+    """The lists of FOLDER the engine cannot play, with the cards why: a card not in its
+    database, or one with no script that needs one."""
+    kinds = card_kinds(policies)
+    scripts = scripted(policies / "vendor/CardScripts")
+    found: dict[str, list[int]] = {}
+    for path in sorted(folder.glob("rd-*.ydk")):
+        listed = load_list(path)
+        codes = sorted(
+            code
+            for code in set(listed["main"] + listed["extra"])
+            if code not in kinds or (code not in scripts and needs_script(kinds[code]))
+        )
+        if codes:
+            found[path.stem] = codes
+    return found
+
+
 def trained(folder: Path, policies: Path = POLICIES) -> list[str]:
-    """The lists of FOLDER a batch trains: every one but those that name a card."""
-    left = names_cards(folder, policies)
+    """The lists of FOLDER a batch trains: every one but those that name a card and those the
+    engine cannot play."""
+    left = names_cards(folder, policies) | unplayable(folder, policies)
     return [path.stem for path in sorted(folder.glob("rd-*.ydk")) if path.stem not in left]
 
 
@@ -163,8 +198,7 @@ def check(
     folder: Path, policies: Path = POLICIES, pool: list[Path] | None = None
 ) -> dict[str, Any]:
     """The lists of FOLDER against the engine's data and the pool's lists."""
-    database = sqlite3.connect(f"file:{policies / 'vendor/BabelCdb/cards.cdb'}?mode=ro", uri=True)
-    kinds = dict(database.execute("SELECT id, type FROM datas"))
+    kinds = card_kinds(policies)
     scripts_folder = policies / "vendor/CardScripts"
     scripts = scripted(scripts_folder)
     nameable = set()
@@ -203,8 +237,7 @@ def check(
             if kind is None:
                 found["not in the database"].append((path.stem, code))
                 continue
-            normal = kind & TYPE_MONSTER and kind & TYPE_NORMAL and not kind & TYPE_EFFECT
-            if code not in scripts and not normal:
+            if code not in scripts and needs_script(kind):
                 found["no script"].append((path.stem, code))
             if code in scripts and names_a_card(scripts_folder, code):
                 found["names a card"].append((path.stem, code))

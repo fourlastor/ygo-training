@@ -75,13 +75,18 @@ def test_the_check_tells_what_the_engine_cannot_play(tmp_path: Path) -> None:
     assert checked["new cards"] == 3
 
 
-def test_a_batch_trains_every_list_but_those_that_name_a_card(tmp_path: Path) -> None:
+def test_a_batch_trains_every_list_but_those_that_name_a_card_or_cannot_be_played(
+    tmp_path: Path,
+) -> None:
     folder = tmp_path / "decks"
     write_list(folder / "rd-0001.ydk", [DARK_MAGICIAN] * 40)
     write_list(folder / "rd-0002.ydk", [MONSTER_REBORN] * 39 + [PROHIBITION])
     write_list(folder / "rd-0003.ydk", [MONSTER_REBORN] * 40, [PROHIBITION])
     write_list(folder / "rd-0004.ydk", [MONSTER_REBORN] * 40)
+    # A card of their game's own, which the engine's database does not hold.
+    write_list(folder / "rd-0005.ydk", [MONSTER_REBORN] * 39 + [UNKNOWN])
     assert tool.names_cards(folder) == {"rd-0002": [PROHIBITION], "rd-0003": [PROHIBITION]}
+    assert tool.unplayable(folder) == {"rd-0005": [UNKNOWN]}
     assert tool.trained(folder) == ["rd-0001", "rd-0004"]
 
 

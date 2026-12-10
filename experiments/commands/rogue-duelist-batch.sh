@@ -8,14 +8,14 @@
 # its order:
 #
 # run. PPO from START, as batch seven was made from batch six's network: the new decks every
-# list of LISTS but those that hold a card that names a card (tools/rogue_duelist_decks.py
-# trained), fixed with the lists' commit at the run's first part in RUNS/RUN.decks (every list
-# of LISTS in RUNS/RUN.lists); the old decks the seventy-one and every game deck batch seven
-# trained, their duels at 0.4 of their weights, held by distillation to START, to
-# DISTILL_SECOND in duels between two of the seventy-one. Plain duels: 8,000 life points, none
-# of their game's rules. To TO updates, UPDATES where unset, so that a part of the run ends
-# there and the next goes on from its latest checkpoint, its duels on every core it is given
-# (RUN_THREADS); STOP_FILE stops a part once the update it is making is made.
+# list of LISTS but those that hold a card that names a card or that the engine cannot play
+# (tools/rogue_duelist_decks.py trained), fixed with the lists' commit at the run's first part
+# in RUNS/RUN.decks (every list of LISTS in RUNS/RUN.lists); the old decks the seventy-one and
+# every game deck batch seven trained, their duels at 0.4 of their weights, held by distillation
+# to START, to DISTILL_SECOND in duels between two of the seventy-one. Plain duels: 8,000 life
+# points, none of their game's rules. To TO updates, UPDATES where unset, so that a part of the
+# run ends there and the next goes on from its latest checkpoint, its duels on every core it is
+# given (RUN_THREADS); STOP_FILE stops a part once the update it is making is made.
 #
 # measure. The mean of the last MEAN_KEPT checkpoints at each of POINTS, and the learning
 # reading on the card (evaluate-suite, AT_ONCE at a time): each trained deck against START at
