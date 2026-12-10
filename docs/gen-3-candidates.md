@@ -749,6 +749,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         is read at each doubling of its duels against batch seven, gen 2's student and
         each deck's champion of gen 2 on its own deck, and the pilots, when it passes them
         being what the copy saves at the pool's scale; the strong decks apart (26).
+      - A pilot run, proposed on 2026-12-10: the run from nothing on the tournament lists of
+        26 alone, a small pool of strong decks, measured so. Of `decks.json`'s 515 lists,
+        276 are whole (every main and Extra Deck card resolved). They are a few archetypes:
+        by their main decks' cards, nearest to 33 of the pool's decks, most to Quickdraw
+        Plants (56), Six Samurai (29), Blackwing (28), Verdict (26), Gravekeeper's (21),
+        X-Sabers (19), Machina (18) and Agents (13), at a median Jaccard of 0.34. 93.3% of
+        their slots are cards some deck of the pool holds, 86.1% cards of the 71 named decks.
+        Batch seven met the rest in no training, at about two points a copy (Darker Than
+        Black, [2026-10-19](../experiments/2026-10-19-darker-than-black.md)), so it is also
+        read where it is at home: on the pool's own lists of those archetypes, which the
+        run from nothing never plays.
       - Once as strong as gen 1, it is the first opponent from outside batch seven's
         lineage. Gen 2's champions train against batch seven and are read against it. Read
         against each other they meet most of batch seven's habits again, so a gain that
