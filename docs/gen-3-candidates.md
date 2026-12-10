@@ -178,6 +178,8 @@ Most of the changes can be read at the pool's scale in one of two places.
    - Designed and waiting to be agreed
      ([its record](../experiments/2026-12-03-distillation-surprise-soft.md)).
    - Read on the record against `16m-record`.
+   - Its target is the teacher's answers. With the value head's reading of each answer as
+     the target instead, as in KataGo, it would reach what the teachers share (25).
 10. **The ring.**
     - Several runs of one recipe act as one learner, taking turns at the pass (the fresh
       agent's `Ring`, [2026-12-01](../experiments/2026-12-01-fresh-agent.md)).
@@ -613,6 +615,52 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       halve them where the duel is open, and the rest come where it is lost, which the
       margin (23) is for. The two wasted plays are rarer still, and a Field Spell over its
       own copy is sometimes meant.
+25. **A play its own value head reads as worse.**
+    - Read on 2026-12-10, from a person's notes on games in Beat Claudi-oh's lobby against
+      two networks of `model/ladder-champions`, Machina's and the Verdict's. The lobby keeps
+      no record of its duels, so neither note could be replayed; each was looked for in
+      duels of our own.
+    - In the Machina mirror the person won eight games of ten, and the network played Dark
+      Hole on a lone Gadget. Machina's champion and batch seven each played Machina against
+      batch seven in 512 duels of the mirror and 512 against decks drawn from the 256
+      teachers', on the same deals, each from both seats. Every Dark Hole the network played
+      was read with its chances by its own value head, at the activation and at the seat's
+      next command once the Spell resolved.
+      - On a lone monster, in the mirror: the champion 79 times (21 on a Gadget, 27 on
+        Machina Fortress), batch seven 74, chosen at about 0.9. The value head reads the
+        position after it 6.3 ± 1.1 points of chances lower for the champion, 4.0 ± 0.8 for
+        batch seven. On two monsters or more it reads no loss (+0.9 ± 1.5, +0.6 ± 1.2), nor
+        on a lone monster against the pool's decks (+0.5 ± 0.8).
+      - If the head is right, about a point of the mirror's rate for the champion and half
+        a point for batch seven. It is the head's reading once the Spell resolved, not a
+        comparison with keeping the card; the duels played on from each such decision both
+        ways would measure it.
+      - The policy plays, as often in the champion as in batch seven, what its own value
+        head reads as worse. The network does not lack the knowledge but a way to act on
+        it: at play, one answer looked ahead (the search at play, below); in training, a
+        step toward the answer the value head rates best once it has resolved.
+      - That step fits the surprise of 9 in KataGo's own form: a decision weighs by how far
+        the network's prior is from an improved target, there its search's answer, here
+        the value head's reading of each answer once resolved. As 9 is designed, a
+        student's surprise is its distance from its teacher, and that is nothing here: the
+        champion plays the same Dark Hole. Reading the head after each answer costs a step
+        of the engine and a pass of the network for each answer; first, whether the head
+        is right.
+    - The mirror itself: Machina's champion won 48.8% ± 2.0 of the mirror's duels against
+      batch seven, −1.2 ± 2.0 points from batch seven's own 50%, and 88.7% against the
+      pool's decks on the same deals, +3.1 ± 1.7 over batch seven. Its gain is against
+      other decks. Whether gen 2's other champions gain in their mirrors is not measured;
+      the lobby seats each with its own deck, a mirror one pick away.
+    - Not found: the Verdict champion, Pot of Duality its only card at 2,000 Life Points
+      against a monster of 2,000 ATK, took Skill Drain over Goblin Attack Force (2,300 ATK,
+      which it could Normal Summon) and lost to the attack. The position was rebuilt by a
+      list's rule (`YGO_EXTRA_DECKS`) at the network's Standby Phase of turns 5, 7 and 9 in
+      six deals against Machina's pilot: both fields cleared, Pot of Duality alone in hand,
+      Skill Drain, Goblin Attack Force and a third card on top of the Deck, Gene-Warped
+      Warwolf on the other side, with Solemn Judgment or Mystical Space Typhoon the third,
+      and with two cards Set on the other side. In all 45 positions reached, the Verdict
+      champion, batch seven and `37m-record` each took Goblin Attack Force at 99.6% or more,
+      Skill Drain at 0.01% or less. The real board held something these did not.
 
 ## An extension of a generation, not a priority
 
