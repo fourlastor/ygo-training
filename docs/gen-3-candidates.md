@@ -2,6 +2,7 @@
 
 Gen 3 is the next generation. Each deck's champion is continued from its gen 2 champion,
 and a student is distilled from them (the index's [Names](../EXPERIMENT_LOG.md#names)).
+Where gen 3 starts has been open since 2026-12-10 (27).
 
 This list holds the changes worth testing for gen 3: what is known of each so far, and
 where it would be read. Nothing here is agreed to run. Each change gets a record of its
@@ -646,11 +647,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         champion plays the same Dark Hole. Reading the head after each answer costs a step
         of the engine and a pass of the network for each answer; first, whether the head
         is right.
+      - Where it comes from, and why it stays: the pilots' rule, copied (27), and the
+        pool's decks, which reward it (26).
     - The mirror itself: Machina's champion won 48.8% ± 2.0 of the mirror's duels against
       batch seven, −1.2 ± 2.0 points from batch seven's own 50%, and 88.7% against the
       pool's decks on the same deals, +3.1 ± 1.7 over batch seven. Its gain is against
-      other decks. Whether gen 2's other champions gain in their mirrors is not measured;
-      the lobby seats each with its own deck, a mirror one pick away.
+      other decks: it met its own in 0.22% of its training's duels, as gen 2 draws a
+      champion's opponents. Whether gen 2's other champions gain in their mirrors is not
+      measured; the lobby seats each with its own deck, a mirror one pick away.
     - Not found: the Verdict champion, Pot of Duality its only card at 2,000 Life Points
       against a monster of 2,000 ATK, took Skill Drain over Goblin Attack Force (2,300 ATK,
       which it could Normal Summon) and lost to the attack. The position was rebuilt by a
@@ -661,6 +665,67 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       and with two cards Set on the other side. In all 45 positions reached, the Verdict
       champion, batch seven and `37m-record` each took Goblin Attack Force at 99.6% or more,
       Skill Drain at 0.01% or less. The real board held something these did not.
+
+## The decks
+
+26. **The decks' quality, the network's and its opponents'.**
+    - Agreed on 2026-12-10 to be essential for gen 3. A deck that cannot come back from a
+      lost card does not punish a play that wastes one, and so teaches it: Dark Hole on a
+      lone monster (25) pays against it.
+    - The pool's 546 decks by strength, a deck's win rate across the pool
+      (`tools/deck_clusters.py`). The 475 game decks average 0.48 and are 88.6% of a
+      champion's opponents as gen 2 draws them, each cluster alike (Machina's draw, lot 31).
+      The 73 decks of 0.7 or more are 11.8% of it, the 15 of 0.8 or more 2.4%, and the
+      ladder's fifteen 2.3%. Machina's own strength is 0.87.
+    - In the duels of 25 against the pool's decks, by thirds of the opponent's strength,
+      Dark Hole on a lone monster reads +2.9 ± 1.4 points of chances against the weakest,
+      +1.0 ± 1.0 against the middle and +0.7 ± 1.0 against the strongest (Machina's champion
+      and batch seven together); in the mirror, the strongest deck of all, −6.3 ± 1.1 and
+      −4.0 ± 0.8. The pool's usual opponent rewards the play.
+    - A measure meets every deck alike, as training does, so the pool's rate is mostly its
+      game decks. Strong decks are read apart: those of 0.7 or more, and the ladder's.
+    - In our own runs, what an exploiter gained stayed in its pairing (2026-11-28). Whether
+      strong opponents teach play in general, or only their own pairings, is the first
+      thing to read.
+    - Read as a change of the champions on the step fork's design: the opponents drawn by
+      strength, the mirror's share as it is. Beside the pool's rate, the strong decks apart
+      and the plays of 25: the mirror's lone Dark Hole fewer with no more duels in the
+      mirror would be play learned in general. How to draw by strength, and whether the
+      decks a student plays are drawn so too, is the design's question.
+
+## Where gen 3 starts
+
+27. **No copy of the pilots: from nothing, or from gen 2.**
+    - Proposed on 2026-12-10: gen 3 starts from no copy of the pilots. Their rules still
+      show two generations on. Dark Hole on a lone monster (25) is their shared rule
+      (`main_phase` in `native/ygo-policies/crates/ygo-policies/src/staples.rs`: when it
+      takes at least what it costs, and the other side has two monsters or more, or a
+      stronger one, or the seat's own field is empty; Machina's pilot has no rule of its
+      own), and 69 of the champion's 79 (batch seven's 67 of 74) came with the seat's own
+      field empty. A copy of rules also leaves a policy sure of its answers: the search
+      found four fifths of its gain behind answers the network gives under 5% (6).
+    - The copy saves little. ygo-agent's trainer, from nothing on our card, passed our
+      Blue-Eyes pilot in its mirror after 28,000 games, and scored against the pilots what
+      their released network scores after 356,000
+      ([2026-10-10](../experiments/2026-10-09-ppo-with-a-head-that-predicts.md)). A third
+      of a lot of champions is about a million duels in an hour and a half on the
+      development machine.
+    - In gen 2's recipe the pilots play no duel of training: every duel of a champion is
+      against batch seven held (`--self-play-duels` as many as `--duels`). They are in the
+      networks through where those began.
+    - Open: gen 3 from nothing, or from gen 2, continued as the plan above has it or
+      distilled. A network taught by gen 2 learns the pilots' rules as gen 2 plays them.
+      - For a start from nothing: OpenAI Five's Rerun, trained from nothing with the final
+        settings, won 98% of its games against the network carried through the earlier
+        ones, on about a fifth of its compute (Berner et al. 2019, arXiv 1912.06680).
+      - Against: a network taught from nothing by the same pool learns the same lessons, so
+        26 comes first or with it. And the cost is past the pilots' level: ygo-agent's
+        released network of 32 decks took over a hundred million games, and a champion of
+        gen 2 is about half a million duels (960 updates of 520), of some five hundred.
+      - Read: the floor's arms (6), whether a policy's sureness is corrected where it
+        stands; then a run from nothing, read against batch seven at each doubling, staged
+        over weeks and continued while its curve can still cross. A gen 3 of another shape
+        (1, 2, 15, 20, 21) carries no weights over in any case.
 
 ## An extension of a generation, not a priority
 
