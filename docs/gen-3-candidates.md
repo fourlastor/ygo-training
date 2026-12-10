@@ -713,6 +713,16 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - In gen 2's recipe the pilots play no duel of training: every duel of a champion is
       against batch seven held (`--self-play-duels` as many as `--duels`). They are in the
       networks through where those began.
+    - A network from nothing starts without a leaning (measured on 2026-12-10,
+      `analysis/blank-bias-2026-12-10/`). Five, made as `train` makes one by its seeding and
+      PyTorch's own initialisation, were shown 35,413 decisions of 150 duels between decks
+      of the pool drawn at random, the pilots playing both seats, 3.8 answers a decision on
+      average. Their policies' entropy is a uniform choice's to three decimals: in 95
+      decisions of 100 the top answer is within 4% of a uniform chance, and the likeliest
+      within 8% of the least likely. By the answer's kind or its place in the list none is
+      favoured by more than 3%, and in no direction the seeds share (their biases by kind
+      correlate at +0.10). Their value heads give 0.48 to 0.52 by seed, alike at every
+      decision. Batch seven's entropy on the same decisions is 0.29 of a uniform choice's.
     - Open: gen 3 from nothing, or from gen 2, continued as the plan above has it or
       distilled. A network taught by gen 2 learns the pilots' rules as gen 2 plays them.
       - For a start from nothing: OpenAI Five's Rerun, trained from nothing with the final
