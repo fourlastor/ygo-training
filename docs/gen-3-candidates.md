@@ -761,6 +761,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         decisive reading, agreed on 2026-12-10, is where batch seven is at home: the pool's
         own lists of those archetypes, which the run from nothing never plays. On the
         tournament lists it is read beside, without a mark.
+      - Its arms, agreed on 2026-12-10: first among gen 3's tests, as the ones likeliest to
+        change what the network becomes. Several at once on each machine, as the lots fill
+        one, compared at equal duels; the baseline carried as far as gen 1's own training,
+        some 80 million duels by the count used that day. Both machines make about a million
+        duels an hour of this kind, so a week holds some 140 million, shared by the arms. A
+        single arm takes a whole machine through the ring (10), which is on the fresh agent's
+        branch (`ygo_training/merged.py`), not on main. A lone run from nothing and a ring of
+        them are timed on the development machine after the Rogue Duelist batch and the tail
+        trial.
       - Once as strong as gen 1, it is the first opponent from outside batch seven's
         lineage. Gen 2's champions train against batch seven and are read against it. Read
         against each other they meet most of batch seven's habits again, so a gain that
