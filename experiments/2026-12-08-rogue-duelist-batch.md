@@ -11,8 +11,8 @@ deck runs on the CUDA machine. Agreed on 2026-12-09: before the tail's trial ins
 batch can be offered to that game sooner; the trial's reading is needed only by the
 distillation's end.
 
-**Last updated:** 2026-12-09 (what follows a gain: persons first, then networks fitted to their players;
-before the self-play tail's trial on the development machine's card)
+**Last updated:** 2026-12-10 (the run begun, on their decks at 4bd2264: 213 of their 216 lists
+trained, one with a card of their game's own left out)
 
 The question:
 - Does a batch of Rogue Duelist's decks, taught to batch seven's network as batch seven was
@@ -41,11 +41,15 @@ The question:
   - Two lists hold a card that names a card: Prohibition in one; Great Phantom Thief and Mind
     Crush in the other. The pool left its seven such lists out for good on 2026-11-16
     ([The expanded pool](2026-11-02-expanded-pool.md)).
+- **At 4bd2264** (2026-12-09), fetched for the run on 2026-12-10: 216 lists, 7 of them new and
+  6 changed, 1,292 cards, 510 of them in no list of the pool (1,781 copies).
+  - One new list, `rd-0215`, holds a card of their game's own, which no database of the
+    engine's has: the engine cannot play it.
 
 ## Design
 
 - **The decks.** Their lists are `data/decks` of their repository at the commit fetched just
-  before the run (209 at e5b5b6e).
+  before the run (209 at e5b5b6e; 216 at 4bd2264, the run's).
   - They are staged outside the repository under neutral names, `rd-0001` on
     (`tools/rogue_duelist_decks.py stage`), as their files' names are characters'. A list
     keeps its name from one fetch to the next.
@@ -53,6 +57,9 @@ The question:
   - **New decks**: every list but those that hold a card that names a card, left out as the
     pool's are (`tools/rogue_duelist_decks.py trained`). That is 207 at e5b5b6e, all but
     `rd-0032` and `rd-0083`. The list is fixed with the commit at the run's first part.
+  - Nor does it train a list the engine cannot play, with a card not in its database or one
+    with no script that needs one (`trained`, from 2026-12-10). At 4bd2264 that leaves out
+    `rd-0215` as well: the run trains 213 of the 216.
   - **Old decks**: the seventy-one and the 475 game decks batch seven trained, 546 in all.
 - **The recipe** is batch seven's (`experiments/commands/pool-batch.sh`), from batch seven's
   network (`runs/expanded-pool/batch-seven-mean/3840.pt`) at 1e-4:
@@ -81,15 +88,15 @@ The question:
       its cards. The other side is their AI, through their bridge at the run's commit.
     - The decks are those their game fields as its computer opponents
       (`data/decks/index.json`). That is 136 lists at e5b5b6e, with `rd-0032` and `rd-0083`
-      among them.
+      among them, and 141 at 4bd2264, the run's, without `rd-0215`.
     - Every ordered pairing of those decks is played twice, once with each side first, on
       seeds 2012 and 2013 (`tools/outside_duels.py play`). Both networks play the same
-      deals: 36,992 games a network at 136 decks.
+      deals: 36,992 games a network at 136 decks, 39,762 at 141.
   - *Against batch seven*, on the card:
     - Each trained deck plays batch seven's network at 64 lists drawn at random for it
       (seed 2012), two games each from both seats (`evaluate-suite`, seed 2012).
     - Batch seven plays it at the start, and the batch's network at 3,840 and 6,660
-      updates: 26,496 games a point.
+      updates: 26,496 games a point at 207 trained decks, 27,264 at the run's 213.
   - The pool's own decks are not measured (agreed on 2026-12-08): the network is for their
     game.
 
@@ -147,6 +154,9 @@ Built and tried on 2026-12-08 on the processor: two updates of eight duels from 
 network, in two parts with the second going on from the first, then the measure, their AI and
 the report on a few decks.
 
-It waits for its place on the development machine's card, after the self-play tail's trial.
-Before it begins, their repository is fetched again, since their decks are being updated, and
-the lists are staged and checked again (`tools/rogue_duelist_decks.py stage --check`).
+Running on the development machine's card from 2026-12-10, before the self-play tail's trial
+as agreed on 2026-12-09: the run in five parts on its queue, then the measure. Their
+repository was fetched again at 4bd2264 and the lists staged and checked
+(`tools/rogue_duelist_decks.py stage --check`). The twelve lists new or changed at that commit
+played batch seven's network against their AI at that commit first, each against each, 288
+games without a failure. Their AI and the report follow on the processor.
