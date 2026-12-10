@@ -757,9 +757,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         X-Sabers (19), Machina (18) and Agents (13), at a median Jaccard of 0.34. 93.3% of
         their slots are cards some deck of the pool holds, 86.1% cards of the 71 named decks.
         Batch seven met the rest in no training, at about two points a copy (Darker Than
-        Black, [2026-10-19](../experiments/2026-10-19-darker-than-black.md)), so it is also
-        read where it is at home: on the pool's own lists of those archetypes, which the
-        run from nothing never plays.
+        Black, [2026-10-19](../experiments/2026-10-19-darker-than-black.md)). So the
+        decisive reading, agreed on 2026-12-10, is where batch seven is at home: the pool's
+        own lists of those archetypes, which the run from nothing never plays. On the
+        tournament lists it is read beside, without a mark.
       - Once as strong as gen 1, it is the first opponent from outside batch seven's
         lineage. Gen 2's champions train against batch seven and are read against it. Read
         against each other they meet most of batch seven's habits again, so a gain that
