@@ -221,7 +221,9 @@ class Scripted:
             {"outside": {"player": player, "messages": ["10"], "zones": {}}, "decision": None}
             for player in players
         ]
-        self.events.append({"over": {"winner": 1, "turns": 3, "decisions": 0, "limit": False}})
+        self.events.append(
+            {"over": {"winner": 1, "reason": 16, "turns": 3, "decisions": 0, "limit": False}}
+        )
         self.answered: list[bytes] = []
 
     def __enter__(self) -> Self:
@@ -267,3 +269,4 @@ def test_against_itself_each_seat_is_answered_by_its_own_instance() -> None:
     assert episode.answered == [bytes([1]), bytes([2]), bytes([2]), bytes([1])]
     assert environment.setups[0]["seats"] == [tool.OUTSIDE_SEAT, tool.OUTSIDE_SEAT]
     assert game["winner"] == 1 and game["asked"] == 4 and game["outside"] == 1
+    assert game["reason"] == 16

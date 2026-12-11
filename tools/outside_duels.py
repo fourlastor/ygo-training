@@ -20,9 +20,10 @@ deck, life points and seed, then `decide` with the messages and board an outside
 (`Control::Outside` of `crates/ygo-env`: what an EDOPro client is sent, redacted for its seat),
 answered with the engine's raw bytes. With `--records`, each game's replay goes to a file
 of its own there: the game's result and the engine's record of it (`Recorded`). `.ydk` lists are played as lists (`Setup.lists`); a deck
-of the pool (`--pool-decks`) as itself. Each game's deck pair, seats, seed, winner, turns and
-answers go to OUT.json, a game the outside AI could not finish (an error, an answer the engine
-refused) apart from the results.
+of the pool (`--pool-decks`) as itself. Each game's deck pair, seats, seed, winner, turns,
+answers and the engine's reason for the win (1 Life Points, 2 deck-out, 16 and up a card's own,
+as Exodia's) go to OUT.json, a game the outside AI could not finish (an error, an answer the
+engine refused) apart from the results.
 
 With `--against pilot` the other side is played by the pilots in place of the outside AI (the
 generic one for a list), no outside AI is started, and `--bridge` is not needed: a third
@@ -278,6 +279,7 @@ def played(
             if over is not None:
                 game.update(
                     winner=over["winner"],
+                    reason=over.get("reason"),
                     turns=over["turns"],
                     answers=over["decisions"],
                     asked=asked,
