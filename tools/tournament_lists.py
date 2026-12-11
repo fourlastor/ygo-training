@@ -80,14 +80,18 @@ from rogue_duelist_decks import (
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r"tl-(\d{5})")
 # The pool's own lists of the archetypes the tournament lists play, nearest them by archetype
-# rather than by staples or a shared engine (agreed on 2026-12-10 and 2026-12-11): where gen 1
+# rather than by staples or a shared engine (agreed on 2026-12-10 and 2026-12-11; Infernity,
+# the Frog deck game-0040 and the Dragon deck game-0232 with DuelingMeta's lists): where gen 1
 # and gen 2 are at home. The run never trains on them.
 READ_ON = (
     "agents",
     "blackwing",
     "chaos",
+    "game-0040",
+    "game-0232",
     "gladiator",
     "gravekeeper",
+    "infernity",
     "lightsworn",
     "machina",
     "macro-dd",

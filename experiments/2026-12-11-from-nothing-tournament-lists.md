@@ -119,20 +119,22 @@ and for each pairing the same whoever plays the other seat.
 
 1. **Where gen 1 and gen 2 are at home** (agreed on 2026-12-10): the pool's own lists of the
    archetypes the training lists play.
-   - The 14 agreed with the collection's 209 lists, with how many of the 613 are nearest each
-     (`tools/tournament_lists.py nearest`, by the Jaccard index of the Main Decks' cards):
-     Quickdraw Plant (103), X-Saber (92), Blackwing (41), Six Samurai (40), Gladiator (31),
-     Machina (27), Agents (26), Lightsworn (26), Gravekeeper (23), Monarch (14), Scrap (10),
-     Chaos (9), Zombie (6) and Macro D.D. (2). The network never trains on these decks.
-   - Proposed on 2026-12-11 with the site's lists, by the same rule and its labels of the
-     lists: Infernity (27, every one an Infernity list), the pool's Frog deck `game-0040` (8,
-     Frog lists) and its Dragon deck `game-0232` (7, Dragon lists by both sources, where
-     with the 209 it had been left out as nearest by staples).
+   - 17 decks, with how many of the 613 lists are nearest each (`tools/tournament_lists.py
+     nearest`, by the Jaccard index of the Main Decks' cards). The network never trains on
+     these decks.
+   - The 14 agreed with the collection's 209 lists: Quickdraw Plant (103), X-Saber (92),
+     Blackwing (41), Six Samurai (40), Gladiator (31), Machina (27), Agents (26), Lightsworn
+     (26), Gravekeeper (23), Monarch (14), Scrap (10), Chaos (9), Zombie (6) and Macro D.D.
+     (2).
+   - Three more agreed on 2026-12-11 with the site's lists, by the same rule and the site's
+     labels of the lists. Infernity (27, every one an Infernity list), the pool's Frog deck
+     `game-0040` (8, Frog lists) and its Dragon deck `game-0232` (7, Dragon lists by both
+     sources; with the 209 it had been left out as nearest by staples).
    - Not read on: pool decks the lists are nearest by staples or a shared engine rather than
      by archetype. These are Verdict (43), Tele-DAD (21), Flamvell (5), Iron Chain (5),
      `game-0447` (5), Nordic (4), and 25 more with three or fewer.
-   - Every ordered pairing of the 14, mirrors too (196), 16 games each, 8 from each seat:
-     3,136 games against each opponent.
+   - Every ordered pairing of the 17, mirrors too (289), 16 games each, 8 from each seat:
+     4,624 games against each opponent, 272 against each champion.
    - The opponents:
      - batch seven, gen 1 (`runs/expanded-pool/batch-seven-mean/3840.pt`);
      - gen 2's student, the distillation of every deck, 37M wide

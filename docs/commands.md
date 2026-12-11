@@ -3205,9 +3205,10 @@ the learner. With `HOURS` a part stops after so many hours, at the end of an
 update, as a queue's pause stops it: a queue's chain of such parts makes the
 run whatever its pace. `measure` reads every point of `POINTS` the learner
 has made: its checkpoint against batch seven, gen 2's student, each deck's
-pilot and each champion of gen 2 on the pool's own lists of the 14
-archetypes the lists play, and beside them against batch seven on the lists
-and against the point before. An opponent not there yet is read by a later
+pilot and each champion of gen 2 on the pool's own lists of the 17
+archetypes the lists play (`READ_ON`), and beside them against batch seven
+on the lists and against the point before. The suites are made where they
+are not there; made once, a machine's suites hold for every part. An opponent not there yet is read by a later
 part. `report` (`tools/from_nothing_report.py`) gives the rates, their
 standard errors over the pairings and the marks fixed before the run; with
 `OTHER`, the other seed's folder, the two runs at the points both made.

@@ -17,8 +17,8 @@
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
-# tools/tournament_lists.py suites where they are not there): every ordered pairing of the 14
-# decks, GAMES games each, against batch seven's network, gen 2's student (STUDENT), each
+# tools/tournament_lists.py suites where they are not there): every ordered pairing of the 17
+# decks read on, GAMES games each, against batch seven's network, gen 2's student (STUDENT), each
 # deck's own pilot, and each champion of gen 2 (CHAMPIONS/DECK-clusters-mean/960.pt) in the
 # pairings where the other seat plays its deck; beside them, against batch seven on the
 # tournament lists, and against the learner at the point before on the pairings. An opponent
