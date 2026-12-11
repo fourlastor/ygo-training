@@ -128,7 +128,10 @@ Most of the changes can be read at the pool's scale in one of two places.
        0.00% where their AI sends them), or is near-certain of another (Ectoplasmer at 80%)
        ([the batch's record](../experiments/2026-12-08-rogue-duelist-batch.md)). An arm's
        network against their AI with `rd-0035`, `rd-0100` and `rd-0015`, traced
-       (`tools/outside_duels.py --trace`), tells whether the floor finds such a route.
+       (`tools/outside_duels.py --trace`), tells whether the floor finds such a route. These
+       moves were next to zero already in batch seven, the batch's start. The batch's PPO did
+       not raise them and lowered the one that had some probability (Exodia pieces for Painful
+       Choice, 6.2% to 0.8% in its first 479 updates).
    - **A larger entropy bonus.**
      - Ours has been 0.01 since September. It was lowered once, to 0.001, with no effect
        ([2026-09-28](../experiments/2026-09-28-value-head-warmup.md)), and never raised.

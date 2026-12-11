@@ -252,6 +252,31 @@ Told beside:
   gives under 2% are as common among their AI's decisions with decks the network plays
   better (5.2% with `rd-0103`, 11.3% with `rd-0096`; 5.7% to 12.7% with the three): what
   tells the three apart is which answers they are, those of the route their AI wins by.
+- The same moves were next to zero already in batch seven, the batch's start. Their AI's games
+  were scored again by batch seven and by the batch at 239, 479, 959, 1,919, 3,839 and 6,659
+  updates, and batch seven's own games with the three decks were traced (every game the stored
+  one).
+  - In its own games batch seven picks Exodia pieces for Painful Choice 0.06 times a game (the
+    batch 0.03, their AI 1.84). It activates Contract with Exodia 0.06 times (0.02; 0.78) and
+    discards Exodia Necross for Graceful Charity 0.56 times (0.61; 0.01).
+  - With `rd-0015` batch seven plays the batch's line: Ectoplasmer 4.50 times a game against
+    4.64, and 58.2% against the 141 against 58.9%.
+  - With `rd-0100` it activates Wall of Revealing Light 0.40 times a game (0.45; 0.78).
+  - Where their AI makes them, batch seven gives Wall of Revealing Light 0.00% and Exodia pieces
+    discarded for Graceful Charity 0.01%, as the batch does at every point of its run.
+- The batch lowered one of these moves: their AI's piece picks for Painful Choice, from 6.2% in
+  batch seven (median 0.1%) to 0.8% by 479 updates and 0.7% at the end. Over the same run the
+  deck's wins by drawing Exodia rose from 9 to 25 of 282, a route that keeps the pieces in hand.
+  The other cards their AI picks there stay at 3.7 to 4.6%.
+- It moved one toward their AI: `rd-0100`'s attacks with Swarm of Scarabs and Des Lacooda, from
+  2.07 times a game in batch seven's games to 3.49 (their AI 8.32), while its share rose from
+  54.3% to 70.2%.
+- The cards were in batch seven's pool:
+  - Wall of Revealing Light in 19 of its game decks, Painful Choice in 4, Graceful Charity in 6;
+  - Contract with Exodia and Exodia Necross in one, `game-0147`, which draws into Exodia;
+  - no list with both Painful Choice and Exodia.
+- So the batch's recipe did not make these routes improbable: they already were at its start,
+  and 18,800 games a list did not find them.
 
 The network plays their decks better than batch seven against their own AI, and better than
 their AI plays them itself (+5.6 points, +9.4 in their mirrors, where batch seven is +0.7 and
