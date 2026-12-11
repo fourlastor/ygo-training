@@ -31,6 +31,11 @@
 # of ours: OUT/ai/start/DECK.json and OUT/ai/network/DECK.json. Taken on from where it stands.
 # AI_DECKS names other decks for both sides, a smoke test's few.
 #
+# itself. Their AI against itself on the deals of ai, with the decks of OUT/indexed.txt (ai
+# writes it): each deck in its hands against each of them, a second instance of it in our
+# seat (tools/outside_duels.py play --itself), into OUT/ai/itself/DECK.json. What a deck wins
+# in its own AI's hands, a network's share with the same deck set beside it, deck by deck.
+#
 # report. The readings (tools/rogue_duelist_report.py), into OUT/report.json and
 # OUT/report.txt.
 #
@@ -89,9 +94,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/at-once.sh"
 
 for part in $PARTS; do
   case $part in
-    run | measure | ai | report) ;;
+    run | measure | ai | itself | report) ;;
     *)
-      echo "PARTS names run, measure, ai and report, not $part" >&2
+      echo "PARTS names run, measure, ai, itself and report, not $part" >&2
       exit 1
       ;;
   esac
@@ -324,6 +329,40 @@ if [[ " $PARTS " == *" ai "* ]]; then
   for deck in "${fielded[@]}"; do
     [ -f "$OUT/ai/start/$deck.json" ] || at_once "ai-start-$deck" against "$OUT/ai/start/$deck" "$deck" "$START"
     [ -f "$OUT/ai/network/$deck.json" ] || at_once "ai-network-$deck" against "$OUT/ai/network/$deck" "$deck" "$network"
+  done
+  all_done
+fi
+
+# itself FILE DECK: their AI with DECK against itself with each of the decks their game fields.
+itself() {
+  local file=$1 deck=$2
+  mkdir -p "$(dirname "$file")"
+  "${python[@]}" tools/outside_duels.py play "$file.json.part" --bridge "$CLONE/tools/edopro_ai_bridge.mjs" \
+    --node "$NODE" --itself --decks "$LISTS/$deck.ydk" \
+    --their-decks "${theirs[@]}" --games "$AI_GAMES" --seed "$SEED" \
+    --threads "$AI_THREADS" > /dev/null
+  mv "$file.json.part" "$file.json"
+  echo "$(date +%H:%M) $file"
+}
+
+if [[ " $PARTS " == *" itself "* ]]; then
+  if [ "$(git -C "$CLONE" rev-parse HEAD)" != "$begun" ]; then
+    echo "The run's lists are their decks at $begun: $CLONE must be at it for their AI" >&2
+    exit 1
+  fi
+  if [ ! -f "$OUT/indexed.txt" ]; then
+    echo "Missing $OUT/indexed.txt: the ai part writes it" >&2
+    exit 1
+  fi
+  mapfile -t fielded < "$OUT/indexed.txt"
+  theirs=()
+  for deck in "${fielded[@]}"; do
+    theirs+=("$LISTS/$deck.ydk")
+  done
+  cargo build --release
+  DEVICE=cpu
+  for deck in "${fielded[@]}"; do
+    [ -f "$OUT/ai/itself/$deck.json" ] || at_once "ai-itself-$deck" itself "$OUT/ai/itself/$deck" "$deck"
   done
   all_done
 fi

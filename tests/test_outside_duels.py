@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+from typing import Self
 
 import pytest
 
@@ -189,3 +190,80 @@ def test_the_other_side_plays_its_own_decks_where_they_are_named(tmp_path: Path)
     assert named == [("a", "b"), ("a", "c")]
     alone = [(ours["name"], theirs["name"]) for ours, theirs in tool.pairings([b, c], [])]
     assert alone == [("b", "b"), ("b", "c"), ("c", "b"), ("c", "c")]
+
+
+def test_against_itself_both_seats_are_the_outside_ai() -> None:
+    listed = {"name": "a", "id": tool.PLACEHOLDER, "list": "/a.ydk", "main": [1], "extra": []}
+    seats = tool.seats_of(listed, listed, 1, pilot=False, itself=True)
+    assert seats == [tool.OUTSIDE_SEAT, tool.OUTSIDE_SEAT]
+    with pytest.raises(ValueError):
+        tool.seats_of(listed, listed, 1, pilot=False, against="pilot", itself=True)
+
+
+class Speaker:
+    """An outside AI that answers every prompt with the same bytes, and keeps what it was
+    asked."""
+
+    def __init__(self, answer: list[int]) -> None:
+        self.answer = answer
+        self.asked: list[dict] = []
+
+    def ask(self, request: dict) -> dict:
+        self.asked.append(request)
+        return {"response": self.answer}
+
+
+class Scripted:
+    """An episode that prompts the seats in a given order, then ends."""
+
+    def __init__(self, players: list[int]) -> None:
+        self.events = [
+            {"outside": {"player": player, "messages": ["10"], "zones": {}}, "decision": None}
+            for player in players
+        ]
+        self.events.append({"over": {"winner": 1, "turns": 3, "decisions": 0, "limit": False}})
+        self.answered: list[bytes] = []
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+    def advance(self) -> dict:
+        return self.events.pop(0)
+
+    def answer(self, response: bytes) -> None:
+        self.answered.append(response)
+
+
+class Started:
+    def __init__(self, episode: Scripted) -> None:
+        self.episode = episode
+        self.setups: list[dict] = []
+
+    def start(self, setup: dict) -> Scripted:
+        self.setups.append(setup)
+        return self.episode
+
+
+def test_against_itself_each_seat_is_answered_by_its_own_instance() -> None:
+    ours = {"name": "a", "id": tool.PLACEHOLDER, "list": "/a.ydk", "main": [1, 2], "extra": [3]}
+    theirs = {"name": "b", "id": tool.PLACEHOLDER, "list": "/b.ydk", "main": [4], "extra": []}
+    episode = Scripted([1, 0, 0, 1])
+    environment = Started(episode)
+    other, own = Speaker([1]), Speaker([2])
+    # Their side in seat 1: our side, seat 0, goes first.
+    game = tool.played(
+        environment, None, other, ours, theirs, 1, 2012, False, "cpu", ours_bridge=own
+    )
+    assert other.asked[0]["start"] == {
+        "seat": 1, "deck": {"main": [4], "extra": []}, "lp": [8000, 8000], "seed": 2012
+    }  # fmt: skip
+    assert own.asked[0]["start"] == {
+        "seat": 0, "deck": {"main": [1, 2], "extra": [3]}, "lp": [8000, 8000], "seed": 2012
+    }  # fmt: skip
+    assert len(other.asked) == 3 and len(own.asked) == 3
+    assert episode.answered == [bytes([1]), bytes([2]), bytes([2]), bytes([1])]
+    assert environment.setups[0]["seats"] == [tool.OUTSIDE_SEAT, tool.OUTSIDE_SEAT]
+    assert game["winner"] == 1 and game["asked"] == 4 and game["outside"] == 1

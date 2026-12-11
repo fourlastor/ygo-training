@@ -1,7 +1,8 @@
 """Duels against a duel AI of another project, seated outside the episode.
 
     uv run python tools/outside_duels.py play OUT.json --bridge BRIDGE.mjs \\
-        [--checkpoint CHECKPOINT | --pilot] --decks A.ydk B.ydk ... [--pool-decks NAME ...] \\
+        [--checkpoint CHECKPOINT | --pilot | --itself] --decks A.ydk B.ydk ... \\
+        [--pool-decks NAME ...] \\
         [--their-decks C.ydk ...] [--games 2] [--seed 2012] [--cards CARDS.json] [--node node] \\
         [--against outside|pilot]
     uv run python tools/outside_duels.py report OUT.json
@@ -27,6 +28,10 @@ With `--against pilot` the other side is played by the pilots in place of the ou
 generic one for a list), no outside AI is started, and `--bridge` is not needed: a third
 player against whom both our side and the outside AI are measured. `outside` in OUT.json is
 then the pilots' seat.
+
+With `--itself` our side is played by the outside AI as well, a second instance of it in our
+seat, with our lists: the outside AI against itself on the same deals, the share each of our
+decks wins in its hands, which a network's share with the same deck is set beside.
 
 `report`: our side's share of the games won, by pairing and in all, draws as half, the games
 that failed told apart.
@@ -138,24 +143,38 @@ def pairings(ours: list[dict], theirs: list[dict]) -> list[tuple[dict, dict]]:
     return list(itertools.product(ours, theirs or ours))
 
 
+OUTSIDE_SEAT = {"control": "outside", "alone": True, "observe": False, "handover": False}
+
+
 def seats_of(
-    ours: dict, theirs: dict, outside: int, pilot: bool, against: str = "outside"
+    ours: dict,
+    theirs: dict,
+    outside: int,
+    pilot: bool,
+    against: str = "outside",
+    itself: bool = False,
 ) -> list[dict[str, Any]]:
-    """The two seats of a duel: our side, played by the network (`caller`) or the pilots,
-    and the other side in seat `outside`, played by the outside AI or, `against` the pilots,
-    by them. A list is played by the generic pilot."""
+    """The two seats of a duel: our side, played by the network (`caller`), the pilots or,
+    `itself`, the outside AI, and the other side in seat `outside`, played by the outside AI
+    or, `against` the pilots, by them. A list is played by the generic pilot."""
     if against not in AGAINST:
         raise ValueError(f"the other side is one of {AGAINST}, not {against!r}")
-    own = {
-        "control": "pilot" if pilot else "caller",
-        "alone": False,
-        "observe": False,
-        "handover": False,
-    }
-    if ours["list"] is not None:
+    if itself and against != "outside":
+        raise ValueError("the outside AI plays itself only against the outside AI")
+    own: dict[str, Any] = (
+        dict(OUTSIDE_SEAT)
+        if itself
+        else {
+            "control": "pilot" if pilot else "caller",
+            "alone": False,
+            "observe": False,
+            "handover": False,
+        }
+    )
+    if ours["list"] is not None and not itself:
         own["policy"] = "generic"
     if against == "outside":
-        other = {"control": "outside", "alone": True, "observe": False, "handover": False}
+        other = dict(OUTSIDE_SEAT)
     else:
         other = {"control": "pilot", "alone": False, "observe": False, "handover": False}
         if theirs["list"] is not None:
@@ -178,14 +197,17 @@ def played(
     device: str,
     keep: bool = False,
     against: str = "outside",
+    ours_bridge: Bridge | None = None,
 ) -> dict[str, Any]:
     """One duel, the other side in seat `outside` (seat 0 goes first): the outside AI, or
-    `against` the pilots, the pilots."""
+    `against` the pilots, the pilots. With `ours_bridge`, our side is the outside AI as well,
+    that second instance of it."""
     from ygo_training.environment import DuelError
     from ygo_training.inference import scored
 
+    itself = ours_bridge is not None
     decks = [theirs, ours] if outside == 0 else [ours, theirs]
-    seats = seats_of(ours, theirs, outside, pilot, against)
+    seats = seats_of(ours, theirs, outside, pilot, against, itself=itself)
     setup = {
         "seed": seed,
         "decks": [deck["id"] for deck in decks],
@@ -213,6 +235,17 @@ def played(
                 }
             }
         )
+    if ours_bridge is not None:
+        ours_bridge.ask(
+            {
+                "start": {
+                    "seat": 1 - outside,
+                    "deck": {"main": ours["main"], "extra": ours["extra"]},
+                    "lp": [8000, 8000],
+                    "seed": seed,
+                }
+            }
+        )
     asked = 0
     with environment.start(setup) as episode:
         while True:
@@ -223,12 +256,14 @@ def played(
                 return game
             request = event.get("outside")
             if request is not None:
-                assert bridge is not None
+                # Each seat's prompts to its own instance.
+                speaker = ours_bridge if itself and request["player"] != outside else bridge
+                assert speaker is not None
                 asked += 1
                 messages = [unhex(message) for message in request["messages"]]
                 zones = {key: unhex(zone) for key, zone in request["zones"].items()}
                 try:
-                    reply = bridge.ask({"decide": {"messages": messages, "zones": zones}})
+                    reply = speaker.ask({"decide": {"messages": messages, "zones": zones}})
                 except RuntimeError as error:
                     game["failed"] = str(error)
                     return game
@@ -260,8 +295,10 @@ def play(args: argparse.Namespace) -> None:
     from ygo_training.environment import Environment
 
     torch.set_num_threads(args.threads)
+    if args.itself and args.against != "outside":
+        raise SystemExit("--itself plays the outside AI against itself: --against outside")
     model = None
-    if not args.pilot:
+    if args.checkpoint is not None:
         model, _ = load_inference_model(args.checkpoint, device=args.device)
     games: list[dict[str, Any]] = []
     if args.output.is_file():
@@ -270,11 +307,15 @@ def play(args: argparse.Namespace) -> None:
     with Environment(ROOT) as environment:
         decks = decks_of(args, environment)
         others = [listed_deck(path) for path in args.their_decks]
-        bridge = None
+        if args.itself and any(not deck["main"] for deck in decks):
+            raise SystemExit("--itself: the outside AI plays lists, named by --decks")
+        bridge = ours_bridge = None
         if args.against == "outside":
             if args.bridge is None:
                 raise SystemExit("--bridge names the outside AI's bridge")
             bridge = Bridge(args.node, args.bridge, args.cards)
+            if args.itself:
+                ours_bridge = Bridge(args.node, args.bridge, args.cards)
         try:
             for ours, theirs in pairings(decks, others):
                 for game in range(args.games):
@@ -294,6 +335,7 @@ def play(args: argparse.Namespace) -> None:
                         args.device,
                         keep=args.records is not None,
                         against=args.against,
+                        ours_bridge=ours_bridge,
                     )
                     record = found.pop("record", None)
                     if args.records is not None and record is not None:
@@ -308,7 +350,11 @@ def play(args: argparse.Namespace) -> None:
                     args.output.write_text(
                         json.dumps(
                             {
-                                "ours": "pilots" if args.pilot else str(args.checkpoint),
+                                "ours": "pilots"
+                                if args.pilot
+                                else "outside"
+                                if args.itself
+                                else str(args.checkpoint),
                                 "against": args.against,
                                 "games": games,
                             },
@@ -318,8 +364,9 @@ def play(args: argparse.Namespace) -> None:
                     )
                     print(json.dumps(found), flush=True)
         finally:
-            if bridge is not None:
-                bridge.close()
+            for opened in (bridge, ours_bridge):
+                if opened is not None:
+                    opened.close()
 
 
 def shares(results: list[float]) -> str:
@@ -520,6 +567,9 @@ def main() -> None:
     side = playing.add_mutually_exclusive_group(required=True)
     side.add_argument("--checkpoint", type=Path)
     side.add_argument("--pilot", action="store_true")
+    side.add_argument(
+        "--itself", action="store_true", help="our side played by the outside AI as well"
+    )
     playing.add_argument("--decks", type=Path, nargs="*", default=[])
     playing.add_argument("--pool-decks", nargs="*", default=[])
     playing.add_argument(
