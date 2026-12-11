@@ -146,3 +146,105 @@ def test_a_trial_reads_on_fewer_decks() -> None:
     assert made["champion-zombie.json"]["seed_offset"] == 10_000
     with pytest.raises(SystemExit):
         tool.suites(["tl-00001", "tl-00002"], games=3)
+
+
+def event(identifier: str, name: str, date: str, decks: list[dict], platform: str = "IRL") -> dict:
+    """A DuelingMeta event as /api/events/ID serves it."""
+    return {
+        "eventInfo": {
+            "id": identifier,
+            "name": name,
+            "date": f"{date}T00:00:00.000Z",
+            "platform": platform,
+            "size": 500,
+        },
+        "decks": decks,
+        "replays": [],
+    }
+
+
+def deck(number: int, place: int, main: dict[int, int]) -> dict:
+    lines = ["created by...", "#main"]
+    lines += [str(code) for code, copies in main.items() for _ in range(copies)]
+    lines += ["#extra", "!side", str(MONSTER_REBORN)]
+    return {"id": str(number), "deck": "Plant Synchro", "player": "Some Player",
+            "place": str(place), "ydk": "\n".join(lines)}  # fmt: skip
+
+
+def test_duelingmetas_lists_follow_the_collections(tmp_path: Path) -> None:
+    source = tmp_path / "decks.json"
+    source.write_text(json.dumps([record(330, {DARK_MAGICIAN: 37, MONSTER_REBORN: 3})]))
+    events = tmp_path / "events"
+    events.mkdir()
+    providence = [
+        # The collection's list, another printing of its card: not distinct.
+        deck(3001, 1, {DARK_MAGICIAN_PRINTING: 37, MONSTER_REBORN: 3}),
+        deck(3004, 5, {DARK_MAGICIAN: 39}),  # not whole
+        deck(3002, 9, {DARK_MAGICIAN: 40}),
+        deck(3003, 17, {DARK_MAGICIAN: 39, MIND_CRUSH: 1}),  # names a card
+    ]
+    for made in (
+        event("YCSPROV11", "YCS Providence 2011", "2011-06-18", providence),
+        # Played online; and played in person, but past 2011.
+        event(
+            "RETRO1",
+            "Retro Series 1",
+            "2011-05-01",
+            [deck(3010, 1, {DARK_MAGICIAN: 41})],
+            platform="Duelingbook",
+        ),
+        event("YCSLEI12", "YCS Leipzig 2012", "2012-02-25", [deck(3020, 1, {DARK_MAGICIAN: 42})]),
+    ):
+        (events / f"event-{made['eventInfo']['id']}.json").write_text(json.dumps(made))
+    folder = tmp_path / "lists"
+    told = tool.stage(source, folder, events=events)
+
+    assert tool.staged(folder) == ["tl-00330", "tl-03002"] and told["staged"] == 2
+    theirs = told["duelingmeta"]
+    assert (theirs["events"], theirs["of the circuit"], theirs["lists"]) == (3, 1, 6)
+    assert theirs["left"] == {"whole": 5, "played": 5, "distinct": 4, "official": 2,
+                              "names no card": 1}  # fmt: skip
+    assert theirs["names a card"] == {"Mind Crush": 1}
+    table = (folder / "lists.tsv").read_text()
+    assert (
+        "tl-03002\tduelingmeta-3002\tYCS Providence 2011\t2011-06-18\t9\t"
+        "https://www.duelingmeta.org/events/YCSPROV11"
+    ) in table
+    assert "Player" not in table and "Player" not in (folder / "tl-03002.ydk").read_text()
+    assert sorted(tool.load_list(folder / "tl-03002.ydk")["main"]) == [DARK_MAGICIAN] * 40
+
+
+def test_fetch_keeps_the_circuits_events_of_the_period(tmp_path: Path) -> None:
+    listed = [
+        {"id": "YCSPROV11", "name": "YCS Providence 2011", "date": "2011-06-18T00:00:00.000Z",
+         "platform": "IRL"},
+        {"id": "SJCNSH10", "name": "SJC Nashville 2010", "date": "2010-02-27T00:00:00.000Z",
+         "platform": "IRL"},
+        {"id": "RETRO1", "name": "Retro Series 1", "date": "2011-05-01T00:00:00.000Z",
+         "platform": "Duelingbook"},
+        {"id": "YCSLEI12", "name": "YCS Leipzig 2012", "date": "2012-02-25T00:00:00.000Z",
+         "platform": "IRL"},
+        {"id": "UTWT23", "name": "Ultimate Time Wizard Tournament 2023",
+         "date": "2023-07-08T00:00:00.000Z", "platform": "IRL"},
+    ]  # fmt: skip
+    asked = []
+
+    def get(url: str) -> bytes:
+        asked.append(url)
+        if url.endswith("/api/events"):
+            return json.dumps({"events": listed}).encode()
+        identifier = url.rsplit("/", 1)[1]
+        return json.dumps(event(identifier, identifier, "2011-01-01", [])).encode()
+
+    chosen = tool.fetch(tmp_path / "events", get=get, pause=0)
+
+    assert [e["id"] for e in chosen] == ["SJCNSH10", "YCSPROV11"]
+    assert asked == [
+        "https://www.duelingmeta.org/api/events",
+        "https://www.duelingmeta.org/api/events/SJCNSH10",
+        "https://www.duelingmeta.org/api/events/YCSPROV11",
+    ]
+    assert sorted(p.name for p in (tmp_path / "events").iterdir()) == [
+        "event-SJCNSH10.json",
+        "event-YCSPROV11.json",
+    ]

@@ -7,7 +7,7 @@
 decks proposed on 2026-12-10. Its measure and its deciding reading were agreed on 2026-12-10,
 the rest of its design on 2026-12-11.
 
-**Last updated:** 2026-12-11 (agreed and built)
+**Last updated:** 2026-12-11 (agreed and built; DuelingMeta's top cuts added)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -50,8 +50,8 @@ The question:
     one), left out as the pool's are since 2026-11-16
     ([the expanded pool](2026-11-02-expanded-pool.md)): such a question offers some four
     thousand answers, and an update that holds them took four times as long.
-  - That leaves **209 lists**. Of the 227, 102 placed in a top 8 and most of the rest in a
-    top 16 or 32.
+  - That leaves **209 lists** from the collection. Of the 227, 102 placed in a top 8 and most
+    of the rest in a top 16 or 32.
   - 48 of the 227 run Xyz monsters (late 2011), which no deck of the pool does. The input
     shows an Xyz monster's materials (`Location::Overlay`).
   - Checked against their sources on 2026-12-11: 23 lists drawn at random from 19 pages, on
@@ -60,8 +60,30 @@ The question:
   - Staged under neutral names outside the repository, `tl-NNNNN` by the record's number
     (`tools/tournament_lists.py stage`), with no player's name, and read through
     `YGO_EXTRA_DECKS`.
-  - Each seat draws any list alike: the field of those events as played. The lists nearest
-    the pool's Quickdraw Plants are 49 of the 209 (23%).
+- **Added the same day: DuelingMeta's top cuts** (www.duelingmeta.org), agreed on 2026-12-11.
+  The site keeps the top cuts of the circuit's events with each deck's list as passcodes.
+  - Checked against the collection first, on the site's 27 events from April 2010 to October
+    2011. 183 of the 209 lists are on the site card for card at the same event, and 11 more within 1 to 4 cards of the same player's list there.
+    Fourteen come from events the site does not hold (the World and the Asian Championship,
+    WCQs of South Korea and South America, a national championship, regionals), and one is an
+    Orlando top 16 it lacks.
+  - The collection is uneven by event. It has nothing from January to August 2010 or from
+    October 2011 on, and 7 of the 32 lists of the top cut of YCS San Jose 2010, as of YCS
+    Philadelphia 2010.
+    Against the site's top cuts its lists hold Plant Synchro twice as often (25% against
+    13%) and X-Saber (10% against 18%) and Infernity (1% against 6%) less.
+  - The site's 31 events of 2010-11 played in person: the Shonen Jump Championships of Los
+    Angeles, Nashville and Edison, 22 YCS events and 6 WCQs, from January 2010 to December
+    2011; the 660 lists of their top cuts.
+  - Through the same steps after the collection's: 650 whole, 649 the engine plays, 432
+    distinct from every list before them, all official, and 404 once 28 holding Mind Crush
+    are left out.
+  - Fetched and staged by `tools/tournament_lists.py fetch` and `stage --duelingmeta`, each
+    `tl-NNNNN` by the site's number of the deck (from 2,981; the collection's end at 515).
+  - That makes **613 lists**.
+  - Every list is staged with no player's name and read through `YGO_EXTRA_DECKS`. Each
+    seat draws any list alike: the field of those events as played. The lists nearest the
+    pool's Quickdraw Plant are 103 of the 613 (17%).
 - **Network**: 7M, batch seven's shape (mean-pool, format 15), built from nothing
   (`train --init-seed`).
 - **Self-play only.** Every duel is the learner against itself, both seats learned
@@ -96,15 +118,19 @@ update at its first choice. The deals are fixed: the same at every point and for
 and for each pairing the same whoever plays the other seat.
 
 1. **Where gen 1 and gen 2 are at home** (agreed on 2026-12-10): the pool's own lists of the
-   14 archetypes the training lists play.
-   - The decks, with how many training lists are nearest each (`tools/tournament_lists.py
-     nearest`, by the Jaccard index of the Main Decks' cards): Quickdraw Plant (49), Six
-     Samurai (23), X-Saber (20), Agents (14), Gravekeeper (14), Blackwing (11), Machina (9),
-     Gladiator (7), Monarch (5), Scrap (5), Zombie (3), Chaos (2), Lightsworn (2) and Macro
-     D.D. (2). That is 166 of the 209 lists. The network never trains on these decks.
+   archetypes the training lists play.
+   - The 14 agreed with the collection's 209 lists, with how many of the 613 are nearest each
+     (`tools/tournament_lists.py nearest`, by the Jaccard index of the Main Decks' cards):
+     Quickdraw Plant (103), X-Saber (92), Blackwing (41), Six Samurai (40), Gladiator (31),
+     Machina (27), Agents (26), Lightsworn (26), Gravekeeper (23), Monarch (14), Scrap (10),
+     Chaos (9), Zombie (6) and Macro D.D. (2). The network never trains on these decks.
+   - Proposed on 2026-12-11 with the site's lists, by the same rule and its labels of the
+     lists: Infernity (27, every one an Infernity list), the pool's Frog deck `game-0040` (8,
+     Frog lists) and its Dragon deck `game-0232` (7, Dragon lists by both sources, where
+     with the 209 it had been left out as nearest by staples).
    - Not read on: pool decks the lists are nearest by staples or a shared engine rather than
-     by archetype. These are Verdict (12), Tele-DAD (4), Iron Chain (4), `game-0232` (4),
-     Malefic (3), Flamvell (3), and ten more with one or two.
+     by archetype. These are Verdict (43), Tele-DAD (21), Flamvell (5), Iron Chain (5),
+     `game-0447` (5), Nordic (4), and 25 more with three or fewer.
    - Every ordered pairing of the 14, mirrors too (196), 16 games each, 8 from each seat:
      3,136 games against each opponent.
    - The opponents:
@@ -116,7 +142,7 @@ and for each pairing the same whoever plays the other seat.
      - the pilots, each deck's own.
 2. **Beside, without a mark.**
    - Against batch seven on the training lists: each list against 8 others drawn by this
-     record's seed, a game from each seat (3,344 games).
+     record's seed, a game from each seat (9,808 games).
    - The network against itself at the point before, on the same deals.
 
 A rate is the network's share of the games, a draw counted as half, each pairing alike. Its
@@ -146,9 +172,10 @@ number.
 
 ## Built
 
-- `tools/tournament_lists.py`: the selection, the staging under neutral names, the pool
-  decks nearest each list, and the readings' suites (`stage`, `nearest`, `suites`). A
-  champion's suite is played on the deals its pairings have against the other opponents.
+- `tools/tournament_lists.py`: DuelingMeta's events fetched (`fetch`), the selection from
+  both sources, the staging under neutral names (`stage`, `--duelingmeta`), the pool decks
+  nearest each list (`nearest`), and the readings' suites (`suites`). A champion's suite is
+  played on the deals its pairings have against the other opponents.
 - `experiments/commands/from-nothing.sh`: the run (`run`, to LAST updates of the learner;
   with HOURS a part stops after so many hours, so a queue's chain of parts makes it whatever
   its pace), its measures at the points it has made (`measure`; an opponent not there yet,

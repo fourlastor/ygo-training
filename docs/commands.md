@@ -3176,8 +3176,9 @@ machine.
 ### A network from nothing on the tournament lists
 
 ```sh
+uv run python tools/tournament_lists.py fetch ~/ygo-training/duelingmeta-2010-11
 uv run python tools/tournament_lists.py stage analysis/meta-decks-2011/decks.json \
-  ~/ygo-training/tournament-lists-2011
+  ~/ygo-training/tournament-lists-2011 --duelingmeta ~/ygo-training/duelingmeta-2010-11
 SEED=2012 HOURS=2.75 PARTS=run bash experiments/commands/from-nothing.sh
 SEED=2012 PARTS="measure report" bash experiments/commands/from-nothing.sh
 ```
@@ -3185,13 +3186,17 @@ SEED=2012 PARTS="measure report" bash experiments/commands/from-nothing.sh
 stages the lists of 2010-11's official events that a network from nothing
 trains on, then trains and reads it
 ([the record](../experiments/2026-12-11-from-nothing-tournament-lists.md)).
-`stage` writes each list as `tl-NNNNN.ydk`, by its record's number, with
-`lists.tsv` beside them: event, date, placing and source page, no player's
-name (the records name players: they stay outside the repository). It keeps
-the lists that are whole, that the engine plays, that are distinct once
-printings are read as their cards, that placed at an official event played
-in person, and that hold no card that names a card. `nearest` tells the
-pool's deck nearest each list; `suites` writes the readings' suites.
+`fetch` brings DuelingMeta's top cuts of the official events of 2010-11
+played in person, each event as the site serves it (a request a second).
+`stage` writes each list as `tl-NNNNN.ydk`, by its record's number in the
+collection and then by the site's number of the deck, with `lists.tsv`
+beside them: event, date, placing and source page, no player's name (both
+sources name players: they stay outside the repository). It keeps the lists
+that are whole, that the engine plays, that are distinct from every list
+before them once printings are read as their cards, that placed at an
+official event played in person, and that hold no card that names a card:
+209 of the collection's and 404 of the site's on 2026-12-11. `nearest` tells
+the pool's deck nearest each list; `suites` writes the readings' suites.
 
 `from-nothing.sh` trains from the network of `SEED` as a ring of `OF` runs
 (four; one run alone with `OF=1`), every duel self-play on the staged lists
