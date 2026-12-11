@@ -7,7 +7,8 @@
 decks proposed on 2026-12-10. Its measure and its deciding reading were agreed on 2026-12-10,
 the rest of its design on 2026-12-11.
 
-**Last updated:** 2026-12-11 (agreed and built; DuelingMeta's top cuts added)
+**Last updated:** 2026-12-11 (agreed and built; DuelingMeta's top cuts added; the search's
+reading added)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -146,6 +147,21 @@ and for each pairing the same whoever plays the other seat.
    - Against batch seven on the training lists: each list against 8 others drawn by this
      record's seed, a game from each seat (9,808 games).
    - The network against itself at the point before, on the same deals.
+3. **Beside, once: what its sureness costs** (agreed on 2026-12-11, after
+   [batch seven's sureness](2026-12-11-batch-seven-sureness.md)).
+   - When: at the first point where seed A has reached gen 2's champions (the mark below), or
+     at its last point if it never does.
+   - The deck: of the 17, the one whose champion the network's rate against is nearest half
+     at that point.
+   - The network search (`tools/network_search.py`, as on 2026-11-29) on the network at that
+     point and on gen 2's champion of the deck. Each plays the deck against batch seven held,
+     one game against each deck the champion met on its measure's deals.
+   - Read for each: L, the leads judged in fresh worlds, a game; and F, the share of L behind
+     answers the network gave under 5%. For `game-0104`'s champion F was 79%, at 960 updates
+     and at 15,360 ([2026-11-29](2026-11-29-network-search.md)).
+   - An F about the champion's says PPO makes the sureness whatever the start, and a start
+     from nothing does not escape it. An F well under it says the start brought it. Told
+     without a mark: one deck tells of one deck.
 
 A rate is the network's share of the games, a draw counted as half, each pairing alike. Its
 standard error is the spread of the pairings' shares about it, over the square root of their
@@ -171,6 +187,7 @@ number.
 - At the expected 0.3 to 0.4 million duels an hour for a learner, A takes 8 to 11 days and
   B about a day.
 - The readings are some 20,000 games a point.
+- The search's reading: some 6 hours of a card for each of its two networks, once.
 
 ## Built
 
