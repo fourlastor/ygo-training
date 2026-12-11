@@ -270,3 +270,22 @@ def test_against_itself_each_seat_is_answered_by_its_own_instance() -> None:
     assert environment.setups[0]["seats"] == [tool.OUTSIDE_SEAT, tool.OUTSIDE_SEAT]
     assert game["winner"] == 1 and game["asked"] == 4 and game["outside"] == 1
     assert game["reason"] == 16
+
+
+def test_a_traced_decision_keeps_each_answer_and_its_probability() -> None:
+    import torch
+
+    card = {"card": 3, "code": 33244944, "controller": 0, "location": 2}
+    decision = {
+        "turn": 4,
+        "phase": 4,
+        "question": {"kind": 1, "hint": 0},
+        "chain": [{"code": 72892473, "controller": 0, "source": 1, "targets": []}],
+        "choices": [{"kind": 6, "card": card}, {"kind": 10, "card": None}],
+    }
+    turn, phase, kind, hint, link, answers, probabilities, choice = tool.traced(
+        decision, torch.tensor([0.0, math.log(3.0)]), 1
+    )
+    assert (turn, phase, kind, hint, link, choice) == (4, 4, 1, 0, 72892473, 1)
+    assert answers == [[6, 33244944, 2], [10, None, None]]
+    assert probabilities == [0.25, 0.75]

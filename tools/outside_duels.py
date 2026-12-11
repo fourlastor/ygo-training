@@ -4,7 +4,7 @@
         [--checkpoint CHECKPOINT | --pilot | --itself] --decks A.ydk B.ydk ... \\
         [--pool-decks NAME ...] \\
         [--their-decks C.ydk ...] [--games 2] [--seed 2012] [--cards CARDS.json] [--node node] \\
-        [--against outside|pilot]
+        [--against outside|pilot] [--records DIR] [--trace FILE]
     uv run python tools/outside_duels.py report OUT.json
     uv run python tools/outside_duels.py yardstick NETWORK-VS-AI.json PILOT-VS-AI.json \\
         NETWORK-VS-PILOT.json [--resamples 2000]
@@ -23,7 +23,9 @@ of its own there: the game's result and the engine's record of it (`Recorded`). 
 of the pool (`--pool-decks`) as itself. Each game's deck pair, seats, seed, winner, turns,
 answers and the engine's reason for the win (1 Life Points, 2 deck-out, 16 and up a card's own,
 as Exodia's) go to OUT.json, a game the outside AI could not finish (an error, an answer the
-engine refused) apart from the results.
+engine refused) apart from the results. With `--trace FILE`, each game's decisions of the network
+are added to FILE, a line a game: at each, what was asked, every answer with its card, the
+network's probability of each and the answer it gave (`traced`).
 
 With `--against pilot` the other side is played by the pilots in place of the outside AI (the
 generic one for a list), no outside AI is started, and `--bridge` is not needed: a third
@@ -186,6 +188,32 @@ def seats_of(
     return seats
 
 
+def traced(decision: dict[str, Any], scores: Any, choice: int) -> list[Any]:
+    """One of our network's decisions as `--trace` keeps it: the turn and phase, the question's
+    kind and hint, the code of the chain's last link (the card whose effect asks, while one
+    resolves), each answer's kind, card code and location (a card the seat cannot see has the
+    code 0), the network's probability of each answer and the one it gave."""
+    import torch
+
+    question = decision["question"]
+    chain = decision.get("chain") or []
+    answers = [
+        [answer["kind"], (answer["card"] or {}).get("code"), (answer["card"] or {}).get("location")]
+        for answer in decision["choices"]
+    ]
+    probabilities = torch.softmax(scores.double(), -1).tolist()
+    return [
+        decision["turn"],
+        decision["phase"],
+        question["kind"],
+        question.get("hint"),
+        chain[-1]["code"] if chain else None,
+        answers,
+        [round(probability, 4) for probability in probabilities],
+        choice,
+    ]
+
+
 def played(
     environment,
     model,
@@ -199,6 +227,7 @@ def played(
     keep: bool = False,
     against: str = "outside",
     ours_bridge: Bridge | None = None,
+    trace: list[Any] | None = None,
 ) -> dict[str, Any]:
     """One duel, the other side in seat `outside` (seat 0 goes first): the outside AI, or
     `against` the pilots, the pilots. With `ours_bridge`, our side is the outside AI as well,
@@ -272,9 +301,11 @@ def played(
             decision = event.get("decision")
             if decision is not None:
                 count = len(decision["choices"])
-                episode.choose(
-                    int(scored(model, environment, [decision], device)[0][0, :count].argmax())
-                )
+                scores = scored(model, environment, [decision], device)[0][0, :count]
+                choice = int(scores.argmax())
+                if trace is not None:
+                    trace.append(traced(decision, scores, choice))
+                episode.choose(choice)
             over = event.get("over")
             if over is not None:
                 game.update(
@@ -299,6 +330,8 @@ def play(args: argparse.Namespace) -> None:
     torch.set_num_threads(args.threads)
     if args.itself and args.against != "outside":
         raise SystemExit("--itself plays the outside AI against itself: --against outside")
+    if args.trace is not None and args.checkpoint is None:
+        raise SystemExit("--trace keeps a network's decisions: --checkpoint names it")
     model = None
     if args.checkpoint is not None:
         model, _ = load_inference_model(args.checkpoint, device=args.device)
@@ -325,6 +358,7 @@ def play(args: argparse.Namespace) -> None:
                     outside = game % 2
                     if (ours["name"], theirs["name"], outside, seed) in done:
                         continue
+                    trace: list[Any] | None = [] if args.trace is not None else None
                     found = played(
                         environment,
                         model,
@@ -338,7 +372,12 @@ def play(args: argparse.Namespace) -> None:
                         keep=args.records is not None,
                         against=args.against,
                         ours_bridge=ours_bridge,
+                        trace=trace,
                     )
+                    if trace is not None:
+                        key = {name: found[name] for name in ("ours", "theirs", "outside", "seed")}
+                        with args.trace.open("a") as traces:
+                            traces.write(json.dumps({**key, "decisions": trace}) + "\n")
                     record = found.pop("record", None)
                     if args.records is not None and record is not None:
                         # A replay a game: both decks as the engine was given them, the
@@ -578,6 +617,9 @@ def main() -> None:
         "--their-decks", type=Path, nargs="*", default=[],
         help="the other side's lists, where they are not our side's",
     )  # fmt: skip
+    playing.add_argument(
+        "--trace", type=Path, help="each game's decisions of the network, a line a game"
+    )
     playing.add_argument("--games", type=int, default=2)
     playing.add_argument("--seed", type=int, default=2012)
     playing.add_argument("--device", default="cpu")
