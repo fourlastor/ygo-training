@@ -724,6 +724,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       own), and 69 of the champion's 79 (batch seven's 67 of 74) came with the seat's own
       field empty. A copy of rules also leaves a policy sure of its answers: the search
       found four fifths of its gain behind answers the network gives under 5% (6).
+    - Where that sureness was made, read on 2026-12-11
+      ([the record](../experiments/2026-12-11-lineage-sureness.md)): by the copies. At the same
+      decisions the pilots' copies are the surest networks of batch seven's line, and the
+      seventy-one's copy grew surer for its last seven eighths of updates, choosing no
+      differently. PPO kept the deepest sureness and deepened it only at chain windows. The
+      batches loosened it most.
     - The copy saves little. ygo-agent's trainer, from nothing on our card, passed our
       Blue-Eyes pilot in its mirror after 28,000 games, and scored against the pilots what
       their released network scores after 356,000
