@@ -9,7 +9,7 @@ the cards batch seven trained, or on every card. It was agreed the same day to m
 sureness comes from even where no move is known to be better, and to read beside it whether the
 champions' gains follow how well batch seven knew their decks' cards.
 
-**Last updated:** 2026-12-11 (read)
+**Last updated:** 2026-12-11 (read; why new cards' sureness is released more, read after)
 
 The questions:
 - Is batch seven as sure against moves of cards it never trained as against moves of cards it
@@ -113,6 +113,30 @@ The questions:
     | Mean log of the decks holding each copy | +0.06 | |
   - By thirds of the first measure, the gains are +6.36, +6.50 and +5.61. The decks batch seven
     knew least gained no more.
+
+## Why new cards' sureness is released more (read on 2026-12-11)
+
+Two reasons were put forward after the reading, both from a network's chances at a decision
+summing to one. The first is that a card's move is sure against where another answer at the
+same decision takes nearly all the chance. The second is that a card given a fair chance at
+other decisions is tried there and learned (`bias_theory.py`).
+
+- **The decision's own first choice: a third of the gap.**
+  - 38.8% of the trained cards' moves batch seven gave under 1% are at decisions whose first
+    choice it gave 99.9% or more. For cards it never trained the share is 13.3%.
+  - At those decisions the batch releases 6.7% and 13.6% of them.
+  - Weighted to the never-seen moves' place among the levels of the first choice, the trained
+    cards' release is 27.6% instead of 22.8%, a third of the gap to 38.8%.
+  - Within each level, cards never trained are released more: 25.4% against 39.1% where the
+    first choice has 50–90%, 34.5% against 43.8% where it has 90–99%.
+- **Being tried elsewhere: not a reason.**
+  - Batch seven gives trained cards 5% or more at more of their other offers than cards it never
+    trained: half or more of their offers for 39.1% of the trained moves, against 7.9%.
+  - Release falls as that share rises, from 45.9% for trained cards offered so at 5–15% of their
+    other offers to 17.7% at half or more.
+- What is left is likely the card's identity being learned: the batch moved the identity rows of
+  cards batch seven never trained twice as far as trained cards' rows. This is not measured
+  apart, since a card whose chances change has its row moved by the same training.
 
 ## Conclusion
 
