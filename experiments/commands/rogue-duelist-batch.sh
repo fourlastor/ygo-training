@@ -33,6 +33,13 @@
 # report. The readings (tools/rogue_duelist_report.py), into OUT/report.json and
 # OUT/report.txt.
 #
+# With OURS=0 their lists are trained alone (experiments/2026-12-11-rogue-duelist-theirs-alone.md):
+# no old decks and none held, MIRRORS_SHARE of the duels in their mirrors and the rest between
+# two of them. With BESIDE, another batch's OUT on the same lists, read beside this one at
+# BESIDE_POINT, its last: its learning suite and START's games, at 0 against batch seven and
+# against their AI, are taken from it, being the same games, and the report reads this batch's
+# network against BESIDE's on the same deals (tools/rogue_duelist_report.py --against).
+#
 # The run in parts of a queue, each at most three hours, then the measure on the card and their
 # AI on the processor:
 #   LISTS=... CLONE=... PARTS=run TO=720 bash experiments/commands/rogue-duelist-batch.sh
@@ -68,6 +75,10 @@ AI_GAMES=${AI_GAMES:-2}
 AI_THREADS=${AI_THREADS:-2}
 AI_DECKS=${AI_DECKS:-}
 NODE=${NODE:-node}
+OURS=${OURS:-1}
+MIRRORS_SHARE=${MIRRORS_SHARE:-0.25}
+BESIDE=${BESIDE:-}
+BESIDE_POINT=${BESIDE_POINT:-}
 STOP_FILE=${STOP_FILE:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -89,12 +100,18 @@ if [ "$last" != "$UPDATES" ]; then
   echo "The last of POINTS is UPDATES" >&2
   exit 1
 fi
-for path in "$START" "$DISTILL_SECOND" "$LISTS/names.txt"; do
+needed=("$START" "$LISTS/names.txt")
+[ "$OURS" = 0 ] || needed+=("$DISTILL_SECOND")
+for path in "${needed[@]}"; do
   if [ ! -f "$path" ]; then
     echo "Missing $path" >&2
     exit 1
   fi
 done
+if [ -n "$BESIDE" ] && { [ ! -d "$BESIDE" ] || [ -z "$BESIDE_POINT" ]; }; then
+  echo "BESIDE is a batch's directory, with BESIDE_POINT its last point" >&2
+  exit 1
+fi
 export YGO_EXTRA_DECKS=$LISTS
 # The commit the lists were staged from: the last word of names.txt's first line.
 staged=$(head -1 "$LISTS/names.txt" | awk '{print $NF}')
@@ -149,12 +166,18 @@ if [[ " $PARTS " == *" run "* ]]; then
   earlier=$(printf "game-%04d," $(seq 1 36) $(seq 38 64) $(seq 66 92) $(seq 94 166) \
     $(seq 168 170) $(seq 172 232) $(seq 234 334) $(seq 336 378) $(seq 380 396) \
     $(seq 398 484) | sed "s/,$//")
-  RUN=$RUN RUNS=$RUNS OUT=$OUT LOGS=$LOGS NETWORK=$START PARTS=run FIRST=$FIRST \
-    UPDATES=$TO POINTS=$TO OLD_POINTS=$TO STEP=$STEP DUELS=$DUELS DEVICE=$DEVICE \
-    WORKERS=$WORKERS THREADS=$RUN_THREADS SEED=$SEED STOP_FILE=$STOP_FILE PYTHON=$PYTHON \
-    NEW=$(IFS=,; echo "${trained[*]}") EARLIER=$earlier OLD_SCALE=0.4 \
-    DISTILL_REFERENCE=$START DISTILL_SECOND=$DISTILL_SECOND \
-    bash "$(dirname "${BASH_SOURCE[0]}")/pool-batch.sh"
+  settings=(
+    RUN="$RUN" RUNS="$RUNS" OUT="$OUT" LOGS="$LOGS" NETWORK="$START" PARTS=run FIRST="$FIRST"
+    UPDATES="$TO" POINTS="$TO" OLD_POINTS="$TO" STEP="$STEP" DUELS="$DUELS" DEVICE="$DEVICE"
+    WORKERS="$WORKERS" THREADS="$RUN_THREADS" SEED="$SEED" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON"
+    NEW="$(IFS=,; echo "${trained[*]}")" MIRRORS_SHARE="$MIRRORS_SHARE"
+  )
+  if [ "$OURS" = 0 ]; then
+    settings+=(SEVENTY_ONE=0 EARLIER= OLD_SHARE=0 DISTILL_REFERENCE= DISTILL_SECOND=)
+  else
+    settings+=(EARLIER="$earlier" OLD_SCALE=0.4 DISTILL_REFERENCE="$START" DISTILL_SECOND="$DISTILL_SECOND")
+  fi
+  env "${settings[@]}" bash "$(dirname "${BASH_SOURCE[0]}")/pool-batch.sh"
 fi
 
 # On the processor, PyTorch's default of a thread a core makes an evaluation several times
@@ -195,6 +218,23 @@ if [[ " $PARTS " == *" measure "* ]]; then
       "${python[@]}" tools/mean_checkpoint.py "${kept[@]}" --output "$mean"
     fi
   done
+  if [ -n "$BESIDE" ]; then
+    # The suite and START's games on it are BESIDE's: the same games.
+    mkdir -p "$OUT/0"
+    [ -f "$OUT/learn-suite.json" ] || cp "$BESIDE/learn-suite.json" "$OUT/learn-suite.json"
+    [ -f "$OUT/0/learn.json" ] || cp "$BESIDE/0/learn.json" "$OUT/0/learn.json"
+    "${python[@]}" - "$OUT/learn-suite.json" "$decks" << 'EOF'
+import json
+import sys
+from pathlib import Path
+
+suite, decks = sys.argv[1:3]
+learners = sorted(case["learner"] for case in json.loads(Path(suite).read_text(encoding="utf8"))["cases"])
+trained = sorted(name for name in Path(decks).read_text(encoding="utf8").split() if name.startswith("rd-"))
+if learners != trained:
+    sys.exit(f"{suite} is a suite of other decks than {decks}")
+EOF
+  fi
   if [ ! -f "$OUT/learn-suite.json" ]; then
     "${python[@]}" - "$decks" "$lists" "$DRAWN" "$SEED" "$OUT/learn-suite.json" << 'EOF'
 import json
@@ -257,6 +297,17 @@ if [[ " $PARTS " == *" ai "* ]]; then
     mapfile -t fielded < <("${python[@]}" tools/rogue_duelist_decks.py indexed "$CLONE" "$LISTS")
   fi
   printf '%s\n' "${fielded[@]}" > "$OUT/indexed.txt"
+  if [ -n "$BESIDE" ]; then
+    if ! cmp -s "$OUT/indexed.txt" "$BESIDE/indexed.txt"; then
+      echo "$BESIDE played other decks against their AI" >&2
+      exit 1
+    fi
+    # START's games against their AI are BESIDE's: the same deals.
+    mkdir -p "$OUT/ai/start"
+    for deck in "${fielded[@]}"; do
+      [ -f "$OUT/ai/start/$deck.json" ] || cp "$BESIDE/ai/start/$deck.json" "$OUT/ai/start/$deck.json"
+    done
+  fi
   theirs=()
   for deck in "${fielded[@]}"; do
     theirs+=("$LISTS/$deck.ydk")
@@ -272,6 +323,8 @@ if [[ " $PARTS " == *" ai "* ]]; then
 fi
 
 if [[ " $PARTS " == *" report "* ]]; then
+  against=()
+  [ -z "$BESIDE" ] || against=(--against "$BESIDE" --against-point "$BESIDE_POINT")
   "${python[@]}" tools/rogue_duelist_report.py "$OUT" --points "${POINTS// /,}" --run "$RUN" \
-    --decks "$decks" | tee "$OUT/report.txt"
+    --decks "$decks" "${against[@]}" | tee "$OUT/report.txt"
 fi

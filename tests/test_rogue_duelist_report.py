@@ -88,3 +88,49 @@ def test_a_network_no_better_than_batch_seven(tmp_path: Path) -> None:
     found = tool.ai_reading(tmp_path, trained=set(decks))
     assert found["gain"] == pytest.approx(0.125)
     assert found["reading"] == "not told apart"
+
+
+def test_a_twin_against_the_batch_on_the_same_deals(tmp_path: Path) -> None:
+    decks = ["rd-0001", "rd-0002", "rd-0003"]
+    twin, batch = tmp_path / "twin", tmp_path / "batch"
+    for directory in (twin, batch):
+        (directory / "indexed.txt").parent.mkdir(parents=True)
+        (directory / "indexed.txt").write_text("\n".join(decks) + "\n")
+        for deck in decks:
+            ai_file(directory / "ai/start" / f"{deck}.json", deck, decks, [1, 0, 1, 0, 1, 0])
+    # The batch wins four of each deck's six games; the twin five, five and four with a draw.
+    for deck in decks:
+        ai_file(batch / "ai/network" / f"{deck}.json", deck, decks, [1, 1, 1, 1, 0, 0])
+    ai_file(twin / "ai/network/rd-0001.json", "rd-0001", decks, [1, 1, 1, 1, 1, 0])
+    ai_file(twin / "ai/network/rd-0002.json", "rd-0002", decks, [1, 1, 1, 0, 1, 1])
+    ai_file(twin / "ai/network/rd-0003.json", "rd-0003", decks, [1, 1, 0, 1, 1, None])
+    start = {"rd-0001": ["win", "loss"] * 4, "rd-0002": ["loss", "loss"] * 4}
+    for directory in (twin, batch):
+        learn_file(directory / "0/learn.json", start)
+    learn_file(batch / "20/learn.json", {"rd-0001": ["win"] * 8, "rd-0002": ["loss"] * 8})
+    learn_file(twin / "10/learn.json", {"rd-0001": ["win"] * 8, "rd-0002": ["win"] * 8})
+
+    found = tool.report(twin, [10], "twin", trained=set(decks[:2]), against=(batch, 20))
+    against = found["against"]
+    # Each deck's gap: 1/6, 1/6 and 0.5/6 over the batch's four of six.
+    assert against["against their AI"]["gain"] == pytest.approx((1 / 6 + 1 / 6 + 0.5 / 6) / 3)
+    assert against["against their AI"]["reading"] == "plays better"
+    assert against["against their AI"]["least"][0] == ("rd-0003", pytest.approx(0.5 / 6))
+    # Deal by deal: the twin wins the eight games of rd-0002 the batch lost.
+    assert against["against batch seven"]["gain"] == pytest.approx(0.5)
+    assert against["against batch seven"]["reading"] == "plays better"
+    shown = tool.shown(found, [10])
+    assert "3. Against batch at 20: against their AI, plays better" in shown
+
+
+def test_a_twin_measured_on_another_suite_is_refused(tmp_path: Path) -> None:
+    decks = ["rd-0001"]
+    twin, batch = tmp_path / "twin", tmp_path / "batch"
+    for directory in (twin, batch):
+        directory.mkdir()
+        (directory / "indexed.txt").write_text("rd-0001\n")
+        ai_file(directory / "ai/network/rd-0001.json", "rd-0001", decks, [1, 0])
+    learn_file(twin / "10/learn.json", {"rd-0001": ["win"] * 2})
+    learn_file(batch / "20/learn.json", {"rd-0002": ["win"] * 2})
+    with pytest.raises(SystemExit):
+        tool.compared(twin, 10, batch, 20)

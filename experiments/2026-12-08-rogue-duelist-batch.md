@@ -144,18 +144,23 @@ Agreed on 2026-12-11, for the batch after this one:
   seven's recipe does, but a network for their game needs only their decks kept: the hold
   that counts is of their decks, from one batch to the next. This batch's readings are on
   their decks only, and it runs as designed.
-- **The next batch**, at the next fetch of their lists, from this batch's network:
+- **The next batch**, at the next fetch of their lists, from the network offered to their
+  game, this batch's or its twin's (below):
   - new decks: the lists new or changed since this batch's commit;
-  - old decks: this batch's lists unchanged, held to this batch's network, as batch seven
-    held the pool's decks to its start;
+  - old decks: this batch's lists unchanged, held to that network, as batch seven held the
+    pool's decks to its start;
   - the pool's decks and `seventy-one-champions` left out. Their cards are not their game's,
     yet they take 43% of this batch's seats, and a new deck meets one of them in 57% of its
     games, mirrors aside.
   - `experiments/commands/pool-batch.sh` always counts the seventy-one among the old decks:
     it needs a switch to leave them out.
 - **Its readings**: this batch's for its new decks, and the hold: the network head to head
-  against this batch's, frozen, on this batch's lists, with batch seven's marks. It has a
-  record of its own when it is designed.
+  against the one it starts from, frozen, on this batch's lists, with batch seven's marks. It
+  has a record of its own when it is designed.
+- **First, this batch's twin with their decks alone**, agreed the same day
+  ([its record](2026-12-11-rogue-duelist-theirs-alone.md)): whether the pool's decks and their
+  hold cost their lists anything at the same games a list. The better of the two is offered
+  to their game.
 - **Later**, not designed: as opponents of their lists in training, the decks their players
   bring, which the players' replays hold.
 

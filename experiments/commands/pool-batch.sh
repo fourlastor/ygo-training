@@ -14,10 +14,13 @@
 # seat in a duel between two old decks the divergence from that frozen network's answers is
 # added to PPO's loss at DISTILL_WEIGHT (train --distill-reference); with DISTILL_SECOND too,
 # in a duel between two of the seventy-one it is from that second network's answers instead
-# (train --distill-second-reference). With BOARD, the network trained and the networks
-# of the run measured are of that shape (train --board-representation): individual-tokens
-# for the board as its cards, a NETWORK of the pooled board given it with
-# tools/switch_board.py. An interrupted run goes on from its last checkpoint;
+# (train --distill-second-reference). With SEVENTY_ONE=0 the seventy-one are not among the old
+# decks, which are EARLIER's alone, none where it is set empty too, OLD_SHARE then 0: a batch of
+# another game's decks (experiments/2026-12-11-rogue-duelist-theirs-alone.md). With BOARD, the
+# network trained and the networks of the run measured are of that shape (train
+# --board-representation): individual-tokens for the board as its cards, a NETWORK of the
+# pooled board given it with tools/switch_board.py. An interrupted run goes on from its last
+# checkpoint;
 # with NEW_PINS=1 it goes on although the pins moved since (train --new-pins), for a move
 # whose duels are the old ones.
 #
@@ -75,6 +78,8 @@ DISTILL_WEIGHT=${DISTILL_WEIGHT:-1}
 # The network the seventy-one are held to in their duels with each other, where it is
 # not DISTILL_REFERENCE.
 DISTILL_SECOND=${DISTILL_SECOND:-}
+# 0 leaves the seventy-one out of the old decks.
+SEVENTY_ONE=${SEVENTY_ONE:-1}
 IN_FLIGHT=${IN_FLIGHT:-1040}
 FAST_SLOTS=${FAST_SLOTS:-52}
 MINIBATCH=${MINIBATCH:-512}
@@ -113,7 +118,8 @@ for part in $PARTS; do
 done
 mapfile -t seventy_one < <(grep -v '^#' "$LIST" | awk 'NF {print $1}')
 IFS=, read -r -a earlier <<< "$EARLIER"
-olds=("${seventy_one[@]}" "${earlier[@]}")
+olds=("${earlier[@]}")
+[ "$SEVENTY_ONE" = 0 ] || olds=("${seventy_one[@]}" "${earlier[@]}")
 IFS=, read -r -a news <<< "$NEW"
 if [ -n "$MIRROR_DECKS" ]; then
   IFS=, read -r -a mirrored <<< "$MIRROR_DECKS"
@@ -131,6 +137,14 @@ for path in "$NETWORK" "${suites[@]}" $DISTILL_SECOND; do
 done
 if [ -n "$DISTILL_SECOND" ] && [ -z "$DISTILL_REFERENCE" ]; then
   echo "DISTILL_SECOND goes with DISTILL_REFERENCE" >&2
+  exit 1
+fi
+if [ -n "$DISTILL_SECOND" ] && [ "$SEVENTY_ONE" = 0 ]; then
+  echo "DISTILL_SECOND holds the seventy-one, which SEVENTY_ONE=0 leaves out" >&2
+  exit 1
+fi
+if [ -n "$DISTILL_REFERENCE" ] && ((${#olds[@]} == 0)); then
+  echo "DISTILL_REFERENCE holds the old decks, and there are none" >&2
   exit 1
 fi
 for path in $MIRRORS_REFERENCE $MIRRORS_BESIDE; do
@@ -235,9 +249,11 @@ import json
 import sys
 
 file, new, old, mirrors, old_share, duels, old_scale = sys.argv[1:8]
-new, old = new.split(","), old.split(",")
+new, old = new.split(","), [deck for deck in old.split(",") if deck]
 decks = new + old
 mirrors, old_share, duels, old_scale = float(mirrors), float(old_share), int(duels), float(old_scale)
+if not old and old_share:
+    sys.exit("OLD_SHARE is 0 where there are no old decks")
 # The old decks' duels at old_scale of their weights, what that leaves to the new
 # decks' pairings.
 new_share = 1 - mirrors - old_share + (1 - old_scale) * (mirrors * len(old) / len(decks) + old_share)
@@ -263,15 +279,16 @@ for pair, weight in told.items():
         seats[deck] += duels * weight
 print(
     f"An update gives a new deck {sum(seats[d] for d in new) / len(new):.2f} games,"
-    f" an old one {sum(seats[d] for d in old) / len(old):.2f},"
-    f" a mirror {duels * mirrors / len(decks):.2f} duels"
-    + (f", an old mirror {duels * mirrors * old_scale / len(decks):.2f}" if old_scale != 1 else "")
+    + (f" an old one {sum(seats[d] for d in old) / len(old):.2f}," if old else "")
+    + f" a mirror {duels * mirrors / len(decks):.2f} duels"
+    + (f", an old mirror {duels * mirrors * old_scale / len(decks):.2f}" if old and old_scale != 1 else "")
 )
 SCRIPT
 }
 
 if [[ " $PARTS " == *" run "* ]]; then
-  decks=$(IFS=,; echo "${news[*]},${olds[*]}")
+  run_decks=("${news[@]}" "${olds[@]}")
+  decks=$(IFS=,; echo "${run_decks[*]}")
   weights "$RUNS/$RUN.weights.json"
   arguments=(
     --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS"

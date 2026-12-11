@@ -25,6 +25,16 @@ Told beside them, without a mark: each network's share against their AI, and by 
 first; the decks their game fields that the batch did not train; the gain at the points before
 the last, and its share of the last; the decks that gained most and least; the games their AI
 could not finish, left out; the hours of the run's updates.
+
+With `--against`, another batch's directory played on the same deals, and `--against-point`,
+its last point, the readings of a twin (experiments/2026-12-11-rogue-duelist-theirs-alone.md),
+fixed on 2026-12-11 before anything was built:
+
+3. Against their AI: the network's share less the other's on the same deals, each deck their
+   game fields taken as ours and those decks alike, the standard error over them; against
+   batch seven, the network's share at its last point less the other's at its own, the deals
+   paired. Over zero by two standard errors it **plays better**, under zero by two it **plays
+   worse**, otherwise **not told apart**; the decks that differ most and least told beside.
 """
 
 from __future__ import annotations
@@ -134,12 +144,65 @@ def learn_reading(directory: Path, points: list[int]) -> dict[str, Any]:
     }
 
 
-def report(directory: Path, points: list[int], run: str, trained: set[str]) -> dict[str, Any]:
+def better(gain: float, error_: float) -> str:
+    """Reading 3's marks."""
+    if gain - ERRORS * error_ > 0:
+        return "plays better"
+    if gain + ERRORS * error_ < 0:
+        return "plays worse"
+    return "not told apart"
+
+
+def compared(directory: Path, point: int, other: Path, other_point: int) -> dict[str, Any]:
+    """Reading 3: the network against another batch's, on the same deals."""
+    fielded = (directory / "indexed.txt").read_text(encoding="utf8").split()
+    if (other / "indexed.txt").read_text(encoding="utf8").split() != fielded:
+        raise SystemExit(f"{other} played other decks against their AI")
+    each = {}
+    for deck in fielded:
+        ours, _, _ = against_ai(directory / "ai" / "network" / f"{deck}.json")
+        theirs, _, _ = against_ai(other / "ai" / "network" / f"{deck}.json")
+        each[deck] = mean(ours) - mean(theirs)
+    gaps = list(each.values())
+    ranked = sorted(each, key=lambda deck: each[deck])
+    ours_learned = cases(directory / str(point) / "learn.json")
+    theirs_learned = cases(other / str(other_point) / "learn.json")
+    if sorted(ours_learned) != sorted(theirs_learned):
+        raise SystemExit(f"{other} was measured against batch seven on another suite")
+    learned = paired(games(ours_learned), games(theirs_learned))
     return {
+        "other": other.name,
+        "point": other_point,
+        "against their AI": {
+            "gain": mean(gaps),
+            "error": error(gaps),
+            "reading": better(mean(gaps), error(gaps)),
+            "most": [(deck, each[deck]) for deck in reversed(ranked[-NAMED:])],
+            "least": [(deck, each[deck]) for deck in ranked[:NAMED]],
+        },
+        "against batch seven": {
+            "gain": learned["gap"],
+            "error": learned["error"],
+            "reading": better(learned["gap"], learned["error"]),
+        },
+    }
+
+
+def report(
+    directory: Path,
+    points: list[int],
+    run: str,
+    trained: set[str],
+    against: tuple[Path, int] | None = None,
+) -> dict[str, Any]:
+    found = {
         "against their AI": ai_reading(directory, trained),
         "learn": learn_reading(directory, points),
         "hours": spent(directory, run),
     }
+    if against is not None:
+        found["against"] = compared(directory, points[-1], *against)
+    return found
 
 
 def points_(value: float) -> str:
@@ -161,6 +224,10 @@ def shown(found: dict[str, Any], points: list[int]) -> str:
             f" {100 * learned['gains'][last]['error']:.1f} points against batch seven at"
             f" {last:,} updates, the deals paired."
         ),
+    ]
+    against = compared_shown(found["against"], last) if "against" in found else []
+    lines += against[:1]
+    lines += [
         "Told beside:",
         (
             f"  Against their AI, the share won: batch seven {ai['shares']['start']:.1%}, the"
@@ -199,7 +266,27 @@ def shown(found: dict[str, Any], points: list[int]) -> str:
     )
     hours = found["hours"]
     lines.append(f"  The run's updates: {'not measured' if hours is None else f'{hours:.1f} h'}.")
+    lines += against[1:]
     return "\n".join(lines)
+
+
+def compared_shown(against: dict[str, Any], last: int) -> list[str]:
+    ai, learned = against["against their AI"], against["against batch seven"]
+    other = f"{against['other']} at {against['point']:,}"
+    return [
+        (
+            f"3. Against {other}: against their AI, {ai['reading']}, {points_(ai['gain'])} ±"
+            f" {100 * ai['error']:.1f} points, the decks alike; against batch seven,"
+            f" {learned['reading']}, {points_(learned['gain'])} ±"
+            f" {100 * learned['error']:.1f} points at {last:,} updates, the deals paired."
+        ),
+        (
+            f"  Against their AI over {other}, most: "
+            + ", ".join(f"{deck} {points_(gain)}" for deck, gain in ai["most"])
+            + "; least: "
+            + ", ".join(f"{deck} {points_(gain)}" for deck, gain in ai["least"])
+        ),
+    ]
 
 
 def main() -> None:
@@ -208,12 +295,19 @@ def main() -> None:
     parser.add_argument("--points", required=True)
     parser.add_argument("--run", required=True)
     parser.add_argument("--decks", type=Path, required=True, help="the run's trained decks")
+    parser.add_argument(
+        "--against", type=Path, help="another batch's directory, played on the same deals"
+    )
+    parser.add_argument("--against-point", type=int, help="its last point")
     args = parser.parse_args()
+    if (args.against is None) != (args.against_point is None):
+        parser.error("--against and --against-point go together")
     points = [int(point) for point in args.points.split(",")]
     trained = {
         line for line in args.decks.read_text(encoding="utf8").split() if line.startswith("rd-")
     }
-    found = report(args.directory, points, args.run, trained)
+    against = None if args.against is None else (args.against, args.against_point)
+    found = report(args.directory, points, args.run, trained, against)
     (args.directory / "report.json").write_text(json.dumps(found, indent=1) + "\n", encoding="utf8")
     print(shown(found, points))
 
