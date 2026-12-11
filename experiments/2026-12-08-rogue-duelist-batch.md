@@ -1,6 +1,6 @@
 # Rogue Duelist's decks, a batch from batch seven
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-04, as the first step of a network for Rogue Duelist's game: its decks
 first, in plain duels, by gen 1's batch recipe from batch seven's network; the game's own rules
@@ -11,8 +11,7 @@ deck runs on the CUDA machine. Agreed on 2026-12-09: before the tail's trial ins
 batch can be offered to that game sooner; the trial's reading is needed only by the
 distillation's end.
 
-**Last updated:** 2026-12-11 (the batch after this one agreed: their decks only, this batch's
-lists held to its network)
+**Last updated:** 2026-12-11 (read: it gains against their AI, and their decks learn)
 
 The question:
 - Does a batch of Rogue Duelist's decks, taught to batch seven's network as batch seven was
@@ -173,6 +172,30 @@ Told beside, without a mark:
 - the decks that gained most and least;
 - the games their AI could not finish, left out;
 - the hours.
+
+## Results
+
+Read on 2026-12-11 (`analysis/rogue-duelist/batch-one/report.txt`), after 17.3 hours of
+updates:
+
+1. *Against their AI*: it **gains**, +5.0 ± 0.5 points over batch seven on the 141 decks
+   their game fields, on the same deals: 57.2% won against 52.2%, and 61.2% against 56.3%
+   where our side began. Their AI finished every game.
+2. *Their decks learn*: they **learn**, +4.2 ± 0.2 points against batch seven at 6,660
+   updates, the deals paired. At 3,840 updates it was +4.1 ± 0.2, 97% of the gain.
+
+Told beside:
+- The two lists that name a card, never trained, against their AI: `rd-0032` 70.9% for batch
+  seven and 77.0% for the network, `rd-0083` 19.9% and 25.5%.
+- Against their AI, the decks that gained most: `rd-0086` +27.0, `rd-0109` +26.2, `rd-0103`
+  +25.2; least: `rd-0045` −6.0, `rd-0062` −2.8.
+- Against batch seven, most: `rd-0100` +35.9, `rd-0127` +23.4, `rd-0003` +22.7; least:
+  `rd-0019` and `rd-0038` −5.5.
+
+The network plays their decks better than batch seven against their own AI, and half its
+updates gave nearly all of that. Which network their game is offered, this one or a twin
+that trains their lists alone, is decided by
+[the twin's readings](2026-12-11-rogue-duelist-theirs-alone.md).
 
 ## Next step
 
