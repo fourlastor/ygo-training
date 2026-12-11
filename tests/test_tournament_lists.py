@@ -1,0 +1,148 @@
+"""`tools/tournament_lists.py`: the tournament lists a network from nothing trains on, staged
+under neutral names, and the suites it is read on."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+import tournament_lists as tool
+
+from ygo_training.evaluation_suite import checked_evaluation_suite
+from ygo_training.orchestration import evaluation_assignments
+
+DARK_MAGICIAN = 46986414  # a Normal Monster: no script
+DARK_MAGICIAN_PRINTING = 46986409  # another printing of it
+MONSTER_REBORN = 83764718
+MIND_CRUSH = 15800838  # names a card
+UNKNOWN = 1  # no card of the database
+
+
+def record(number: int, main: dict[int, int], extra: dict[int, int] | None = None, **told) -> dict:
+    cards = [
+        {"passcode": code, "copies": copies, "section": "main"} for code, copies in main.items()
+    ] + [
+        {"passcode": code, "copies": copies, "section": "extra"}
+        for code, copies in (extra or {}).items()
+    ]
+    cards.append({"passcode": MONSTER_REBORN, "copies": 3, "section": "side"})
+    return {
+        "deck_id": f"deck-{number:05d}",
+        "event": "YCS Providence 2011",
+        "date": "2011-06-18",
+        "placing": "Top 8",
+        "player": "A Player",
+        "source_type": "historical_tournament",
+        "source_url": "https://example.org/top-8",
+        "cards": cards,
+        **told,
+    }
+
+
+def test_each_step_leaves_out_its_lists() -> None:
+    records = [
+        record(1, {DARK_MAGICIAN: 37, MONSTER_REBORN: 3}),
+        # Not whole: a card not resolved, a Main Deck of 39, an Extra Deck of 16.
+        record(2, {DARK_MAGICIAN: 37})
+        | {"cards": [{"passcode": None, "copies": 1, "section": "main"}]},
+        record(3, {DARK_MAGICIAN: 39}),
+        record(4, {DARK_MAGICIAN: 40}, {DARK_MAGICIAN: 16}),
+        # Not played: a card the engine does not have.
+        record(5, {DARK_MAGICIAN: 39, UNKNOWN: 1}),
+        # The first list again, another printing of the same card: not distinct.
+        record(6, {DARK_MAGICIAN_PRINTING: 37, MONSTER_REBORN: 3}),
+        # Not official: a shop's tournament, an event played online.
+        record(7, {DARK_MAGICIAN: 41}, event="Courtside Galleria Sanctioned Tournament"),
+        record(8, {DARK_MAGICIAN: 42}, event="YCS Castellano (YVD online)"),
+        record(9, {DARK_MAGICIAN: 43}, source_type="historical_simulator_tournament"),
+        # A card that names a card.
+        record(10, {DARK_MAGICIAN: 39, MIND_CRUSH: 1}, event="Regional - London England"),
+        record(11, {DARK_MAGICIAN: 44}, event="WCQ European Championship 2011"),
+    ]
+    kept, left, named = tool.selected(records)
+
+    assert [r["deck_id"] for r, _, _ in kept] == ["deck-00001", "deck-00011"]
+    assert left == {"whole": 8, "played": 7, "distinct": 6, "official": 3, "names no card": 2}
+    assert dict(named) == {MIND_CRUSH: 1}
+
+
+def test_staged_lists_have_neutral_names_and_no_player(tmp_path: Path) -> None:
+    source = tmp_path / "decks.json"
+    source.write_text(
+        json.dumps(
+            [
+                record(330, {DARK_MAGICIAN: 37, MONSTER_REBORN: 3}, {DARK_MAGICIAN: 2}),
+                record(331, {DARK_MAGICIAN: 40}, event="Local tournament"),
+            ]
+        )
+    )
+    folder = tmp_path / "lists"
+    told = tool.stage(source, folder)
+
+    assert told["staged"] == 1 and tool.staged(folder) == ["tl-00330"]
+    listed = tool.load_list(folder / "tl-00330.ydk")
+    assert sorted(listed["main"]) == sorted([DARK_MAGICIAN] * 37 + [MONSTER_REBORN] * 3)
+    assert listed["extra"] == [DARK_MAGICIAN] * 2 and listed["side"] == []
+    table = (folder / "lists.tsv").read_text()
+    assert (
+        "tl-00330\tdeck-00330\tYCS Providence 2011\t2011-06-18\tTop 8\thttps://example.org" in table
+    )
+    assert "Player" not in table and "Player" not in (folder / "tl-00330.ydk").read_text()
+
+    # A staging again leaves a folder as it was; one that would drop a list refuses.
+    assert tool.stage(source, folder)["staged"] == 1
+    (folder / "tl-00999.ydk").write_text("#main\n")
+    with pytest.raises(SystemExit):
+        tool.stage(source, folder)
+
+
+def test_a_champion_plays_the_deals_of_its_pairings() -> None:
+    lists = [f"tl-{n:05d}" for n in range(1, 11)]
+    made = tool.suites(lists, games=4, each=3, seed=7)
+    for suite in made.values():
+        checked_evaluation_suite(suite)
+    pairings = made["pairings.json"]
+    assert len(pairings["cases"]) == len(tool.READ_ON)
+    assert {case["opponent_policy"] for case in made["pilots.json"]["cases"]} == {"ygo-policies"}
+
+    def deals(suite: dict, seed: int) -> dict[tuple[str, str], list[tuple[int, int]]]:
+        """Each pairing's games as evaluate-suite deals them: seed and seat."""
+        found = {}
+        for index, case in enumerate(suite["cases"]):
+            base = seed + int(case.get("seed_index", index)) * 10_000_000
+            opponents = case["opponent"].split(",")
+            for game in evaluation_assignments(opponents, case["games"], base):
+                found.setdefault((case["learner"], game["opponent"]), []).append(
+                    (game["seed"], game["learner_player"])
+                )
+        return found
+
+    every = deals(pairings, 2012)
+    assert len(every) == len(tool.READ_ON) ** 2
+    for deck in tool.READ_ON:
+        champion = made[f"champion-{deck}.json"]
+        theirs = deals(champion, 2012 + champion["seed_offset"])
+        assert len(theirs) == len(tool.READ_ON)
+        assert all(key[1] == deck and every[key] == value for key, value in theirs.items())
+
+    cases = made["lists.json"]["cases"]
+    assert [case["learner"] for case in cases] == lists
+    for case in cases:
+        met = case["opponent"].split(",")
+        assert len(set(met)) == 3 and case["learner"] not in met and case["games"] == 2
+    assert tool.suites(lists, games=4, each=3, seed=7)["lists.json"] == made["lists.json"]
+
+
+def test_a_trial_reads_on_fewer_decks() -> None:
+    made = tool.suites(["tl-00001", "tl-00002"], games=2, each=1, read_on=("chaos", "zombie"))
+    assert sorted(made) == ["champion-chaos.json", "champion-zombie.json", "lists.json",
+                            "pairings.json", "pilots.json"]  # fmt: skip
+    assert made["pairings.json"]["cases"][1]["opponent"] == "chaos,zombie"
+    assert made["champion-zombie.json"]["seed_offset"] == 10_000
+    with pytest.raises(SystemExit):
+        tool.suites(["tl-00001", "tl-00002"], games=3)

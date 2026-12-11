@@ -3173,6 +3173,40 @@ the pace as the network learns (a network from nothing plays duels of some
 37 turns where batch seven's take 15). Agreed on 2026-12-11, on the CUDA
 machine.
 
+### A network from nothing on the tournament lists
+
+```sh
+uv run python tools/tournament_lists.py stage analysis/meta-decks-2011/decks.json \
+  ~/ygo-training/tournament-lists-2011
+SEED=2012 HOURS=2.75 PARTS=run bash experiments/commands/from-nothing.sh
+SEED=2012 PARTS="measure report" bash experiments/commands/from-nothing.sh
+```
+
+stages the lists of 2010-11's official events that a network from nothing
+trains on, then trains and reads it
+([the record](../experiments/2026-12-11-from-nothing-tournament-lists.md)).
+`stage` writes each list as `tl-NNNNN.ydk`, by its record's number, with
+`lists.tsv` beside them: event, date, placing and source page, no player's
+name (the records name players: they stay outside the repository). It keeps
+the lists that are whole, that the engine plays, that are distinct once
+printings are read as their cards, that placed at an official event played
+in person, and that hold no card that names a card. `nearest` tells the
+pool's deck nearest each list; `suites` writes the readings' suites.
+
+`from-nothing.sh` trains from the network of `SEED` as a ring of `OF` runs
+(four; one run alone with `OF=1`), every duel self-play on the staged lists
+(`LISTS`, given to the trainer as `YGO_EXTRA_DECKS`), to `LAST` updates of
+the learner. With `HOURS` a part stops after so many hours, at the end of an
+update, as a queue's pause stops it: a queue's chain of such parts makes the
+run whatever its pace. `measure` reads every point of `POINTS` the learner
+has made: its checkpoint against batch seven, gen 2's student, each deck's
+pilot and each champion of gen 2 on the pool's own lists of the 14
+archetypes the lists play, and beside them against batch seven on the lists
+and against the point before. An opponent not there yet is read by a later
+part. `report` (`tools/from_nothing_report.py`) gives the rates, their
+standard errors over the pairings and the marks fixed before the run; with
+`OTHER`, the other seed's folder, the two runs at the points both made.
+
 ### A rented machine
 
 ```sh

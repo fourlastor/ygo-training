@@ -1,0 +1,101 @@
+"""`tools/from_nothing_report.py`: a network from nothing read at its points, with the marks
+fixed before the run."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+
+import from_nothing_report as tool
+
+DECKS = ("chaos", "zombie")
+
+
+def measure(path: Path, won: dict[tuple[str, str], tuple[int, int, int]]) -> None:
+    """A measure's file: for each pairing, the network's deck first, wins, losses and draws."""
+    cases: dict[str, dict] = {}
+    for (learner, opponent), (wins, losses, draws) in won.items():
+        case = cases.setdefault(f"{learner}-vs-read-on", {"by_opponent": {}})
+        case["by_opponent"][opponent] = {
+            "games": wins + losses + draws,
+            "wins": wins,
+            "losses": losses,
+            "draws": draws,
+        }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"records": [{"evaluation_suite": cases}]}))
+
+
+def every(wins: int, losses: int, draws: int = 0) -> dict[tuple[str, str], tuple[int, int, int]]:
+    return {(a, b): (wins, losses, draws) for a in DECKS for b in DECKS}
+
+
+def test_rates_marks_and_two_runs(tmp_path: Path) -> None:
+    out, other = tmp_path / "a", tmp_path / "b"
+    # The pilots: under half at 2, at half at 4 (reached, not past), well over at 8 (past).
+    measure(out / "2/pilots.json", every(6, 10))
+    measure(
+        out / "4/pilots.json",
+        every(8, 8) | {("chaos", "chaos"): (10, 6, 0), ("zombie", "zombie"): (6, 10, 0)},
+    )
+    won = every(14, 2)
+    won[("chaos", "chaos")] = (12, 4, 0)
+    measure(out / "8/pilots.json", won)
+    # Batch seven: draws count as half; at half, reached and not past.
+    measure(
+        out / "8/batch-seven.json",
+        every(6, 6, 4) | {("chaos", "zombie"): (8, 4, 4), ("zombie", "chaos"): (4, 8, 4)},
+    )
+    # One champion of two measured: no rate for the champions yet.
+    measure(
+        out / "8/champion-chaos.json",
+        {("chaos", "chaos"): (9, 7, 0), ("zombie", "chaos"): (9, 7, 0)},
+    )
+    (out / "8/champion-zombie.json").write_text(
+        json.dumps({"records": [{"evaluation_suite": {"chaos-vs-zombie": {"error_type": "X"}}}]})
+    )
+    # The point before: lost by more than two standard errors.
+    lost = every(3, 13)
+    lost[("chaos", "zombie")] = (4, 12, 0)
+    measure(out / "8/before.json", lost)
+    measure(other / "8/batch-seven.json", every(4, 12))
+
+    told = tool.report(out, [2, 4, 8], 520, other)
+    pilots = {point: found["readings"]["pilots"] for point, found in told["points"].items()}
+    assert pilots["2"]["rate"] == pytest.approx(6 / 16) and pilots["2"]["error"] == 0
+    assert pilots["8"]["rate"] == pytest.approx((3 * 14 + 12) / 64)
+    assert pilots["8"]["error"] == pytest.approx((0.125 / 2) / 2)  # sd of (0.75, .875 x3) / sqrt 4
+    assert pilots["8"]["pairings"] == 4 and pilots["8"]["games"] == 64
+    assert told["marks"]["pilots"]["reached"] == {"after": 2 * 520, "by": 4 * 520, "point": 4}
+    assert told["marks"]["pilots"]["past"] == {"after": 4 * 520, "by": 8 * 520, "point": 8}
+    assert told["points"]["8"]["readings"]["batch-seven"]["rate"] == pytest.approx(0.5)
+    assert told["marks"]["batch-seven"]["reached"]["point"] == 8
+    assert told["marks"]["batch-seven"]["past"] is None
+    assert "champions" not in told["points"]["8"]["readings"]
+    assert told["points"]["8"]["champions measured"] == 1
+    assert told["marks"]["student"] == {"reached": None, "past": None}
+    assert told["losses to the point before"] == [{"point": 8, "before": 4}]
+    assert told["two runs"]["8"]["difference"] == pytest.approx(0.5 - 0.25)
+    assert told["two runs"]["8"]["pairings"] == 4
+    text = tool.shown(told)
+    assert "champions: 1 measured, not all yet" in text and "loses to 4" in text
+
+
+def test_the_champions_together_once_all_are_measured(tmp_path: Path) -> None:
+    measure(
+        tmp_path / "2/champion-chaos.json",
+        {("chaos", "chaos"): (16, 0, 0), ("zombie", "chaos"): (8, 8, 0)},
+    )
+    measure(
+        tmp_path / "2/champion-zombie.json",
+        {("chaos", "zombie"): (0, 16, 0), ("zombie", "zombie"): (8, 8, 0)},
+    )
+    told = tool.report(tmp_path, [2], 520)
+    champions = told["points"]["2"]["readings"]["champions"]
+    assert champions["rate"] == pytest.approx(0.5) and champions["pairings"] == 4
+    assert told["marks"]["champions"]["reached"] == {"after": 0, "by": 2 * 520, "point": 2}
