@@ -832,7 +832,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     much stronger opponent, which has its worth, but not a stronger network, and a
     stronger network is the goal.
 
-## Settled: not to test again without a new reason
+## Settled on batch seven's line, to test again from nothing
+
+Agreed on 2026-12-11. Each of these was read on batch seven's line or on a copy of the
+pilots, starts the copies made sure
+([2026-12-11](../experiments/2026-12-11-lineage-sureness.md)), and gen 3 starts from
+nothing (27). A change that acts through exploration or through credit has little to act
+on where most answers are never sampled. So each is to be tested again from nothing,
+among the changes gen 3 tests there: the run from nothing gives them the development
+machine's card once its second seed ends
+([its record](../experiments/2026-12-11-from-nothing-tournament-lists.md)). The
+entropy bonus's reading (6) is of the same kind. On batch seven's line they stand.
 
 - **Champions twice as wide:** +0.24 ± 0.22 points at 960 updates, at 1.7 times the
   card's time ([2026-11-25](../experiments/2026-11-25-wide-champions.md)).
