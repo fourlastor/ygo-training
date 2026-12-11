@@ -135,6 +135,8 @@ measures where the sureness was made, not what it costs.
 Agreed on 2026-12-11, after the reading:
 - No copy of the pilots to start from. At today's speed the time it saves does not pay for
   the sureness it leaves.
+- Gen 3 starts from nothing, not from gen 2, whose networks carry this sureness. Gen 2 stays
+  what the run from nothing is read against.
 - Imitation stays for distillation. There a student learns its teachers' probabilities
   (`_teacher_cross_entropy` in `ygo_training/optimization.py`), which draws it to their
   sureness and not past it. Both copies of this line imitated first choices.

@@ -162,6 +162,10 @@ Most of the changes can be read at the pool's scale in one of two places.
        read in the same gate, add nothing to the head of the answer.
      - It closes the family on this deck's data only: a second searched deck is the check it
        does not make.
+   - Set aside on 2026-12-11, when gen 3 was agreed to start from nothing (27). The
+     sureness its arms would correct on gen 2's champions was made by the copies
+     ([2026-12-11](../experiments/2026-12-11-lineage-sureness.md)). Whether a start from
+     nothing needs a floor is read from the run from nothing's network search reading.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
@@ -754,8 +758,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       favoured by more than 3%, and in no direction the seeds share (their biases by kind
       correlate at +0.10). Their value heads give 0.48 to 0.52 by seed, alike at every
       decision. Batch seven's entropy on the same decisions is 0.29 of a uniform choice's.
-    - Open: gen 3 from nothing, or from gen 2, continued as the plan above has it or
-      distilled. A network taught by gen 2 learns the pilots' rules as gen 2 plays them.
+    - Agreed on 2026-12-11: from nothing, not from gen 2.
+      - Gen 2's networks descend from the copies and carry their sureness. It reaches cards
+        they never trained, and PPO on the same decks does not take it away. A student
+        distilled from them is drawn to it.
+      - Gen 2 stays what the run from nothing is read against, and the release.
+      - Until then this was open: from nothing, or from gen 2, continued as the plan above
+        has it or distilled. A network taught by gen 2 learns the pilots' rules as gen 2
+        plays them.
       - For a start from nothing: OpenAI Five's Rerun, trained from nothing with the final
         settings, won 98% of its games against the network carried through the earlier
         ones, on about a fifth of its compute (Berner et al. 2019, arXiv 1912.06680).
@@ -763,10 +773,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         26 comes first or with it. And the cost is past the pilots' level: ygo-agent's
         released network of 32 decks took over a hundred million games, and a champion of
         gen 2 is about half a million duels (960 updates of 520), of some five hundred.
-      - Read: the floor's arms (6), whether a policy's sureness is corrected where it
-        stands; then a run from nothing, staged over weeks and continued while its curve
-        can still cross. A gen 3 of another shape (1, 2, 15, 20, 21) carries no weights
-        over in any case.
+      - Read: the run from nothing, staged over weeks and continued while its curve can
+        still cross. The floor's arms (6) were to come first; they were set aside with the
+        agreement above. A gen 3 of another shape (1, 2, 15, 20, 21) carries no weights over
+        in any case.
       - The run's measure, agreed on 2026-12-10: how many duels a network from nothing
         takes to reach gen 1's strength and gen 2's, with neither in its training, no duel
         against them and nothing taught by them, so that it does not become their
