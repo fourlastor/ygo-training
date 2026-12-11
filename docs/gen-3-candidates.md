@@ -213,6 +213,10 @@ Most of the changes can be read at the pool's scale in one of two places.
   ([the active record](../experiments/2026-11-17-champions-distilled.md), its next step).
   What gen 3 does after its own distillation follows from that reading. Its case for and
   against, as first written, is in 3d66e534.
+  - Withdrawn on 2026-12-12, before it ran: gen 2 ends with the distillation of every deck,
+    and gen 3 starts from nothing (27), so the trial has nothing to decide
+    ([its record](../experiments/2026-12-03-self-play-tail.md)). Whether gen 3 takes PPO
+    after a distillation of its own is left to gen 3.
 
 ## Beyond the decks and pairings trained on
 
@@ -253,7 +257,7 @@ Most of the changes can be read at the pool's scale in one of two places.
         - No arm is run on that reading. Whether a table of records helps a network that
           reads it from the start is left to an arm, as it was for the text.
       - Set aside on 2026-12-09: its arm comes after Rogue Duelist's batch and the tail's
-        trial. The records, and their reading as names and vectors
+        trial (the tail withdrawn on 2026-12-12). The records, and their reading as names and vectors
         (`tools/card_identities.py`), are ready for it.
 12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
@@ -811,8 +815,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         duels an hour of this kind, so a week holds some 140 million, shared by the arms. A
         single arm takes a whole machine through the ring (10), on main since 2026-12-10. A
         lone run from nothing, four side by side and a ring of the four are timed on the
-        CUDA machine once the distillation of every deck is measured, while the tail trial
-        runs (agreed on 2026-12-11; `experiments/commands/ring-timing.sh`).
+        CUDA machine once the distillation of every deck is measured (agreed on 2026-12-11;
+        `experiments/commands/ring-timing.sh`).
       - Once as strong as gen 1, it is the first opponent from outside batch seven's
         lineage. Gen 2's champions train against batch seven and are read against it. Read
         against each other they meet most of batch seven's habits again, so a gain that

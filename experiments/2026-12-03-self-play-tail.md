@@ -1,6 +1,7 @@
 # A tail of self-play after the distillation, the teachers held
 
-**Status:** FUTURE
+**Status:** INVALIDATED (withdrawn on 2026-12-12, before it ran: gen 2 ends with the
+distillation of every deck; see the last section)
 
 **Proposed:** 2026-12-03, after Distral (Teh et al., 2017), as the step after gen 2's
 distillation of every deck where its student still keeps less than its champions' gains
@@ -11,8 +12,7 @@ run. Its design
 and readings were agreed the same day, before it runs; only its student waits on the 256's
 readings.
 
-**Last updated:** 2026-12-11 (its student chosen, `37m-record`; run on the development machine's
-card after the Rogue Duelist batch and its twin, so the distillation of every deck ends before it)
+**Last updated:** 2026-12-12 (withdrawn before it ran)
 
 The question:
 - After the distillation, does a tail of self-play with PPO's policy term on, each seat still
@@ -155,3 +155,18 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
 - **Before it runs**: on the development machine, the student's checkpoint at 4,096 updates
   with its optimizer's state and its mean, copied from the CUDA machine; the teachers and
   the 256's measures are there.
+
+## Withdrawn (2026-12-12)
+
+Agreed on 2026-12-12, before it ran: gen 2 ends with the distillation of every deck, and
+nothing is trained further on its line.
+- Gen 3 starts from nothing, not from gen 2 (agreed on 2026-12-11,
+  [where batch seven's sureness was made](2026-12-11-lineage-sureness.md)). Gen 2's networks
+  carry the copies' sureness, and gen 2 stays what the run from nothing is read against.
+- This trial decided whether the distillation of every deck takes a tail. With gen 2 ended
+  at the distillation, it has nothing to decide.
+- Nothing of it ran. What was built for it stays: the quarter measure, which the
+  distillation of every deck takes; `FROM` and `FROM_POINT` in `champions-distilled.sh`;
+  `experiments/commands/self-play-tail.sh` and `tools/self_play_tail_report.py`.
+- The distillation's student is read instead for its sureness beside batch seven's line
+  ([the active record](2026-11-17-champions-distilled.md), the student's sureness).

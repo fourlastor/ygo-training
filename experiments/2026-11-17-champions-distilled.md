@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-09 (active; agreed: the distillation of every deck makes 8,192 updates, its design and readings fixed before it runs; 2026-12-08, agreed: the distillation of every deck is one run, taught on-policy from its champions, not from a record, at `37m`'s width once a student eight times as wide was read; on 2026-12-06 read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-12 (active; agreed: gen 2 ends with the distillation of every deck, the tail of self-play withdrawn before it ran; the student's sureness to be read beside batch seven's line, its readings fixed before it is read; 2026-12-09, agreed: the distillation of every deck makes 8,192 updates, its design and readings fixed before it runs; 2026-12-08, agreed: the distillation of every deck is one run, taught on-policy from its champions, not from a record, at `37m`'s width once a student eight times as wide was read; on 2026-12-06 read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1233,9 +1233,81 @@ What it decides:
   where the tail's trial pays.
 - **Otherwise**: what follows is weighed with the third reading before the tail.
 
+Agreed on 2026-12-12, before it was read: gen 2 ends with this distillation. The tail is
+withdrawn before it ran ([its record](2026-12-03-self-play-tail.md)): gen 3 starts from
+nothing ([where batch seven's sureness was made](2026-12-11-lineage-sureness.md)), so
+nothing is trained further on gen 2's line. The student at 8,192 is gen 2's network, or the
+one at 4,096 where the third reading says it falls.
+
 Told beside, without a mark: every reading at 4,096 updates; the decks held out, the
 student's gain over batch seven's network; the divergence from the teachers over the
 updates; the seconds an update and the hours.
+
+### The student's sureness (fixed on 2026-12-12, before it was read)
+
+Agreed on 2026-12-12: whether distilling the champions into one network kept the sureness of
+batch seven's line. It is read as
+[where batch seven's sureness was made](2026-12-11-lineage-sureness.md) read that line, with
+four readings more. Gen 1's batches mixed distillation with PPO over hundreds of new decks,
+and loosened the sureness most. This student is distilled alone, with PPO's policy loss off,
+and learns its teachers' probabilities, not their first choices. It is five times as wide as
+each teacher, and holds 512 of them.
+
+- **The decisions**:
+  - that record's two sets, on its 67 decks. The pilots' set has the pilots on both seats,
+    134,940 decisions. Batch seven's set has batch seven on the watched seat by its first
+    choices, 152,174 decisions.
+  - The pilots' games of the other 28 of the 32 decks held out, dealt as that record's games
+    were: each deck against itself and the thirteen, from each seat, its seat watched. Four
+    of the 32 are among the 67 (`exodia`, `fortune-lady`, `nordic`, `toon`).
+  - The network search's decisions of `game-0104`'s champion at 960 updates: 31,429 of 514
+    games (`analysis/search-teacher/960/labels.jsonl.gz`, with the views they were packed
+    from). At 1,071 of them the search left the champion's first choice for another of its
+    six likeliest answers. That champion is the student's teacher of `game-0104`, checked by
+    its file against the one the student was taught by.
+- **The networks**:
+  - the student at 4,096 and at 8,192 updates, the means measured;
+  - its teachers: the champion of each of the 63 taught decks among the 67, each on its own
+    deck's decisions;
+  - batch seven, read in that record. The student's start is batch seven widened, which
+    plays as batch seven does (`tools/widen_checkpoint.py`).
+  - Beside: `37m-record` at 4,096 updates, half the decks at as many duels a deck, taught from
+    a record.
+- **Read**, over every decision and by the kind of decision, as that record split them:
+  1. *Sureness, paired.* At each decision of the 63 taught decks, the student's entropy less
+     its teacher's. Beside it, that record's two shares: decisions whose likeliest answer has
+     99.9% or more, and other answers under one in a million.
+  2. *Where they differ.* At each of those decisions, the divergence of the student from its
+     teacher, the teacher's chances against the student's (the direction the distillation
+     lowers). Each kind's share of the whole is told beside its share of the decisions.
+  3. *Taught decks against held out.* The student's entropy and two shares on the 32 decks
+     held out, against those on the taught decks. Each is read less batch seven's at the same
+     decisions, which takes away what is the decks' own. Less sure on the decks held out: it
+     is sure where it was taught. As sure: it is as sure where it was not.
+  4. *Whether the sureness is earned.* Where the search left the champion's first choice,
+     the share of decisions at which a network gives the search's answer under 5%. The
+     champion gave it under 5% at 894 of the 1,071 (83%). The same is read for the student
+     and for batch seven, paired by decision.
+- **Errors**: from resampling the decks for 1 to 3, the games for 4. A step between two
+  networks is read on the same draws.
+- **Marks**, the student at 8,192 against its teachers:
+  - 1: the mean entropy and each share, each read on its own. **Kept** within two standard
+    errors of the teachers'. **Looser** where less sure by two. **Surer** where surer by
+    two. A student learning its teachers' probabilities is expected as sure or a little
+    looser. Surer would be the finding. A step that is looser or surer is told by its size.
+    The batches' step from `seventy-one-champions` to batch seven is the line's largest
+    (−14.9 and −23.3 points).
+  - 4: **inherited** where the student's share is within two standard errors of its
+    teacher's; **loosened** where lower by two; **sharper** where higher by two. Batch seven's
+    share is told beside it.
+  - 2 and 3 are told without a mark.
+- **Told beside, without a mark**:
+  - the student at 4,096 against 8,192: whether the sureness grows with the length, as the
+    copy of first choices grew surer from 1,420 updates to 11,360;
+  - the student against batch seven on all 67 decks;
+  - `37m-record` against the student.
+- **When**: once the student's measure ends, on the development machine's processor. Of the
+  63 teachers, 8 are on the development machine; the rest come from the CUDA machine.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
@@ -1321,6 +1393,8 @@ its champions' strength or over it.
 - Agreed the same day: tried first on the student the 256 champions' readings keep, about
   half a day of the CUDA machine, before a much longer run at every deck
   ([A tail of self-play after the distillation](2026-12-03-self-play-tail.md)).
+- Withdrawn on 2026-12-12, before it ran: gen 2 ends with the distillation of every deck
+  (its section above, what it decides).
 
 Agreed on 2026-12-08: the distillation of every deck is one run, taught on-policy from its
 champions as `16m` was, not from a record; this replaces what was agreed on 2026-12-05. A
