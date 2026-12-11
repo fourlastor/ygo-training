@@ -743,7 +743,8 @@ batch seven's network by the batch recipe (`pool-batch.sh`), in plain duels,
 in parts that go on from one another (`TO`), then measures the network
 against batch seven on the card and against Rogue Duelist's AI, beside batch
 seven, on the processor, with the decks the game fields, their clone at the
-commit the lists were staged from
+commit the lists were staged from; its part `itself` plays their AI against
+itself on the same deals, the share a network's is read against
 ([Rogue Duelist's decks, a batch from batch seven](../experiments/2026-12-08-rogue-duelist-batch.md)).
 `tools/rogue_duelist_report.py` reads it.
 
@@ -4511,6 +4512,20 @@ uv run python tools/outside_duels.py play NETWORK-VS-PILOT.json --checkpoint CHE
 uv run python tools/outside_duels.py play PILOT-VS-AI.json --pilot \
     --bridge PATH/tools/edopro_ai_bridge.mjs --decks A.ydk B.ydk ...
 uv run python tools/outside_duels.py yardstick NETWORK-VS-AI.json PILOT-VS-AI.json NETWORK-VS-PILOT.json
+```
+
+With `--itself` our side is the outside AI as well, a second instance of it
+playing our lists, each seat's prompts to its own: what a deck wins in the
+AI's own hands, on the deals a network's games were played on (the same
+`--seed` and `--games`). Every pairing is played on the same seeds, and a seed
+fixes the shuffle, so a few seeds tilt every pairing alike: Rogue Duelist's AI
+won 51.6% for our side against itself on the batch's two seeds, 56.0% in the
+mirrors. A network's share is read against the AI's own on the same deals,
+not against half:
+
+```sh
+uv run python tools/outside_duels.py play ITSELF.json --itself \
+    --bridge PATH/tools/edopro_ai_bridge.mjs --decks A.ydk B.ydk ...
 ```
 
 A seat of an episode can be played by a program outside it (`"control":

@@ -195,9 +195,33 @@ Told beside:
   in the games where both sides play them. Batch seven wins 55.5% of them against their AI as
   it plays now, where it won 62.7% in November, when their AI could not play 142 of its cards;
   the network wins 60.5%, the same +5.0 points.
+- Read afterwards, beside their AI's own play: their AI against itself on the same deals
+  (`tools/outside_duels.py play --itself`, the part `itself`) wins 51.6% for our side, not
+  half, and 56.0% in the mirrors. Every pairing is played on the same two seeds, and a seed
+  fixes the shuffle, so its tilt adds up over the decks: the side that begins wins 52.1% under
+  2012 and 55.3% under 2013, and our side begins under 2013. Their AI plays a deal alike
+  whichever side is ours: 22 of its games played again with the two roles swapped were each
+  the same game. Against their AI's own play on the same deals, batch seven is +0.7 ± 0.9
+  points and the network +5.6 ± 0.8: +2.8 ± 1.2 with the 42 decks of their game's tier 1,
+  +8.0 ± 1.8 with tier 2's 39, +7.4 ± 1.5 with tier 3's 40, +5.5 ± 4.0 with tier 4's 9 and
+  +1.6 ± 1.6 with the 11 it leaves untiered. A share against their AI on these deals is read
+  against their AI's own, not against half; the network over batch seven was always on the
+  same deals and stands.
+- Each deck's mirror on 64 deals (seeds 2012 to 2075, half with each side first), the three
+  players on the same deals (`analysis/rogue-duelist/batch-one/mirrors/`): their AI against
+  itself 50.1%, the tilt gone with 64 seeds; batch seven 52.2%, +2.1 ± 1.1 points over their
+  AI's own play; the network 59.5%, +9.4 ± 1.0 over it and +7.3 ± 0.7 over batch seven. By
+  two errors the network is over their AI with 44 decks and under it with 5, and under batch
+  seven with none. It trails their AI with the weakest decks: the seven tutorial decks
+  (`rd-0147` to `rd-0153`, untiered), where batch seven won as little as 9.4% (`rd-0152`,
+  their AI 53.1%) and the network gained most (+29.7 there) yet stays at or under their AI
+  on all seven (by two errors on `rd-0149`, −15.6, and `rd-0152`, −14.1); and two of tier 1
+  (`rd-0087` −9.4, `rd-0199` −14.1) and one of tier 4 (`rd-0096` −12.5).
 
-The network plays their decks better than batch seven against their own AI, and half its
-updates gave nearly all of that. Which network their game is offered, this one or a twin
+The network plays their decks better than batch seven against their own AI, and better than
+their AI plays them itself (+5.6 points, +9.4 in their mirrors, where batch seven is +0.7 and
++2.1), and half its updates gave nearly all of that; the tutorial decks it still plays worse
+than their AI does. Which network their game is offered, this one or a twin
 that trains their lists alone, is decided by
 [the twin's readings](2026-12-11-rogue-duelist-theirs-alone.md).
 
