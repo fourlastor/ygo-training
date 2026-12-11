@@ -11,8 +11,8 @@ run. Its design
 and readings were agreed the same day, before it runs; only its student waits on the 256's
 readings.
 
-**Last updated:** 2026-12-09 (its student chosen, `37m-record`; run on the development machine's
-card after the Rogue Duelist batch, while the distillation of every deck runs)
+**Last updated:** 2026-12-11 (its student chosen, `37m-record`; run on the development machine's
+card after the Rogue Duelist batch and its twin, so the distillation of every deck ends before it)
 
 The question:
 - After the distillation, does a tail of self-play with PPO's policy term on, each seat still
@@ -107,6 +107,10 @@ For each arm at 512 and at 1,024 updates, the 256 decks pooled and by cluster:
   ([Rogue Duelist's decks](2026-12-08-rogue-duelist-batch.md)), so that batch can be offered
   to that game sooner. The distillation of every deck runs for days; this reading is needed
   only by its end.
+- Agreed on 2026-12-11: after that batch's twin with their lists alone, on the same card
+  ([its record](2026-12-11-rogue-duelist-theirs-alone.md)). The distillation of every deck,
+  faster than reckoned, then ends before this reading, and its tail waits for it; the CUDA
+  machine times runs from nothing meanwhile (docs/gen-3-candidates.md, 27).
 - The two arms one after the other: each holds the 256 teachers on the card, which a 16M
   student's distillation filled to 8.8 GB of 12. Kept to the cards' rows (from 2026-12-07), a
   teacher takes 6.3 MiB, 1.6 GiB for the 256. Then their measures. The arms' hours are timed on

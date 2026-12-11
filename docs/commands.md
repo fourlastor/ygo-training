@@ -3155,6 +3155,24 @@ with two and three runs on the processor: every pass a small step from the
 one before across two launches, one starting network, Adam's count carried
 on, and a stop asked mid-launch ending every run at the same update.
 
+```sh
+bash experiments/commands/ring-timing.sh
+```
+
+times runs from nothing laid out three ways on one machine, for gen 3's
+arms (docs/gen-3-candidates.md, 27): one run alone with the machine's
+`THREADS`, `OF` runs side by side through MPS with `THREADS / OF` each, and
+the same `OF` runs as a ring. The recipe is self-play on the 512 decks that
+take a learner's seat in gen 2, 520 duels an update, the batches' settings
+for speed. The lone run makes `UPDATES` updates (180), each of the others
+`UPDATES / OF`, so the ring's learner makes as many passes as the lone run;
+all begin from the network of `SEED`. `tools/ring_timing.py` reads them past
+each run's first `WARM` updates: the updates an hour of the machine and of a
+learner, duels and decisions an hour, and the duels' mean turns, which set
+the pace as the network learns (a network from nothing plays duels of some
+37 turns where batch seven's take 15). Agreed on 2026-12-11, on the CUDA
+machine.
+
 ### A rented machine
 
 ```sh
