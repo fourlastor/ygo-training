@@ -11,8 +11,8 @@ deck runs on the CUDA machine. Agreed on 2026-12-09: before the tail's trial ins
 batch can be offered to that game sooner; the trial's reading is needed only by the
 distillation's end.
 
-**Last updated:** 2026-12-10 (the run begun, on their decks at 4bd2264: 213 of their 216 lists
-trained, one with a card of their game's own left out)
+**Last updated:** 2026-12-11 (the batch after this one agreed: their decks only, this batch's
+lists held to its network)
 
 The question:
 - Does a batch of Rogue Duelist's decks, taught to batch seven's network as batch seven was
@@ -138,6 +138,26 @@ Agreed on 2026-12-09, beyond the gain:
       AutoTavern's exam libraries were never trained against
       ([arXiv 2610.33845](https://arxiv.org/abs/2610.33845)).
 - **Their game's rules as inputs of their own** stay a step of their own.
+
+Agreed on 2026-12-11, for the batch after this one:
+- **Their decks only, held from batch to batch.** This batch holds the pool's decks, as batch
+  seven's recipe does, but a network for their game needs only their decks kept: the hold
+  that counts is of their decks, from one batch to the next. This batch's readings are on
+  their decks only, and it runs as designed.
+- **The next batch**, at the next fetch of their lists, from this batch's network:
+  - new decks: the lists new or changed since this batch's commit;
+  - old decks: this batch's lists unchanged, held to this batch's network, as batch seven
+    held the pool's decks to its start;
+  - the pool's decks and `seventy-one-champions` left out. Their cards are not their game's,
+    yet they take 43% of this batch's seats, and a new deck meets one of them in 57% of its
+    games, mirrors aside.
+  - `experiments/commands/pool-batch.sh` always counts the seventy-one among the old decks:
+    it needs a switch to leave them out.
+- **Its readings**: this batch's for its new decks, and the hold: the network head to head
+  against this batch's, frozen, on this batch's lists, with batch seven's marks. It has a
+  record of its own when it is designed.
+- **Later**, not designed: as opponents of their lists in training, the decks their players
+  bring, which the players' replays hold.
 
 Told beside, without a mark:
 - each network's share against their AI, in all and where our side began;
