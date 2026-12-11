@@ -191,6 +191,10 @@ Told beside:
   +25.2; least: `rd-0045` −6.0, `rd-0062` −2.8.
 - Against batch seven, most: `rd-0100` +35.9, `rd-0127` +23.4, `rd-0003` +22.7; least:
   `rd-0019` and `rd-0038` −5.5.
+- Read afterwards, against November's match: of its 35 decks, the 33 their game still fields,
+  in the games where both sides play them. Batch seven wins 55.5% of them against their AI as
+  it plays now, where it won 62.7% in November, when their AI could not play 142 of its cards;
+  the network wins 60.5%, the same +5.0 points.
 
 The network plays their decks better than batch seven against their own AI, and half its
 updates gave nearly all of that. Which network their game is offered, this one or a twin
