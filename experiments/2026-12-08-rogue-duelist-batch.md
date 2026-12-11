@@ -94,7 +94,8 @@ The question:
       deals: 36,992 games a network at 136 decks, 39,762 at 141.
   - *Against batch seven*, on the card:
     - Each trained deck plays batch seven's network at 64 lists drawn at random for it
-      (seed 2012), two games each from both seats (`evaluate-suite`, seed 2012).
+      (seed 2012) from the lists the engine plays, two games each from both seats
+      (`evaluate-suite`, seed 2012). At 4bd2264 that is 215 of the 216, all but `rd-0215`.
     - Batch seven plays it at the start, and the batch's network at 3,840 and 6,660
       updates: 26,496 games a point at 207 trained decks, 27,264 at the run's 213.
   - The pool's own decks are not measured (agreed on 2026-12-08): the network is for their

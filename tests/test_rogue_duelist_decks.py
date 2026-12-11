@@ -88,6 +88,8 @@ def test_a_batch_trains_every_list_but_those_that_name_a_card_or_cannot_be_playe
     assert tool.names_cards(folder) == {"rd-0002": [PROHIBITION], "rd-0003": [PROHIBITION]}
     assert tool.unplayable(folder) == {"rd-0005": [UNKNOWN]}
     assert tool.trained(folder) == ["rd-0001", "rd-0004"]
+    # A list that names a card is played, if not trained.
+    assert tool.playable(folder) == ["rd-0001", "rd-0002", "rd-0003", "rd-0004"]
 
 
 def test_the_lists_the_game_fields_by_their_names(tmp_path: Path) -> None:

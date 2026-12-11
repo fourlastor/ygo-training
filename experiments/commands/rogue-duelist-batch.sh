@@ -19,8 +19,9 @@
 #
 # measure. The mean of the last MEAN_KEPT checkpoints at each of POINTS, and the learning
 # reading on the card (evaluate-suite, AT_ONCE at a time): each trained deck against START at
-# DRAWN of the lists drawn at random for it (OUT/learn-suite.json), two games each from both
-# seats, played by START at 0 and by the mean at each point, into OUT/POINT/learn.json.
+# DRAWN of the lists the engine can play, drawn at random for it (OUT/learn-suite.json), two
+# games each from both seats, played by START at 0 and by the mean at each point, into
+# OUT/POINT/learn.json.
 #
 # ai. START and the mean at the last point against their AI through its bridge (CLONE's
 # tools/edopro_ai_bridge.mjs, run by NODE), with the decks their game fields
@@ -236,19 +237,24 @@ if learners != trained:
 EOF
   fi
   if [ ! -f "$OUT/learn-suite.json" ]; then
-    "${python[@]}" - "$decks" "$lists" "$DRAWN" "$SEED" "$OUT/learn-suite.json" << 'EOF'
+    # An opponent is a list of the run the engine can play: rd-0215 at their commit 4bd2264
+    # holds a card of their game's own, and every duel it met failed (2026-12-11).
+    playable=$("${python[@]}" tools/rogue_duelist_decks.py playable "$LISTS")
+    "${python[@]}" - "$decks" "$lists" "$DRAWN" "$SEED" "$OUT/learn-suite.json" "$playable" \
+      << 'EOF'
 import json
 import random
 import sys
 from pathlib import Path
 
-decks, lists, drawn, seed, output = sys.argv[1:6]
+decks, lists, drawn, seed, output, playable = sys.argv[1:7]
 named = lambda path: [l for l in Path(path).read_text(encoding="utf8").split() if l.startswith("rd-")]
-trained, listed = named(decks), named(lists)
+trained, listed, plays = named(decks), named(lists), set(playable.split())
 chance = random.Random(int(seed))
 cases = []
 for deck in trained:
-    met = sorted(chance.sample([other for other in listed if other != deck], int(drawn)))
+    met = sorted(chance.sample([other for other in listed if other != deck and other in plays],
+                               int(drawn)))
     cases.append({"name": f"{deck}-vs-each-checkpoint", "learner": deck, "opponent": ",".join(met),
                   "opponent_policy": "checkpoint", "games": 2})
 suite = {"name": "rogue-duelist-learn", "primary": cases[0]["name"], "cases": cases}

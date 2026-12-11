@@ -171,6 +171,13 @@ def unplayable(folder: Path, policies: Path = POLICIES) -> dict[str, list[int]]:
     return found
 
 
+def playable(folder: Path, policies: Path = POLICIES) -> list[str]:
+    """The lists of FOLDER the engine can play: every one but those with a card not in its
+    database or one with no script that needs one."""
+    left = unplayable(folder, policies)
+    return [path.stem for path in sorted(folder.glob("rd-*.ydk")) if path.stem not in left]
+
+
 def trained(folder: Path, policies: Path = POLICIES) -> list[str]:
     """The lists of FOLDER a batch trains: every one but those that name a card and those the
     engine cannot play."""
@@ -285,12 +292,17 @@ def main() -> None:
     staging.add_argument("--check", action="store_true")
     training = commands.add_parser("trained")
     training.add_argument("folder", type=Path)
+    playing = commands.add_parser("playable")
+    playing.add_argument("folder", type=Path)
     fielded = commands.add_parser("indexed")
     fielded.add_argument("clone", type=Path)
     fielded.add_argument("folder", type=Path)
     args = parser.parse_args()
     if args.command == "trained":
         print("\n".join(trained(args.folder)))
+        return
+    if args.command == "playable":
+        print("\n".join(playable(args.folder)))
         return
     if args.command == "indexed":
         print("\n".join(indexed(args.clone, args.folder)))
