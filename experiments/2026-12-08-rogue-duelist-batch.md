@@ -233,6 +233,25 @@ Told beside:
   with none or one, +4.4 with six or more. How each game was won, the engine's reason, is kept
   since 8ba165dc (`analysis/rogue-duelist/batch-one/reasons/`, ten decks played again, each
   game the stored one).
+- Read afterwards, how sure the network is of its lines with those three, against their AI's
+  own play of them: the network's decisions traced (`tools/outside_duels.py --trace`,
+  a7b97b60), their AI's recorded games played again and its decisions scored by the network
+  (`analysis/rogue-duelist/batch-one/trace/`, every game the stored one). With each, one route
+  gets next to no probability. With `rd-0035` it is Exodia Necross's setup, its pieces sent to
+  the graveyard: 43% of their AI's picks for Painful Choice are Exodia pieces and 61% of its
+  discards for Graceful Charity, where the network gives them 0.68% and 0.00% and in its own
+  games picks 1% and discards none, discarding Exodia Necross instead (0.61 a game) and
+  setting Contract with Exodia face-down (1.03). Their AI activates Contract with Exodia 0.78
+  times a game and attacks with Exodia Necross 2.47 times, the network 0.02 and 0.05, though
+  where their AI could activate it the network would at 39%. With `rd-0015` the network is the
+  one on a route: it activates Ectoplasmer 4.64 times a game, at 80% where it may, tributing
+  its own monsters, their AI 0.45 times, summoning and attacking instead. With `rd-0100` it
+  attacks with Swarm of Scarabs and Des Lacooda less than half as often as their AI, flips
+  Golem Sentry and Swarm of Scarabs about twice as often, and activates Wall of Revealing
+  Light 0.45 times a game against 0.78, never where their AI does (0.0%). Answers the network
+  gives under 2% are as common among their AI's decisions with decks the network plays
+  better (5.2% with `rd-0103`, 11.3% with `rd-0096`; 5.7% to 12.7% with the three): what
+  tells the three apart is which answers they are, those of the route their AI wins by.
 
 The network plays their decks better than batch seven against their own AI, and better than
 their AI plays them itself (+5.6 points, +9.4 in their mirrors, where batch seven is +0.7 and

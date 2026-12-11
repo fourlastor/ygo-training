@@ -122,6 +122,13 @@ Most of the changes can be read at the pool's scale in one of two places.
      2026-12-04: it is stable, but its policy is flatter and acts sooner at chain windows, as
      the costly bonus of 0.05 did. On 2026-12-05, before the arms, what they tell by the kind
      of decision was added, to show where the forcing moves the network.
+     - A pointed reading for its arms, found on 2026-12-11: three of Rogue Duelist's decks
+       that batch one plays 17 to 21 points worse than their AI, each with a route the network
+       gives next to no probability (Exodia Necross's pieces sent to the graveyard, 0.68% and
+       0.00% where their AI sends them), or is near-certain of another (Ectoplasmer at 80%)
+       ([the batch's record](../experiments/2026-12-08-rogue-duelist-batch.md)). An arm's
+       network against their AI with `rd-0035`, `rd-0100` and `rd-0015`, traced
+       (`tools/outside_duels.py --trace`), tells whether the floor finds such a route.
    - **A larger entropy bonus.**
      - Ours has been 0.01 since September. It was lowered once, to 0.001, with no effect
        ([2026-09-28](../experiments/2026-09-28-value-head-warmup.md)), and never raised.
