@@ -765,6 +765,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         decisive reading, agreed on 2026-12-10, is where batch seven is at home: the pool's
         own lists of those archetypes, which the run from nothing never plays. On the
         tournament lists it is read beside, without a mark.
+      - Its record, proposed on 2026-12-11:
+        [A network from nothing, on the tournament lists of 2010-11](../experiments/2026-12-11-from-nothing-tournament-lists.md).
+        It trains on the 227 lists of official events only (YCS, WCQs and national
+        championships, Worlds, regionals; shop events left out as of unknown strength,
+        agreed on 2026-12-11), checked against their sources on a sample of 23. It is read on
+        the pool's lists of the 14 archetypes those lists genuinely play.
       - Its arms, agreed on 2026-12-10: first among gen 3's tests, as the ones likeliest to
         change what the network becomes. Several at once on each machine, as the lots fill
         one, compared at equal duels; the baseline carried as far as gen 1's own training,
