@@ -272,7 +272,7 @@ Told beside:
   2.07 times a game in batch seven's games to 3.49 (their AI 8.32), while its share rose from
   54.3% to 70.2%.
 - The cards were in batch seven's pool:
-  - Wall of Revealing Light in 19 of its game decks, Painful Choice in 4, Graceful Charity in 6;
+  - Wall of Revealing Light in 18 of its game decks, Painful Choice in 3, Graceful Charity in 5;
   - Contract with Exodia and Exodia Necross in one, `game-0147`, which draws into Exodia;
   - no list with both Painful Choice and Exodia.
 - So the batch's recipe did not make these routes improbable: they already were at its start,
