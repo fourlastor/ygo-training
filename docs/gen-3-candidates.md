@@ -730,6 +730,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       seventy-one's copy grew surer for its last seven eighths of updates, choosing no
       differently. PPO kept the deepest sureness and deepened it only at chain windows. The
       batches loosened it most.
+    - Agreed on 2026-12-11, once that was read: no copy of the pilots to start from. At today's
+      speed the time it saves does not pay for the sureness it leaves. Imitation stays for
+      distillation. There a student learns its teachers' probabilities
+      (`_teacher_cross_entropy` in `ygo_training/optimization.py`), which draws it to their
+      sureness and not past it. Both copies of batch seven's line imitated first choices.
     - The copy saves little. ygo-agent's trainer, from nothing on our card, passed our
       Blue-Eyes pilot in its mirror after 28,000 games, and scored against the pilots what
       their released network scores after 356,000

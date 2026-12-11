@@ -9,7 +9,7 @@ copies made batch seven's next-to-nothing answers so unlikely, by imitating dete
 answers, or PPO did. The stage at which the sureness appears tells which. Also agreed that
 day: the pilots play the decisions.
 
-**Last updated:** 2026-12-11 (read)
+**Last updated:** 2026-12-11 (read; no copy of the pilots to start from, agreed after it)
 
 The question: at which stage of batch seven's line did its answers become near-certain, the
 copies of deterministic first choices or PPO?
@@ -132,12 +132,16 @@ trained, it softened moderate sureness and left the deepest where it was, deepen
 chain windows. Spread over hundreds of new decks, PPO loosened the sureness most. This
 measures where the sureness was made, not what it costs.
 
-Next step, proposed, not agreed:
-- The run from nothing starts with no copy. Its network search reading
-  ([its record](2026-12-11-from-nothing-tournament-lists.md)) tells whether PPO alone makes
-  sureness that costs, chain windows first.
-- Where a gen-3 recipe keeps a copy, two changes are possible:
-  - stop it where its loss stops falling, here an eighth of its updates;
-  - or have it imitate a softened target.
-- PPO from such a copy, beside PPO from the standard copy, would tell what the sureness costs
-  in strength.
+Agreed on 2026-12-11, after the reading:
+- No copy of the pilots to start from. At today's speed the time it saves does not pay for
+  the sureness it leaves.
+- Imitation stays for distillation. There a student learns its teachers' probabilities
+  (`_teacher_cross_entropy` in `ygo_training/optimization.py`), which draws it to their
+  sureness and not past it. Both copies of this line imitated first choices.
+
+Next step: the run from nothing, with no copy
+([its record](2026-12-11-from-nothing-tournament-lists.md)).
+- Its network search reading tells whether PPO alone makes sureness that costs, chain
+  windows first.
+- Its duels to each mark, beside what gen 1 took, tell whether a start without a copy
+  learns faster: an answer that is never sampled is never explored.
