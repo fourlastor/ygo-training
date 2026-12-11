@@ -217,6 +217,22 @@ Told beside:
   their AI 53.1%) and the network gained most (+29.7 there) yet stays at or under their AI
   on all seven (by two errors on `rd-0149`, −15.6, and `rd-0152`, −14.1); and two of tier 1
   (`rd-0087` −9.4, `rd-0199` −14.1) and one of tier 4 (`rd-0096` −12.5).
+- Read afterwards, the decks the network plays worse than their AI against the 141, 282 games
+  each, the steadier reading of a deck than its mirror: under their AI by two errors with 4,
+  over it with 63. Three of the four win by something other than attacking: `rd-0100`, a
+  flip-control lock (Gravity Bind, Level Limit - Area B, Wall of Revealing Light, Threatening
+  Roar), −21.3 ± 2.7, their AI winning 91.5% with it; `rd-0015`, damage by tributing
+  (Ectoplasmer, Cannon Soldier), −21.3 ± 3.4; `rd-0035`, Exodia Necross, its pieces sent to
+  the graveyard, −17.0 ± 3.1, with which their AI never wins by Exodia and the network wins 25
+  of its 46 by it. The fourth, `rd-0205`, a plain beatdown deck, −7.4 ± 2.9. Of the mirrors'
+  lowest, only `rd-0035` is under their AI against the 141. The other decks with a card that
+  wins the duel are played better than their AI: the three that draw into Exodia, +3.1 to
+  +15.6, more of their wins by Exodia (batch seven decked itself out in 58 of `rd-0103`'s 282
+  games, the network in 9), and the three with Destiny Board, +2.9 to +31.6, their AI never
+  winning by the Board. By the count of stall cards in a deck the network's lead holds: +4.6
+  with none or one, +4.4 with six or more. How each game was won, the engine's reason, is kept
+  since 8ba165dc (`analysis/rogue-duelist/batch-one/reasons/`, ten decks played again, each
+  game the stored one).
 
 The network plays their decks better than batch seven against their own AI, and better than
 their AI plays them itself (+5.6 points, +9.4 in their mirrors, where batch seven is +0.7 and
