@@ -383,3 +383,48 @@ def test_a_games_search_is_its_own_however_many_duels_play_it(monkeypatch) -> No
     assert search(3) == alone
     with pytest.raises(SystemExit, match="copies"):
         search(5)
+
+
+@needs_the_environment
+def test_games_shared_out_among_processes_are_put_together_as_one_process_plays_them(
+    monkeypatch,
+) -> None:
+    # With --shards, each process searches every SHARDS-th game (`play_shards`), and `together`
+    # puts their outputs back as one process's: the same games, decisions in the same order, and
+    # the same plays summed.
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool
+
+    monkeypatch.setattr(tool, "scores_of", row_scores)
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+
+    def search(some: list) -> dict:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096,
+            copies=2,
+        )
+        slots = tool.slots_for(len(some), 2, 2)
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=slots, groups=tool.GROUPS) as pool,
+        ):
+            ends, decisions, stats = tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", some, args,
+                describer(environment), pool.choice_names,
+            )
+        seconds = {"plain": 1.0, "searched": 2.0, "spent": {"network_seconds": 1.0}}
+        return {"games": ends, "decisions": decisions, "played": dict(stats), "seconds": seconds}
+
+    alone = search(games)
+    shared = tool.together([search(games[shard::2]) for shard in range(2)], games)
+    assert len({decision["game"] for decision in alone["decisions"]}) > 1
+    assert shared["games"] == alone["games"]
+    assert shared["decisions"] == alone["decisions"]
+    assert shared["played"] == alone["played"]
+    assert shared["seconds"]["by_shard"] == [2.0, 2.0]
+    assert shared["seconds"]["spent"] == {"network_seconds": 2.0}

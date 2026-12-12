@@ -4,7 +4,7 @@
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
         [--z 1.645] [--most N] [--withhold MOMENT ...] [--copies 8] [--threads 24] [--slots 256] \\
-        [--device cuda]
+        [--shards 3] [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
 
@@ -40,7 +40,12 @@ The searched games are played at once, each in COPIES duels alike, and each sear
 decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
 (`Pool::save` in crates/ygo-env), plays an answer on from it in a world, goes back to it and plays
 the next (`Pool::resume`); none is played again from the deal. A game's results are its own,
-whatever else is played beside it and however many duels play it.
+whatever else is played beside it and however many duels play it. The games are shared out among
+SHARDS processes, each with its share of THREADS, and their outputs put together as one search's:
+one process's main thread, which packs, copies and passes the rounds through the networks, is what
+a search waits on, its pool's threads idle most of the time. On the development machine, three
+processes searched twice as many decisions as one in the same time (21,246 decisions a second
+against 10,680, of the same games, on 12 threads), their threads then busy all the time.
 
 `report` tells the searched games' rate against the plain games', game by game; how often the
 search left the first choice, for answers of which chance and of which kind; the leads judged in
@@ -600,7 +605,7 @@ def search_games(
         if time.perf_counter() - told_at >= 300:
             told_at = time.perf_counter()
             print(
-                f"{len(decided_at)} decisions searched, {sum(going)} games going, "
+                f"{shard_of(args)}{len(decided_at)} decisions searched, {sum(going)} games going, "
                 f"{(told_at - began) / 3600:.2f} h\n"
                 + spent_line({**SPENT, "decisions": stats["decisions"]}, told_at - began),
                 flush=True,
@@ -633,6 +638,8 @@ def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> d
     kept = {
         "game": int(game["index"]),
         "opponent": str(game["opponent"]),
+        # The game's answers before it, both seats'.
+        "before": int(task["cut"]),
         "turn": int(view["turn"]),
         "kind": SEARCHED[task["kind"]],
         "answers": len(view["choices"]),
@@ -688,7 +695,88 @@ def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]
     return name, learner, games
 
 
+def shard_of(args: argparse.Namespace) -> str:
+    """What a line of a shard's process begins with: nothing where the games are not shared out."""
+    return "" if getattr(args, "shard", None) is None else f"shard {args.shard}: "
+
+
+def together(outputs: list[dict[str, Any]], games: list[dict[str, Any]]) -> dict[str, Any]:
+    """The outputs of the processes `games` were shared out among, as one process's: its games
+    and decisions in its order, what was played summed, and the time each spent searching."""
+    order = {int(game["index"]): place for place, game in enumerate(games)}
+    played: Counter = Counter()
+    spent: Counter = Counter()
+    for found in outputs:
+        played.update(found["played"])
+        spent.update(found["seconds"]["spent"])
+    return {
+        **outputs[0],
+        "seconds": {
+            "plain": max(found["seconds"]["plain"] for found in outputs),
+            "searched": max(found["seconds"]["searched"] for found in outputs),
+            "spent": dict(spent),
+            "by_shard": [found["seconds"]["searched"] for found in outputs],
+        },
+        "played": dict(played),
+        "games": sorted(
+            (game for found in outputs for game in found["games"]), key=lambda game: order[game["index"]]
+        ),
+        "decisions": sorted(
+            (decision for found in outputs for decision in found["decisions"]),
+            key=lambda decision: (decision["before"], order[decision["game"]]),
+        ),
+    }
+
+
+def play_shards(args: argparse.Namespace) -> None:
+    """`play` in SHARDS processes, each with every SHARDS-th game from its own and its share of the
+    threads, their outputs put together in OUTPUT as one process's: the games and decisions in its
+    order, what was played summed, and the time each process spent searching."""
+    import multiprocessing
+    import multiprocessing.connection
+    import shutil
+    import tempfile
+
+    _, _, games = suite_games(args)
+    context = multiprocessing.get_context("spawn")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    # The processes' outputs, kept until theirs together is written: a failure after hours of
+    # searching leaves them to read.
+    kept = Path(tempfile.mkdtemp(dir=args.output.parent, prefix=f".{args.output.stem}-shards-"))
+    shards = []
+    for shard in range(args.shards):
+        given = argparse.Namespace(**vars(args))
+        given.shard = shard
+        given.threads = max(1, args.threads // args.shards + int(shard < args.threads % args.shards))
+        given.output = kept / f"shard-{shard}.json"
+        shards.append((given.output, context.Process(target=play, args=(given,), name=f"shard {shard}")))
+    for _, process in shards:
+        process.start()
+    try:
+        # The first to fail ends them all.
+        running = {process.sentinel: process for _, process in shards}
+        while running:
+            for sentinel in multiprocessing.connection.wait(list(running)):
+                process = running.pop(sentinel)
+                process.join()
+                if process.exitcode != 0:
+                    raise SystemExit(f"{process.name} ended with {process.exitcode}; outputs in {kept}")
+    finally:
+        for _, process in shards:
+            if process.is_alive():
+                process.terminate()
+                process.join()
+    outputs = [json.loads(path.read_text(encoding="utf8")) for path, _ in shards]
+    found = together(outputs, games)
+    args.output.write_text(json.dumps(found) + "\n", encoding="utf8")
+    shutil.rmtree(kept)
+    print(report(found), flush=True)
+
+
 def play(args: argparse.Namespace) -> None:
+    if args.shards > 1 and getattr(args, "shard", None) is None:
+        play_shards(args)
+        return
     from ygo_training.checkpoints import load_inference_model
     from ygo_training.edopro import describer
     from ygo_training.environment import Environment
@@ -701,7 +789,10 @@ def play(args: argparse.Namespace) -> None:
     if args.compare is not None:
         compare = load_inference_model(args.compare, device=device)[0].eval()
     name, learner, games = suite_games(args)
-    print(f"{len(games)} games of {name}", flush=True)
+    shard = getattr(args, "shard", None)
+    if shard is not None:
+        games = games[shard :: args.shards]
+    print(f"{shard_of(args)}{len(games)} games of {name}", flush=True)
     started = time.perf_counter()
     with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:
         plain = evaluate_games(
@@ -711,7 +802,7 @@ def play(args: argparse.Namespace) -> None:
         # A plain game the engine stopped counts in no pair, as a searched one.
         stopped = {int(failed["index"]) for failed in pool.failed() if "index" in failed}
     seconds = {"plain": time.perf_counter() - started}
-    print(f"plain games played in {seconds['plain']:.0f} s", flush=True)
+    print(f"{shard_of(args)}plain games played in {seconds['plain']:.0f} s", flush=True)
     started = time.perf_counter()
     SPENT.clear()
     with Environment(ROOT) as environment:
@@ -758,6 +849,7 @@ def play(args: argparse.Namespace) -> None:
         "most": args.most,
         "withhold": list(args.withhold or []),
         "copies": args.copies,
+        "shards": args.shards,
         "seconds": seconds,
         "played": dict(stats),
         "games": ends,
@@ -765,7 +857,10 @@ def play(args: argparse.Namespace) -> None:
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(found) + "\n", encoding="utf8")
-    print(report(found), flush=True)
+    if shard is None:
+        print(report(found), flush=True)
+    else:
+        print(f"{shard_of(args)}searched in {seconds['searched'] / 3600:.2f} h", flush=True)
 
 
 # The report.
@@ -1006,7 +1101,9 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
         f"{found['seconds'].get('searched', 0) / 3600:.2f} h searching"
     )
     if "spent" in found["seconds"]:
-        lines.append(spent_line(found["seconds"]["spent"], found["seconds"].get("searched", 0)))
+        # Each process's time where the games were shared out among several.
+        searching = sum(found["seconds"].get("by_shard") or [found["seconds"].get("searched", 0)])
+        lines.append(spent_line(found["seconds"]["spent"], searching))
     if measured is not None:
         record = measured["records"][0]
         outcomes = record["evaluation_suite"][found["case"]]["outcomes"]
@@ -1045,6 +1142,8 @@ def main() -> None:
     playing.add_argument("--slots", type=int, default=256, help="a thread's duels in the plain games")
     playing.add_argument("--copies", type=int, default=8,
                          help="the duels each searched game is played in, a stage's plays shared among them")
+    playing.add_argument("--shards", type=int, default=3,
+                         help="the processes the games are shared out among, each with its share of the threads")
     playing.add_argument("--device", default="cuda")
     reading = commands.add_parser("report")
     reading.add_argument("output", type=Path)
@@ -1054,6 +1153,8 @@ def main() -> None:
     deciding.add_argument("long", type=Path)
     args = parser.parse_args()
     if args.command == "play":
+        if args.shards < 1:
+            raise SystemExit("one process at least")
         if args.candidates < 2 or not args.stages or sorted(args.stages) != args.stages:
             raise SystemExit("two answers or more, and stages of worlds that grow")
         if args.judge < 0:
