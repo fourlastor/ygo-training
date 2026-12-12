@@ -151,6 +151,16 @@ Most of the changes can be read at the pool's scale in one of two places.
        nine tenths of its doubling. At 0.03, −0.00 ± 0.19, its policy far flatter (an
        entropy of 0.58 against 0.34). Not a change for gen 3: the recipe's 0.01 stays, and
        the floor is the form left.
+     - **Read again from nothing, beside the floor, if the search finds the sureness
+       costly** (agreed on 2026-12-12). That cost was read from champions the copies had
+       made sure. The bonus pushes an answer of chance `p` in proportion to
+       `p log(1/p)`, least where the network is sure, and in a doubling neither arm's
+       entropy settled. From nothing it acts while the sureness forms.
+     - The way the cost came may carry over all the same. It came at chain windows:
+       waiting is one answer and acting one for each card that can act, so a flatter
+       policy spent its responses sooner. That is the answers' and not the start's, so an
+       arm from nothing is read at its chain windows too (`tools/confidence_floor.py`'s
+       kinds of decision).
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
@@ -178,8 +188,9 @@ Most of the changes can be read at the pool's scale in one of two places.
      2026-12-12).
    - **Agreed on 2026-12-12: found costly, it is addressed.** If the search finds the
      sureness costs a network from nothing as it cost gen 2's champion (an F about the
-     champion's), gen 3 addresses it before its recipe settles, the floor the form built.
-     Found well under it, the floor stays aside.
+     champion's), gen 3 addresses it before its recipe settles: the floor, the form built,
+     and a larger entropy bonus beside it, each an arm from nothing (the bonus agreed the
+     same day). Found well under it, the floor stays aside.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
@@ -863,7 +874,9 @@ on where most answers are never sampled. So each is to be tested again from noth
 among the changes gen 3 tests there: the run from nothing gives them the development
 machine's card once its second seed ends
 ([its record](../experiments/2026-12-11-from-nothing-tournament-lists.md)). The
-entropy bonus's reading (6) is of the same kind. On batch seven's line they stand.
+entropy bonus's reading (6) is of the same kind: if the network search finds a network
+from nothing sure against answers that win, it is read beside the floor before gen 3's
+recipe settles (agreed on 2026-12-12). On batch seven's line they stand.
 
 - **Champions twice as wide:** +0.24 ± 0.22 points at 960 updates, at 1.7 times the
   card's time ([2026-11-25](../experiments/2026-11-25-wide-champions.md)). Read again

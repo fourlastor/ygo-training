@@ -10,7 +10,8 @@ the rest of its design on 2026-12-11.
 **Last updated:** 2026-12-12 (agreed and built; DuelingMeta's top cuts added; the search's
 reading added; past selves, confirmed marks, Elo, drawn answers and exploiters added before
 the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, agreed on
-2026-12-12 once seed B had made 4,000 updates)
+2026-12-12 once seed B had made 4,000 updates; what follows a costly sureness, the floor and
+a larger entropy bonus, agreed the same day)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -201,9 +202,14 @@ Elo.
      from nothing does not escape it. An F well under it says the start brought it. Told
      without a mark: one deck tells of one deck.
    - What follows (agreed on 2026-12-12): an F about the champion's, on either seed, is
-     addressed in gen 3 before its recipe settles, the floor
-     ([gen 3's candidates](../docs/gen-3-candidates.md), 6) the form built. Well under
-     it on both, the floor stays aside.
+     addressed in gen 3 before its recipe settles: by the floor
+     ([gen 3's candidates](../docs/gen-3-candidates.md), 6), the form built, and by a
+     larger entropy bonus beside it, agreed the same day. The bonus cost a champion at 0.05
+     and bought nothing at 0.03 ([2026-12-03](2026-12-03-entropy-bonus.md)), but from a
+     champion the copies had made sure, where it moves least what the network is sure
+     against; from nothing it acts while the sureness forms. Each is an arm from nothing,
+     designed once the search reads and before either runs. Well under it on both, the
+     floor stays aside.
 4. **Its drawn answers** (agreed on 2026-12-12). In a game of hidden cards the trained
    policy is a mixture, and its first choice another player, one that never varies.
    - When: at the points of its confirmed marks, and at 32,000, 64,000 and 128,000 updates
