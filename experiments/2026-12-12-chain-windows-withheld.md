@@ -6,7 +6,7 @@
 whose lever leaves a third of the empty windows: two cheap checks before a network is trained
 without the windows of the Draw and Standby Phases and the Main Phases' ends.
 
-**Last updated:** 2026-12-12 (designed and built)
+**Last updated:** 2026-12-12 (designed and built; at play, not told apart)
 
 The questions:
 - At play, does a network lose anything when the chain windows of the Draw and Standby Phases
@@ -62,6 +62,16 @@ The questions:
    beside the search of 2026-11-30, and the gain over all. If the activations found at the
    withheld windows are found at later ones, the windows are only the first place the cards were
    offered; if the gain over all falls by about the +0.73, they were theirs.
+
+## Results
+
+1. **At play** (read on 2026-12-12, `analysis/chain-withhold/batch-seven.json`): batch seven
+   withholding the Draw and Standby Phases and the Main Phases' ends, 9.9 windows a game, over
+   its plain play on the same deals: **−0.08 ± 0.06 points** (33,924 games, 514 decks; won
+   47.79% against 47.86%). The withholding changed the course of 4,865 games (14%), most of them
+   through the trail, whose earlier answers no longer hold those passes; their ends changed in
+   470, 222 from a loss to a win and 248 the other way. Not told apart: the windows cost the
+   network nothing at play, and a network trained without them may be read.
 
 ## What follows
 
