@@ -3,8 +3,8 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
-        [--z 1.645] [--most N] [--withhold MOMENT ...] [--copies 8] [--threads 24] [--slots 256] \\
-        [--shards 3] [--device cuda]
+        [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ...] [--copies 8] \\
+        [--threads 24] [--slots 256] [--shards 3] [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
 
@@ -35,6 +35,17 @@ each searched decision is kept beside it. With WITHHOLD (draw, standby, main-end
 battle-end, end), the learner's seat passes the chain windows of those moments without asking, in
 the plain games, the searched ones and every game played on (`SeatSetup::chain_withhold` in
 crates/ygo-env): they are never searched.
+
+With HORIZONS, beside the search, the screens a value would make in its place
+(experiments/2026-12-12-value-screen.md). Every play keeps, for each horizon H, the value
+CHECKPOINT's network gives its seat at the seat's first decision of a turn H or more after the
+searched decision's (from its view; 1 won, -1 lost) and how many decisions the play took to get
+there; a play that ends first keeps its end instead (a win 1, a loss -1, a draw or the limit 0).
+A horizon's screen makes the search's stages and takes its answer by its rules with those values
+in place of the results: the answers it plays on in a later stage are played there too, to the
+game's end, and where it leaves the first choice, its answer is judged in the search's fresh
+worlds beside the first choice. The search's own answers, results and judgement are those it
+makes without them; the game goes on with its answer.
 
 The searched games are played at once, each in COPIES duels alike, and each searches its own
 decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
@@ -263,6 +274,28 @@ def scores_of(network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, dev
     return scores
 
 
+def scores_and_values_of(
+    network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, device: str
+) -> tuple[Any, Any]:
+    """`scores_of`, and from the same pass the network's value of each decision: how it holds
+    the duel will end for the seat, from its view, from 1 (won) to -1 (lost)."""
+    import torch
+
+    from ygo_training import apart
+
+    began = time.perf_counter()
+    with torch.no_grad():
+        logits, values = apart.answered(
+            network, {name: array[rows] for name, array in arrays.items()}, device
+        )
+    scores = logits.float().cpu().numpy()
+    worth = values.float().cpu().numpy().reshape(len(rows))
+    SPENT["network_seconds"] += time.perf_counter() - began
+    SPENT["network_passes"] += 1
+    SPENT["network_decisions"] += len(rows)
+    return scores, worth
+
+
 def finished(pool: Any, group: int) -> Any:
     """`pool.finish(group)`, where its time went kept in `SPENT`."""
     began = time.perf_counter()
@@ -365,6 +398,105 @@ def searching(task: dict[str, Any], args: argparse.Namespace) -> Any:
     }
 
 
+def judgement(one: list[float | None], other: list[float | None]) -> dict[str, Any]:
+    """`one`'s lead over `other` in the same fresh worlds, as a judged decision keeps it."""
+    lead, error, count = paired(one, other)
+    return {"lead": lead, "error": error if math.isfinite(error) else None, "worlds": count}
+
+
+def screened(task: dict[str, Any], answer: int, slot: int) -> dict[int, float | None]:
+    """An answer's plays as the screen of the horizon of `slot` reads them, world by world: the
+    value its play came to there, or where the play ended first its end (a win 1, a loss -1, a
+    draw or the limit 0); none where the engine stopped it, as for its result."""
+    read: dict[int, float | None] = {}
+    for world, found in task["results"][answer].items():
+        values = task["plays"][answer][world][0]
+        if found is None:
+            read[world] = None
+        elif values[slot] is None:
+            read[world] = 2.0 * found - 1.0
+        else:
+            read[world] = values[slot]
+    return read
+
+
+def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
+    """`searching`, and beside it the screen of each of HORIZONS (`screened`): its stages the
+    search's, read by its values in place of the results, the answers it plays on in a later
+    stage played there too, and the answer it takes, where it leaves the first choice, judged in
+    the search's fresh worlds beside the first choice. The search's own stages, answer and
+    judgement are those `searching` makes; `task["own_worlds"]` holds how many of an answer's
+    worlds it played them in."""
+    stages = [int(count) for count in args.stages]
+    task["results"] = {answer: {} for answer in task["candidates"]}
+    task["plays"] = {answer: {} for answer in task["candidates"]}
+    task["played"] = list(task["candidates"])
+    task["worlds"] = stages[0]
+    task["own_worlds"] = {answer: stages[0] for answer in task["candidates"]}
+    task["screens"] = screens = [
+        {"horizon": int(horizon), "played": list(task["candidates"]), "worlds": stages[0]}
+        for horizon in args.horizons
+    ]
+    yield [(answer, world) for answer in task["candidates"] for world in range(stages[0])]
+    for done, total in pairwise(stages):
+        wanted: set[int] = set()
+        if task["worlds"] >= done:
+            ordered = {answer: in_order(task["results"][answer], done) for answer in task["played"]}
+            going = staged(ordered, task["first"], args.kept)
+            task["played"] = going or [task["first"]]
+            if going:
+                task["worlds"] = total
+                task["own_worlds"].update(dict.fromkeys(going, total))
+                wanted.update(going)
+        for slot, screen in enumerate(screens):
+            if screen["worlds"] < done:
+                continue
+            ordered = {
+                answer: in_order(screened(task, answer, slot), done) for answer in screen["played"]
+            }
+            going = staged(ordered, task["first"], args.kept)
+            screen["played"] = going or [task["first"]]
+            if going:
+                screen["worlds"] = total
+                wanted.update(going)
+        if wanted:
+            yield [
+                (answer, world)
+                for answer in task["candidates"]
+                if answer in wanted
+                for world in range(done, total)
+            ]
+    ordered = {
+        answer: in_order(task["results"][answer], task["worlds"]) for answer in task["played"]
+    }
+    task["chosen"], task["lead"] = decided(ordered, task["first"], args.z)
+    for slot, screen in enumerate(screens):
+        ordered = {
+            answer: in_order(screened(task, answer, slot), screen["worlds"])
+            for answer in screen["played"]
+        }
+        screen["chosen"], screen["lead"] = decided(ordered, task["first"], args.z)
+        screen["judged"] = None
+    # Judged: the first choice and every answer taken in its place, the search's or a screen's,
+    # in the same worlds no stage dealt.
+    start, judge = stages[-1], int(args.judge)
+    task["judged"] = None
+    taken = [task["chosen"], *(screen["chosen"] for screen in screens)]
+    pair = [task["first"], *dict.fromkeys(answer for answer in taken if answer != task["first"])]
+    task["fresh_worlds"] = (start, judge)
+    task["judged_answers"] = pair if judge and len(pair) > 1 else []
+    if not task["judged_answers"]:
+        return
+    yield [(answer, world) for answer in pair for world in range(start, start + judge)]
+    fresh = {answer: in_order(task["results"][answer], judge, start) for answer in pair}
+    if task["chosen"] != task["first"]:
+        task["fresh"] = {answer: fresh[answer] for answer in (task["first"], task["chosen"])}
+        task["judged"] = judgement(fresh[task["chosen"]], fresh[task["first"]])
+    for screen in screens:
+        if screen["chosen"] != task["first"]:
+            screen["judged"] = judgement(fresh[screen["chosen"]], fresh[task["first"]])
+
+
 def slots_for(games: int, copies: int, threads: int) -> int:
     """The duels a thread of the pool holds, for every game's duels to start in the first round
     of its group: a group's duels go to the threads in turn, by their numbers."""
@@ -434,11 +566,40 @@ def search_games(
     seat_of = np.array([int(game["game"]["learner_player"]) for game in played], dtype=np.int64)
     searching_now = np.zeros(len(played), dtype=bool)
     decided_at: list[tuple[int, int, dict[str, Any]]] = []
+    # With HORIZONS, each duel's play as it goes (`searching_screened`): the searched decision's
+    # turn, its decisions so far, and at each horizon the value it came to and at which of them.
+    horizons = [int(horizon) for horizon in (getattr(args, "horizons", None) or [])]
+    duels = len(played) * copies
+    play_turn = np.zeros(duels, dtype=np.int64)
+    play_count = np.zeros(duels, dtype=np.int64)
+    play_values = np.full((duels, len(horizons)), np.nan)
+    play_reach = np.full((duels, len(horizons)), -1, dtype=np.int64)
+    turn_at = 0
+    if horizons:
+        from ygo_training.schema import SCALARS
+
+        turn_at = SCALARS.index("turn")
 
     def seed_of(game: dict[str, Any], task: dict[str, Any], world: int | None) -> int | None:
         if world is ACTUAL:
             return None
         return world_seed(int(game["game"]["seed"]), task["engine_answer"], world)
+
+    def begun_play(duel: int, task: dict[str, Any]) -> None:
+        """A duel's play leaves the searched decision: nothing reached yet."""
+        at = duel - base
+        play_turn[at] = int(task["view"]["turn"])
+        play_count[at] = 0
+        play_values[at] = np.nan
+        play_reach[at] = -1
+
+    def ended_play(duel: int) -> tuple[list[float | None], list[int | None], int]:
+        """A duel's play as it ended: its value at each horizon and the decisions it took to get
+        there, none where it ended first; and its decisions in all."""
+        at = duel - base
+        values = [None if math.isnan(value) else float(value) for value in play_values[at]]
+        reach = [None if count < 0 else int(count) for count in play_reach[at]]
+        return values, reach, int(play_count[at])
 
     def go_on(place: int) -> None:
         """Give a game's idle duels the next plays of its search; past a stage's last, the next
@@ -451,6 +612,8 @@ def search_games(
                 answer, world = search["queue"].popleft()
                 pool.resume(duel, answer, seed_of(game, search["task"], world))
                 search["running"][duel] = (answer, world)
+                if horizons:
+                    begun_play(duel, search["task"])
                 stats["branches"] += 1
             if search["queue"] or search["running"]:
                 return
@@ -496,6 +659,8 @@ def search_games(
                 # failed, but counted apart.
                 stats["undealt"] += int(str(failure or "").startswith(UNDEALT))
                 search["task"]["results"][answer][world] = result(over, int(seat_of[place]))
+                if horizons:
+                    search["task"]["plays"][answer][world] = ended_play(duel)
                 search["idle"].append(duel)
                 go_on(place)
             rows = len(round_)
@@ -507,7 +672,11 @@ def search_games(
                 own_rows = np.flatnonzero(own)
                 their_rows = np.flatnonzero(~own)
                 scores = np.zeros((0, 0))
-                if len(own_rows):
+                worth = np.zeros(0)
+                if len(own_rows) and horizons:
+                    scores, worth = scores_and_values_of(model, round_.arrays, own_rows, device)
+                    chosen[own_rows] = scores.argmax(-1)
+                elif len(own_rows):
                     scores = scores_of(model, round_.arrays, own_rows, device)
                     chosen[own_rows] = scores.argmax(-1)
                 chosen[their_rows] = first_choices(held, round_.arrays, their_rows, device)
@@ -520,6 +689,20 @@ def search_games(
                     by_game.setdefault(int(places[row]), []).append(row)
                 own_index = np.full(rows, -1, dtype=np.int64)
                 own_index[own_rows] = np.arange(len(own_rows))
+                if horizons:
+                    # The plays' decisions: each counted, and at the seat's, the value kept at
+                    # each horizon its turn has come to and none has been kept at yet.
+                    playing = np.flatnonzero(in_search)
+                    play_count[at[playing]] += 1
+                    mine = playing[own[playing]]
+                    turns = np.rint(round_.arrays["scalars"][mine, turn_at] * 100).astype(np.int64)
+                    for slot, horizon in enumerate(horizons):
+                        come = np.isnan(play_values[at[mine], slot]) & (
+                            turns >= play_turn[at[mine]] + horizon
+                        )
+                        reached = mine[come]
+                        play_values[at[reached], slot] = worth[own_index[reached]]
+                        play_reach[at[reached], slot] = play_count[at[reached]]
                 tasks = []
                 for place, game_rows in by_game.items():
                     game = played[place]
@@ -576,7 +759,7 @@ def search_games(
                 for task, game_rows in tasks:
                     place = task["game"]
                     game = played[place]
-                    generator = searching(task, args)
+                    generator = (searching_screened if horizons else searching)(task, args)
                     search = {
                         "task": task,
                         "gen": generator,
@@ -596,6 +779,8 @@ def search_games(
                             pool.deal(duel, seed)
                         chosen[row] = answer
                         search["running"][duel] = (answer, world)
+                        if horizons:
+                            begun_play(duel, task)
                         stats["branches"] += 1
             if going[group]:
                 pool.begin(group, chosen.astype(np.uint32))
@@ -629,12 +814,32 @@ def search_games(
     return ends, decisions, stats
 
 
+def play_kept(task: dict[str, Any], answer: int, world: int) -> list[Any] | None:
+    """A play as a search with screens keeps it: its result, its value at each horizon, the
+    decisions it took to get to each (none where it ended first), and its decisions in all; none
+    where the answer was not played in the world."""
+    if world not in task["results"][answer]:
+        return None
+    values, reach, count = task["plays"][answer][world]
+    rounded = [None if value is None else round(value, 4) for value in values]
+    return [task["results"][answer][world], *rounded, *reach, count]
+
+
 def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> dict[str, Any]:
     """A searched decision as the output keeps it."""
     view = task["view"]
     game = played[task["game"]]["game"]
     chances = task["chances"]
     worlds = task["worlds"]
+    # Beside screens, an answer's results are kept only in the worlds the search played it in.
+    own = task.get("own_worlds")
+
+    def results_of(answer: int) -> list[float | None]:
+        found = in_order(task["results"][answer], worlds)
+        if own is None:
+            return found
+        return [value if world < own[answer] else None for world, value in enumerate(found)]
+
     kept = {
         "game": int(game["index"]),
         "opponent": str(game["opponent"]),
@@ -654,13 +859,29 @@ def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> d
                 "chance": float(chances[answer]),
                 "kind": task["kinds"][answer],
                 "said": describe(view, answer),
-                "results": in_order(task["results"][answer], worlds),
+                "results": results_of(answer),
             }
             for answer in task["candidates"]
         ],
     }
     if "fresh" in task:
         kept["fresh"] = {str(answer): values for answer, values in task["fresh"].items()}
+    if "screens" in task:
+        stage_worlds = max([worlds, *(screen["worlds"] for screen in task["screens"])])
+        for candidate in kept["candidates"]:
+            candidate["plays"] = [
+                play_kept(task, candidate["answer"], world) for world in range(stage_worlds)
+            ]
+        kept["played"] = list(task["played"])
+        kept["screens"] = [
+            {key: screen[key] for key in ("horizon", "played", "worlds", "chosen", "lead", "judged")}
+            for screen in task["screens"]
+        ]
+        start, judge = task["fresh_worlds"]
+        kept["fresh_plays"] = {
+            str(answer): [play_kept(task, answer, world) for world in range(start, start + judge)]
+            for answer in task["judged_answers"]
+        }
     if "compare" in task:
         kept["compare"] = task["compare"]
         kept["compare_said"] = describe(view, task["compare"])
@@ -848,6 +1069,7 @@ def play(args: argparse.Namespace) -> None:
         "z": args.z,
         "most": args.most,
         "withhold": list(args.withhold or []),
+        "horizons": list(getattr(args, "horizons", None) or []),
         "copies": args.copies,
         "shards": args.shards,
         "seconds": seconds,
@@ -1018,6 +1240,214 @@ def decide(short: dict[str, Any], long: dict[str, Any]) -> str:
     return "\n".join([said(short, a), said(long, b), *(f"  {rule}" for rule in rules)])
 
 
+# The bars a screen is read at beside the run's own, from the same plays (one-sided 1% and
+# 0.1%): a stricter bar takes fewer answers than the run's, each judged already but where it takes
+# another than the run's screen did. And the least lead it leaves the first choice for, in points
+# of chance (a value's lead is twice its chance's): two answers that come to almost the same
+# position read almost the same values in every world, and a lead of a hundredth of a point is
+# then many times its standard error.
+STRICTER = (2.326, 3.090)
+LEAST = (0.0, 0.01, 0.02)
+
+
+def screen_values(decision: dict[str, Any], answer: int, slot: int) -> list[float | None]:
+    """An answer's plays as the screen of the horizon of `slot` read them, world by world, from a
+    decision kept (`screened`)."""
+    candidate = next(c for c in decision["candidates"] if c["answer"] == answer)
+    read: list[float | None] = []
+    for play in candidate["plays"]:
+        if play is None or play[0] is None:
+            read.append(None)
+        else:
+            read.append(2.0 * play[0] - 1.0 if play[1 + slot] is None else play[1 + slot])
+    return read
+
+
+def fresh_results(decision: dict[str, Any], answer: int) -> list[float | None] | None:
+    """An answer's results in the fresh worlds, from a decision kept; none where it was not
+    judged."""
+    plays = decision["fresh_plays"].get(str(answer))
+    return None if plays is None else [None if play is None else play[0] for play in plays]
+
+
+def screen_pick(
+    decision: dict[str, Any], slot: int, z: float, least: float = 0.0
+) -> tuple[int, float | None]:
+    """The answer the screen of `slot` takes at the bar `z`, from a decision kept, where it leads
+    the first choice by LEAST in chance at least, and its lead judged in the fresh worlds: 0 where
+    it keeps the first choice, none where the answer it takes was not judged."""
+    screen = decision["screens"][slot]
+    first = decision["first"]
+    ordered = {
+        answer: screen_values(decision, answer, slot)[: screen["worlds"]]
+        for answer in screen["played"]
+    }
+    # The answer that leads most of those over the bar: under the least lead, so is every other.
+    chosen, lead = decided(ordered, first, z)
+    if chosen == first or lead < 2.0 * least:
+        return first, 0.0
+    taken, base = fresh_results(decision, chosen), fresh_results(decision, first)
+    if taken is None or base is None:
+        return chosen, None
+    lead, _, count = paired(taken, base)
+    return chosen, lead if count else 0.0
+
+
+def screen_lines(found: dict[str, Any]) -> list[str]:
+    """With HORIZONS, how each screen's values told the plays' ends, what it found and what it
+    would cost. Of the plays that came to the horizon: the share of the results' spread the values
+    account for (r²), and paired with the first choice in the same world where their results
+    differ, how often the values lie on the side the results do. Its leads judged in the search's
+    fresh worlds, summed game by game as the search's are, and their share of the search's on the
+    same decisions, at the run's bar and the stricter of STRICTER, each with the least leads of
+    LEAST, replayed from the same plays. And the decisions a search of it would play, each play
+    stopped at the horizon or its end and its judgement played to the end, against the search's
+    own."""
+    horizons = [int(horizon) for horizon in found.get("horizons") or []]
+    if not horizons:
+        return []
+    count_at, first_stage = 1 + 2 * len(horizons), int(found["stages"][0])
+    decisions = found["decisions"]
+    own = readings(found)
+    run_z = float(found.get("z", 1.645))
+    bars = [run_z, *(z for z in STRICTER if z > run_z)]
+    lines = [
+        (
+            "  screens by a value beside the search, its plays and judgement kept apart (leads "
+            "judged in its fresh worlds, points a game):"
+        )
+    ]
+
+    def stage_plays(decision: dict[str, Any], played: list[int], worlds: int) -> list[list[Any]]:
+        """The plays of a decision's stages made by what played `played` on to `worlds`."""
+        plays = []
+        for candidate in decision["candidates"]:
+            on = worlds if candidate["answer"] in played and worlds > first_stage else first_stage
+            plays += [play for play in candidate["plays"][:on] if play is not None]
+        return plays
+
+    def judged_cost(decision: dict[str, Any], taken: int) -> int:
+        """The decisions of the judgement of `taken` beside the first choice, played to the end;
+        an answer not judged counted as the first choice's."""
+        if taken == decision["first"]:
+            return 0
+        base = decision["fresh_plays"].get(str(decision["first"])) or []
+        other = decision["fresh_plays"].get(str(taken)) or base
+        return sum(play[count_at] for play in (*base, *other) if play is not None)
+
+    spent_own = sum(
+        play[count_at]
+        for decision in decisions
+        for play in stage_plays(decision, decision["played"], decision["worlds"])
+    ) + sum(judged_cost(decision, decision["chosen"]) for decision in decisions)
+    lines.append(
+        f"    the search: {100 * own['lead']:+.2f} ± {100 * own['error']:.2f}, "
+        f"{0 if own['under_5'] is None else 100 * own['under_5']:.0f}% of it under 5%, the first "
+        f"choice left at {sum(d['chosen'] != d['first'] for d in decisions)}; its plays "
+        f"{spent_own / 1e6:.1f}M decisions"
+    )
+    for slot, horizon in enumerate(horizons):
+        at_value, at_reach = 1 + slot, 1 + len(horizons) + slot
+        predicted, results, reached, ended, at, lengths = [], [], 0, 0, 0, 0
+        sided = agreed = 0
+        for decision in decisions:
+            plays = [play for candidate in decision["candidates"] for play in candidate["plays"]]
+            plays += [play for judged in decision["fresh_plays"].values() for play in judged]
+            for play in plays:
+                if play is None or play[0] is None:
+                    continue
+                lengths += play[count_at]
+                if play[at_value] is None:
+                    ended += 1
+                    continue
+                reached += 1
+                at += play[at_reach]
+                predicted.append((play[at_value] + 1.0) / 2.0)
+                results.append(play[0])
+            first = next(c for c in decision["candidates"] if c["answer"] == decision["first"])
+            for candidate in decision["candidates"]:
+                if candidate is first:
+                    continue
+                for mine, base in zip(candidate["plays"], first["plays"], strict=False):
+                    if mine is None or base is None or mine[0] is None or base[0] is None:
+                        continue
+                    if mine[0] == base[0]:
+                        continue
+                    seen = [
+                        play[0] if play[at_value] is None else (play[at_value] + 1.0) / 2.0
+                        for play in (mine, base)
+                    ]
+                    sided += 1
+                    agreed += (seen[0] - seen[1]) * (mine[0] - base[0]) > 0
+        told_line = f"    {horizon} turn{'s' if horizon > 1 else ''}:"
+        if predicted:
+            told_, results_ = np.asarray(predicted), np.asarray(results)
+            spread = float(((results_ - results_.mean()) ** 2).sum())
+            r2 = 1.0 - float(((results_ - told_) ** 2).sum()) / spread if spread > 0 else math.nan
+            correlation = float(np.corrcoef(told_, results_)[0, 1]) if len(told_) > 1 else math.nan
+            told_line += (
+                f" {100 * reached / max(reached + ended, 1):.0f}% of the plays came to the "
+                f"horizon, at {at / max(reached, 1):.1f} decisions (a play "
+                f"{lengths / max(reached + ended, 1):.1f}); its values r² {r2:.3f}, correlation "
+                f"{correlation:.3f}; beside the first choice where the results differ, on their "
+                f"side {100 * agreed / max(sided, 1):.1f}% ({sided} worlds)"
+            )
+        lines.append(told_line)
+        staged_cost = sum(
+            play[count_at] if play[at_reach] is None else play[at_reach]
+            for decision in decisions
+            for screen in (decision["screens"][slot],)
+            for play in stage_plays(decision, screen["played"], screen["worlds"])
+        )
+        for z, least in ((z, least) for z in bars for least in LEAST):
+            sums = {int(game["index"]): 0.0 for game in found["games"]}
+            gaps = dict.fromkeys(sums, 0.0)
+            under = total = 0.0
+            same = other = alone = missed = unjudged = 0
+            spent = staged_cost
+            for decision in decisions:
+                screen = decision["screens"][slot]
+                if z == run_z and not least:
+                    chosen, judged = screen["chosen"], screen["judged"]
+                    lead = float(judged["lead"]) if judged and judged["worlds"] else 0.0
+                else:
+                    chosen, found_lead = screen_pick(decision, slot, z, least)
+                    unjudged += found_lead is None
+                    lead = found_lead or 0.0
+                own_lead = (
+                    float(decision["judged"]["lead"])
+                    if decision.get("judged") and decision["judged"]["worlds"]
+                    else 0.0
+                )
+                sums[int(decision["game"])] += lead
+                gaps[int(decision["game"])] += lead - own_lead
+                total += lead
+                left = chosen != decision["first"]
+                own_left = decision["chosen"] != decision["first"]
+                if left and chance_of(decision, chosen) < 0.05:
+                    under += lead
+                same += left and chosen == decision["chosen"]
+                other += left and own_left and chosen != decision["chosen"]
+                alone += left and not own_left
+                missed += own_left and not left
+                spent += judged_cost(decision, chosen)
+            lead, error = centre_and_error(list(sums.values()))
+            gap, gap_error = centre_and_error(list(gaps.values()))
+            share = f"{100 * lead / own['lead']:.0f}%" if own["lead"] > 0 else "-"
+            lines.append(
+                f"      at z {z:g}, a lead of {100 * least:g} points or more: {100 * lead:+.2f} ± "
+                f"{100 * error:.2f} ({share} of the search's; {100 * gap:+.2f} ± "
+                f"{100 * gap_error:.2f} over it), {100 * under / total if total > 0 else 0:.0f}% "
+                f"of it under 5%; the first choice left at {same + other + alone} (the search's "
+                f"answer {same}, another where it left {other}, where it kept it {alone}; kept "
+                f"where the search left {missed})"
+                + (f", {unjudged} not judged" if unjudged else "")
+                + f"; its plays stopped there {spent / 1e6:.1f}M decisions, "
+                f"{spent / max(spent_own, 1):.2f} of the search's"
+            )
+    return lines
+
+
 def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str:
     games = found["games"]
     worlds = "/".join(str(count) for count in found["stages"])
@@ -1080,6 +1510,7 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
     others = other_answers(found)
     if others is not None:
         lines.append(others)
+    lines += screen_lines(found)
     beside = [decision for decision in decisions if "compare" in decision]
     if beside:
         moved = [decision for decision in beside if decision["chosen"] != decision["first"]]
@@ -1137,6 +1568,8 @@ def main() -> None:
     playing.add_argument("--seed", type=int, default=2012)
     playing.add_argument("--withhold", nargs="+", choices=sorted(MOMENTS),
                          help="the learner's seat withholds the chain windows of these moments")
+    playing.add_argument("--horizons", type=int, nargs="+",
+                         help="beside the search, the screens a value this many turns on would make")
     playing.add_argument("--limit", type=int, default=4096)
     playing.add_argument("--threads", type=int, default=24)
     playing.add_argument("--slots", type=int, default=256, help="a thread's duels in the plain games")

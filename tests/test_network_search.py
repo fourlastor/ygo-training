@@ -101,6 +101,119 @@ def test_the_answer_taken() -> None:
     assert tool.decided({0: first, 1: ahead}, 0, math.inf) == (0, 0.0)
 
 
+# What a decision searched with screens beside it keeps beyond what the search alone keeps.
+BESIDE = ("screens", "fresh_plays", "played")
+
+
+def driven(generator: object, task: dict, played: dict) -> None:
+    """A decision's search played to its end on known plays: `played[answer][world]` its result
+    and its values at the horizons (none where the play ended first)."""
+    for plays in generator:
+        for answer, world in plays:
+            found, values = played[answer][world]
+            task["results"][answer][world] = found
+            if "plays" in task:
+                reach = [None if value is None else 5 for value in values]
+                task["plays"][answer][world] = (values, reach, 9)
+
+
+def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alone() -> None:
+    # Answers 0 (the first choice), 1 and 2; two worlds a stage, two judged; a screen at each
+    # of two horizons. The search plays 0 and 1 on (1 won a world 0 did not) and takes 1. The
+    # first horizon's screen does too, by its values. The second's plays 0, 2 and 1 on: where a
+    # play ended before the horizon its end counts (1's first two worlds, a win 1 and a loss -1),
+    # and it takes 2, which only it played on: judged beside the first choice with the search's.
+    played = {
+        0: [(0.0, [0.2, -0.5]), (0.0, [-0.4, -0.5]), (0.0, [0.0, -0.5]), (1.0, [0.0, -0.5]),
+            (0.0, None), (1.0, None)],
+        1: [(1.0, [0.5, None]), (0.0, [0.1, None]), (1.0, [0.8, -0.6]), (1.0, [0.8, -0.6]),
+            (1.0, None), (1.0, None)],
+        2: [(0.0, [-0.1, 0.3]), (0.0, [-0.5, 0.3]), (0.0, [-0.2, 0.4]), (0.0, [-0.2, 0.4]),
+            (0.0, None), (1.0, None)],
+    }
+    played = {
+        answer: [(found, values or [None, None]) for found, values in worlds]
+        for answer, worlds in played.items()
+    }
+    args = argparse.Namespace(stages=[2, 4], judge=2, kept=2, z=1.645, horizons=[1, 2])
+
+    def task() -> dict:
+        return {
+            "game": 0, "cut": 3, "kind": 1, "first": 0, "candidates": [0, 1, 2],
+            "chances": np.array([0.7, 0.2, 0.1]), "kinds": ["a", "b", "c"],
+            "view": {"turn": 2, "choices": [{}, {}, {}]},
+        }
+
+    alone, beside = task(), task()
+    driven(tool.searching(alone, args), alone, played)
+    driven(tool.searching_screened(beside, args), beside, played)
+    for key in ("played", "worlds", "chosen", "lead", "judged", "fresh"):
+        assert beside[key] == alone[key]
+    assert (alone["chosen"], alone["judged"]["lead"]) == (1, 0.5)
+    first, second = beside["screens"]
+    assert (first["played"], first["chosen"], first["lead"]) == ([0, 1], 1, pytest.approx(0.6))
+    assert first["judged"] == alone["judged"]
+    assert (second["played"], second["chosen"], second["lead"]) == ([0, 2, 1], 2, pytest.approx(0.85))
+    assert second["judged"] == {"lead": 0.0, "error": 0.0, "worlds": 2}
+    assert beside["judged_answers"] == [0, 1, 2]
+    # Kept as the search keeps a decision: its own results as alone, 2's later worlds the
+    # second screen's alone; the plays and screens beside them.
+    places = [{"game": {"index": 7, "opponent": "x"}}]
+
+    def said(view: dict, answer: int) -> str:
+        return f"answer {answer}"
+
+    kept_alone = tool.told(alone, places, said)
+    kept = tool.told(beside, places, said)
+    assert kept["candidates"][2]["results"] == [0.0, 0.0, None, None]
+    assert kept["played"] == [0, 1]
+    assert {key: value for key, value in kept.items() if key not in BESIDE} | {
+        "candidates": [
+            {key: value for key, value in candidate.items() if key != "plays"}
+            for candidate in kept["candidates"]
+        ]
+    } == kept_alone
+    assert kept["candidates"][1]["plays"][0] == [1.0, 0.5, None, 5, None, 9]
+    assert [screen["chosen"] for screen in kept["screens"]] == [1, 2]
+    assert sorted(kept["fresh_plays"]) == ["0", "1", "2"]
+    assert kept["fresh_plays"]["2"][1] == [1.0, None, None, None, None, 9]
+    # Read: the first screen found what the search did, the second nothing, each play of theirs
+    # stopped at the horizon (5 decisions) where it came to it.
+    found = {
+        "horizons": [1, 2], "stages": [2, 4], "z": 1.645, "games": [{"index": 7}],
+        "decisions": [kept],
+    }
+    lines = tool.screen_lines(found)
+    text = "\n".join(lines)
+    assert "the search: +50.00" in text
+    at_one = next(index for index, line in enumerate(lines) if line.startswith("    1 turn:"))
+    at_two = next(index for index, line in enumerate(lines) if line.startswith("    2 turns:"))
+    # Each screen at the run's bar and at the two stricter ones, replayed from the same plays: the
+    # first screen's lead over the first choice is 4.9 standard errors, the second's 29.
+    # Each screen at the run's bar and at the two stricter ones, each with the three least leads,
+    # replayed from the same plays: the first screen's value leads the first choice by 0.6 (30
+    # points of chance), 4.9 standard errors; the second's by 0.85, 29 standard errors.
+    bars = [
+        f"at z {z}, a lead of {least} points or more"
+        for z in ("1.645", "2.326", "3.09")
+        for least in (0, 1, 2)
+    ]
+    first_rows, second_rows = lines[at_one + 1 : at_one + 10], lines[at_two + 1 : at_two + 10]
+    assert [line.split(":")[0].strip() for line in first_rows] == bars
+    assert [line.split(": ")[1].split(" ±")[0] for line in first_rows] == ["+50.00"] * 9
+    assert [line.split(": ")[1].split(" ±")[0] for line in second_rows] == ["+0.00"] * 9
+    # The replay takes what the run's screens took at its bar; at a bar of 10 only the second
+    # screen still leaves the first choice, and for a least lead over its 42.5 points neither.
+    assert [tool.screen_pick(kept, slot, 1.645) for slot in (0, 1)] == [(1, 0.5), (2, 0.0)]
+    assert [tool.screen_pick(kept, slot, 10.0) for slot in (0, 1)] == [(0, 0.0), (2, 0.0)]
+    assert tool.screen_pick(kept, 1, 1.645, 0.42) == (2, 0.0)
+    assert tool.screen_pick(kept, 1, 1.645, 0.43) == (0, 0.0)
+    # The search's plays: 3 answers in 2 worlds, 2 of them on to 4, 2 judged in 2: 14 plays of
+    # 9 decisions. The first screen's, the same plays at 5 where they came to the horizon.
+    assert "its plays 0.0M decisions" in text
+    assert tool.screen_lines({**found, "horizons": []}) == []
+
+
 def test_the_report() -> None:
     found = {
         "checkpoint": "a.pt",
@@ -428,3 +541,100 @@ def test_games_shared_out_among_processes_are_put_together_as_one_process_plays_
     assert shared["played"] == alone["played"]
     assert shared["seconds"]["by_shard"] == [2.0, 2.0]
     assert shared["seconds"]["spent"] == {"network_seconds": 2.0}
+
+
+def row_values(network: object, arrays: dict, rows: object, device: str) -> tuple:
+    """`row_scores`, and beside them a value its decision's row alone decides."""
+    import hashlib
+
+    rows = np.asarray(rows, dtype=np.int64)
+    scalars = arrays["scalars"][rows]
+    worth = np.array(
+        [
+            int.from_bytes(hashlib.blake2b(scalars[place].tobytes(), digest_size=8).digest(), "little")
+            % 20_001
+            / 10_000
+            - 1.0
+            for place in range(len(rows))
+        ]
+    )
+    return row_scores(network, arrays, rows, device), worth
+
+
+@needs_the_environment
+def test_screens_beside_a_search_through_the_pool_leave_its_games_as_they_were(
+    monkeypatch,
+) -> None:
+    # With HORIZONS (`searching_screened`), the screens' plays and judgements come beside the
+    # search's: its games, decisions, answers, results and judgements are those it makes alone.
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool
+
+    monkeypatch.setattr(tool, "scores_of", row_scores)
+    monkeypatch.setattr(tool, "scores_and_values_of", row_values)
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+
+    def search(horizons: list | None) -> tuple:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096,
+            copies=2, horizons=horizons,
+        )
+        slots = tool.slots_for(len(games), 2, 2)
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=slots, groups=tool.GROUPS) as pool,
+        ):
+            return tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )
+
+    alone = search(None)
+    ends, decisions, stats = search([1, 2])
+    assert ends == alone[0]
+    own = []
+    for decision in decisions:
+        kept = {key: value for key, value in decision.items() if key not in BESIDE}
+        kept["candidates"] = [
+            {key: value for key, value in candidate.items() if key != "plays"}
+            for candidate in decision["candidates"]
+        ]
+        own.append(kept)
+    assert own == alone[1]
+    assert stats["branches"] >= alone[2]["branches"]
+    # Every play keeps its result, its value at each horizon and the decisions it took to get
+    # there, the second horizon no sooner than the first; a screen that left its first choice
+    # was judged beside it.
+    plays = [
+        play
+        for decision in decisions
+        for candidate in decision["candidates"]
+        for play in candidate["plays"]
+        if play is not None
+    ] + [
+        play
+        for decision in decisions
+        for judged in decision["fresh_plays"].values()
+        for play in judged
+        if play is not None
+    ]
+    assert any(play[1] is not None for play in plays)
+    for _, one, two, at_one, at_two, count in plays:
+        assert (one is None) == (at_one is None) and (two is None) == (at_two is None)
+        assert one is None or -1.0 <= one <= 1.0
+        assert two is None or (at_one is not None and at_one <= at_two <= count)
+    left = [
+        (decision, screen)
+        for decision in decisions
+        for screen in decision["screens"]
+        if screen["chosen"] != decision["first"]
+    ]
+    assert left
+    for decision, screen in left:
+        assert screen["judged"] is not None
+        assert {str(decision["first"]), str(screen["chosen"])} <= set(decision["fresh_plays"])
