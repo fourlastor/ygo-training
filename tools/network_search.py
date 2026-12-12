@@ -79,6 +79,12 @@ MASK = 0xFFFF_FFFF_FFFF_FFFF
 ACTUAL = None
 # The chances an answer that left the first choice is told by.
 BINS = (0.01, 0.05, 0.2, 0.5)
+# Where a search's time goes, kept as it plays (`spent`): the network's passes, and each round of
+# the pool's (`Round.seconds`: the slowest thread's stepping, the batch packed, its copy here and
+# the wait for the threads), by its group and how many decisions it held.
+SPENT: Counter = Counter()
+# The rounds told apart by how many decisions they hold: under each of these.
+ROUND_SIZES = (64, 256, 1024, 4096)
 
 
 def world_seed(seed: int, answer: int, world: int) -> int:
@@ -233,11 +239,64 @@ def scores_of(network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, dev
 
     from ygo_training import apart
 
+    began = time.perf_counter()
     with torch.no_grad():
         logits, _ = apart.answered(
             network, {name: array[rows] for name, array in arrays.items()}, device
         )
-    return logits.float().cpu().numpy()
+    scores = logits.float().cpu().numpy()
+    SPENT["network_seconds"] += time.perf_counter() - began
+    SPENT["network_passes"] += 1
+    SPENT["network_decisions"] += len(rows)
+    return scores
+
+
+def finished(pool: Any, group: int) -> Any:
+    """`pool.finish(group)`, where its time went kept in `SPENT`."""
+    began = time.perf_counter()
+    round_ = pool.finish(group)
+    name = "games" if group == GAMES else "branches"
+    SPENT[f"{name}_finish_seconds"] += time.perf_counter() - began
+    for part, seconds in round_.seconds.items():
+        SPENT[f"{name}_{part}_seconds"] += seconds
+    SPENT[f"{name}_rounds"] += 1
+    size = next((f"under {edge}" for edge in ROUND_SIZES if len(round_) < edge), f"{ROUND_SIZES[-1]} or more")
+    SPENT[f"{name}_rounds {size}"] += 1
+    SPENT[f"{name}_decisions {size}"] += len(round_)
+    return round_
+
+
+def spent_line(spent: dict[str, float], seconds: float) -> str:
+    """Where the time of a search went, from its `SPENT`."""
+    if not seconds:
+        return "  where the time went: not kept"
+    parts = []
+    for name in ("games", "branches"):
+        finish = spent.get(f"{name}_finish_seconds", 0.0)
+        threads = spent.get(f"{name}_threads_seconds", 0.0)
+        batch = spent.get(f"{name}_batch_seconds", 0.0)
+        copy = spent.get(f"{name}_copy_seconds", 0.0)
+        parts.append(
+            f"{name}' rounds {100 * finish / seconds:.0f}% ({spent.get(f'{name}_rounds', 0):.0f} rounds: "
+            f"threads {100 * threads / seconds:.0f}%, packing {100 * batch / seconds:.0f}%, "
+            f"copy {100 * copy / seconds:.0f}%)"
+        )
+    network = spent.get("network_seconds", 0.0)
+    rest = seconds - network - sum(spent.get(f"{name}_finish_seconds", 0.0) for name in ("games", "branches"))
+    sizes = ", ".join(
+        f"{label} {spent.get(f'branches_rounds {label}', 0):.0f} "
+        f"({100 * spent.get(f'branches_decisions {label}', 0) / max(spent.get('decisions', 1), 1):.0f}% of decisions)"
+        for label in [f"under {edge}" for edge in ROUND_SIZES] + [f"{ROUND_SIZES[-1]} or more"]
+    )
+    replayed = spent.get("replayed", 0)
+    return (
+        f"  where the time went: the network {100 * network / seconds:.0f}% "
+        f"({spent.get('network_passes', 0):.0f} passes, {spent.get('network_decisions', 0):.0f} decisions); "
+        + "; ".join(parts)
+        + f"; the rest here {100 * rest / seconds:.0f}%\n"
+        f"  branches' rounds by their decisions: {sizes}; of the decisions played on, "
+        f"{100 * replayed / max(spent.get('decisions', 1), 1):.0f}% the game played again to its decision"
+    )
 
 
 def first_choices(network: Any, arrays: dict[str, np.ndarray], rows: Any, device: str) -> Any:
@@ -285,7 +344,7 @@ def play_branches(
     waiting = {first + offset: branch for offset, branch in enumerate(branches)}
     stats["branches"] += len(branches)
     pool.begin(BRANCHES, ())
-    round_ = pool.finish(BRANCHES)
+    round_ = finished(pool, BRANCHES)
     while True:
         for over in round_.finished:
             branch = waiting.pop(int(over["duel"]))
@@ -311,6 +370,7 @@ def play_branches(
             branch["step"] = step + 1
             if step < branch["cut"]:
                 chosen[row] = branch["answers"][step]
+                stats["replayed"] += 1
                 continue
             if step == branch["cut"]:
                 task = branch["task"]
@@ -329,7 +389,7 @@ def play_branches(
         chosen[own] = first_choices(model, round_.arrays, own, device)
         chosen[theirs] = first_choices(held, round_.arrays, theirs, device)
         pool.begin(BRANCHES, chosen.astype(np.uint32))
-        round_ = pool.finish(BRANCHES)
+        round_ = finished(pool, BRANCHES)
     taken = pool.failed()
     stats["failures_told"] += len(taken)
 
@@ -422,7 +482,8 @@ def search_games(
     searched_in = [0] * len(played)
     decisions: list[dict[str, Any]] = []
     pool.begin(GAMES, ())
-    round_ = pool.finish(GAMES)
+    round_ = finished(pool, GAMES)
+    began = time.perf_counter()
     while True:
         for over in round_.finished:
             played[int(over["duel"]) - first]["over"] = over
@@ -497,8 +558,16 @@ def search_games(
         for row, place in enumerate(places):
             played[place]["answers"].append(int(chosen[row]))
         stats["game_decisions"] += len(round_)
+        if SPENT["games_rounds"] % 25 == 0:
+            spent = {**SPENT, "replayed": stats["replayed"], "decisions": stats["decisions"]}
+            print(
+                f"{SPENT['games_rounds']:.0f} rounds of the games, {len(decisions)} decisions searched, "
+                f"{going} games going, {(time.perf_counter() - began) / 3600:.2f} h\n"
+                + spent_line(spent, time.perf_counter() - began),
+                flush=True,
+            )
         pool.begin(GAMES, chosen.astype(np.uint32))
-        round_ = pool.finish(GAMES)
+        round_ = finished(pool, GAMES)
     ends = []
     for game, searched in zip(played, searched_in, strict=True):
         seat = int(game["game"]["learner_player"])
@@ -604,6 +673,7 @@ def play(args: argparse.Namespace) -> None:
     seconds = {"plain": time.perf_counter() - started}
     print(f"plain games played in {seconds['plain']:.0f} s", flush=True)
     started = time.perf_counter()
+    SPENT.clear()
     with Environment(ROOT) as environment:
         describe = describer(environment)
         with DuelPool(ROOT, threads=args.threads, slots=args.slots, groups=2) as pool:
@@ -619,6 +689,7 @@ def play(args: argparse.Namespace) -> None:
                 pool.choice_names,
             )
     seconds["searched"] = time.perf_counter() - started
+    seconds["spent"] = {**SPENT, "replayed": stats["replayed"], "decisions": stats["decisions"]}
     outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
     by_index = {int(game["index"]): game for game in plain}
     for end in ends:
@@ -892,6 +963,8 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
         f"{played.get('undealt', 0)} of them where the world could not be dealt; "
         f"{found['seconds'].get('searched', 0) / 3600:.2f} h searching"
     )
+    if "spent" in found["seconds"]:
+        lines.append(spent_line(found["seconds"]["spent"], found["seconds"].get("searched", 0)))
     if measured is not None:
         record = measured["records"][0]
         outcomes = record["evaluation_suite"][found["case"]]["outcomes"]
