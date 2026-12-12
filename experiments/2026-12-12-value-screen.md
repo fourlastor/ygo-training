@@ -6,7 +6,7 @@
 were read from its run in place. Agreed and built the same day, as a check run beside a search
 that changes none of its answers.
 
-**Last updated:** 2026-12-12 (designed and built)
+**Last updated:** 2026-12-13 (its readings and rule agreed before it ran)
 
 The questions:
 - How well does a champion's value, read one, two or three turns after an answer, tell how the
@@ -124,7 +124,7 @@ The questions:
 3. **What it would cost**, at each setting: the decisions its plays would make, each stopped at
    the horizon or at its end, with its judgement played to the end, against the search's own.
 
-## What it decides (proposed with the design)
+## What it decides (agreed on 2026-12-13, before it ran)
 
 - **A screen to build**: the cheapest of the 27 screens (three horizons, each at nine settings)
   that meets all three:
