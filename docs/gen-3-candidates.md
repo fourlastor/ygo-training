@@ -230,6 +230,16 @@ Most of the changes can be read at the pool's scale in one of two places.
        field (the pilots 28%, seed B collapsed at 29% of them), its own Main Phase 1 with
        nothing at hand (22%, 25%), the opponent's End Phase (17%, 11%). At the opponent's
        attack the pilots act 34% of the time and seed B is unsure (collapsed at 3.9%).
+     - The windows with nothing to answer may make it so in training rather than at play
+       (raised on 2026-12-12): they are half of seed B's transactions, each a step of λ, and
+       an answer sure at them may carry to the windows where answering matters. Waboku and
+       Call of the Haunted, offered with nothing at hand at three quarters of their windows,
+       were passed there first, and at the opponent's attack seed B's use of them fell from
+       68% and 58% to 15% and 22% from 500 to 4,000 updates (the pilots 62% and 86%); Swift
+       Scarecrow, offered only at an attack, fell as far (`card-windows.txt` beside). Read
+       from nothing with EDOPro's pass lever in training and at play before the longer runs
+       ([the pass lever from nothing](../experiments/2026-12-12-pass-lever-from-nothing.md),
+       agreed on 2026-12-12); seed A and the two by two wait for it and the search.
    - **Agreed on 2026-12-12: found costly, it is addressed.** If the search finds the
      sureness costs a network from nothing as it cost gen 2's champion (an F about the
      champion's), gen 3 addresses it before its recipe settles: the floor, the form built,

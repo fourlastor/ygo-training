@@ -286,6 +286,11 @@ pub fn lever(decision: &Decision, message: &[u8], open: &[usize]) -> Option<(Lev
 pub struct Event {
     /// Decisions of observed seats answered since the last call.
     pub samples: Vec<View>,
+    /// For each of `samples`, whether EDOPro's pass lever would answer its
+    /// window ([`lever`]): a chain window that may be passed and holds no
+    /// special answer by the engine's count. Told to read the duels by, never
+    /// a seat's to read: no lever answers an observed seat.
+    pub levered: Vec<bool>,
     /// A decision for the caller: [`Episode::choose`] answers it.
     pub decision: Option<View>,
     /// The same decision with nothing hidden but the Decks' order, where the
@@ -504,6 +509,7 @@ impl Environment {
             keep_record: setup.keep_record,
             pending: None,
             samples: Vec::new(),
+            levered: Vec::new(),
             whole: None,
             whole_deck: setup.whole_deck,
             follow: setup.follow,
@@ -604,6 +610,8 @@ pub struct Episode<'a> {
     keep_record: bool,
     pending: Option<Pending>,
     samples: Vec<View>,
+    /// Beside each of `samples`, whether the pass lever would answer it.
+    levered: Vec<bool>,
     /// The decision the caller is shown, with nothing hidden, and how many
     /// of each Deck's next cards that shows.
     whole: Option<View>,
@@ -629,8 +637,17 @@ impl Episode<'_> {
         loop {
             if let Some(over) = &self.over {
                 let samples = std::mem::take(&mut self.samples);
+                let levered = std::mem::take(&mut self.levered);
                 let labels = std::mem::take(&mut self.labels);
-                return Ok(Event { samples, decision: None, whole: None, labels, outside: None, over: Some(over.clone()) });
+                return Ok(Event {
+                    samples,
+                    levered,
+                    decision: None,
+                    whole: None,
+                    labels,
+                    outside: None,
+                    over: Some(over.clone()),
+                });
             }
             if self.pending.is_none() {
                 self.run()?;
@@ -638,9 +655,11 @@ impl Episode<'_> {
             }
             if let Some(decision) = self.settle()? {
                 let samples = std::mem::take(&mut self.samples);
+                let levered = std::mem::take(&mut self.levered);
                 let labels = std::mem::take(&mut self.labels);
                 return Ok(Event {
                     samples,
+                    levered,
                     decision: Some(decision),
                     whole: self.whole.take(),
                     labels,
@@ -650,8 +669,17 @@ impl Episode<'_> {
             }
             if let Some(request) = self.request.take() {
                 let samples = std::mem::take(&mut self.samples);
+                let levered = std::mem::take(&mut self.levered);
                 let labels = std::mem::take(&mut self.labels);
-                return Ok(Event { samples, decision: None, whole: None, labels, outside: Some(request), over: None });
+                return Ok(Event {
+                    samples,
+                    levered,
+                    decision: None,
+                    whole: None,
+                    labels,
+                    outside: Some(request),
+                    over: None,
+                });
             }
         }
     }
@@ -877,7 +905,7 @@ impl Episode<'_> {
             Control::Pilot => loop {
                 let pilot = seat.pilot.as_mut().expect("a pilot's seat has its pilot");
                 let choice = ask(pilot.as_mut(), &pending.asked);
-                report(seat, pending, &self.options, self.decisions, choice, Some(choice), &mut self.samples);
+                report(seat, pending, &self.options, self.decisions, choice, Some(choice), &mut self.samples, &mut self.levered);
                 if let Some(response) = pending.asked.answer(choice) {
                     break response;
                 }
@@ -937,7 +965,7 @@ impl Episode<'_> {
                         Some((path, _)) if walked == 0 => Some(path[0]),
                         _ => None,
                     };
-                    report(seat, pending, &self.options, self.decisions, choice, pilot, &mut self.samples);
+                    report(seat, pending, &self.options, self.decisions, choice, pilot, &mut self.samples, &mut self.levered);
                     walked += 1;
                     if let Some(response) = pending.asked.answer(choice) {
                         if !pending.asked.same(&response, &recorded) {
@@ -1199,6 +1227,7 @@ fn report(
     choice: usize,
     pilot: Option<usize>,
     samples: &mut Vec<View>,
+    levered: &mut Vec<bool>,
 ) {
     let decision = pending.asked.decision();
     // A seat to be handed over keeps its trail as a caller's: the positions
@@ -1217,6 +1246,7 @@ fn report(
                 shown.chosen = Some(chosen);
                 shown.pilot = pilot.and_then(|pilot| standing.open.iter().position(|index| *index == pilot));
                 samples.push(shown);
+                levered.push(matches!(lever(decision, &pending.message, &standing.open), Some((Lever::Pass, _))));
             }
             seat.trail.remember(&decision.choices[choice], options.history);
         }

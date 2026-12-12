@@ -12,7 +12,14 @@ reading added; past selves, confirmed marks, Elo, drawn answers and exploiters a
 the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, agreed on
 2026-12-12 once seed B had made 4,000 updates; what follows a costly sureness, the floor and
 a larger entropy bonus, agreed the same day; L by the gap to the first choice told beside L
-and F, added the same day)
+and F, added the same day; seed A held, agreed the same day, until
+[the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
+have read)
+
+**Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
+seed B's network search have read: whether the chain windows with nothing to answer make a
+network from nothing sure, and whether its sureness costs, are understood before the longer
+runs are made. Seed B goes on to 16,000 updates and its search.
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of

@@ -72,6 +72,11 @@ SUITES=${SUITES:-analysis/gen-3/from-nothing/suites}
 DEVICE=${DEVICE:-cuda}
 # Options of `train` that make another network than 7M, given to every run of the learner.
 NETWORK=${NETWORK:-}
+# Options of `evaluate-suite` for the learner's seat in each of its measures: the levers its
+# runs train with (`--chain-pass`). With any, it is not measured against its point before,
+# which would sit without them (experiments/commands/from-nothing-lever.sh).
+PLAY=${PLAY:-}
+read -ra play <<< "$PLAY"
 OF=${OF:-4}
 # 80 million duels, gen 1's cost (2026-12-10), at the nearest learner's update a ring of four
 # makes.
@@ -304,7 +309,7 @@ reported() {
 # sampled), into OUT/POINT/sampled.
 against() {
   local point=$1 kind=$2 opponent=$3 network at seed held suite deck champion offset
-  local own=() theirs=()
+  local own=("${play[@]}") theirs=()
   network=$(checkpoint "$point")
   at=$OUT/$point
   seed=$SUITE_SEED
@@ -316,7 +321,7 @@ against() {
       ;;
     sampled)
       at=$at/sampled
-      own=(--temperature "$SAMPLED_AT")
+      own+=(--temperature "$SAMPLED_AT")
       theirs=(--opponent-temperature "$SAMPLED_AT")
       ;;
     *)
@@ -377,9 +382,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     done
     if have "$BATCH_SEVEN"; then
       played "$at/lists" "$SUITES/lists.json" "$SUITE_SEED" "$network" \
-        --opponent-checkpoint "$BATCH_SEVEN"
+        --opponent-checkpoint "$BATCH_SEVEN" "${play[@]}"
     fi
-    if [ -n "$before" ]; then
+    if [ -n "$before" ] && ((${#play[@]} == 0)); then
       played "$at/before" "$SUITES/pairings.json" "$SUITE_SEED" "$network" \
         --opponent-checkpoint "$(checkpoint "$before")"
     fi

@@ -7,7 +7,12 @@ network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-12 (designed and built before any arm runs)
+**Last updated:** 2026-12-12 (designed and built before any arm runs; its arms held the same
+day)
+
+**Held (agreed on 2026-12-12):** no arm begins until
+[the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's network
+search have read, as seed A of the run from nothing waits for them.
 
 The questions:
 - Does a network from nothing gain more for its duels at 16M than at 7M?

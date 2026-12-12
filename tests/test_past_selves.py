@@ -144,6 +144,29 @@ def test_a_share_of_the_duels_against_itself_meets_the_past_self():
     assert past.seated(games, 10 * 1024, 503) != seated
 
 
+def test_a_past_self_sits_with_the_learners_levers():
+    """A past self was made with the learner's chain levers, so its seat has them
+    too (`pool._setups`); a held network of another run, a pilot and the
+    learner's own seats keep theirs."""
+    from ygo_training.pool import _setups
+
+    seat = {"control": "caller", "chain_pass": True}
+    base = {"seed": 7, "opponent": "blackwing", "learner_player": 0}
+    games = [
+        {**base, "other": "checkpoint", "past_self": 2000},
+        {**base, "other": "checkpoint"},
+        {**base, "other": "pilot", "learner_player": 1},
+        {**base, "other": "self"},
+    ]
+    seats = [setup["seats"] for setup in _setups("monarch", games, seat, 4096)]
+    assert seats[0] == [seat, {"control": "caller", "chain_pass": True}]
+    assert seats[1] == [seat, {"control": "caller"}]
+    assert seats[2] == [{"control": "pilot"}, seat]
+    assert seats[3] == [seat, seat]
+    plain = [setup["seats"] for setup in _setups("monarch", games[:1], {"control": "caller"}, 4096)]
+    assert plain == [[{"control": "caller"}, {"control": "caller"}]]
+
+
 def test_a_run_of_past_selves_is_told_its_settings():
     shared = {
         "workers": 2,

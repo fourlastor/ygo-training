@@ -395,6 +395,11 @@ def _other_seat(game: dict[str, Any]) -> dict[str, Any]:
     return {"control": "pilot" if other == "pilot" else "caller"}
 
 
+def _levers(seat: dict[str, Any]) -> dict[str, Any]:
+    """The chain levers a seat's settings turn on (`chain_pass`, `chain_order`)."""
+    return {name: True for name in ("chain_pass", "chain_order") if seat.get(name)}
+
+
 def _held_rows(games: list[dict[str, Any]], places: list[int], players: list[int]) -> np.ndarray:
     """Which decisions of a round are a held checkpoint's to answer: those of
     the seat that is not the learner's, in the duels it sits in."""
@@ -657,6 +662,11 @@ def _setups(
         if str(game.get("other", "pilot")) == "self" and seat.get("control") == "caller":
             # Against itself the learner sits in both seats, each set as its own.
             seats[1 - player] = dict(seat)
+        elif game.get("past_self") is not None:
+            # A past self is the learner's network as it was, made with the
+            # learner's chain levers: the windows they answer were never its
+            # to answer, and are not in its seat either.
+            seats[1 - player] = {**seats[1 - player], **_levers(seat)}
         seats[player] = seat
         setups.append(
             {
