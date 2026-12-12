@@ -1691,6 +1691,7 @@ def evaluate_games(
     forbid: Callable[[Round, np.ndarray], np.ndarray] | None = None,
     chain_pass: bool = False,
     chain_order: bool = False,
+    chain_withhold: int = 0,
     grouped: bool = False,
     groups_over: int = 0,
     graphs: Any = None,
@@ -1754,6 +1755,10 @@ def evaluate_games(
             if pilot
             else {"control": "caller", "chain_pass": chain_pass, "chain_order": chain_order}
         )
+        if chain_withhold and not pilot:
+            # The chain windows of the moments named, withheld from the learner's seat
+            # (`SeatSetup::chain_withhold` in crates/ygo-env): a rule of ours, read at play.
+            seats[seat]["chain_withhold"] = int(chain_withhold)
         own = str(assignment.get("learner", learner))
         setup = {
             "seed": int(assignment["seed"]),
@@ -1903,6 +1908,9 @@ def evaluate_games(
                 # The learner's chain windows that EDOPro's levers answer:
                 # answered by those its seat turns on, the others shown to it.
                 "levers": dict(over["levers"][seat]),
+                # Every question and answer of the duel: two games of one deal
+                # told apart where they parted.
+                "digest": over["digest"],
             }
         )
         if forbid is not None:

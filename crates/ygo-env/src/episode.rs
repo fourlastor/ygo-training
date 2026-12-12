@@ -135,6 +135,14 @@ pub struct SeatSetup {
     /// automatic chain order does ([`Lever::Order`]).
     #[serde(default)]
     pub chain_order: bool,
+    /// For a caller's seat: the moments of a turn, as the engine marks them
+    /// ([`moment`]), at which a chain window is passed without asking
+    /// ([`withheld`]): one with no chain open and not a trigger's, opened at
+    /// one of them with nothing else since, whose every answer but passing is
+    /// a card's of the hand or the Spell & Trap Zones. A rule of ours, not
+    /// EDOPro's, read in experiments (2026-12-12); 0 withholds none.
+    #[serde(default)]
+    pub chain_withhold: u32,
 }
 
 /// What is kept from a network: the zone a card goes to, a decision with a
@@ -215,13 +223,16 @@ pub struct Over {
     pub levers: [Levers; 2],
 }
 
-/// One of EDOPro's chain levers ([`lever`]).
+/// A chain lever: one of EDOPro's ([`lever`]), or the withholding of a
+/// seat's setup ([`withheld`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lever {
     /// A chain window that may be passed, with no special answer: passed.
     Pass,
     /// A forced chain window of two effects or more: its first taken.
     Order,
+    /// A chain window at a moment the seat's setup withholds: passed.
+    Withhold,
 }
 
 /// A caller's seat's chain windows where a lever answers ([`lever`]): those
@@ -231,6 +242,8 @@ pub enum Lever {
 pub struct Levers {
     pub passed: u32,
     pub ordered: u32,
+    /// Chain windows the seat's setup withheld ([`withheld`]).
+    pub withheld: u32,
     pub pass_shown: u32,
     pub pass_differed: u32,
     pub order_shown: u32,
@@ -242,6 +255,7 @@ impl Levers {
         match lever {
             Lever::Pass => self.passed += 1,
             Lever::Order => self.ordered += 1,
+            Lever::Withhold => self.withheld += 1,
         }
     }
 
@@ -249,6 +263,8 @@ impl Levers {
         let (shown, otherwise) = match lever {
             Lever::Pass => (&mut self.pass_shown, &mut self.pass_differed),
             Lever::Order => (&mut self.order_shown, &mut self.order_differed),
+            // Never counted where shown: only a seat that withholds asks.
+            Lever::Withhold => return,
         };
         *shown += 1;
         *otherwise += u32::from(differed);
@@ -279,6 +295,56 @@ pub fn lever(decision: &Decision, message: &[u8], open: &[usize]) -> Option<(Lev
     }
     let pass = open.iter().copied().find(|&index| decision.choices[index].kind == ChoiceKind::Pass)?;
     Some((Lever::Pass, pass))
+}
+
+/// The moments of a turn a seat may withhold its chain windows at
+/// ([`SeatSetup::chain_withhold`]), as the engine marks the moment in a chain
+/// window's question (its `TIMING_*` hint timings).
+pub mod moment {
+    pub const DRAW_PHASE: u32 = 0x1;
+    pub const STANDBY_PHASE: u32 = 0x2;
+    /// A Main Phase's end, asked of the player whose turn it is not.
+    pub const MAIN_END: u32 = 0x4;
+    pub const BATTLE_START: u32 = 0x8;
+    pub const BATTLE_END: u32 = 0x10;
+    pub const END_PHASE: u32 = 0x20;
+}
+
+/// Whether a seat that withholds the chain windows of `moments`
+/// ([`SeatSetup::chain_withhold`]) passes this one, and with which of the
+/// choices left (`open`): a chain window that may be passed, with no chain
+/// open (`chain_open`) and not a trigger's, opened at one of those moments
+/// with nothing else since (the engine's timing of the moment, both
+/// players', holds none but theirs), whose every answer but passing is a
+/// card's of the hand or the Spell & Trap Zones: a Set card's activation, a
+/// face-up one's effect, a Quick-Play Spell's from the hand.  A window that
+/// offers a monster's effect on the field, or a card's in the Graveyard (an
+/// optional trigger of the Standby Phase among them, Treeborn Frog's), is
+/// asked.  Only where two choices or more are left.
+pub fn withheld(decision: &Decision, message: &[u8], open: &[usize], chain_open: bool, moments: u32) -> Option<usize> {
+    if moments == 0 || chain_open || open.len() < 2 || message.first() != Some(&msg::SELECT_CHAIN) {
+        return None;
+    }
+    let DecisionKind::Chain { forced: false, triggers: false } = decision.kind else {
+        return None;
+    };
+    // After the player, the engine's count of special answers and whether it
+    // is forced: the timing of the moment, the seat's player's and the other's.
+    let timing = |at: usize| Some(u32::from_le_bytes(message.get(at..at + 4)?.try_into().ok()?));
+    let now = timing(4)? | timing(8)?;
+    if now == 0 || now & !moments != 0 {
+        return None;
+    }
+    let mut pass = None;
+    for &index in open {
+        let choice = &decision.choices[index];
+        match choice.kind {
+            ChoiceKind::Pass => pass = Some(index),
+            _ if choice.card.is_some_and(|card| matches!(card.at.location, Location::SpellTrapZone | Location::Hand)) => {}
+            _ => return None,
+        }
+    }
+    pass
 }
 
 /// What [`Episode::advance`] returns.
@@ -495,6 +561,7 @@ impl Environment {
                 heard: Vec::new(),
                 chain_pass: seat.chain_pass,
                 chain_order: seat.chain_order,
+                chain_withhold: seat.chain_withhold,
                 levers: Levers::default(),
             });
         }
@@ -548,6 +615,7 @@ struct Seat {
     /// have answered.
     chain_pass: bool,
     chain_order: bool,
+    chain_withhold: u32,
     levers: Levers,
 }
 
@@ -985,10 +1053,17 @@ impl Episode<'_> {
                 // the seat's setup turns it on, otherwise shown and the
                 // caller's answer set beside the lever's.
                 let lever = if standing.real { lever(decision, &pending.message, &standing.open) } else { None };
-                let levered = lever.filter(|(kind, _)| match kind {
-                    Lever::Pass => seat.chain_pass,
-                    Lever::Order => seat.chain_order,
-                });
+                let levered = lever
+                    .filter(|(kind, _)| match kind {
+                        Lever::Pass => seat.chain_pass,
+                        Lever::Order => seat.chain_order,
+                        Lever::Withhold => false,
+                    })
+                    .or_else(|| {
+                        let chain_open = !pending.asked.observation.chain.is_empty();
+                        let pass = withheld(decision, &pending.message, &standing.open, chain_open, seat.chain_withhold);
+                        pass.filter(|_| standing.real).map(|pass| (Lever::Withhold, pass))
+                    });
                 if standing.real && levered.is_none() {
                     pending.lever = lever;
                     let mut shown = view::view(&pending.asked.observation, decision, &standing.open);
@@ -1257,8 +1332,8 @@ fn report(
 
 #[cfg(test)]
 mod tests {
-    use super::{lever, Lever, Refreshes};
-    use ygo_policies::model::{Choice, ChoiceKind, Decision, DecisionKind, Hint};
+    use super::{lever, moment, withheld, Lever, Refreshes};
+    use ygo_policies::model::{CardRef, Choice, ChoiceKind, Decision, DecisionKind, Hint, Location, Member};
     use ygo_policies_ocgcore::message;
     use ygo_policies_ocgcore::wire::{msg, query};
 
@@ -1306,6 +1381,78 @@ mod tests {
         // A single choice left, or another selection: no lever.
         assert_eq!(lever(&free, &chain_message(0, false), &[2]), None);
         assert_eq!(lever(&free, &[msg::SELECT_IDLECMD, 0, 0, 0], &all), None);
+    }
+
+    /// A chain window's message with the timings of its moment: the seat's
+    /// player's and the other's.
+    fn timed(special: u8, own: u32, other: u32) -> Vec<u8> {
+        let mut message = vec![msg::SELECT_CHAIN, 0, special, 0];
+        message.extend(own.to_le_bytes());
+        message.extend(other.to_le_bytes());
+        message
+    }
+
+    /// A chain window of two cards' effects, from where they lie, and a pass.
+    fn offering(first: Location, second: Location) -> Decision {
+        let card = |location| Member {
+            at: CardRef { controller: 0, location, sequence: 1 },
+            code: Some(5318639),
+            value: 0,
+            required: false,
+        };
+        let choice = |kind, location: Option<Location>| Choice {
+            kind,
+            card: location.map(card),
+            members: vec![],
+            description: 0,
+            place: None,
+        };
+        let mut decision = window(false, false);
+        decision.choices = vec![
+            choice(ChoiceKind::Activate, Some(first)),
+            choice(ChoiceKind::Activate, Some(second)),
+            choice(ChoiceKind::Pass, None),
+        ];
+        decision
+    }
+
+    #[test]
+    fn a_seat_withholds_the_windows_of_the_moments_it_names() {
+        let set = offering(Location::SpellTrapZone, Location::SpellTrapZone);
+        let all = [0, 1, 2];
+        let named = moment::DRAW_PHASE | moment::STANDBY_PHASE | moment::MAIN_END;
+        // A moment named, special answers or not, the other player's as the seat's: passed.
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE, 0), &all, false, named), Some(2));
+        assert_eq!(withheld(&set, &timed(2, moment::STANDBY_PHASE, 0), &all, false, named), Some(2));
+        assert_eq!(withheld(&set, &timed(1, 0, moment::MAIN_END), &all, false, named), Some(2));
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE, 0), &[1, 2], false, named), Some(2));
+        // Another moment, something since (a summon), no moment at all, a chain open, none named: asked.
+        assert_eq!(withheld(&set, &timed(0, moment::END_PHASE, 0), &all, false, named), None);
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE | 0x40, 0), &all, false, named), None);
+        assert_eq!(withheld(&set, &timed(0, 0, 0), &all, false, named), None);
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE, 0), &all, true, named), None);
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE, 0), &all, false, 0), None);
+        // A card in the hand as one Set: passed.
+        let hand = offering(Location::SpellTrapZone, Location::Hand);
+        assert_eq!(withheld(&hand, &timed(0, moment::DRAW_PHASE, 0), &all, false, named), Some(2));
+        // A monster's effect on the field, or a card's in the Graveyard, among the answers: asked.
+        for other in [Location::MonsterZone, Location::Graveyard] {
+            let mixed = offering(Location::SpellTrapZone, other);
+            assert_eq!(withheld(&mixed, &timed(0, moment::STANDBY_PHASE, 0), &all, false, named), None);
+            // Unless the seat's rules leave only the Set card and the pass.
+            assert_eq!(withheld(&mixed, &timed(0, moment::STANDBY_PHASE, 0), &[0, 2], false, named), Some(2));
+        }
+        // A forced window, a trigger's, a single choice left, another selection: asked.
+        let mut forced = set.clone();
+        forced.kind = DecisionKind::Chain { forced: true, triggers: false };
+        assert_eq!(withheld(&forced, &timed(0, moment::DRAW_PHASE, 0), &[0, 1], false, named), None);
+        let mut triggers = set.clone();
+        triggers.kind = DecisionKind::Chain { forced: false, triggers: true };
+        assert_eq!(withheld(&triggers, &timed(0x7f, moment::DRAW_PHASE, 0), &all, false, named), None);
+        assert_eq!(withheld(&set, &timed(0, moment::DRAW_PHASE, 0), &[2], false, named), None);
+        let mut idle = timed(0, moment::DRAW_PHASE, 0);
+        idle[0] = msg::SELECT_IDLECMD;
+        assert_eq!(withheld(&set, &idle, &all, false, named), None);
     }
 
     /// A location's refresh: the cards' codes, face-up in Attack Position.
@@ -1364,7 +1511,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0 };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],

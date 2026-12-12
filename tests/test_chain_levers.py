@@ -146,3 +146,28 @@ def test_a_run_records_its_levers_and_goes_on_only_with_them(tmp_path):
     refused = train("--continue", "--updates", "1")
     assert refused.returncode != 0
     assert "chain_pass: True -> False" in refused.stderr
+
+
+def test_a_seat_withholds_the_windows_of_the_moments_it_names(model):
+    """The chain windows of the moments a seat names, withheld (`withheld` in
+    crates/ygo-env/src/episode.rs): the Draw and Standby Phases and the Main
+    Phases' ends here. A rule of ours, read at play (2026-12-12)."""
+    withholding = levers(model, chain_withhold=0x1 | 0x2 | 0x4)
+    assert withholding["withheld"] > 0
+    off = levers(model)
+    assert off["withheld"] == 0
+    # The windows withheld are shown where none are: fewer decisions are asked.
+    assert withholding["pass_shown"] < off["pass_shown"]
+
+
+def test_a_game_tells_its_digest(model):
+    with DuelPool(ROOT, threads=2, slots=8) as duels:
+        results = evaluate_games(
+            duels,
+            model,
+            "cpu",
+            learner="blackwing",
+            assignments=evaluation_assignments(["monarch"], 2, 2012),
+            limit=4096,
+        )
+    assert all(len(result["digest"]) == 16 for result in results)

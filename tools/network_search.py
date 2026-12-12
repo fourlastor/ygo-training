@@ -3,7 +3,7 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
-        [--z 1.645] [--most N] [--threads 24] [--slots 256] [--device cuda]
+        [--z 1.645] [--most N] [--withhold MOMENT ...] [--threads 24] [--slots 256] [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
 
@@ -31,7 +31,10 @@ worlds that chose an answer flatter it). A decision where a card is banished fac
 to the seat is not searched: a world leaves it where it is. A game played on from a decision
 comes to it by the game's own answers; one that comes to another decision (none should) or
 that the engine stops counts in no world. With COMPARE, the first choice of that checkpoint at
-each searched decision is kept beside it.
+each searched decision is kept beside it. With WITHHOLD (draw, standby, main-end, battle-start,
+battle-end, end), the learner's seat passes the chain windows of those moments without asking, in
+the plain games, the searched ones and every game played on (`SeatSetup::chain_withhold` in
+crates/ygo-env): they are never searched.
 
 `report` tells the searched games' rate against the plain games', game by game; how often the
 search left the first choice, for answers of which chance and of which kind; the leads judged in
@@ -194,17 +197,34 @@ def bin_of(chance: float) -> str:
 # The play.
 
 
-def setup_of(learner: str, game: dict[str, Any], limit: int) -> dict[str, Any]:
+def setup_of(learner: str, game: dict[str, Any], limit: int, withhold: int = 0) -> dict[str, Any]:
     """A game's duel as an evaluation sets it up (`ygo_training.pool.evaluate_games`): the
-    learner's seat and the held checkpoint's, both asked."""
+    learner's seat and the held checkpoint's, both asked; the learner's withholding the chain
+    windows of the moments of WITHHOLD (`SeatSetup::chain_withhold` in crates/ygo-env)."""
     seat = int(game["learner_player"])
     opponent = str(game["opponent"])
+    seats: list[dict[str, Any]] = [{"control": "caller"}, {"control": "caller"}]
+    if withhold:
+        seats[seat]["chain_withhold"] = int(withhold)
     return {
         "seed": int(game["seed"]),
         "decks": [learner, opponent] if seat == 0 else [opponent, learner],
-        "seats": [{"control": "caller"}, {"control": "caller"}],
+        "seats": seats,
         "limit": int(limit),
     }
+
+
+# The moments of a turn whose chain windows the learner's seat may withhold (`moment` in
+# crates/ygo-env/src/episode.rs).
+MOMENTS = {"draw": 0x1, "standby": 0x2, "main-end": 0x4, "battle-start": 0x8, "battle-end": 0x10, "end": 0x20}
+
+
+def withheld_moments(args: argparse.Namespace) -> int:
+    """The engine's timings of the moments --withhold names, together."""
+    withhold = 0
+    for name in getattr(args, "withhold", None) or []:
+        withhold |= MOMENTS[name]
+    return withhold
 
 
 def scores_of(network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, device: str) -> Any:
@@ -395,7 +415,7 @@ def search_games(
     model, held = networks
     stats: Counter = Counter()
     played = [
-        {"game": game, "setup": setup_of(learner, game, args.limit), "answers": [], "over": None}
+        {"game": game, "setup": setup_of(learner, game, args.limit, withheld_moments(args)), "answers": [], "over": None}
         for game in games
     ]
     first = pool.submit([game["setup"] for game in played], show=True)
@@ -576,7 +596,8 @@ def play(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:
         plain = evaluate_games(
-            pool, model, device, learner=learner, assignments=games, limit=args.limit, held=held
+            pool, model, device, learner=learner, assignments=games, limit=args.limit, held=held,
+            chain_withhold=withheld_moments(args),
         )
         # A plain game the engine stopped counts in no pair, as a searched one.
         stopped = {int(failed["index"]) for failed in pool.failed() if "index" in failed}
@@ -623,6 +644,7 @@ def play(args: argparse.Namespace) -> None:
         "kept": args.kept,
         "z": args.z,
         "most": args.most,
+        "withhold": list(args.withhold or []),
         "seconds": seconds,
         "played": dict(stats),
         "games": ends,
@@ -901,6 +923,8 @@ def main() -> None:
     playing.add_argument("--z", type=float, default=1.645)
     playing.add_argument("--most", type=int)
     playing.add_argument("--seed", type=int, default=2012)
+    playing.add_argument("--withhold", nargs="+", choices=sorted(MOMENTS),
+                         help="the learner's seat withholds the chain windows of these moments")
     playing.add_argument("--limit", type=int, default=4096)
     playing.add_argument("--threads", type=int, default=24)
     playing.add_argument("--slots", type=int, default=256)
