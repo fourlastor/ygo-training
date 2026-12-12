@@ -132,10 +132,9 @@ into their paths (`runs/gen3-champions`, for one).
       ([A champion's other seat](experiments/2026-11-26-champion-other-seat.md)).
 
     A run's `run.json` says which (`self_play_held`).
-  - **Gen 3**: the next generation, agreed on 2026-11-27 and not yet made. Each starts
-    from its deck's gen 2 champion. Its opponent is left open (agreed the same day): a
-    stronger one was not told apart from batch seven held
-    ([Champions against a stronger opponent](experiments/2026-11-27-stronger-opponent.md)).
+  - **Gen 3**: the next generation, named on 2026-11-27 and not yet made. It starts from
+    nothing, not from gen 2 (agreed on 2026-12-11), and the run from nothing begins it
+    ([A network from nothing](experiments/2026-12-11-from-nothing-tournament-lists.md)).
     The changes to test for it, and where each would be read, are listed in
     [Gen 3: what to test over gen 2](docs/gen-3-candidates.md).
 - **Students**, the networks champions are distilled into, are named by their generation,

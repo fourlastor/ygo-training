@@ -1,8 +1,9 @@
 # Gen 3: what to test over gen 2
 
-Gen 3 is the next generation. Each deck's champion is continued from its gen 2 champion,
-and a student is distilled from them (the index's [Names](../EXPERIMENT_LOG.md#names)).
-Where gen 3 starts has been open since 2026-12-10 (27).
+Gen 3 is the next generation (the index's [Names](../EXPERIMENT_LOG.md#names)). It starts
+from nothing, not from gen 2, as agreed on 2026-12-11 (27), and the run from nothing begins
+it ([its record](../experiments/2026-12-11-from-nothing-tournament-lists.md)): batch seven's
+7M network, its shape and input unchanged.
 
 This list holds the changes worth testing for gen 3: what is known of each so far, and
 where it would be read. Nothing here is agreed to run. Each change gets a record of its
