@@ -2,7 +2,8 @@
 (experiments/2026-12-11-from-nothing-tournament-lists.md).
 
     uv run python tools/from_nothing_report.py analysis/gen-3/from-nothing/seed-2012 \\
-        --points 500 1000 2000 --duels 520 [--other analysis/gen-3/from-nothing/seed-2013]
+        --points 500 1000 2000 --duels 520 [--other analysis/gen-3/from-nothing/seed-2016]
+        [--to-confirm | --marked]
 
 OUT holds what experiments/commands/from-nothing.sh measured: OUT/POINT/OPPONENT.json, the
 learner's checkpoint after POINT updates in the network's seat. On the pool's lists of the
@@ -14,14 +15,21 @@ at the point before (`before`).
 
 A rate is the network's share of a reading's games, a draw counted as half, each pairing
 alike; its standard error the spread of the pairings' shares about it over the square root
-of their number. Marks, fixed before the run, for the pilots, gen 1, gen 2's student and gen
+of their number; beside it, in Elo, 400 log10(r / (1 - r)), its error by the same rule's
+slope there. Marks, fixed before the run, for the pilots, gen 1, gen 2's student and gen
 2's champions:
 - **reached**: the first point whose rate is 50% or more;
 - **past**: the first point at which 50% lies two standard errors below its rate;
-the duels to a mark lying between that point and the one before. Beside, without a mark;
-a point that loses to the point before by two standard errors is told: earlier checkpoints
-as opponents then come to agreement. With OTHER, the other seed's OUT: at each point both
-made, this run's rate against batch seven less the other's, each pairing on the same deals.
+the duels to a mark lying between that point and the one before. A mark is confirmed at the
+same point on a second set of deals, the same for both seeds (OUT/POINT/confirm/OPPONENT.json):
+where those deals meet it too. Where they do not, the next point that meets it is confirmed
+in its turn; `--to-confirm` tells the measures still to make, a point and an opponent a
+line, and `--marked` the points of the confirmed marks. Beside, without a mark: a point that
+loses to the point before by two standard errors is told. Where the network and the networks
+against it drew their answers (OUT/POINT/sampled/OPPONENT.json, the pilots as they are), its
+rates are told beside its first choice's, and whether any falls on the other side of half.
+With OTHER, the other seed's OUT: at each point both made, this run's rate against batch
+seven less the other's, each pairing on the same deals.
 """
 
 from __future__ import annotations
@@ -43,6 +51,13 @@ NAMES = {
     "before": "the point before",
 }
 ERRORS = 2.0
+# Elo a unit of the log-odds.
+ELO = 400.0 / math.log(10.0)
+# Where a point's readings lie: its first choices on the fixed deals, on the deals that
+# confirm a mark, and its draws on the fixed deals.
+CONFIRM = "confirm"
+SAMPLED = "sampled"
+MARKS = ("reached", "past")
 Pairings = dict[tuple[str, str], tuple[float, int]]
 
 
@@ -84,12 +99,24 @@ def rate(found: Pairings) -> dict[str, float]:
     shares = [share for share, _ in found.values()]
     mean = sum(shares) / len(shares)
     variance = sum((share - mean) ** 2 for share in shares) / max(len(shares) - 1, 1)
+    error = math.sqrt(variance / len(shares))
+    # In Elo, a rate kept off 0 and 1 by a game in a thousand.
+    kept = min(max(mean, 1e-3), 1 - 1e-3)
     return {
         "rate": mean,
-        "error": math.sqrt(variance / len(shares)),
+        "error": error,
+        "elo": ELO * math.log(kept / (1 - kept)),
+        "elo_error": ELO * error / (kept * (1 - kept)),
         "pairings": len(shares),
         "games": sum(games for _, games in found.values()),
     }
+
+
+def met(reading: dict[str, float], mark: str) -> bool:
+    """Whether a reading meets a mark: reached at half, past by two errors."""
+    if mark == "reached":
+        return reading["rate"] >= 0.5
+    return reading["rate"] - ERRORS * reading["error"] >= 0.5
 
 
 def difference(ours: Pairings, theirs: Pairings) -> dict[str, float]:
@@ -101,10 +128,12 @@ def difference(ours: Pairings, theirs: Pairings) -> dict[str, float]:
     return {"difference": mean, "error": math.sqrt(variance / len(gaps)), "pairings": len(gaps)}
 
 
-def readings(out: Path, point: int) -> tuple[dict[str, Pairings], int]:
-    at = out / str(point)
+def readings(out: Path, point: int, kind: str = "") -> tuple[dict[str, Pairings], int]:
+    """A point's readings of a kind: its first choices on the fixed deals, or `CONFIRM`'s or
+    `SAMPLED`'s, which are of the marked opponents alone."""
+    at = out / str(point) / kind if kind else out / str(point)
     found: dict[str, Pairings] = {}
-    for name in ("pilots", "batch-seven", "student", "lists", "before"):
+    for name in ("pilots", "batch-seven", "student", *(() if kind else BESIDE)):
         measured = pairings(at / f"{name}.json")
         if measured:
             found[name] = measured
@@ -115,35 +144,71 @@ def readings(out: Path, point: int) -> tuple[dict[str, Pairings], int]:
 
 
 def report(out: Path, points: list[int], duels: int, other: Path | None = None) -> dict[str, Any]:
-    told: dict[str, Any] = {"points": {}, "marks": {}, "losses to the point before": []}
+    told: dict[str, Any] = {
+        "points": {},
+        "marks": {},
+        "not confirmed": [],
+        "to confirm": [],
+        "sampled": {},
+        "losses to the point before": [],
+    }
     before = None
     for point in points:
         found, measured = readings(out, point)
+        confirming, _ = readings(out, point, CONFIRM)
         if found or measured:
             told["points"][str(point)] = {
                 "duels": point * duels,
                 "readings": {name: rate(value) for name, value in found.items()},
                 "champions measured": measured,
             }
+            if confirming:
+                told["points"][str(point)][CONFIRM] = {
+                    name: rate(value) for name, value in confirming.items()
+                }
             back = told["points"][str(point)]["readings"].get("before")
             if back and back["rate"] + ERRORS * back["error"] < 0.5:
                 told["losses to the point before"].append({"point": point, "before": before})
+        drawn, _ = readings(out, point, SAMPLED)
+        first = told["points"].get(str(point), {}).get("readings", {})
+        if drawn:
+            told["sampled"][str(point)] = {
+                name: {
+                    "first choice": first.get(name),
+                    "sampled": rate(value),
+                    "other side of half": None
+                    if name not in first
+                    else (first[name]["rate"] >= 0.5) != (rate(value)["rate"] >= 0.5),
+                }
+                for name, value in drawn.items()
+            }
         before = point
     for name in MARKED:
-        reached = past = None
-        for place, point in enumerate(points):
-            reading = told["points"].get(str(point), {}).get("readings", {}).get(name)
-            if reading is None:
-                continue
-            if reached is None and reading["rate"] >= 0.5:
-                reached = (points[place - 1] if place else 0, point)
-            if past is None and reading["rate"] - ERRORS * reading["error"] >= 0.5:
-                past = (points[place - 1] if place else 0, point)
-        told["marks"][name] = {
-            mark: None if value is None else {"after": value[0] * duels, "by": value[1] * duels,
-                                              "point": value[1]}
-            for mark, value in (("reached", reached), ("past", past))
-        }  # fmt: skip
+        told["marks"][name] = {}
+        for mark in MARKS:
+            found = None
+            for place, point in enumerate(points):
+                at = told["points"].get(str(point), {})
+                reading = at.get("readings", {}).get(name)
+                if reading is None or not met(reading, mark):
+                    continue
+                entry = {
+                    "after": (points[place - 1] if place else 0) * duels,
+                    "by": point * duels,
+                    "point": point,
+                }
+                check = at.get(CONFIRM, {}).get(name)
+                if check is None:
+                    # Met on the fixed deals, its confirming deals not yet measured.
+                    found = {**entry, "confirmed": False}
+                    if {"point": point, "opponent": name} not in told["to confirm"]:
+                        told["to confirm"].append({"point": point, "opponent": name})
+                    break
+                if met(check, mark):
+                    found = {**entry, "confirmed": True}
+                    break
+                told["not confirmed"].append({"opponent": name, "mark": mark, "point": point})
+            told["marks"][name][mark] = found
     if other is not None:
         told["two runs"] = {}
         for point in points:
@@ -158,6 +223,12 @@ def percent(reading: dict[str, float] | None) -> str:
     if reading is None:
         return "-"
     return f"{100 * reading['rate']:.1f} ± {100 * reading['error']:.1f}"
+
+
+def elo(reading: dict[str, float] | None) -> str:
+    if reading is None:
+        return "-"
+    return f"{reading['elo']:+.0f} ± {reading['elo_error']:.0f}"
 
 
 def millions(value: int) -> str:
@@ -179,22 +250,57 @@ def shown(told: dict[str, Any]) -> str:
         total = found["champions measured"]
         if "champions" not in readings and total:
             lines.append(f"{'':>17}champions: {total} measured, not all yet")
+    lines += ["", "In Elo, ± standard error"]
+    lines += [head, "-" * len(head)]
+    for point, found in told["points"].items():
+        readings = found["readings"]
+        lines.append(
+            f"{point:>7} {millions(found['duels']):>8}  "
+            + "  ".join(f"{elo(readings.get(name)):>14}" for name in columns)
+        )
     lines += ["", "Marks (the duels to them lie between the two told):"]
     for name, marks in told["marks"].items():
         parts = []
-        for mark in ("reached", "past"):
+        for mark in MARKS:
             value = marks[mark]
+            if value is None:
+                parts.append(f"{mark} not yet")
+                continue
             parts.append(
-                f"{mark} not yet"
-                if value is None
-                else f"{mark} at {value['point']} ({millions(value['after'])} to {millions(value['by'])} duels)"
+                f"{mark} at {value['point']} ({millions(value['after'])} to "
+                f"{millions(value['by'])} duels)"
+                + ("" if value["confirmed"] else ", to confirm on the second deals")
             )
         lines.append(f"  {NAMES[name]}: " + "; ".join(parts))
+    for missed in told["not confirmed"]:
+        lines.append(
+            f"  {NAMES[missed['opponent']]}: {missed['mark']} at {missed['point']} on the fixed "
+            "deals, not on the second"
+        )
     for loss in told["losses to the point before"]:
         lines.append(
-            f"  The point {loss['point']} loses to {loss['before']} by two standard errors: "
-            "earlier checkpoints as opponents come to agreement"
+            f"  The point {loss['point']} loses to {loss['before']} by two standard errors"
         )
+    if told["sampled"]:
+        lines += [
+            "",
+            (
+                "Drawn answers (the network and the networks against it drawing; the pilots as "
+                "they are), beside the first choice's"
+            ),
+        ]
+        for point, found in told["sampled"].items():
+            cells = []
+            for name in MARKED:
+                if name not in found:
+                    continue
+                pair = found[name]
+                side = " (other side of half)" if pair["other side of half"] else ""
+                cells.append(
+                    f"{NAMES[name]} {percent(pair['sampled'])} against "
+                    f"{percent(pair['first choice'])}{side}"
+                )
+            lines.append(f"  {point:>7}: " + "; ".join(cells))
     if "two runs" in told:
         lines += [
             "",
@@ -215,8 +321,31 @@ def main() -> None:
     parser.add_argument("--duels", type=int, default=520)
     parser.add_argument("--other", type=Path)
     parser.add_argument("--output", type=Path)
+    asked = parser.add_mutually_exclusive_group()
+    asked.add_argument(
+        "--to-confirm",
+        action="store_true",
+        help="the points and opponents whose marks wait on the second deals, one a line",
+    )
+    asked.add_argument(
+        "--marked", action="store_true", help="the points of the confirmed marks, one a line"
+    )
     args = parser.parse_args()
     told = report(args.out, sorted(args.points), args.duels, args.other)
+    if args.to_confirm:
+        for waiting in told["to confirm"]:
+            print(waiting["point"], waiting["opponent"])
+        return
+    if args.marked:
+        points = {
+            value["point"]
+            for marks in told["marks"].values()
+            for value in marks.values()
+            if value is not None and value["confirmed"]
+        }
+        for point in sorted(points):
+            print(point)
+        return
     if args.output:
         args.output.write_text(json.dumps(told, indent=2) + "\n", encoding="utf8")
     print(shown(told))

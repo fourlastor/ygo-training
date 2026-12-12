@@ -74,6 +74,7 @@ class Coordinator:
         learner_stream: Streamed | None = None,
         copy_records: Recordings | None = None,
         recorded_copy_games: Asked | None = None,
+        past_selves: Any = None,
     ) -> None:
         self.config = config
         # The decks the learner plays: one, or several in equal shares.
@@ -97,6 +98,9 @@ class Coordinator:
         self.copy_records = copy_records
         self.recorded_copy_games = recorded_copy_games
         self._dealt = 0
+        # The learner's past selves a share of its duels against itself meets
+        # (`past_selves.PastSelves`), where the run has them.
+        self.past_selves = past_selves
         # Whether an update's metrics have told the weights of the duels
         # against itself, which only the first it plays does.
         self._weights_told = False
@@ -160,6 +164,11 @@ class Coordinator:
                 or name == "held_decisions"
             }
         )
+        if self.past_selves is not None and not imitation_only:
+            # The learner's results against its past selves, which the next
+            # blocks' draws of them follow.
+            self.past_selves.record(trajectories)
+            metrics.update(self.past_selves.metrics(trajectories, self.schedule.update_index))
         weighted = self.config.self_play_weights is not None and not imitation_only
         if weighted and not self._weights_told:
             # The weights the duels against itself are shared out by, the same
@@ -240,7 +249,7 @@ class Coordinator:
                 self.config.duels,
                 seed=rollout_seed ^ 0x4F50504F,
             )
-        return rollout_games(
+        games = rollout_games(
             rollout_seed,
             self.config.workers,
             opponent_assignments,
@@ -249,6 +258,12 @@ class Coordinator:
             stride=self.schedule.stride,
             seat=self.config.learner_seat,
         )
+        if self.past_selves is not None and not imitation_only:
+            # A share of the duels against itself against one of its past
+            # selves, as far as the learner's updates are surely kept at the
+            # update being made.
+            games = self.past_selves.seated(games, rollout_seed, self.schedule.update_index)
+        return games
 
     def _rollout_metrics(
         self,

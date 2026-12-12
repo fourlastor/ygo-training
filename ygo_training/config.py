@@ -309,6 +309,20 @@ class TrainerConfig:
     # choice in place of its own network, and only the learner's own seat
     # learned from (`train --self-play-held`, experiments/2026-11-26-champion-other-seat.md).
     self_play_held: bool = False
+    # The learner's past selves (`ygo_training/past_selves.py`): the folder of
+    # the run whose checkpoints are the learner's, its own or a ring's last
+    # run's; in `past_self_duels` of each rollout's duels against itself one of
+    # the learner's checkpoints kept every `past_self_every` of its updates
+    # from `past_self_first`, drawn as the learner still loses to it (a share
+    # `past_self_uniform` of the rollouts alike), sits in the other seat,
+    # drawing its answers at `past_self_temperature`, and only the learner's
+    # own seat is learned from.  Agreed on 2026-12-11 for the run from nothing.
+    past_selves: str | None = None
+    past_self_duels: int = 104
+    past_self_every: int = 2000
+    past_self_first: int = 2000
+    past_self_uniform: float = 0.1
+    past_self_temperature: float = 1.0
     # The seat the learner's deck sits in, 0 going first, in every duel it
     # trains on and every game of an evaluation, where it is drawn for each
     # otherwise (`train --learner-seat`): a deck that only ever plays from
@@ -320,6 +334,12 @@ class TrainerConfig:
     # (`evaluate-suite --opponent-temperature`): how strong it plays drawing its
     # answers, as a network does in the games it trains on.
     opponent_temperature: float | None = None
+    # Where named, the network measured draws its answers at this temperature
+    # in an evaluation's games, each by a seed of its duel and of its place
+    # among its seat's decisions, in place of its first choice
+    # (`evaluate-suite --temperature`): how the policy plays as it is, a
+    # mixture, where its first choice is a player of its own.
+    evaluation_temperature: float | None = None
     # The learner's chain windows that EDOPro's automatic chaining answers are
     # answered so, without asking the network, in the games it trains on and in
     # its evaluations (`train` and `evaluate-suite`, `--chain-pass` and
@@ -542,6 +562,8 @@ class TrainerConfig:
                 )
         if self.opponent_temperature is not None and self.opponent_temperature <= 0.0:
             raise ValueError("opponent_temperature must be positive")
+        if self.evaluation_temperature is not None and self.evaluation_temperature <= 0.0:
+            raise ValueError("evaluation_temperature must be positive")
         if self.self_play_held and (not self.opponent_checkpoint or not self.self_play_duels):
             raise ValueError(
                 "self_play_held puts opponent_checkpoint in the other seat of the duels "
@@ -735,6 +757,27 @@ class TrainerConfig:
                 raise ValueError("a critic gives the credit of updates of PPO alone")
             if self.hide_identities:
                 raise ValueError("a critic does not go with a model that hides identities")
+        if self.past_selves:
+            if not 0 < self.past_self_duels <= self.self_play_duels:
+                raise ValueError(
+                    "past_self_duels are of the duels against itself: from 1 to self_play_duels"
+                )
+            if self.self_play_held:
+                raise ValueError(
+                    "self_play_held holds a checkpoint in every duel against itself: "
+                    "no past self sits there"
+                )
+            if self.past_self_every <= 0 or self.past_self_every % max(1, self.ring_of):
+                raise ValueError(
+                    "past_self_every is a number of the learner's updates kept whole: "
+                    "a multiple of ring_of"
+                )
+            if self.past_self_first <= 0 or self.past_self_first % self.past_self_every:
+                raise ValueError("past_self_first is a multiple of past_self_every")
+            if not 0.0 <= self.past_self_uniform <= 1.0:
+                raise ValueError("past_self_uniform is a share, from 0 to 1")
+            if self.past_self_temperature <= 0.0:
+                raise ValueError("past_self_temperature must be positive")
         if self.ring_of:
             if self.ring_of < 2:
                 raise ValueError("a ring is of two runs at least (ring_of 0: a run alone)")

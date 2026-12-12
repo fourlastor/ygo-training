@@ -71,8 +71,19 @@ def test_rates_marks_and_two_runs(tmp_path: Path) -> None:
     assert pilots["8"]["rate"] == pytest.approx((3 * 14 + 12) / 64)
     assert pilots["8"]["error"] == pytest.approx((0.125 / 2) / 2)  # sd of (0.75, .875 x3) / sqrt 4
     assert pilots["8"]["pairings"] == 4 and pilots["8"]["games"] == 64
-    assert told["marks"]["pilots"]["reached"] == {"after": 2 * 520, "by": 4 * 520, "point": 4}
-    assert told["marks"]["pilots"]["past"] == {"after": 4 * 520, "by": 8 * 520, "point": 8}
+    unconfirmed = {"confirmed": False}
+    assert told["marks"]["pilots"]["reached"] == {
+        "after": 2 * 520,
+        "by": 4 * 520,
+        "point": 4,
+        **unconfirmed,
+    }
+    assert told["marks"]["pilots"]["past"] == {
+        "after": 4 * 520,
+        "by": 8 * 520,
+        "point": 8,
+        **unconfirmed,
+    }
     assert told["points"]["8"]["readings"]["batch-seven"]["rate"] == pytest.approx(0.5)
     assert told["marks"]["batch-seven"]["reached"]["point"] == 8
     assert told["marks"]["batch-seven"]["past"] is None
@@ -98,4 +109,76 @@ def test_the_champions_together_once_all_are_measured(tmp_path: Path) -> None:
     told = tool.report(tmp_path, [2], 520)
     champions = told["points"]["2"]["readings"]["champions"]
     assert champions["rate"] == pytest.approx(0.5) and champions["pairings"] == 4
-    assert told["marks"]["champions"]["reached"] == {"after": 0, "by": 2 * 520, "point": 2}
+    assert told["marks"]["champions"]["reached"] == {
+        "after": 0,
+        "by": 2 * 520,
+        "point": 2,
+        "confirmed": False,
+    }
+    assert told["to confirm"] == [{"point": 2, "opponent": "champions"}]
+
+
+def test_a_mark_holds_where_the_second_deals_meet_it_too(tmp_path: Path, capsys) -> None:
+    """A mark met on the fixed deals is confirmed at the same point on the second: where those
+    do not meet it, the next point that meets it is confirmed in its turn."""
+    out = tmp_path
+    # Gen 1: reached at 2 on the fixed deals, not on the second; reached at 4 on both.
+    measure(out / "2/batch-seven.json", every(9, 7) | {("chaos", "chaos"): (5, 11, 0)})
+    measure(out / "2/confirm/batch-seven.json", every(7, 9))
+    measure(out / "4/batch-seven.json", every(10, 6) | {("chaos", "chaos"): (4, 12, 0)})
+    measure(out / "4/confirm/batch-seven.json", every(9, 7))
+    # Past at 8 on the fixed deals, its second deals not measured yet.
+    won = every(14, 2)
+    won[("chaos", "chaos")] = (12, 4, 0)
+    measure(out / "8/batch-seven.json", won)
+    # The pilots: reached at 4, to confirm.
+    measure(out / "4/pilots.json", every(8, 8))
+    told = tool.report(out, [2, 4, 8], 520)
+    marks = told["marks"]["batch-seven"]
+    assert marks["reached"] == {"after": 2 * 520, "by": 4 * 520, "point": 4, "confirmed": True}
+    assert marks["past"] == {"after": 4 * 520, "by": 8 * 520, "point": 8, "confirmed": False}
+    assert told["not confirmed"] == [{"opponent": "batch-seven", "mark": "reached", "point": 2}]
+    assert told["to confirm"] == [
+        {"point": 4, "opponent": "pilots"},
+        {"point": 8, "opponent": "batch-seven"},
+    ]
+    assert told["points"]["2"]["confirm"]["batch-seven"]["rate"] == pytest.approx(7 / 16)
+    text = tool.shown(told)
+    assert "reached at 2 on the fixed deals, not on the second" in text
+    assert "past at 8 (0.00M to 0.00M duels), to confirm on the second deals" in text
+
+    for asked, printed in (("--to-confirm", "4 pilots\n8 batch-seven\n"), ("--marked", "4\n")):
+        argv = ["from_nothing_report.py", str(out), "--points", "2", "4", "8", asked]
+        with pytest.MonkeyPatch.context() as patched:
+            patched.setattr(sys, "argv", argv)
+            tool.main()
+        assert capsys.readouterr().out == printed
+
+
+def test_elo_beside_the_rate_and_the_drawn_answers_beside_the_first_choice(tmp_path: Path) -> None:
+    import math
+
+    measure(tmp_path / "4/batch-seven.json", every(12, 4))
+    measure(tmp_path / "4/sampled/batch-seven.json", every(7, 9))
+    measure(tmp_path / "4/student.json", every(4, 12))
+    measure(tmp_path / "4/sampled/student.json", every(5, 11))
+    told = tool.report(tmp_path, [4], 520)
+    reading = told["points"]["4"]["readings"]["batch-seven"]
+    assert reading["elo"] == pytest.approx(400 * math.log10(3))
+    assert reading["elo_error"] == 0
+    student = told["points"]["4"]["readings"]["student"]
+    assert student["elo"] == pytest.approx(-400 * math.log10(3))
+    drawn = told["sampled"]["4"]
+    assert drawn["batch-seven"]["sampled"]["rate"] == pytest.approx(7 / 16)
+    assert drawn["batch-seven"]["other side of half"] is True
+    assert drawn["student"]["other side of half"] is False
+    text = tool.shown(told)
+    assert "+191 ± 0" in text and "(other side of half)" in text
+    # An error in Elo is the rate's by the slope there: 400 / ln 10 / (r (1 - r)).
+    spread = every(12, 4) | {("chaos", "chaos"): (8, 8, 0)}
+    measure(tmp_path / "8/batch-seven.json", spread)
+    found = tool.report(tmp_path, [4, 8], 520)["points"]["8"]["readings"]["batch-seven"]
+    rate = found["rate"]
+    assert found["elo_error"] == pytest.approx(
+        400 / math.log(10) * found["error"] / (rate * (1 - rate))
+    )

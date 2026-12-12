@@ -20,6 +20,7 @@ from ygo_training.pool import (
     evaluate_games,
     held_draw_seed,
     imitation_games,
+    measured_draw_seed,
     sampled_games,
     taught_games,
 )
@@ -2016,6 +2017,46 @@ def test_a_duel_the_engine_stops_ends_as_the_limit_ends_one_and_is_reported(
     assert (report["setup"]["seed"], report["setup"]["decks"]) == (7, ["blackwing", "monarch"])
     assert report["decisions"] > 0
     assert len(report["record"]["responses"]) == report["decisions"]
+
+
+def test_a_measured_network_that_draws_its_answers_plays_the_same_games_again():
+    """`evaluate-suite --temperature`: the network measured draws each answer by a
+    seed of its game and its place among its seat's decisions, apart from the held
+    seat's draws, so the games are the same however they are played and are not
+    those of its first choice; near no temperature they are, but where two answers
+    tie."""
+    import torch
+
+    from ygo_training.model import PolicyValueNet
+
+    torch.set_num_threads(2)
+    torch.manual_seed(3)
+    model, held = PolicyValueNet().eval(), PolicyValueNet().eval()
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 91)
+    ]
+
+    def played(temperature: float | None, held_temperature: float | None, threads: int):
+        with DuelPool(ROOT, threads=threads, slots=3) as pool:
+            return evaluate_games(
+                pool,
+                model,
+                "cpu",
+                learner="blackwing",
+                assignments=games,
+                limit=4096,
+                held=held,
+                held_temperature=held_temperature,
+                temperature=temperature,
+            )
+
+    drawn = played(1.0, None, 2)
+    assert drawn == played(1.0, None, 1)
+    assert drawn != played(None, None, 2)
+    assert played(1.0, 1.0, 2) != played(None, 1.0, 2)
+    assert {
+        measured_draw_seed(seed, decision) for seed in (7, 8) for decision in range(50)
+    }.isdisjoint({held_draw_seed(seed, decision) for seed in (7, 8) for decision in range(50)})
 
 
 def test_a_held_seat_that_draws_its_answers_plays_the_same_games_again():

@@ -44,6 +44,26 @@ No single measurement is sufficient for promotion.
 Sampled training win rate and sampled-rollout combat rates are diagnostics,
 not substitutes for held-out argmax evidence.
 
+## Margins and repeated looks
+
+Agreed on 2026-12-12:
+
+- At two standard errors about one reading in twenty is chance. A result between two and
+  three standard errors is written **to confirm**: a recipe change resting on it needs a
+  second seed or more games behind it.
+- A mark read at many points, the first point where a rate passes it, gets several chances
+  to pass by luck. It is confirmed at the same point on a second fixed set of deals before it
+  is taken.
+- Standard errors over a run's games cover the noise of games on fixed networks, not how
+  much a training run varies with its seed. Where runs are compared, a second seed tells
+  that spread.
+- Rates are told in Elo beside points, 400 log10(r / (1 − r)), wherever gains are compared
+  across baselines or ratios of gains are taken: five points from half are 35 Elo, five from
+  85% are 80.
+- A first choice's rate is the reading of a checkpoint (held-out argmax duels). Where a
+  policy is flat, its drawn answers are read beside it at milestones: argmax is another,
+  fixed player.
+
 ## Probe validity requirements
 
 A checkpoint probe is valid only when its inference path is semantically

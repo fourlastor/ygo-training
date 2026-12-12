@@ -7,8 +7,9 @@
 decks proposed on 2026-12-10. Its measure and its deciding reading were agreed on 2026-12-10,
 the rest of its design on 2026-12-11.
 
-**Last updated:** 2026-12-11 (agreed and built; DuelingMeta's top cuts added; the search's
-reading added)
+**Last updated:** 2026-12-12 (agreed and built; DuelingMeta's top cuts added; the search's
+reading added; past selves, confirmed marks, Elo, drawn answers and exploiters added before
+the run, agreed on 2026-12-12)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -87,12 +88,29 @@ The question:
     pool's Quickdraw Plant are 103 of the 613 (17%).
 - **Network**: 7M, batch seven's shape (mean-pool, format 15), built from nothing
   (`train --init-seed`).
-- **Self-play only.** Every duel is the learner against itself, both seats learned
-  (`--self-play-duels` as many as `--duels`), any two lists (`--self-play-pairs all`).
-  - The latest network sits in both seats, as decided on 2026-10-11 and as ygo-agent's
-    trainer does.
-  - Earlier checkpoints enter training only if a later one is found to lose to an earlier
-    one, as a change to agree.
+- **Self-play, with its past selves.** Every duel is the learner against itself, both seats
+  learned (`--self-play-duels` as many as `--duels`), any two lists (`--self-play-pairs
+  all`), but in 104 of each update's 520 one of its past selves holds the other seat (agreed
+  on 2026-12-12: in a game of hidden cards, self-play alone can go round through strategies
+  rather than grow stronger).
+  - Otherwise the latest network sits in both seats, as decided on 2026-10-11 and as
+    ygo-agent's trainer does. Then, half of every update was still against the pilots, on
+    one deck, for 960 updates. This run has no fixed opponent in training, 613 lists, and
+    runs 160 times as long.
+  - A past self is the learner's checkpoint every 2,000 of its updates (about a million
+    duels), from 2,000 on: 76 by seed A's end, 8 by seed B's. At doublings, the newest past
+    self from 64,000 to 128,000 updates would be the one at 64,000, soon beaten every time.
+  - Each update's 104 duels meet one, drawn by (1 − x)², x the learner's recent share of the
+    points against it (a draw half; a mean in which a result weighs a 128th less with each
+    later one, from a half), so that the selves it beats fall away by themselves. A tenth of the updates
+    draw alike, which keeps the old shares current and catches an old self that wins again.
+    OpenAI Five gave a fifth of its games to past selves, chosen by their quality.
+  - A past self draws its answers at temperature 1, each seeded by its duel and its place
+    there (`held_draw_seed`): it plays as it played when it was trained, not as a fixed
+    player the learner could learn to beat by rote.
+  - Only the learner's own seat is learned in those duels: a tenth fewer learned decisions
+    an update. The selves are the learner's kept checkpoints; a ring's four runs meet the
+    same ones, each keeping its own shares in its checkpoints' description (`past_selves`).
 - **Recipe**: PPO at 1e-4 (the rate here since 2026-10-11, and ygo-agent's from nothing),
   one pass, 520 duels an update, minibatches of 512, the entropy bonus at 0.01, and the
   batches' settings for speed.
@@ -105,7 +123,7 @@ The question:
     by the count of 2026-12-10.
     It goes past that only to 256,000 updates, and only if its gain from 64,000 to 128,000
     against the first opponent not yet reached is larger than the gap left to it. It stops
-    early once past gen 2's student and the champions.
+    early once past gen 2's student and the champions, both marks confirmed.
   - B goes to 16,000 updates (8.3 million duels). It tells how far two runs from nothing
     differ, at the points both made.
   - The development machine's card then goes to the changes gen 3 tests from nothing, in a
@@ -117,6 +135,11 @@ The points are 500, 1,000, 2,000, and so on, doubling to 128,000 updates (0.26 t
 million duels), and 153,848 (80 million). At each, the network plays its checkpoint at that
 update at its first choice. The deals are fixed: the same at every point and for both seeds,
 and for each pairing the same whoever plays the other seat.
+
+Every rate is told in Elo beside its points, 400 log10(r / (1 − r)), its error by the slope
+there (agreed on 2026-12-12). Points compress near the ends: five points from half are 35
+Elo, five from 85% are 80. Gains compared across baselines, and their ratios, are taken in
+Elo.
 
 1. **Where gen 1 and gen 2 are at home** (agreed on 2026-12-10): the pool's own lists of the
    archetypes the training lists play.
@@ -147,6 +170,8 @@ and for each pairing the same whoever plays the other seat.
    - Against batch seven on the training lists: each list against 8 others drawn by this
      record's seed, a game from each seat (9,808 games).
    - The network against itself at the point before, on the same deals.
+   - The learner against each past self it met, update by update (`past_self_won` and
+     `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.
 3. **Beside, once: what its sureness costs** (agreed on 2026-12-11, after
    [batch seven's sureness](2026-12-11-batch-seven-sureness.md)).
    - When: at the first point where seed A has reached gen 2's champions (the mark below), or
@@ -162,6 +187,47 @@ and for each pairing the same whoever plays the other seat.
    - An F about the champion's says PPO makes the sureness whatever the start, and a start
      from nothing does not escape it. An F well under it says the start brought it. Told
      without a mark: one deck tells of one deck.
+4. **Its drawn answers** (agreed on 2026-12-12). In a game of hidden cards the trained
+   policy is a mixture, and its first choice another player, one that never varies.
+   - When: at the points of its confirmed marks, and at 32,000, 64,000 and 128,000 updates
+     and the end.
+   - What: the network drawing its answers at temperature 1 against the four marked
+     opponents of reading 1, on the same deals, batch seven, the student and the champions
+     drawing theirs too, the pilots as they are. Each answer is seeded by its duel and its
+     place among its seat's (`evaluate-suite --temperature`, `--opponent-temperature`), so
+     that a game plays again the same.
+   - Told beside the first choice's rates: whether any falls on the other side of half, the
+     network then ranked otherwise against that opponent.
+   - The first choice stays the reading: it is the player persons meet, EDOPro's seat
+     playing it. A network from nothing should be flatter than batch seven, its two players
+     further apart; if it plays better drawing, how releases play becomes a question.
+5. **Its exploitability** (agreed on 2026-12-12). A rate against fixed opponents cannot tell a
+   strong network from one that is good against them. What an exploiter finds bounds from
+   below how far a network is from play no one can exploit.
+   - The pairings: six ordered pairings of the 17 decks, never a deck against itself, drawn by
+     this record's seed (2012) among those where batch seven, playing both decks, wins from a
+     quarter to three quarters of the games with the victim's deck (its own games of reading
+     1's pairings, both orders pooled), so that an exploiter has room either way (the rule of
+     [2026-12-01](2026-12-01-longer-champion-exploiters.md)). Six, as there: an exploiter's
+     gain stays in its pairing ([2026-11-28](2026-11-28-pairing-exploiters-breadth.md)), and
+     the pairings' gains varied from 7.1 to 12.4 points against batch seven.
+   - The exploiters: one for each victim and pairing, each starting as batch seven, whatever
+     it exploits. An exploiter started from a network the copies made sure would explore
+     little, and its victim's line would look sturdier than it is, in the very comparison
+     this run is for. Each plays every duel of 60 updates of 520 against its victim, held at
+     its first choice as persons meet it, in its pairing alone, at 1e-4 and training seed
+     2012, its own seat alone learned from. Sixty updates found 0.60 of what 240 find
+     ([2026-11-28](2026-11-28-pairing-exploiters-curve.md)).
+   - Measured with batch seven beside as its start, against its victim on 4,096 deals of its
+     pairing, half from each seat. An exploiter's gain is what it wins more than its start,
+     deal by deal, in Elo and in points; the six pooled, each alike, are the victim's
+     exploitability.
+   - The victims: batch seven and gen 2's student, once, as anchors; the network at the
+     points of its confirmed marks and at 32,000, 64,000 and 128,000 updates and the end,
+     for each seed.
+   - Told beside the anchors', without a mark: less or more by three standard errors, to
+     confirm from two to three. A falling number is the nearest to evidence of play no one
+     can exploit.
 
 A rate is the network's share of the games, a draw counted as half, each pairing alike. Its
 standard error is the spread of the pairings' shares about it, over the square root of their
@@ -171,14 +237,23 @@ number.
 
 - **Reached**: the first point whose rate against the opponent is 50% or more.
 - **Past**: the first point at which 50% lies two standard errors below its rate.
+- **Confirmed** (agreed on 2026-12-12): a point that meets a mark on the fixed deals is
+  measured again, at the same point, on a second fixed set of deals, the same for both seeds;
+  the mark holds only where both meet it. Where the second deals do not, the next point that
+  meets it is confirmed in its turn. Read at every doubling, a first point that passes gets
+  several chances to pass by luck. Confirming at the next point would wait a doubling,
+  64,000 updates after 64,000.
+  - The second deals are those of the seed 5,000 above the first, so that no game of theirs
+    is dealt as one of the first.
+  - The early stop takes only confirmed marks.
 - The duels to a mark lie between that point and the one before.
 - *The pilots*: passing them is what the copy saves at this scale.
 - *Gen 1*: batch seven.
 - *Gen 2*: gen 2's student, with its champions beside it, gen 2 at its best on each deck.
 - *Two runs*: at each point both seeds made, A's rate against batch seven less B's, the deals
   paired. This is the spread a change from nothing must exceed.
-- *Earlier checkpoints*: a point that loses to the one before by two standard errors
-  (reading 2) brings earlier checkpoints as opponents to agreement.
+- A point that loses to the one before by two standard errors (reading 2) is told, without
+  a mark: the past selves are in training from 2,000 updates on.
 
 ## What it costs
 
@@ -187,6 +262,13 @@ number.
 - At the expected 0.3 to 0.4 million duels an hour for a learner, A takes 8 to 11 days and
   B about a day.
 - The readings are some 20,000 games a point.
+- A confirmation: the marked opponent's games again at its point, 4,624 (for the champions,
+  all seventeen).
+- The drawn answers: some 18,500 games at each of their points.
+- The exploiters: about an hour of a card for each victim (six at once, 31,200 duels each,
+  then twelve measures of 4,096 games), some ten hours over seed A's run.
+- The past selves: a tenth fewer learned decisions an update; no checkpoint beyond those kept
+  every 500 updates.
 - The search's reading: some 6 hours of a card for each of its two networks, once.
 
 ## Built
@@ -197,8 +279,20 @@ number.
   played on the deals its pairings have against the other opponents.
 - `experiments/commands/from-nothing.sh`: the run (`run`, to LAST updates of the learner;
   with HOURS a part stops after so many hours, so a queue's chain of parts makes it whatever
-  its pace), its measures at the points it has made (`measure`; an opponent not there yet,
-  such as the student, is measured by a later part) and the report (`report`).
-- `tools/from_nothing_report.py`: the rates, their standard errors and the marks; with
-  `--other`, the two runs.
-- Tests: `tests/test_tournament_lists.py`, `tests/test_from_nothing_report.py`.
+  its pace), its measures at the points it has made with the confirmations and the drawn
+  answers (`measure`; an opponent not there yet, such as the student, is measured by a later
+  part), the exploiters (`exploit`; the anchors once, `ANCHORS=` on the other seed's
+  machine) and the reports (`report`).
+- The past selves: `ygo_training/past_selves.py`, `train --past-selves LEARNER` with
+  `--past-self-duels`, `--past-self-every`, `--past-self-first`, `--past-self-uniform` and
+  `--past-self-temperature`; a ring's learner checks that their checkpoints are kept.
+- `evaluate-suite --temperature`: the network measured draws its answers, each seeded by its
+  duel and its place (`pool.measured_draw_seed`).
+- `tools/from_nothing_report.py`: the rates, their standard errors and Elo, the marks and
+  their confirmation (`--to-confirm`, `--marked`), the drawn answers; with `--other`, the two
+  runs.
+- `tools/from_nothing_exploiters.py`: the exploiters' pairings (`draw`) and each victim's
+  exploitability (`report`).
+- Tests: `tests/test_tournament_lists.py`, `tests/test_from_nothing_report.py`,
+  `tests/test_from_nothing_exploiters.py`, `tests/test_past_selves.py`, and in
+  `tests/test_pool.py` a measured network that draws.

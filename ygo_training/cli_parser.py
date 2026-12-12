@@ -708,6 +708,52 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "learner's own seat is learned from"
         ),
     )
+    parser.add_argument(
+        "--past-selves",
+        type=Path,
+        help=(
+            "the run whose checkpoints are the learner's, this one or a ring's last run: in "
+            "--past-self-duels of each rollout's duels against itself one of them sits in the "
+            "other seat, drawing its answers, and only the learner's own seat is learned from "
+            "(ygo_training/past_selves.py)"
+        ),
+    )
+    parser.add_argument(
+        "--past-self-duels",
+        type=int,
+        default=104,
+        help="of each rollout's duels against itself, how many meet a past self",
+    )
+    parser.add_argument(
+        "--past-self-every",
+        type=int,
+        default=2000,
+        help=(
+            "a past self is kept every so many of the learner's updates, among its kept "
+            "checkpoints (--keep-checkpoints)"
+        ),
+    )
+    parser.add_argument(
+        "--past-self-first",
+        type=int,
+        default=2000,
+        help="the learner's update of its first past self",
+    )
+    parser.add_argument(
+        "--past-self-uniform",
+        type=float,
+        default=0.1,
+        help=(
+            "the share of rollouts whose past self is drawn alike; the rest draw each by "
+            "(1 - x)^2, x the learner's recent share of points against it"
+        ),
+    )
+    parser.add_argument(
+        "--past-self-temperature",
+        type=float,
+        default=1.0,
+        help="the temperature a past self draws its answers at",
+    )
     _learner_seat_argument(parser)
     parser.add_argument(
         "--self-play-weights",
@@ -849,6 +895,15 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         help=(
             "the checkpoint in the other seat draws its answers at this temperature, each "
             "by a seed of its game and its place there, in place of its first choice"
+        ),
+    )
+    parser.add_argument(
+        "--temperature",
+        type=float,
+        help=(
+            "the checkpoint measured draws its answers at this temperature, each by a seed "
+            "of its game and its place among its seat's decisions, in place of its first "
+            "choice"
         ),
     )
     parser.add_argument(

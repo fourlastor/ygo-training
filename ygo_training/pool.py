@@ -527,6 +527,17 @@ def held_draw_seed(seed: int, decision: int) -> int:
     return ((int(seed) << 24) ^ (int(decision) << 4) ^ HELD_DRAWS) & 0xFFFF_FFFF_FFFF_FFFF
 
 
+# What sets the measured seat's draws apart from the held seat's in its game.
+MEASURED_DRAWS = 0x4D454153
+
+
+def measured_draw_seed(seed: int, decision: int) -> int:
+    """The seed of the answer the measured network draws at its
+    ``decision``-th decision of the game dealt by ``seed``, as
+    `held_draw_seed` seeds the held seat's."""
+    return ((int(seed) << 24) ^ (int(decision) << 4) ^ MEASURED_DRAWS) & 0xFFFF_FFFF_FFFF_FFFF
+
+
 def _drawn_choices(
     network: Any,
     arrays: dict[str, np.ndarray],
@@ -550,6 +561,56 @@ def _drawn_choices(
             network, {name: array[rows] for name, array in arrays.items()}, device, graphs
         )
         return _sample_with_seeds(logits, seeds, temperature)
+
+
+def _held_answers(
+    held: Any,
+    past_selves: Any,
+    arrays: dict[str, np.ndarray],
+    rows: np.ndarray,
+    games: list[dict[str, Any]],
+    keys: list[int],
+    counts: dict[int, int],
+    device: str,
+) -> Any:
+    """The answers of the held seats at the decisions of ``rows`` of a round,
+    in their order, not waited for: ``held``'s first choices, and where a
+    duel's game names a past self (``past_self``, `past_selves.PastSelves`)
+    the answers that past self draws. ``games`` and ``keys`` are each decision's
+    game and its duel; ``counts`` keeps each duel's count of a past self's
+    decisions, by which its draw there is seeded (`held_draw_seed`), as a
+    measure's held seat draws."""
+    import torch
+
+    places = np.flatnonzero(rows)
+    selves = [games[place].get("past_self") for place in places.tolist()]
+    if all(self_ is None for self_ in selves):
+        return _first_choices(held, arrays, rows, device)
+    answers = None
+    for self_ in sorted(set(selves), key=lambda kept: -1 if kept is None else int(kept)):
+        at = np.array([index for index, kept in enumerate(selves) if kept == self_], dtype=np.int64)
+        asked = np.zeros(len(rows), dtype=bool)
+        asked[places[at]] = True
+        if self_ is None:
+            made = _first_choices(held, arrays, asked, device)
+        else:
+            seeds = []
+            for place in places[at].tolist():
+                drawn = counts.get(keys[place], 0)
+                seeds.append(held_draw_seed(int(games[place]["seed"]), drawn))
+                counts[keys[place]] = drawn + 1
+            made = _drawn_choices(
+                past_selves.network(int(self_)),
+                arrays,
+                asked,
+                device,
+                seeds,
+                past_selves.temperature,
+            )
+        if answers is None:
+            answers = torch.zeros(len(places), dtype=made.dtype, device=made.device)
+        answers[torch.from_numpy(at).to(answers.device)] = made.to(answers.device)
+    return answers
 
 
 def _drawn_from_finite(log_probs: Any) -> None:
@@ -636,6 +697,8 @@ def _trajectories(
         # Who sat in the other seat, where it is not the pilot in every game.
         if "other" in game:
             trajectory["other"] = str(game["other"])
+        if game.get("past_self") is not None:
+            trajectory["past_self"] = int(game["past_self"])
         # The learner's chain windows its levers answered, in each of its seats.
         player = int(game["learner_player"])
         seats = (0, 1) if str(game.get("other", "pilot")) == "self" else (player,)
@@ -668,6 +731,7 @@ def sampled_games(
     floor: float = 0.0,
     frozen: Any = None,
     seat: dict[str, Any] | None = None,
+    past_selves: Any = None,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with the model in the
     learner's seat, an answer drawn at each of its decisions: the
@@ -700,7 +764,9 @@ def sampled_games(
     drawing at each, and the steps of the game are those of both.  Against
     ``checkpoint`` the network ``held`` answers the other seat by its first
     choice: those decisions are no steps, and are counted
-    (``held_decisions``).
+    (``held_decisions``).  Where the game names a past self (``past_self``,
+    `past_selves.PastSelves`), that past self answers there instead, drawing
+    as a measure's held seat draws (`_held_answers`).
 
     A step holds the row its decision is kept under in ``pool`` where a
     worker's holds the decision's arrays.  The draw at a decision is seeded
@@ -742,6 +808,8 @@ def sampled_games(
     asked.update({f"pool_{part}_seconds": 0.0 for part in ("threads", "batch", "copy")})
     if graphs is not None:
         asked["pool_graph_batches"] = 0.0
+    # Each duel's count of a past self's decisions (`_held_answers`).
+    drawn_by: dict[int, int] = {}
 
     def noted(round_: Round) -> Round:
         """What a round took and which duels ended in it: a recorded duel ends as
@@ -767,7 +835,16 @@ def sampled_games(
         # The checkpoint's answers, read with the model's in one wait.
         held_chosen = None
         if len(mine) < count:
-            held_chosen = _first_choices(held, round_.arrays, theirs, device)
+            held_chosen = _held_answers(
+                held,
+                past_selves,
+                round_.arrays,
+                theirs,
+                [games[place] for place in places],
+                places,
+                drawn_by,
+                device,
+            )
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(count - len(mine))
         if not len(mine):
             (held_chosen,) = copies.fetched(held_chosen)
@@ -1033,7 +1110,8 @@ class Stream:
     and the weights each decision is answered by, are others than those of
     updates played to their end.  A network held in the other seat of a duel
     that names it (``other`` is ``checkpoint``, `train --self-play-held`)
-    answers there by its first choice, ``opponent``: those decisions are no
+    answers there by its first choice, ``opponent``, or a past self that
+    the game names draws there (``past_selves``): those decisions are no
     steps, as in `sampled_games`.  The pilot's answers kept beside the
     model's are not taken.  A ``floor`` over 0 forces answers as it does in
     `sampled_games`, and ``frozen`` has the networks a duel's decisions are
@@ -1053,6 +1131,7 @@ class Stream:
         floor: float = 0.0,
         frozen: Any = None,
         seat: dict[str, Any] | None = None,
+        past_selves: Any = None,
     ) -> None:
         self.pool = pool
         # The learner's seat, with the settings a run gives it (`sampled_games`).
@@ -1063,8 +1142,11 @@ class Stream:
         self.temperature = temperature
         self.graphs = graphs
         self.opponent = opponent
+        self.past_selves = past_selves
         self.floor = floor
         self.frozen = frozen
+        # Each duel's count of a past self's decisions (`_held_answers`).
+        self.drawn_by: dict[int, int] = {}
         # Each duel in flight, or ended and not yet handed over: its game,
         # with the seed of its rollout and the update it began in, its steps,
         # and every row it is kept under.
@@ -1205,7 +1287,16 @@ class Stream:
         # The held network's answers, read with the model's in one wait.
         held_chosen = None
         if theirs.any():
-            held_chosen = _first_choices(self.opponent, round_.arrays, theirs, self.device)
+            held_chosen = _held_answers(
+                self.opponent,
+                self.past_selves,
+                round_.arrays,
+                theirs,
+                [self.games[duel] for duel in duels],
+                duels,
+                self.drawn_by,
+                self.device,
+            )
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(theirs.sum())
         mine = np.flatnonzero(~theirs)
         if not len(mine):
@@ -1347,6 +1438,8 @@ class Stream:
         taken, self.ended = self.ended[:duels], self.ended[duels:]
         games = [self.games.pop(duel) for duel, _ in taken]
         steps = [self.steps.pop(duel) for duel, _ in taken]
+        for duel, _ in taken:
+            self.drawn_by.pop(duel, None)
         self.handed.append([row for duel, _ in taken for row in self.rows.pop(duel)])
         ended = {place: over for place, (_, over) in enumerate(taken)}
         ages = [self.update - int(game["begun_in"]) for game in games]
@@ -1582,6 +1675,7 @@ def evaluate_games(
     pilot: bool = False,
     held: Any = None,
     held_temperature: float | None = None,
+    temperature: float | None = None,
     learner_list: str | None = None,
     observe: Callable[[Round, np.ndarray, np.ndarray], None] | None = None,
     forbid: Callable[[Round, np.ndarray], np.ndarray] | None = None,
@@ -1596,7 +1690,10 @@ def evaluate_games(
     by their index, played through ``pool``.
 
     The learner's seat takes the model's first choice at every decision, or
-    with ``pilot`` is played by the pilot of its deck.  The other seat is the
+    with ``temperature`` the answer it draws at that temperature, each draw
+    seeded by the game's seed and its place among that seat's decisions
+    (`measured_draw_seed`), or with ``pilot`` is played by the pilot of its
+    deck.  The other seat is the
     pilot of the deck there, or in a game that says so (``other`` is
     ``checkpoint``) the network ``held``, by its first choice too, or with
     ``held_temperature`` by the answer it draws at that temperature, each
@@ -1680,8 +1777,9 @@ def evaluate_games(
     first = pool.submit(
         setups, about=[{"learner": learner, **assignment} for assignment in assignments]
     )
-    # How many answers the held seat of each game has drawn.
+    # How many answers the held seat of each game has drawn, and the learner's.
     drawn = [0] * len(assignments)
+    own_drawn = [0] * len(assignments)
     for found in (graphs, held_graphs):
         if found is not None:
             # Each of its graphs held against its network again at its first call.
@@ -1739,7 +1837,19 @@ def evaluate_games(
                     changed = (logits.argmax(-1) != first_choices).cpu().numpy()
                     for place, row in enumerate(mine.tolist()):
                         games[places[row]]["barred"] += int(changed[place])
-                pending.append((mine, logits.argmax(-1)))
+                if temperature is None:
+                    pending.append((mine, logits.argmax(-1)))
+                else:
+                    from .inference import _sample_with_seeds
+
+                    seeds = []
+                    for row in mine.tolist():
+                        place = places[row]
+                        seeds.append(
+                            measured_draw_seed(int(assignments[place]["seed"]), own_drawn[place])
+                        )
+                        own_drawn[place] += 1
+                    pending.append((mine, _sample_with_seeds(logits, seeds, temperature)))
         for (rows, _), read in zip(
             pending, copies.fetched(*(given_back for _, given_back in pending)), strict=True
         ):

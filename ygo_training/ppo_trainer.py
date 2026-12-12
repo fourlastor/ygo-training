@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import atexit
 import copy
+import json
 import os
 import random
 import sys
@@ -40,6 +41,7 @@ from .graphs import Graphs
 from .model import PolicyValueNet
 from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
 from .orchestration import Coordinator, evaluation_assignments
+from .past_selves import PastSelves
 from .pool import DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
 from .pool import evaluate_games as pooled_games
 from .profiling import GAMES, PASS
@@ -332,6 +334,23 @@ class PpoTrainer(Trainer):
         if config.copy_records:
             self.copy_records = Recordings(Path(config.copy_records))
             self.copy_records.teachers(config.learners)
+        # The learner's past selves a share of its duels against itself meets,
+        # where the run names its learner's checkpoints (`past_selves.py`).
+        # Its updates are counted from version 0 until the run says where it
+        # began (`begin_past_selves`).
+        self.past_selves: PastSelves | None = None
+        if config.past_selves:
+            self.past_selves = PastSelves(
+                Path(config.past_selves),
+                of=max(1, config.ring_of),
+                every=config.past_self_every,
+                first=config.past_self_first,
+                duels=config.past_self_duels,
+                uniform=config.past_self_uniform,
+                temperature=config.past_self_temperature,
+                device=self.device,
+                keep=self.card_rows,
+            )
         self.coordinator = Coordinator(
             config=config,
             reward_model=self.reward_model,
@@ -342,6 +361,7 @@ class PpoTrainer(Trainer):
             learner_stream=self._streamed_games if config.duels_in_flight else None,
             copy_records=self.copy_records,
             recorded_copy_games=None if self.copy_records is None else self._recorded_copy_games,
+            past_selves=self.past_selves,
         )
         # The duels kept in flight from one update to the next, once the
         # model plays an update's games.
@@ -730,6 +750,7 @@ class PpoTrainer(Trainer):
                 whole_deck=whole_deck,
                 follow=follow,
                 seat=self._learner_seat(),
+                past_selves=self.past_selves,
             )
         )
 
@@ -760,6 +781,7 @@ class PpoTrainer(Trainer):
                 floor=self.config.floor,
                 frozen=self.frozen_play,
                 seat=self._learner_seat(),
+                past_selves=self.past_selves,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with
@@ -994,6 +1016,7 @@ class PpoTrainer(Trainer):
                     pilot=pilot,
                     held=self.held,
                     held_temperature=self.config.opponent_temperature,
+                    temperature=None if pilot else self.config.evaluation_temperature,
                     learner_list=learner_list,
                     chain_pass=self.config.chain_pass,
                     chain_order=self.config.chain_order,
@@ -1054,8 +1077,22 @@ class PpoTrainer(Trainer):
                 **metrics,
                 "device": self.device,
                 "board_representation": self.config.board_representation,
+                # The learner's recent results against its past selves, for a
+                # run that goes on from here (`begin_past_selves`).
+                **({} if self.past_selves is None else {"past_selves": self.past_selves.state()}),
             },
         )
+
+    def begin_past_selves(self, origin: int, kept: Path | None) -> None:
+        """Where the run's updates are counted from (`PastSelves.origin`), and
+        what the checkpoint ``kept`` kept of its past selves, the run's own
+        last where it goes on."""
+        if self.past_selves is None:
+            return
+        self.past_selves.origin = origin
+        if kept is not None:
+            described = json.loads(Path(f"{kept}.json").read_text())
+            self.past_selves.restore(described.get("past_selves"))
 
     def _let_go(self) -> None:
         """The card's memory the run holds and no longer uses given back, after

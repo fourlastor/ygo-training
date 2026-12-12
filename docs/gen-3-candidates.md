@@ -784,10 +784,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       - The run's measure, agreed on 2026-12-10: how many duels a network from nothing
         takes to reach gen 1's strength and gen 2's, with neither in its training, no duel
         against them and nothing taught by them, so that it does not become their
-        exploiter. It plays itself, and its own earlier checkpoints if the design asks. It
-        is read at each doubling of its duels against batch seven, gen 2's student and
-        each deck's champion of gen 2 on its own deck, and the pilots, when it passes them
-        being what the copy saves at the pool's scale; the strong decks apart (26).
+        exploiter. It plays itself, and in a fifth of its duels its past selves (agreed on
+        2026-12-12). It is read at each doubling of its duels against batch seven, gen 2's
+        student and each deck's champion of gen 2 on its own deck, and the pilots, when it
+        passes them being what the copy saves at the pool's scale; the strong decks apart
+        (26).
       - A pilot run, proposed on 2026-12-10: the run from nothing on the tournament lists of
         26 alone, a small pool of strong decks, measured so. Of `decks.json`'s 515 lists,
         276 are whole (every main and Extra Deck card resolved). They are a few archetypes:

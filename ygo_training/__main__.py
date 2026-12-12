@@ -355,6 +355,12 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         ),
         self_play_pairs=args.self_play_pairs,
         self_play_held=args.self_play_held,
+        past_selves=None if args.past_selves is None else str(args.past_selves.resolve()),
+        past_self_duels=args.past_self_duels,
+        past_self_every=args.past_self_every,
+        past_self_first=args.past_self_first,
+        past_self_uniform=args.past_self_uniform,
+        past_self_temperature=args.past_self_temperature,
         learner_seat=args.learner_seat,
         opponent_checkpoint=(
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
@@ -452,6 +458,35 @@ def train(args: argparse.Namespace) -> None:
     # as it now is, or as it was kept beside the checkpoint a run goes on from.
     trainer.begin_critic(resume if args.continue_run else None)
     trainer.begin_card_head(resume if args.continue_run else None)
+    if config.past_selves:
+        # The learner's past selves are its checkpoints that its thinning
+        # keeps, each from the first on: the learner is this run, or a ring's
+        # last run, which says so of itself.
+        of = max(1, config.ring_of)
+        if not config.ring_of or config.ring_replica == config.ring_of - 1:
+            if Path(config.past_selves).resolve() != repository.run_dir.resolve():
+                raise ValueError(
+                    f"the past selves are the learner's checkpoints, this run's: "
+                    f"{repository.run_dir}, not {config.past_selves}"
+                )
+            kept = args.keep_checkpoints
+            if (
+                (schedule_origin + config.past_self_first // of) % kept
+                or (config.past_self_every // of) % kept
+                or schedule_origin + config.past_self_first // of - 1 < args.keep_checkpoints_from
+            ):
+                raise ValueError(
+                    f"the past selves, every {config.past_self_every} of the learner's "
+                    f"updates from {config.past_self_first}, are not all among the "
+                    f"checkpoints kept (--keep-checkpoints {kept}, --keep-checkpoints-from "
+                    f"{args.keep_checkpoints_from}, ring of {of})"
+                )
+        # A run that goes on takes up what its own last checkpoint kept, a
+        # ring's run its own and not the learner's.
+        trainer.begin_past_selves(
+            schedule_origin,
+            _latest_checkpoint(checkpoint_dir) if args.continue_run else None,
+        )
     repository.ensure_versions_available(
         range(start, start + args.updates),
         allow_overwrite=args.allow_overwrite,
@@ -507,6 +542,17 @@ def train(args: argparse.Namespace) -> None:
         # Whether that checkpoint sits in the other seat of the duels against
         # itself, the learner's own seat alone learned from.
         "self_play_held": config.self_play_held,
+        # The learner's past selves in a share of those duels (`past_selves.py`).
+        "past_selves": None
+        if config.past_selves is None
+        else {
+            "learner": config.past_selves,
+            "duels": config.past_self_duels,
+            "every": config.past_self_every,
+            "first": config.past_self_first,
+            "uniform": config.past_self_uniform,
+            "temperature": config.past_self_temperature,
+        },
         "teacher_imitation_weight": args.teacher_imitation_weight,
         "teacher_imitation_decay_updates": args.teacher_imitation_decay_updates,
         "policy_loss_weight": args.policy_loss_weight,
@@ -829,6 +875,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),
         opponent_temperature=args.opponent_temperature,
+        evaluation_temperature=args.temperature,
         learner_seat=args.learner_seat,
         chain_pass=args.chain_pass,
         chain_order=args.chain_order,
@@ -933,6 +980,11 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
     # The checkpoint in the other seat of the cases against one.
     if held is not None:
         result["opponent_checkpoint"] = held
+    # Where a seat's network drew its answers, at what temperature.
+    if config.evaluation_temperature is not None:
+        result["temperature"] = config.evaluation_temperature
+    if config.opponent_temperature is not None:
+        result["opponent_temperature"] = config.opponent_temperature
     if config.learner_seat is not None:
         result["learner_seat"] = config.learner_seat
     # The list the learner's seat played in place of its deck's own.
