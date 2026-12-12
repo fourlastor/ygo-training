@@ -169,6 +169,17 @@ Most of the changes can be read at the pool's scale in one of two places.
      sureness its arms would correct on gen 2's champions was made by the copies
      ([2026-12-11](../experiments/2026-12-11-lineage-sureness.md)). Whether a start from
      nothing needs a floor is read from the run from nothing's network search reading.
+   - **A start from nothing grows sure too.** At 4,000 updates seed B of the run from
+     nothing was as sure as batch seven at the decisions that told where batch seven's
+     sureness was made (its likeliest answer at 99.9% or more at 39.2% of them, batch
+     seven's at 39.7%), surer on the decks of the archetypes it trains on, some 10
+     points more at each doubling of its updates (read once on 2026-12-12). So the
+     search's reading is made on seed B too, at 16,000, days after it ends (agreed on
+     2026-12-12).
+   - **Agreed on 2026-12-12: found costly, it is addressed.** If the search finds the
+     sureness costs a network from nothing as it cost gen 2's champion (an F about the
+     champion's), gen 3 addresses it before its recipe settles, the floor the form built.
+     Found well under it, the floor stays aside.
    - Gen 3's champions take whichever pays.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest

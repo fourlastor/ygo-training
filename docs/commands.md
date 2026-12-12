@@ -3195,6 +3195,7 @@ uv run python tools/tournament_lists.py stage analysis/meta-decks-2011/decks.jso
   ~/ygo-training/tournament-lists-2011 --duelingmeta ~/ygo-training/duelingmeta-2010-11
 SEED=2012 HOURS=2.75 PARTS=run bash experiments/commands/from-nothing.sh
 SEED=2012 PARTS="measure report" bash experiments/commands/from-nothing.sh
+SEED=2016 POINT=16000 bash experiments/commands/from-nothing-search.sh
 ```
 
 stages the lists of 2010-11's official events that a network from nothing
@@ -3226,6 +3227,15 @@ are not there; made once, a machine's suites hold for every part. An opponent no
 part. `report` (`tools/from_nothing_report.py`) gives the rates, their
 standard errors over the pairings and the marks fixed before the run; with
 `OTHER`, the other seed's folder, the two runs at the points both made.
+
+`from-nothing-search.sh` reads what the network's sureness costs at `POINT`:
+of the 17, the deck whose champion the network's rate against is nearest
+half there (`deck.txt`, from the point's measures; `DECK` names one), then
+`tools/network_search.py` on the network at `POINT` and on gen 2's champion
+of that deck (`PARTS`, `network` and `champion`), each playing the deck
+against batch seven held, one game against each deck the champion met. A
+search already made is not made again, and a champion's is made once for
+both seeds.
 
 ### A rented machine
 

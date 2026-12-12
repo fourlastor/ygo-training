@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# The run from nothing's search reading (experiments/2026-12-11-from-nothing-tournament-lists.md,
+# reading 3, what its sureness costs): at POINT, of the 17 decks, the one whose champion the
+# network's rate against is nearest half (each pairing alike, as tools/from_nothing_report.py
+# takes them; the first in the order of their names at a tie), then the network search
+# (tools/network_search.py, as on 2026-11-29) on the network at POINT and on gen 2's champion of
+# the deck, each playing the deck against batch seven held, one game against each deck the
+# champion met on its measure's deals (SUITES/DECK/suite.json, as measured beside it).
+#
+#   SEED=2016 POINT=16000 bash experiments/commands/from-nothing-search.sh
+#   SEED=2016 POINT=4000 DECK=agents GAMES=2 SEARCH_OUT=/tmp/trial CHAMPION_OUT=/tmp/trial \
+#       bash experiments/commands/from-nothing-search.sh        # a trial
+#
+# PARTS: "network champion" (default), either alone. A search already there is not made again,
+# and a champion's is made once for both seeds (CHAMPION_OUT/champion-DECK), since it is the
+# same champion, deck, opponent and deals. DECK names the deck rather than the point's
+# measures (OUT/POINT/champion-*.json). THREADS engine threads (24); at the lowest priority.
+# With STOP_FILE there, no part begins.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+PYTHON=${PYTHON:-.venv/bin/python}
+SEED=${SEED:?SEED, the run from nothing searched: 2012 or 2016}
+POINT=${POINT:?POINT, the updates of the learner the network searched has made}
+OF=${OF:-4}
+RUN=${RUN:-runs/gen-3/from-nothing/seed-$SEED}
+OUT=${OUT:-analysis/gen-3/from-nothing/seed-$SEED}
+SEARCH_OUT=${SEARCH_OUT:-$OUT/search/$POINT}
+CHAMPION_OUT=${CHAMPION_OUT:-analysis/gen-3/from-nothing/search}
+PARTS=${PARTS:-network champion}
+DECK=${DECK:-}
+GAMES=${GAMES:-}
+THREADS=${THREADS:-24}
+CHAMPIONS=${CHAMPIONS:-runs/cluster-champions}
+SUITES=${SUITES:-analysis/many-teachers/champions}
+HELD=${HELD:-runs/expanded-pool/batch-seven-mean/3840.pt}
+STOP_FILE=${STOP_FILE:-}
+mkdir -p "$SEARCH_OUT" "$CHAMPION_OUT"
+
+# The network at POINT: the learner's checkpoint after POINT updates, as from-nothing.sh
+# measures it.
+learner=$RUN
+((OF == 1)) || learner=$RUN/r$((OF - 1))
+origin=$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["schedule_origin"])' \
+  "$learner/run.json")
+network=$(printf '%s/checkpoints/model-%05d.pt' "$learner" $((origin + POINT / OF - 1)))
+
+if [ -z "$DECK" ]; then
+  DECK=$("$PYTHON" - "$OUT/$POINT" "$SEARCH_OUT/deck.txt" <<'EOF'
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "tools")
+from from_nothing_report import pairings, rate
+
+at, told = Path(sys.argv[1]), Path(sys.argv[2])
+files = sorted(at.glob("champion-*.json"))
+rates = {}
+for path in files:
+    found = pairings(path)
+    if found is None:
+        sys.exit(f"{path}: the champion's measure is not whole")
+    rates[path.stem.removeprefix("champion-")] = rate(found)["rate"]
+if len(rates) != 17:
+    sys.exit(f"{at}: {len(rates)} champions measured, not the 17")
+deck = min(sorted(rates), key=lambda name: abs(rates[name] - 0.5))
+told.write_text(
+    f"The network's rate against each champion at {at.name} updates, each pairing alike:\n"
+    + "".join(f"  {name:16s} {100 * value:5.1f}%\n" for name, value in sorted(rates.items()))
+    + f"Searched: {deck}, nearest half.\n",
+    encoding="utf8",
+)
+print(deck)
+EOF
+)
+fi
+suite=$SUITES/$DECK/suite.json
+[ -f "$suite" ] || { echo "No suite of the champion of $DECK: $suite" >&2; exit 1; }
+echo "$(date '+%H:%M') searching $DECK at $POINT updates of seed $SEED"
+
+for part in $PARTS; do
+  if [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; then
+    echo "$(date '+%H:%M') stopped before the $part's search"
+    exit 0
+  fi
+  measured=()
+  case $part in
+    network)
+      searched=$network
+      at=$SEARCH_OUT/network
+      ;;
+    champion)
+      searched=$CHAMPIONS/$DECK-clusters-mean/960.pt
+      at=$CHAMPION_OUT/champion-$DECK
+      [ ! -f "$SUITES/$DECK/clusters-960.json" ] || measured=(--measured "$SUITES/$DECK/clusters-960.json")
+      ;;
+    *)
+      echo "A part is network or champion, not $part" >&2
+      exit 2
+      ;;
+  esac
+  [ -f "$searched" ] || { echo "No checkpoint $searched" >&2; exit 1; }
+  if [ ! -f "$at.json" ]; then
+    nice -n 19 "$PYTHON" tools/network_search.py play "$at.json.part" --checkpoint "$searched" \
+      --opponent "$HELD" --suite "$suite" --threads "$THREADS" ${GAMES:+--games "$GAMES"} \
+      > "$at.log" 2>&1
+    mv "$at.json.part" "$at.json"
+  fi
+  "$PYTHON" tools/network_search.py report "$at.json" "${measured[@]}" > "$at.txt"
+  echo "$(date '+%H:%M') the $part's search: $at.txt"
+done

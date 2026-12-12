@@ -9,7 +9,8 @@ the rest of its design on 2026-12-11.
 
 **Last updated:** 2026-12-12 (agreed and built; DuelingMeta's top cuts added; the search's
 reading added; past selves, confirmed marks, Elo, drawn answers and exploiters added before
-the run, agreed on 2026-12-12)
+the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, agreed on
+2026-12-12 once seed B had made 4,000 updates)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -172,21 +173,37 @@ Elo.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.
-3. **Beside, once: what its sureness costs** (agreed on 2026-12-11, after
-   [batch seven's sureness](2026-12-11-batch-seven-sureness.md)).
-   - When: at the first point where seed A has reached gen 2's champions (the mark below), or
-     at its last point if it never does.
+3. **Beside, once a seed: what its sureness costs** (agreed on 2026-12-11, after
+   [batch seven's sureness](2026-12-11-batch-seven-sureness.md); on seed B too, agreed on
+   2026-12-12).
+   - When: on seed A, at the first point where it has reached gen 2's champions (the mark
+     below), or at its last point if it never does; on seed B, at its last point, 16,000
+     updates.
+   - Why seed B too: at 4,000 updates it was already as sure as batch seven at the decisions
+     that told where batch seven's sureness was made (the pilots' games of
+     [its line's reading](2026-12-11-lineage-sureness.md), read once on 2026-12-12,
+     `analysis/gen-3/from-nothing/sureness/`). Its likeliest answer had 99.9% or more at
+     39.2% of them, batch seven's at 39.7%, and on the decks of the archetypes it trains on
+     5.5 ± 1.3 points more often than batch seven's; some 10 points more at each doubling of
+     its updates from 500. Being sure is not being wrong: whether it costs is the search's to
+     tell, and on seed B it tells days after the run rather than at seed A's mark.
    - The deck: of the 17, the one whose champion the network's rate against is nearest half
-     at that point.
+     at that point, each pairing alike as the readings take them (the first in the order of
+     their names at a tie).
    - The network search (`tools/network_search.py`, as on 2026-11-29) on the network at that
      point and on gen 2's champion of the deck. Each plays the deck against batch seven held,
-     one game against each deck the champion met on its measure's deals.
+     one game against each deck the champion met on its measure's deals. A champion's search
+     is made once: where the two seeds read the same deck, they share it.
    - Read for each: L, the leads judged in fresh worlds, a game; and F, the share of L behind
      answers the network gave under 5%. For `game-0104`'s champion F was 79%, at 960 updates
      and at 15,360 ([2026-11-29](2026-11-29-network-search.md)).
    - An F about the champion's says PPO makes the sureness whatever the start, and a start
      from nothing does not escape it. An F well under it says the start brought it. Told
      without a mark: one deck tells of one deck.
+   - What follows (agreed on 2026-12-12): an F about the champion's, on either seed, is
+     addressed in gen 3 before its recipe settles, the floor
+     ([gen 3's candidates](../docs/gen-3-candidates.md), 6) the form built. Well under
+     it on both, the floor stays aside.
 4. **Its drawn answers** (agreed on 2026-12-12). In a game of hidden cards the trained
    policy is a mixture, and its first choice another player, one that never varies.
    - When: at the points of its confirmed marks, and at 32,000, 64,000 and 128,000 updates
@@ -269,7 +286,10 @@ number.
   then twelve measures of 4,096 games), some ten hours over seed A's run.
 - The past selves: a tenth fewer learned decisions an update; no checkpoint beyond those kept
   every 500 updates.
-- The search's reading: some 6 hours of a card for each of its two networks, once.
+- The search's reading: some 6 to 13 hours of the development machine for each network
+  searched, two a seed where the seeds read different decks. `game-0104`'s champion took
+  6.1 and 10.0 on 2026-11-29; in a trial of seed B at 2,000 updates, the games played on
+  from its decisions were half again as long.
 
 ## Built
 
@@ -293,6 +313,9 @@ number.
   runs.
 - `tools/from_nothing_exploiters.py`: the exploiters' pairings (`draw`) and each victim's
   exploitability (`report`).
+- `experiments/commands/from-nothing-search.sh`: the search's reading at a point, the deck
+  chosen from the point's champion measures (`deck.txt`), then the network's search and the
+  champion's (`network`, `champion`), each with its report.
 - Tests: `tests/test_tournament_lists.py`, `tests/test_from_nothing_report.py`,
   `tests/test_from_nothing_exploiters.py`, `tests/test_past_selves.py`, and in
   `tests/test_pool.py` a measured network that draws.
