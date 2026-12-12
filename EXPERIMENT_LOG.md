@@ -104,7 +104,14 @@ do not add routine progress, transient diagnostics, or unverified suspicions.
   12 GB allowed. Agreed on 2026-12-12, before it was read: gen 2 ends with this distillation,
   and the tail of self-play is withdrawn before it ran, gen 3 starting from nothing. Its
   student is read beside batch seven's line at the same decisions, to tell whether distilling
-  the champions into one network kept the line's sureness.
+  the champions into one network kept the line's sureness. Read on 2026-12-12: the student
+  keeps it, 0.875 of the champions' gains at 8,192 updates (+0.75 ± 0.03 points over three
+  quarters), still rising (+0.35 ± 0.03 from 4,096), +0.24 ± 0.05 points over `37m-record`
+  on the 256's decks (near its mark, measured longer to the full sixteen games), +1.21 ± 0.17
+  over batch seven on the 32 decks held out: gen 2's network. It is looser than its teachers
+  at every kind (others under one in a million at 14.1% of the decisions against 29.0%,
+  about two thirds of the line's largest step), only on the decks it was taught, and gives
+  the search's answers under 5% about as often as its champion (80.9% against 83.5%).
 
 Each experiment before it, with what it found and how it was closed, is in the table
 below and in its own record.

@@ -9,7 +9,7 @@ were fixed and confirmed before anything was built.**
 
 **Proposed:** 2026-11-17
 
-**Last updated:** 2026-12-12 (active; agreed: gen 2 ends with the distillation of every deck, the tail of self-play withdrawn before it ran; the student's sureness to be read beside batch seven's line, its readings fixed before it is read; 2026-12-09, agreed: the distillation of every deck makes 8,192 updates, its design and readings fixed before it runs; 2026-12-08, agreed: the distillation of every deck is one run, taught on-policy from its champions, not from a record, at `37m`'s width once a student eight times as wide was read; on 2026-12-06 read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
+**Last updated:** 2026-12-12 (active; read: the distillation of every deck keeps it, 0.875 of the gains at 8,192 updates, its student gen 2's network, its second reading near its mark and measured longer; the student looser than its teachers where it was taught, by about two thirds of the line's largest step, as sure as batch seven where it was not; agreed: gen 2 ends with the distillation of every deck, the tail of self-play withdrawn before it ran; the student's sureness to be read beside batch seven's line, its readings fixed before it is read; 2026-12-09, agreed: the distillation of every deck makes 8,192 updates, its design and readings fixed before it runs; 2026-12-08, agreed: the distillation of every deck is one run, taught on-policy from its champions, not from a record, at `37m`'s width once a student eight times as wide was read; on 2026-12-06 read: on the decks they were not taught, new or the pool's own, the students keep a tenth to a fifth of each deck's own champion's gain; agreed: the students from the record measured on three decks no network was trained on, against each deck's own champion; on 2026-12-05 the students from the record read: both keep it, `37m-record` 0.85 of the gains and `16m-record` 0.78; the width keeps more, +0.44 ± 0.02 points; the record keeps less than the student's own duels, 0.08 ± 0.02 points under `16m`; `37m-record` at 2,048 updates keeps more than `16m-record` at 4,096, so a distillation half as long is weighed for the wider network; on 2026-12-03 agreed: after the distillation of every deck, where a loss remains, a tail of self-play with each seat held to its champion; `16m` read: keeps it, 0.79 of the gains; on 2026-12-01 the 256 champions' distillation fixed: `16m` on-policy, `16m-record` and `37m-record` from a record of the teachers' duels; distillation on the teachers' duels read and closed, not told apart from the student's own duels: the 256 champions' duels can be recorded once; on 2026-11-27 a champion's other seat read and closed: the champions to come learn only their own seat, batch seven's network held in the other, from the fifth round, drawn the same day; on 2026-11-26 the hundred and twenty-eight teachers read: batch
 seven's network not told apart, 0.69 of the gains, the same twice as wide keeps it, 0.84,
 more by +0.87 ± 0.04 points paired, the rest held by both; champions twice as wide read
 and closed, not told apart; on 2026-11-25 champions twice as wide fixed in a record of their own, to be made
@@ -1308,6 +1308,84 @@ each teacher, and holds 512 of them.
   - `37m-record` against the student.
 - **When**: once the student's measure ends, on the development machine's processor. Of the
   63 teachers, 8 are on the development machine; the rest come from the CUDA machine.
+
+## The distillation of every deck: results (read on 2026-12-12)
+
+The student made its 8,192 updates in 42.4 hours, 18.7 seconds an update, every teacher on the
+card; its divergence from the teachers fell from 0.1303 to 0.0413
+(`analysis/gen2-students-512/report-37m.txt`, `tools/every_deck_report.py`).
+
+1. **Keeps it.** The 512 decks pooled, the student keeps 0.875 of the champions' gains
+   (+5.27 ± 0.04 of +6.03 ± 0.04 points), +0.75 ± 0.03 points over three quarters; each
+   cluster keeps from 0.81 to 0.91.
+2. **Keeps more, near its mark.** On the 256's decks, +0.24 ± 0.05 points over `37m-record`
+   at 4,096 updates where both had 8,320 duels a deck (+0.039 ± 0.008 of the gains; the
+   record keeps 0.848). It lies within a quarter of a point of no difference, so it is
+   measured longer, up to the full sixteen games of those decks, as fixed: the student on
+   the 256's decks at sixteen games against each deck met, the deals `37m-record` played
+   (`experiments/commands/every-deck-sixteen.sh`).
+3. **Still rises.** +0.35 ± 0.03 points from 4,096 updates to 8,192.
+
+Told beside: at 4,096 updates the student kept 0.816 (+4.92 ± 0.04 points), −0.13 ± 0.05
+points under `37m-record` (−0.021 ± 0.008 of the gains): the record kept more at as many
+duels a deck as its student's half, and the student passed it in its second half. On the 32
+decks held out, decks no network was trained on, it is +1.21 ± 0.17 points over batch seven's
+network (+1.48 ± 0.17 at 4,096).
+
+What it decides: the student at 8,192 updates is gen 2's network
+(`runs/gen2-students-512/37m/student-mean/8192.pt`). The longer measure of reading 2 tells
+how it stands against `37m-record`, and changes nothing of that.
+
+### The student's sureness: results (read on 2026-12-12)
+
+Read on the development machine's processor as fixed above
+(`analysis/gen2-students-512/sureness/`: its scripts, report and scores). Checked first: the
+student's checkpoints and all 63 teachers are the CUDA machine's files to the byte;
+`game-0104`'s teacher is the searched champion; the search's 894 of 1,071 come out again from
+its views; both sets' games played again decision for decision as the lineage reading's files
+hold them (134,940 and 152,174), batch seven's chances within 0.01 of that reading's. The 28
+decks held out were played as fixed, 784 games and 65,599 decisions, their deals numbered on
+from the 71 (71 and the deck's place among the 28), which the design left open. The pilots'
+set first, batch seven's in brackets.
+
+1. **Looser**, all three, on both sets. Entropy 0.3047 against the teachers' 0.2609,
+   +0.0437 ± 0.0011 [+0.0419 ± 0.0013]; likeliest answer at 99.9% or more at 35.1% of the
+   decisions against 45.1%, −10.0 ± 0.2 [−9.8 ± 0.4]; other answers under one in a million at
+   14.1% against 29.0%, −14.8 ± 0.6 [−15.0 ± 0.6]. About two thirds of the line's largest
+   step (−14.9 and −23.3 from `seventy-one-champions` to batch seven). Looser at every kind
+   with enough decisions: at the chain windows 53.3% against 63.5% at 99.9% or more
+   (−10.1 ± 0.4) and 20.5% against 40.6% under one in a million (−20.1 ± 1.3) [57.4 against
+   67.9; 24.8 against 45.9]; at yes or no 14.9% against 47.8% under one in a million
+   (−33.0 ± 2.9); in the Main Phase the entropy +0.080 ± 0.002. At 4,096 updates the same
+   (+0.0461, −10.7, −15.8).
+2. **Where they differ.** A mean divergence of 0.0483 nats [0.0432] at 8,192 updates, 0.0555
+   [0.0502] at 4,096. The Main Phase holds 48.7% of it for 28.2% of the decisions, the chain
+   windows 29.1% for 46.0%, card selections 12.4% for 8.0%, the Battle Phase 6.6% for 10.7%,
+   positions 1.4% for 3.4%, yes or no 0.7% for 2.3%. `37m-record` at 4,096 is three times as
+   far (0.1562), the Main Phase 55.7% of it.
+3. **Sure where it was not taught.** Less batch seven's at the same decisions, on the 63
+   taught decks against the 32 held out: entropy +0.0320 against −0.0009, likeliest at 99.9%
+   or more −4.5 against +1.9 points, under one in a million −4.3 against −0.3; held out less
+   taught −0.0328 ± 0.0069, +6.5 ± 1.2 and +4.0 ± 0.8. On the decks held out it is as sure as
+   batch seven: it loosened only where it was taught. At the chain windows, held out less
+   taught +9.3 ± 1.8 at 99.9% or more and +9.7 ± 1.6 under one in a million.
+4. **Loosened.** Where the search left the champion's first choice (1,071 decisions of 376
+   games), the champion gives the search's answer under 5% at 894 (83.5%), the student at
+   8,192 updates at 866 (80.9%, −2.6 ± 0.9), at 4,096 at 861 (80.4%, −3.1 ± 1.0), batch seven
+   at 836 (78.1%, −5.4 ± 1.3). By kind, the student at 8,192: the Main Phase −2.8 ± 1.1
+   (loosened), the chain windows −1.9 ± 1.1 and the Battle Phase −3.4 ± 3.4 (inherited).
+
+Told beside, on all 67 decks: from 4,096 updates to 8,192 the student grew a little surer
+(entropy −0.0019 ± 0.0013, +0.7 ± 0.2 and +0.9 ± 0.2 points; the search's +0.5 ± 0.7); at
+8,192 against batch seven, entropy +0.0325 ± 0.0039, −4.5 ± 0.6 and −4.4 ± 0.5 points;
+`37m-record` less the student, entropy −0.0158 ± 0.0037, +1.4 ± 0.6 and −0.0 ± 0.4.
+
+So distilling the champions' probabilities into one network loosens the sureness where it
+teaches, at every kind and by about two thirds of the line's largest step, and leaves it as it
+was on decks it did not teach. It does not reach the answers the search found: four fifths of
+them are still under 5% in the student, a little fewer than in its champion. A divergence
+counted by the teacher's chances weighs next to nothing on the answers it all but never plays,
+so their depth is the student's own.
 
 **Current next step:** agreed on 2026-11-26, on the hundred and twenty-eight's reading:
 the pool's network is distilled twice as wide from here, as `wide` was, width paying more
