@@ -50,7 +50,12 @@ The questions:
   seat withholding, on the same deals: 33,924 games each.
 - **In the search** (`tools/network_search.py play --withhold`): `game-0104`'s champion at 960
   searched again as on 2026-11-30, its seat withholding in the plain games, the searched ones
-  and every game played on.
+  and every game played on. On the engine from 9d96da8 (the policies' 9dde4bd): before it, a
+  world dealt where a face-up card had outlived its own destruction took another answer than
+  the one it was given, Earthbound Immortal Ccarayhua with Hardened Armed Dragon's protection
+  in game-0292's and game-0365's games, and the engine refused it at times. The search stopped
+  at its game against game-0292 so, a refused answer failing its round
+  ([the network search's note](2026-11-29-network-search.md#an-engine-fault-in-the-worlds-dealt)).
 
 ## Readings, fixed before they run
 

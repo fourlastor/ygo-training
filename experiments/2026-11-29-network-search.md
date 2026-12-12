@@ -10,9 +10,11 @@ day, before anything ran, after a review of the champions' growth
 judged in fresh worlds, the leads are read decision by decision, chain windows and yes-or-no
 questions are searched too, and the rules below are fixed.
 
-**Last updated:** 2026-11-30 (read: a look ahead finds about nine points a game at 960 and at
-15,360 alike, four fifths of it behind answers the network gives under 5%; a floor worth an arm
-and a teacher worth its next gate; closed)
+**Last updated:** 2026-12-12 (an engine fault of the worlds dealt, found and mended: it could
+hide a gain in two games of each search, never make one; the readings stand). Read on
+2026-11-30: a look ahead finds about nine points a game at 960 and at 15,360 alike, four fifths
+of it behind answers the network gives under 5%; a floor worth an arm and a teacher worth its
+next gate; closed.
 
 The questions:
 - Does a look ahead at a champion's own decisions find better play than its first choice, in
@@ -238,6 +240,20 @@ What it decides, by the rules fixed before it ran:
   L is at least half the 960's.
 - **A floor worth an arm:** F is at least a half, and L is over zero.
 - Not a shift only, since the 15,360's L is 95% of the 960's. The route is not closed.
+
+### An engine fault in the worlds dealt
+
+Found on 2026-12-12, when the search of the 960 champion with chain windows withheld stopped at
+its game against `game-0292`, and mended in the engine's 9d96da8 (the policies' 9dde4bd). The
+exchange of hidden cards that deals a world brought the duel up to date as a card's move does.
+Where a face-up card had outlived its own destruction, that queued its destruction again, and
+the destruction ran before the waiting decision once it was answered and set its answer to 0.
+The card was Earthbound Immortal Ccarayhua, protected by Hardened Armed Dragon, with no face-up
+Field Spell. At such a decision every answer tried played as the same one, the first activation,
+Normal Summon or no, so no answer led and the first choice stayed; where 0 was no answer, the
+engine refused it and the search stopped. Of each champion's 514 games, only those against
+`game-0292` and `game-0365`, which hold both cards, could meet it, and both searches ran to their
+ends. The fault could hide a gain in those two games, never make one: the readings above stand.
 
 ## Conclusion
 

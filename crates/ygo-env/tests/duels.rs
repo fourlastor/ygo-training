@@ -8,14 +8,15 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ygo_env::{Control, Environment, Options, Over, SeatSetup, Setup, View};
-use ygo_policies::{cards::CardDatabase, registry};
+use ygo_policies::{cards::CardDatabase, model::Location, registry};
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State, Step};
 use ygo_policies_ocgcore::message::{parse, Cards, Message, Offered};
-use ygo_policies_ocgcore::{wire::msg, Seat, SqliteCards};
+use ygo_policies_ocgcore::{wire::{msg, position}, Seat, SqliteCards};
 
 const IDLE: u8 = 1;
 const BATTLE: u8 = 2;
 const CHAIN: u8 = 3;
+const YES_NO: u8 = 4;
 const PLACE: u8 = 10;
 const ATTACK_TARGET: u8 = 22;
 
@@ -782,6 +783,63 @@ fn a_world_dealt_from_a_seed_plays_the_same_duel_every_time_and_other_seeds_othe
     }
     assert!(others.len() >= 2, "{undealt} of six worlds not dealt");
     assert!(others.iter().any(|other| *other != played(&once)), "every world plays the same duel");
+}
+
+#[test]
+fn a_world_dealt_takes_its_answer_where_a_card_outlives_its_own_destruction() {
+    // Earthbound Immortal Ccarayhua, Tribute Summoned with Hardened Armed
+    // Dragon, cannot be destroyed by card effects: with no face-up Field
+    // Spell it outlives its own destruction, which the engine queues again at
+    // every adjustment.  A world dealt while a decision waits must leave that
+    // to the duel.  The exchange of hidden cards once made the adjustment
+    // itself, and the destruction queued ran before the decision once it was
+    // answered, writing over the answer: a Main or Battle Phase command was
+    // taken for the first Normal Summon or activation it offers, or refused
+    // where it offers none (a network search stopped there on 2026-12-12).
+    // Seat 0 answers at random; each of its decisions of the kinds a search
+    // deals from is answered first in a world dealt again, then played on in
+    // the game's own.
+    const CCARAYHUA: u32 = 79798060;
+    const NEO_SPACE: u32 = 42015635;
+    let (monsters, spells) = (ygo_env::view::location(Location::MonsterZone), ygo_env::view::location(Location::SpellTrapZone));
+    let games = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/decks/games");
+    let decks = std::env::join_paths([root().join("decks"), games]).unwrap();
+    let environment = Environment::open(&cards(), &root().join("vendor/CardScripts"), Path::new(&decks)).unwrap();
+    let caller = || seat(Control::Caller, false, false);
+    let mut episode = environment.start(&setup(15, ["game-0104", "game-0292"], [caller(), caller()])).unwrap();
+    let mut decide = at_random(15);
+    let (mut decisions, mut outlived) = (0u64, 0);
+    loop {
+        let event = episode.advance().unwrap();
+        if let Some(over) = event.over {
+            assert_eq!(over.failure, None);
+            break;
+        }
+        let decision = event.decision.unwrap();
+        decisions += 1;
+        let answer = decide(&decision);
+        if decision.player == 0 && decision.step == 0 && [IDLE, BATTLE, CHAIN, YES_NO].contains(&decision.question.kind) {
+            let saved = episode.save().unwrap();
+            if episode.deal(15_000 + decisions).unwrap() {
+                // Neo Space is the only Field Spell of either deck.
+                let face_up = |code: u32, location: u8| {
+                    decision.cards.iter().any(|card| {
+                        card.code == code && card.location == location && u32::from(card.position) & position::FACEUP != 0
+                    })
+                };
+                if face_up(CCARAYHUA, monsters) && !face_up(NEO_SPACE, spells) {
+                    outlived += 1;
+                }
+                episode.choose(answer).unwrap();
+                if let Err(error) = episode.advance() {
+                    panic!("decision {decisions}, answer {answer} of {}, in a world dealt: {error}", decision.choices.len());
+                }
+            }
+            episode.restore(&saved).unwrap();
+        }
+        episode.choose(answer).unwrap();
+    }
+    assert!(outlived > 0, "Ccarayhua never outlived its destruction at a decision dealt from");
 }
 
 #[test]
