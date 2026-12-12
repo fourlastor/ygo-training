@@ -11,7 +11,8 @@ the rest of its design on 2026-12-11.
 reading added; past selves, confirmed marks, Elo, drawn answers and exploiters added before
 the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, agreed on
 2026-12-12 once seed B had made 4,000 updates; what follows a costly sureness, the floor and
-a larger entropy bonus, agreed the same day)
+a larger entropy bonus, agreed the same day; L by the gap to the first choice told beside L
+and F, added the same day)
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
@@ -198,6 +199,10 @@ Elo.
    - Read for each: L, the leads judged in fresh worlds, a game; and F, the share of L behind
      answers the network gave under 5%. For `game-0104`'s champion F was 79%, at 960 updates
      and at 15,360 ([2026-11-29](2026-11-29-network-search.md)).
+   - Told beside them (added on 2026-12-12, before the search ran): L by the answer's gap
+     to the first choice and by the kind of decision, which tells what a bounded score
+     would reach ([gen 3's candidates](../docs/gen-3-candidates.md), 6;
+     `analysis/network-search/scripts/score_cap_gaps.py`).
    - An F about the champion's says PPO makes the sureness whatever the start, and a start
      from nothing does not escape it. An F well under it says the start brought it. Told
      without a mark: one deck tells of one deck.

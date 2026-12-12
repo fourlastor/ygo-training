@@ -161,6 +161,32 @@ Most of the changes can be read at the pool's scale in one of two places.
        policy spent its responses sooner. That is the answers' and not the start's, so an
        arm from nothing is read at its chain windows too (`tools/confidence_floor.py`'s
        kinds of decision).
+   - **A bounded score** (proposed on 2026-12-12). Each answer's score passed through
+     `C tanh(s / C)` before the places with no answer are masked (`ygo_training/model.py`,
+     the head's scores), so that no two scores lie more than 2C apart: at C = 5 no answer
+     falls under e^-10, one in 22,026, of the first choice's chance. Scores well inside ±C
+     stay as they are, so a network from nothing begins as it would without it. It never
+     changes the first choice, only the chances answers are drawn at and what training
+     makes of them.
+     - What it reaches, on `game-0104`'s searches
+       (`analysis/network-search/score-cap-gaps.txt`): 33% of L at 960 updates and 30% at
+       15,360 lie behind answers more than e^10 under the first choice, down to a chance of
+       3e-15 at 960 and 5e-21 at 15,360. A
+       cap of 3 reaches 57% and 52%, a cap of 2 71% and 67%. Of what 5 reaches, chain
+       windows where the network passes hold 0.88 of 3.09 points a game at 960 and 0.38 of
+       2.65 at 15,360; most of the rest is the Main Phase's.
+     - A cap low enough to reach most of it bounds every decision. At 2, two answers are
+       never further apart than 98% and 2%, and at a chain window with three cards to
+       activate a pass is drawn at most 95% of the time: the push to act that cost the
+       entropy bonus. At 5, a pass drawn at most 99.986% of the time.
+     - Below the cap the slope of tanh is small: an answer held at its floor is drawn, but
+       learns little when it wins. The floor by chance learns from its forced answers at
+       full weight.
+     - The sureness readings' others under one in a million go to nothing by construction
+       (under 47 answers none can be), so they would tell that the cap is there, not that
+       it pays. The search and the readings of strength tell that.
+     - If the search finds the sureness costly, proposed as a third arm from nothing beside
+       the floor and the bonus.
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
@@ -186,6 +212,15 @@ Most of the changes can be read at the pool's scale in one of two places.
      points more at each doubling of its updates (read once on 2026-12-12). So the
      search's reading is made on seed B too, at 16,000, days after it ends (agreed on
      2026-12-12).
+     - Where, read the same day (`analysis/gen-3/from-nothing/sureness/collapse-by-kind.txt`):
+       the decisions whose other answers together are under one in a million rose from 0.1%
+       at 500 updates to 12.7% at 4,000 (batch seven's, 14.2%). Of them 59% are chain
+       windows where it passes (batch seven's, 83%): a fifth of those windows, their
+       others' median ten times lower at 4,000 than at 2,000, a faster fall than before.
+       Yes-or-no questions, 2.5% of the decisions, are 62% so. The Main Phase's summons and
+       Sets and the selections of cards stay unsure, their others' median 13% to 20%, barely
+       lower than at 1,000. `game-0104`'s search found most of its gain in the Main Phase:
+       7.01 of 9.32 points a game at 960.
    - **Agreed on 2026-12-12: found costly, it is addressed.** If the search finds the
      sureness costs a network from nothing as it cost gen 2's champion (an F about the
      champion's), gen 3 addresses it before its recipe settles: the floor, the form built,
