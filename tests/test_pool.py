@@ -142,6 +142,7 @@ def alone(environment: Environment, model, games: list[dict], *, pilot: bool = F
                 "pilot_agreements": agreed,
                 "learner_answers": dict(answers),
                 "levers": dict(over["levers"][seat]),
+                "digest": over["digest"],
             }
         )
     return sorted(results, key=lambda result: int(result["index"]))
