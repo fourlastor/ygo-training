@@ -1,0 +1,127 @@
+# Width and a card's row, from nothing: two by two
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-12, and agreed the same day, as the first of gen 3's changes of the
+network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 and 15): on
+the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
+whose seed B it extends, while its seed A runs on the CUDA machine.
+
+**Last updated:** 2026-12-12 (designed and built before any arm runs)
+
+The questions:
+- Does a network from nothing gain more for its duels at 16M than at 7M?
+- Does it gain more for them when each card's identity is a row of its own, rather than
+  two halves shared by the bits of the card's passcode?
+- Do the two add up?
+
+## Why
+
+- **Width was settled on batch seven's line.** Champions twice as wide were not told apart
+  from those at the network's width (+0.24 ± 0.22 points at 960 updates,
+  [wide champions](2026-11-25-wide-champions.md)), but they began from a copy that had
+  made the network sure of its answers. Gen 3 starts from nothing, and that verdict is to
+  be read again there (gen 3's list, *Settled on batch seven's line, to test again from
+  nothing*).
+- **A card's identity is shared by the bits of its passcode.** It is two rows side by
+  side, of the low and the high 16 bits: two tables of 65,536 rows, 6.29M of the 7M's
+  7.24M weights. 94% of the pool's cards share their high row with other cards of the
+  pool, so what one card learns there moves the others. A row each is a row for each of
+  the databases' 14,759 cards and for 0, 1.42M weights at 7M; nothing is shared.
+- **One reading for both.** Each arm is a run from nothing, the run from nothing's own
+  recipe; the 2×2 reads each change on two runs against two.
+
+## Design
+
+- **Four cells.** The widths of 7M (identity 96, trunk 192) and 16M (192 and 384, the
+  index's [16M](../EXPERIMENT_LOG.md#names)), each with a card's identity of two halves or
+  a row of its own. The names are the widths': with a row each the 7M holds 2.37M
+  weights and the 16M 5.98M (7.24M and 15.73M with halves).
+
+  | | Two halves | A row each |
+  | --- | --- | --- |
+  | 7M | seed B of the run from nothing | `rows` |
+  | 16M | `16m` | `16m-rows` |
+
+- **Seed B is the first cell.** Its first 16,000 updates of the learner are the run from
+  nothing's seed B, already made by its recipe. Seed A's first 16,000, on the CUDA machine,
+  are a second run of that cell.
+- **Every arm is seed B's run but for its network.** The lists, the recipe (self-play, a
+  fifth of the duels against past selves, PPO at 1e-4, 520 duels an update, a ring of
+  four), seed 2016 (the network it begins from, `train --init-seed`; the runs' training
+  seeds 2016 to 2019), 16,000 updates of the learner (8.3 million duels).
+- **A row each begins as the two halves.** Each card's row is its two halves side by
+  side, drawn as the network of halves draws them, and every other weight is drawn after
+  them as before. Under one seed the two networks are one function at their start:
+  `rows` begins as seed B's network, `16m-rows` as `16m`'s
+  (`tests/test_identity_rows.py`). Only the sharing differs. The 16M arms begin from
+  networks of their own.
+- **The cards a row is kept for.** Those of the databases the engine reads when the run
+  begins, the lists' among them, and 0, a card the seat cannot see. A run that goes on
+  keeps its checkpoint's. A code without a row reads zeros, which never learn; no duel of
+  the run shows one.
+- **Format 17.** A network of a row each is written in checkpoint format 17, its cards in
+  its state. Only a network built the same loads it; `evaluate-suite`, a held opponent
+  and a past self are built from it. It is not exported (`tools/export_checkpoint.py`).
+
+## Readings
+
+At each point, 500, 1,000, 2,000, 4,000, 8,000 and 16,000 updates of the learner, each
+arm's checkpoint is measured as seed B's is: the run from nothing's readings 1 and 2, on
+the same deals, with its marks and their confirmation, every rate in Elo beside its points,
+its error by the slope. Its exploiters are made as seed B's, at its confirmed marks and at
+16,000, on the same six pairings.
+
+1. **Against batch seven**, in Elo, at 16,000 updates, the deals paired; beside it, every
+   point.
+   - Width: the mean of `16m` and `16m-rows` less that of seed B and `rows`.
+   - A card's row: the mean of `rows` and `16m-rows` less that of seed B and `16m`.
+   - Their interaction: `16m-rows` less `16m`, less `rows` less seed B.
+2. **The spread of seeds.** Each cell is a single run, and a game's error does not cover
+   how a run varies with its seed. Seed A less seed B at the same point, the deals paired,
+   gives that spread: its square less its games' variance, halved (at least 0), is a run's
+   variance, σ². A main effect carries σ² beside its games' variance, the interaction
+   4σ².
+3. **Verdicts**, of each effect at 16,000, its error from its games and σ² together:
+   three standard errors or more, more or less; between two and three, *to confirm*; under
+   two, not told apart. σ² rests on two seeds: an effect told apart is confirmed by a
+   second seed of the arms it compares (seed 2020, training seeds 2020 to 2023) before
+   gen 3's recipe takes it.
+4. **Beside, without a verdict**: the same effects against gen 2's student, its champions
+   and the pilots; the marks each arm reaches and when; each arm's exploitability at
+   16,000.
+5. **What each costs**: an arm's learner updates an hour, alone and with another arm's
+   ring beside it on the card (its runs' metrics), and the card's memory.
+- *Not told apart*, gen 3 keeps 7M and the two halves, as gen 1 and 2 made them; a row
+  each and 16M stay options.
+- *16M told apart*: per duel. Its hours are read beside it (5), and the decision weighs
+  them.
+
+## What it costs
+
+- **16M's passes are three times 7M's.** A probe of the recipe at 16M on the development
+  card, beside seed B's ring: passes of 11 to 16 seconds, against 4.8 for each of seed B's
+  runs; the most a run held of the card 2.7 GB at its first update and 2.1 after, against
+  0.9 for seed B's. A ring of four is bound by its passes: some 220 to 330 updates of the
+  learner an hour, its 16,000 in two to three days of the card.
+- **`rows`** runs at seed B's pace, some 850 updates an hour alone, under a day.
+- **Two rings at once.** `16m` and `rows` together, through one MPS server, the second
+  begun three minutes after the first (a launch's first update holds more of the card).
+  `16m-rows` after them.
+- **The measures** as seed B's at six points, an arm; 16M's games answer more slowly.
+- About a week of the development card in all, within seed A's run.
+
+## Built
+
+- One row per card: `model.CardRowEmbedding`, `PolicyValueNet(identity_codes=...)`,
+  `train --card-rows cards`, the databases' cards (`card_rows.database_codes`).
+- Checkpoint format 17 (`checkpoints.ROWS_FORMAT`): its cards in its state
+  (`card_identity.codes`), the metadata's `card_rows`; `checkpoints.load` refuses a network
+  built otherwise; `load_inference_model`, `evaluate-suite` and a run that goes on build
+  from it.
+- `experiments/commands/from-nothing.sh`: `NETWORK`, the options of `train` that make
+  another network than 7M.
+- `experiments/commands/from-nothing-arms.sh`: the arms, their runs together on the card
+  through one MPS server, their other parts in turn, their folders under
+  `runs/gen-3/from-nothing/arms` and `analysis/gen-3/from-nothing/arms`.
+- Tests: `tests/test_identity_rows.py`.

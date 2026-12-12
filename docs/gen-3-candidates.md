@@ -75,6 +75,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      37m's. `tools/widen_checkpoint.py` widens each apart. Once one row per card (15) is
      in, two arms from the same record: the identity widened with the trunk held, and
      the trunk widened with the identity held.
+   - **From nothing** (agreed on 2026-12-12): 16M against 7M, each with two halves and with
+     a row each (15), the two widened together, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -393,10 +395,12 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       their high row with other cards of the pool, 2.8 a row and up to nine, and 7% their
       low row.
     - One row per card gives each card a vector of its own. The run keeps its identities to
-      the database's cards since 2026-12-07, so the list is at hand. Never tried.
+      the database's cards since 2026-12-07, so the list is at hand. Built on 2026-12-12
+      (`train --card-rows cards`, checkpoint format 17) and read from nothing at 7M and
+      16M, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
     - A start carries over: each card's row begins as its two halves side by side, so the
       network plays as its start does when it begins, and only the sharing differs.
-    - A change of the network, not of the input. Read as a student taught from the record.
+    - A change of the network, not of the input. Read from nothing, as gen 3 starts (27).
     - A card printed again under another passcode, raised on 2026-12-08: an alternate
       artwork, or a reprint such as Polymerization 27847700. It is the same card, but the
       input carries the passcode, so the network learns it as a card of its own. An
@@ -851,7 +855,8 @@ machine's card once its second seed ends
 entropy bonus's reading (6) is of the same kind. On batch seven's line they stand.
 
 - **Champions twice as wide:** +0.24 ± 0.22 points at 960 updates, at 1.7 times the
-  card's time ([2026-11-25](../experiments/2026-11-25-wide-champions.md)).
+  card's time ([2026-11-25](../experiments/2026-11-25-wide-champions.md)). Read again
+  from nothing in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
 - **A stronger held opponent for a champion:** −0.21 ± 0.13
   ([2026-11-27](../experiments/2026-11-27-stronger-opponent.md)).
 - **The champions' step** ([2026-11-29](../experiments/2026-11-29-step-fork.md)):

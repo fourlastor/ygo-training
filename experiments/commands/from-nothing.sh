@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # A network from nothing on the tournament lists of 2010-11
 # (experiments/2026-12-11-from-nothing-tournament-lists.md; docs/gen-3-candidates.md, 27):
-# 7M, built from the network of SEED (`train --init-seed`), trained by self-play on the lists
+# 7M, or the network NETWORK's options of `train` make (its widths, how it reads a card's
+# identity: the arms of experiments/2026-12-12-width-and-card-rows.md, which
+# experiments/commands/from-nothing-arms.sh launches), built from the network of SEED
+# (`train --init-seed`), trained by self-play on the lists
 # staged in LISTS (tools/tournament_lists.py stage), any two of them in a duel, the latest
 # network in both seats, PPO at RATE, 520 duels an update, the batches' settings for speed
 # (duels in flight, minibatches of 512, one pass). In PAST_DUELS of each update's duels one of
@@ -67,6 +70,8 @@ LOGS=${LOGS:-$OUT/logs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 SUITES=${SUITES:-analysis/gen-3/from-nothing/suites}
 DEVICE=${DEVICE:-cuda}
+# Options of `train` that make another network than 7M, given to every run of the learner.
+NETWORK=${NETWORK:-}
 OF=${OF:-4}
 # 80 million duels, gen 1's cost (2026-12-10), at the nearest learner's update a ring of four
 # makes.
@@ -199,6 +204,8 @@ recipe=(
   --past-selves "$learner" --past-self-duels "$PAST_DUELS" --past-self-every "$PAST_EVERY"
   --past-self-first "$PAST_EVERY"
 )
+read -ra network <<< "$NETWORK"
+recipe+=("${network[@]}")
 
 if [[ " $PARTS " == *" run "* ]] && ! asked; then
   # The run's own stop file: there once HOURS have passed, or once STOP_FILE is.
