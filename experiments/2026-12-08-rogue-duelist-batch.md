@@ -283,7 +283,8 @@ their AI plays them itself (+5.6 points, +9.4 in their mirrors, where batch seve
 +2.1), and half its updates gave nearly all of that; the tutorial decks it still plays worse
 than their AI does. Which network their game is offered, this one or a twin
 that trains their lists alone, is decided by
-[the twin's readings](2026-12-11-rogue-duelist-theirs-alone.md).
+[the twin's readings](2026-12-11-rogue-duelist-theirs-alone.md): read on 2026-12-12, the
+twin, ahead of this network by both, plays their decks at least as well in 57% of its hours.
 
 ## Next step
 

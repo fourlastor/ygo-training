@@ -1,6 +1,6 @@
 # Rogue Duelist's decks alone, beside the batch
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-11, and agreed that day, to choose which network is offered to Rogue
 Duelist's game: [the batch](2026-12-08-rogue-duelist-batch.md) trains their lists beside the
@@ -9,7 +9,8 @@ need; this twin of it trains their lists alone. Its design and readings fixed be
 runs: on the development machine's card after the batch's readings, before the self-play
 tail's trial.
 
-**Last updated:** 2026-12-11 (proposed and agreed, its design and readings fixed)
+**Last updated:** 2026-12-12 (read: the twin is offered; leaving the pool's decks out cost
+their decks nothing measurable)
 
 The question:
 - Does a batch of Rogue Duelist's decks trained alone, with no deck of the pool and nothing
@@ -87,10 +88,49 @@ Told beside, without a mark: the twin's own readings as the batch's (against the
 batch seven; their decks learn against batch seven); the decks that differ most and least
 between the two; the games their AI could not finish; the hours.
 
+## Results
+
+Read on 2026-12-12 (`analysis/rogue-duelist/theirs-alone/report.txt`), after 9.9 hours of
+updates, against the batch's 17.3 at the same games a list:
+
+1. *Against their AI*: the twin is ahead of the batch, +0.58 ± 0.27 points on the 141 decks
+   their game fields, the decks alike: 57.8% won against 57.2%. By the marks fixed before it
+   ran, it **plays better**.
+2. *Against batch seven*: the twin at 3,780 updates is ahead of the batch at 6,660, +0.70 ±
+   0.24 points, the deals paired. By the same marks, it **plays better**.
+
+Both lie between two and three standard errors (2.2 and 2.9), which from 2026-12-12 is written
+**to confirm** ([Margins and repeated looks](METHODOLOGY.md#margins-and-repeated-looks)).
+Nothing rests on them alone: the twin is offered whichever way they fall, and the batch is
+ahead by neither.
+
+Told beside:
+- The twin's own readings, as the batch's: against their AI, +5.6 ± 0.5 points over batch
+  seven (57.8% against 52.2%, and 61.6% against 56.3% where our side began); against batch
+  seven, their decks learn, +4.9 ± 0.3 points at 3,780 updates.
+- Their AI finished every game.
+- The two lists that name a card, never trained, against their AI: `rd-0032` 73.8% (the
+  batch's network 77.0%, batch seven 70.9%), `rd-0083` 27.0% (25.5%, 19.9%).
+- Against their AI, over the batch, most: `rd-0085` +13.5, `rd-0072` +6.7, `rd-0213` +6.7;
+  least: `rd-0022` −9.9, `rd-0086` −8.2, `rd-0038` −6.0.
+- Read afterwards, beside their AI's own play on the same deals (the batch's games of their AI
+  against itself): the twin +6.2 ± 0.8 points, the batch +5.6 ± 0.8, batch seven +0.7 ± 0.9.
+  Of the four decks the batch plays worse than their AI against the 141, the twin still plays
+  three worse than their AI by two errors: `rd-0100` −24.1 ± 2.9, `rd-0015` −14.9 ± 3.2 and
+  `rd-0035` −11.3 ± 3.1, the twin less the batch there −2.8 ± 2.6, +6.4 ± 2.5 and
+  +5.7 ± 2.7; `rd-0205` −5.3 ± 2.8. More than twice the games against their other lists did
+  not close the gap with their AI's play of those decks.
+
+## Conclusion
+
+The twin is offered to their game: `runs/rogue-duelist/theirs-alone-mean/3780.pt`, the mean of
+its last six checkpoints. Leaving the pool's decks and their hold out cost their decks nothing
+measurable, and the batches after train their decks alone, as agreed on 2026-12-11; the next
+starts from the twin. Trained alone, their decks took 57% of the batch's hours.
+
 ## Next step
 
 Built and tried on 2026-12-11 on the processor: two updates of eight duels of their lists
 alone, then the measure, their AI and the report on two decks, and the same again beside the
-first on its deals, which played the same games. Runs on the development machine's card after
-the batch's readings: the run in four parts on its queue, then its measure, their AI and the
-report.
+first on its deals, which played the same games. None follows in this record: the next batch,
+from the twin, at the next fetch of their lists, has a record of its own when it is designed.
