@@ -221,6 +221,15 @@ Most of the changes can be read at the pool's scale in one of two places.
        Sets and the selections of cards stay unsure, their others' median 13% to 20%, barely
        lower than at 1,000. `game-0104`'s search found most of its gain in the Main Phase:
        7.01 of 9.32 points a game at 960.
+     - By chain window, the same day (`collapse-by-window.txt` beside it; each window's
+       chain, event and attack read from the pilots' games played again): 46% of the chain
+       windows are of kinds where the pilots act under 5% of the time, among them answering
+       its own chain or its own attack, and the Standby, the Battle's start and Main 2 with
+       nothing at hand. They hold 59% of seed B's collapsed windows at 4,000. A quarter, 23%,
+       lies where the pilots act 15% of the time or more: after its own monster comes to the
+       field (the pilots 28%, seed B collapsed at 29% of them), its own Main Phase 1 with
+       nothing at hand (22%, 25%), the opponent's End Phase (17%, 11%). At the opponent's
+       attack the pilots act 34% of the time and seed B is unsure (collapsed at 3.9%).
    - **Agreed on 2026-12-12: found costly, it is addressed.** If the search finds the
      sureness costs a network from nothing as it cost gen 2's champion (an F about the
      champion's), gen 3 addresses it before its recipe settles: the floor, the form built,
