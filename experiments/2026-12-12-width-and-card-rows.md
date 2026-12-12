@@ -101,12 +101,14 @@ its error by the slope. Its exploiters are made as seed B's, at its confirmed ma
 
 - **16M's passes are three times 7M's.** A probe of the recipe at 16M on the development
   card, beside seed B's ring: passes of 11 to 16 seconds, against 4.8 for each of seed B's
-  runs; the most a run held of the card 2.7 GB at its first update and 2.1 after, against
-  0.9 for seed B's. A ring of four is bound by its passes: some 220 to 330 updates of the
-  learner an hour, its 16,000 in two to three days of the card.
+  runs; at most 1.2 GB of the card allocated a run, against 0.8 for seed B's (the queue's
+  expandable segments keep a run's cache near it: the probe's own, without them, held
+  2.7 GB at its first update). A ring of four is bound by its passes: some 220 to 330
+  updates of the learner an hour, its 16,000 in two to three days of the card.
 - **`rows`** runs at seed B's pace, some 850 updates an hour alone, under a day.
 - **Two rings at once.** `16m` and `rows` together, through one MPS server, the second
-  begun three minutes after the first (a launch's first update holds more of the card).
+  begun three minutes after the first, so that their first updates, which ready each
+  run's kernels and cache, do not fall together.
   `16m-rows` after them.
 - **The measures** as seed B's at six points, an arm; 16M's games answer more slowly.
 - About a week of the development card in all, within seed A's run.

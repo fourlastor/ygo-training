@@ -10,10 +10,9 @@
 #
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun
-# STAGGER seconds after the one before it (a launch's first update holds more of the card:
-# 2.7 GB a run of 16M at its first, 2.1 GB at its passes after, measured on 2026-12-12), or
-# with one arm through its ring's own; every other part arm by arm, each as
-# from-nothing.sh makes it.
+# STAGGER seconds after the one before it, so that their first updates, which ready each
+# run's kernels and cache, do not fall together; or with one arm through its ring's own.
+# Every other part arm by arm, each as from-nothing.sh makes it.
 # An arm's runs, its readings and its exploiters' runs are its own: ARMS_RUNS/ARM/seed-SEED,
 # ARMS_OUT/ARM/seed-SEED and ARMS_RUNS/ARM/exploit. The readings' suites, the exploiters'
 # pairings and their suites are seed B's; the anchors are not made here. Every other setting
