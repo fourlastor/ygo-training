@@ -25,6 +25,17 @@ code, an answer member's value), which ONNX takes with bits only from
 numbers without a sign, are the remainder and the floor of its division by
 65,536, which they are in two's complement, a sign or not.
 
+With `--trim` the two tables a card's code is looked up in, 65,536 rows
+each and 25 of a 7M network's 28 MB, keep only the rows of the cards of the
+databases the engine reads, as a network keeps them in training
+(`ygo_training/card_rows.py`): every such card reads the same numbers, and
+a half of a code that no card of them has reads a row of zeros, where the
+whole tables hold a row that was drawn at random and never learnt. The
+graph looks a half's row up among those kept first, and is held to the
+network kept so; how many decisions of the vectors the trim changes is
+told (one at 2026-12-12: the decision made by hand to fill every
+dimension, whose cards' codes are made up).
+
 Before the file is kept, ONNX Runtime answers every decision of the shared
 vectors (`native/ygo-model-input/input/vectors/decisions.json`) with it,
 one at a time and all in one batch, beside the network in PyTorch: every
@@ -54,6 +65,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from export_checkpoint import CHECKOUTS, VECTORS, exportable, revision
 
+from ygo_training.card_rows import HALVES, CardRows, database_rows, kept_table
 from ygo_training.checkpoints import load_inference_model, value_fingerprint
 from ygo_training.environment import Environment
 from ygo_training.model import PolicyValueNet
@@ -154,6 +166,21 @@ class Graph(torch.nn.Module):
         return self.model(dict(zip(self.names, arrays, strict=True)))
 
 
+def trimmed(model: PolicyValueNet) -> CardRows:
+    """The network's card identity kept to the rows of the databases' cards,
+    as `CardIdentityEmbedding.keep` keeps a network that does not learn, but
+    for the hook by which such a network refuses to give its state: the
+    exporter reads the state."""
+    rows = database_rows(ROOT)
+    identity = model.card_identity
+    for half in HALVES:
+        setattr(
+            identity, half, kept_table(getattr(identity, half).weight, rows.of(half), learns=False)
+        )
+    identity.rows = rows
+    return rows
+
+
 def tensors(batch: dict[str, np.ndarray]) -> dict[str, torch.Tensor]:
     return {name: torch.from_numpy(array) for name, array in batch.items()}
 
@@ -179,9 +206,10 @@ def compared(
     }
 
 
-def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
+def export(checkpoint: Path, output: Path, vectors: Path, *, trim: bool = False) -> dict[str, Any]:
     """Write the graph of `checkpoint` to `output` once it answers the
-    decisions of `vectors` as the network does, and say how near it came."""
+    decisions of `vectors` as the network does, and say how near it came;
+    with ``trim``, its card identity kept to the databases' rows."""
     try:
         import onnx
         import onnxruntime
@@ -200,9 +228,13 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
     ]
     with Environment(ROOT) as environment:
         batches = [environment.batch([view]) for view in views] + [environment.batch(views)]
+
     # The network's own answers, before its history is read otherwise.
-    with torch.no_grad():
-        expected = [tuple(part.numpy() for part in model(tensors(batch))) for batch in batches]
+    def answered() -> list[tuple[np.ndarray, ...]]:
+        with torch.no_grad():
+            return [tuple(part.numpy() for part in model(tensors(batch))) for batch in batches]
+
+    expected = whole = answered()
     names = list(batches[0])
     widths = axes(names)
 
@@ -227,6 +259,22 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
         "policy_input_schema_digest": str(metadata.get("policy_input_schema_digest")),
         **{f"revision.{name}": str(revision(ROOT / folder)) for name, folder in CHECKOUTS.items()},
     }
+    # Kept to its rows once its fingerprint, of the whole tables, is taken.
+    # The graph is then held to the network so kept, which answers as the
+    # whole tables do every decision but one that names a code outside the
+    # databases: told apart.
+    changed = 0
+    if trim:
+        rows = trimmed(model)
+        about["card_identity"] = (
+            f"kept to the rows of the databases' cards: {len(rows.low)} of the low halves' "
+            f"65,536, {len(rows.high)} of the high halves'"
+        )
+        expected = answered()
+        changed = sum(
+            not all(np.array_equal(kept, told) for kept, told in zip(after, before, strict=True))
+            for after, before in zip(expected[:-1], whole[:-1], strict=True)
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         written = Path(folder) / output.name
@@ -263,6 +311,8 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
             "worst_value": max(each["worst_value"] for each in found),
             "taken_differ": sum(each["taken_differ"] for each in found),
             "together": found[-1],
+            # Decisions the trim changes the network's answers to.
+            "trim_changed": changed,
         }
         if (
             checked["missing_differ"]
@@ -287,16 +337,27 @@ def main() -> None:
         default=ROOT / VECTORS,
         help="the decisions the graph is held to (the shared repository's unless said)",
     )
+    parser.add_argument(
+        "--trim",
+        action="store_true",
+        help="keep the card identity's tables to the rows of the databases' cards",
+    )
     args = parser.parse_args()
     for path in (args.checkpoint, args.vectors):
         if not path.is_file():
             raise SystemExit(f"No file at {path}")
-    found = export(args.checkpoint, args.output, args.vectors.resolve())
+    found = export(args.checkpoint, args.output, args.vectors.resolve(), trim=args.trim)
     about, checked = found["about"], found["checked"]
     print(
         f"{about['checkpoint']} after {about['step']} updates ({about['board_representation']}): "
         f"{args.output.stat().st_size / 1e6:.1f} MB, {len(found['inputs'])} inputs, opset {OPSET}"
     )
+    if "card_identity" in about:
+        print(
+            f"its card identity {about['card_identity']}; the network so kept answers "
+            f"{checked['trim_changed']} of the {checked['decisions']} decisions otherwise than the "
+            "whole tables, those that name a code outside the databases"
+        )
     print(
         f"{checked['decisions']} decisions, one at a time and in one batch, as the network answers "
         f"them: scores within {checked['worst_score']:.1e}, values within {checked['worst_value']:.1e}, "

@@ -4376,6 +4376,15 @@ ones.
   vectors as the network does, one at a time and in one batch: scores and
   value within 0.001, the same answers missing and taken. The twin of
   Rogue Duelist's decks came within 4.6e-5 of its scores.
+- `--trim` keeps the two card identity tables to the rows of the
+  databases' cards, as training keeps them (`ygo_training/card_rows.py`):
+  the twin's graph went from 28.2 to 6.9 MB. Every card of the databases
+  reads the same numbers, and a code outside them reads zeros where the
+  whole tables hold a row drawn at random and never learnt. Of the shared
+  vectors, it changes only the decision made by hand with made-up codes;
+  over 22,449 decisions of 60 pilots' duels of Rogue Duelist's lists, the
+  trimmed graph and the whole one answered alike to the bit, and every card
+  of that game's data is among the databases' (2026-12-12).
 - `onnx` and `onnxruntime` are not the project's dependencies: `uv run
   --with` brings them for the run, and `tests/test_export_onnx.py` is
   skipped without them.

@@ -5,6 +5,7 @@ not hold: `uv run --with onnx --with onnxruntime pytest tests/test_export_onnx.p
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import pytest
 import torch
 
 from ygo_training.checkpoints import save
+from ygo_training.environment import Environment
 from ygo_training.model import PolicyValueNet
 
 onnx = pytest.importorskip("onnx")
@@ -56,6 +58,40 @@ def test_a_checkpoint_is_written_as_a_graph_that_answers_as_it_does(tmp_path, bo
     assert [
         dim.dim_param or dim.dim_value for dim in inputs["context_card"].type.tensor_type.shape.dim
     ] == ["batch", 7]
+
+
+def test_a_trimmed_graph_answers_every_card_of_the_databases_as_the_whole_one(tmp_path):
+    torch.manual_seed(5)
+    model = PolicyValueNet(board_representation="mean-pool")
+    checkpoint = tmp_path / "model-00002.pt"
+    save(checkpoint, model, torch.optim.Adam(model.parameters()), 2, {})
+    whole, kept = tmp_path / "whole.onnx", tmp_path / "kept.onnx"
+    tool.export(checkpoint, whole, ROOT / tool.VECTORS)
+
+    found = tool.export(checkpoint, kept, ROOT / tool.VECTORS, trim=True)
+
+    # A quarter of the whole graph, its tables kept to the rows the databases' cards read.
+    assert kept.stat().st_size < whole.stat().st_size / 3
+    told = {prop.key: prop.value for prop in onnx.load(str(kept)).metadata_props}
+    assert told["card_identity"].startswith("kept to the rows of the databases' cards")
+    # The one decision of the vectors that names codes outside the databases
+    # (made up, by hand) is the one the trim changes, and no other.
+    assert found["checked"]["trim_changed"] == 1
+    sessions = [
+        onnxruntime.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        for path in (whole, kept)
+    ]
+    fed = [given.name for given in sessions[0].get_inputs()]
+    views = [each["view"] for each in json.loads((ROOT / tool.VECTORS).read_text())["decisions"]]
+    alike = 0
+    with Environment(ROOT) as environment:
+        for view in views:
+            batch = environment.batch([view])
+            answers = [
+                session.run(None, {name: batch[name] for name in fed}) for session in sessions
+            ]
+            alike += all(np.array_equal(a, b) for a, b in zip(*answers, strict=True))
+    assert alike == len(views) - 1
 
 
 def test_a_numbers_bits_are_taken_as_the_network_takes_them(tmp_path):
