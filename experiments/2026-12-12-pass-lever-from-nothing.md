@@ -7,7 +7,8 @@ A of [the run from nothing](2026-12-11-from-nothing-tournament-lists.md) and the
 [width and a card's row](2026-12-12-width-and-card-rows.md) wait until this and seed B's
 network search have read.
 
-**Last updated:** 2026-12-12 (designed and built before the arm runs)
+**Last updated:** 2026-12-12 (designed and built before the arm runs; what the lever takes away
+read the same day, and the readings at the opponent's attack kept to the windows it leaves)
 
 The questions:
 - In training, do the chain windows with nothing to answer, which EDOPro's client passes for
@@ -51,6 +52,34 @@ The questions:
   since (batch seven 4%). Against two set cards or more it attacks 83% of the time and 87%
   against none; the pilots 74% and 84% (`attacks.txt` beside).
 
+## What the lever takes away
+
+The engine's count of special answers is broad, as raised on 2026-12-12: an open chain or an
+attack declared makes every answer special, and many free-chain cards name most of the opponent's
+moments in their scripts' hint timings (Book of Moon its Standby, the end of its Main Phase, its
+Battle Phase, its summons and its End Phase; Call of the Haunted and Mystical Space Typhoon most
+of the same; Waboku none). Read on the lineage reading's 1,962 pilots' games played again with
+the lever's answer beside each window (`analysis/gen-3/from-nothing/sureness/lever-coverage.txt`):
+
+- It passes 59% of the chain windows, and 83% of those with nothing at hand: nearly all of the
+  Draw Phases' and of its own Standby and Battle's start, 41% of the opponent's End Phase and 54%
+  of its Standby.
+- Of the windows of kinds where the pilots act under 5% of the time, 46% of the windows, it
+  passes two thirds. The third it leaves is answering its own chain, which it never passes, its
+  own attack, of which it passes 36%, and the opponent's moments that a set card names.
+- By card, of its offers where nothing is at hand it passes 96% of Waboku's, 91% of Compulsory
+  Evacuation Device's, 77% of Mystical Space Typhoon's, 70% of Book of Moon's and 65% of Call of
+  the Haunted's. Book of Moon is offered at a third of the windows with nothing at hand that the
+  lever leaves, more than any other card.
+- At the opponent's attack it passes a third of the windows: mostly the attack's second window,
+  once its declaration's has been passed. At the windows it leaves the pilots activate Waboku 76%
+  of the time, Call of the Haunted 85%, Book of Moon 46%, Compulsory Evacuation Device 71%, Swift
+  Scarecrow 67% and Battle Fader 60%; the lever never passes the last two.
+
+So the arm takes most of the noise away, not all of it, and less of it for some cards than for
+others. A change in the arm points to the windows; no change does not clear them, with a third of
+them left.
+
 ## Design
 
 - **One arm, seed B's run with the lever.** The run from nothing's recipe and seed B's start
@@ -75,15 +104,19 @@ The questions:
    lever would pass its window (`Event.levered`, `crates/ygo-env/src/episode.rs`): at the
    chain windows the lever leaves, by kind, the share where the arm gives the other answers
    together under one in a million, at its four points beside seed B's. If the windows the
-   lever passes drive the sureness, the arm is sure at fewer of them.
+   lever passes drive the sureness, the arm is sure at fewer of them, and at the windows of
+   kinds where the pilots seldom act that it leaves (answering its own chain, its own attack,
+   the opponent's moments a set card names) less sure than seed B there too: a habit carried
+   from the windows it no longer sees rather than learned at each.
 2. **Elsewhere.** The same at the battle decisions with an attack offered, at the Main
    Phase's commands and at yes or no: sureness carried from those windows would show as
    less of it here too.
-3. **The free-chain cards at the opponent's attack**, where an attack declared makes every
-   answer special and both networks are asked: Waboku, Call of the Haunted, Book of Moon and
-   Compulsory Evacuation Device beside the pilots' share, Swift Scarecrow and Battle Fader
-   the control. If the habit carries, the arm keeps Waboku and Call of the Haunted nearer the
-   pilots' than seed B does, and the control alike in both.
+3. **The free-chain cards at the opponent's attack**, at the windows the lever leaves, where
+   both networks are asked: Waboku, Compulsory Evacuation Device, Book of Moon and Call of the
+   Haunted beside the pilots' share there, Swift Scarecrow and Battle Fader the control. If the
+   habit carries, the arm keeps them nearer the pilots' than seed B does, the more so the more
+   of a card's windows with nothing at hand the lever passes (Waboku's 96% the most, Call of the
+   Haunted's 65% the least), and the control alike in both.
 4. **At play.** Each point's readings beside seed B's at the same point. The lever cost a
    champion that had learned the windows it passes about a point at play (2026-12-02); a
    gain here is the arm's beyond that cost.
