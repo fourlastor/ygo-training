@@ -8,7 +8,8 @@ decision, and agreed the same day: two arms of seed B's run from nothing beside
 at 5, run at once on the CUDA machine after the lever's arm is measured. Not waiting for seed
 B's network search: they are read whatever it finds.
 
-**Last updated:** 2026-12-12 (designed and built before the arms run)
+**Last updated:** 2026-12-12 (designed and built before the arms run; ygo-agent's trainer's
+curve read into the Why)
 
 The questions:
 - Does a larger entropy bonus, the one at which our policy rests as ygo-agent's does, keep a
@@ -37,6 +38,21 @@ The questions:
   set for its runs, and the weights confirm it: 28.8% of the release's chain windows of two
   answers are more than 12 apart in score, which a threshold of 2 to 6 cannot train. Its code
   of regularized Nash dynamics is never called.
+- **Its trainer's curve.** The same trainer at those settings, from scratch on the Blue-Eyes
+  mirror for ten hours on the CUDA machine on 2026-10-09 (206.6 million steps, about 980,000
+  games: [the record of that night](2026-10-09-ppo-with-a-head-that-predicts.md)), was read the
+  same way at each of its 15 checkpoints on 2026-12-12 (`.../ygo-agent/curve-*.jsonl`). At its
+  chain windows its first choice at 99.9% or more went from 12.1% of them at 1.0M steps to 68.1%
+  at 5.2M, 78.8% at 41.9M and 78.9% at 206.6M; the others under one in a million from none to
+  24.2%, 47.2% and 61.2%; their median from 10^-1.6 to 10^-4.2, 10^-5.6 and 10^-7.1. The spike
+  comes within the first 5M steps, before the network passes the pilot (6.7M), and deepens long
+  after its rate against the pilot stops rising (83 to 84% from 82.8M). The three released
+  networks, of 11,300M to 22,750M steps, are looser (61.0 to 64.3%, 22.0 to 27.8%, 10^-3.8 to
+  10^-4.1). At the rest the entropy arm takes, then, ygo-agent's windows grew deeper than seed
+  B's at 4,000 updates (17%, 10^-3.1). A bonus bounds an answer by its gap: an answer ten points
+  of winning chance under the first rests at 10^-8.7 at their bonus, as deep as their windows
+  went. The entropy arm is expected to leave the windows less deep where the gaps are small, not
+  to keep the spike away; the threshold bounds a decision whatever its gap.
 - **Where an entropy bonus lets a policy rest.** With the bonus at c, a softmax policy's
   gradient rests where each answer's chance goes as exp(A/c), A in the units the advantages
   are in. For two answers the push on their gap z is p(1 − p)(ΔA − c z): it rests at
