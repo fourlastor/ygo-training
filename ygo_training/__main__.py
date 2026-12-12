@@ -23,6 +23,7 @@ from .checkpoints import (
     folded_pairing,
     load,
     saved_card_options,
+    saved_card_rows,
     saved_network_widths,
 )
 from .cli_parser import build_parser
@@ -337,6 +338,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         board_representation=args.board_representation,
         embedding_dim=args.embedding_dim,
         hidden_dim=args.hidden_dim,
+        card_rows=args.card_rows,
+        identity_codes=getattr(args, "identity_codes", None),
         leave_out=args.leave_out,
         card_table=None if args.card_table is None else str(args.card_table),
         card_descriptions=args.card_descriptions,
@@ -397,6 +400,11 @@ def train(args: argparse.Namespace) -> None:
         else {}
     )
     run_defaults(args, described)
+    # A learner of a row for each card goes on with the cards of the checkpoint
+    # it goes on from, whatever databases this run reads.
+    if args.card_rows == "cards":
+        begun = _resume_path(args, checkpoint_dir)
+        args.identity_codes = None if begun is None else str(begun)
     config = trainer_config(args)
     if config.managed_memory:
         # Before anything asks the card for memory: the trainer's network first.
@@ -568,6 +576,7 @@ def train(args: argparse.Namespace) -> None:
         "board_representation": config.board_representation,
         "embedding_dim": config.embedding_dim,
         "hidden_dim": config.hidden_dim,
+        "card_rows": config.card_rows,
         "leave_out": list(config.leave_out),
         # What the model is told of a card beside its input (format 16).
         "card_table": None
@@ -832,6 +841,8 @@ def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     payload = torch.load(checkpoints[0], map_location="cpu", weights_only=False)
     metadata = payload.get("metadata", {})
     built: dict[str, Any] = saved_network_widths(metadata)
+    if saved_card_rows(metadata) == "cards":
+        built.update({"card_rows": "cards", "identity_codes": str(checkpoints[0])})
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(

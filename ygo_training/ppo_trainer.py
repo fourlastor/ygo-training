@@ -21,13 +21,14 @@ from torch.profiler import record_function
 
 from . import copies, managed
 from .card_head import PREFIX, CardHead
-from .card_rows import CardRows, database_rows, parameter_count, whole_optimizer
+from .card_rows import CardRows, database_codes, database_rows, parameter_count, whole_optimizer
 from .card_table import CardTable
 from .champion_records import Recordings
 from .checkpoints import (
     load_beside,
     load_inference_model,
     save,
+    saved_identity_codes,
     value_fingerprint,
     write,
     write_beside,
@@ -133,6 +134,7 @@ class PpoTrainer(Trainer):
             cards=None if config.card_table is None else CardTable.read(config.card_table),
             descriptions=config.card_descriptions,
             hide_identities=config.hide_identities,
+            identity_codes=self._identity_codes(),
         ).to(self.device)
         if config.init_seed is not None:
             # What follows draws from the run's own seed, as it would.
@@ -437,6 +439,23 @@ class PpoTrainer(Trainer):
                 "begun": config.card_head_begun,
             }
         atexit.register(self.close)
+
+    def _identity_codes(self) -> torch.Tensor | None:
+        """The cards the learner has a row each of, where it reads a card's
+        identity so (`TrainerConfig.card_rows`): the checkpoint's it goes on
+        from, or the databases' it begins with. None for halves."""
+        if self.config.card_rows != "cards":
+            return None
+        if self.config.identity_codes is not None:
+            saved = torch.load(self.config.identity_codes, map_location="cpu", weights_only=False)
+            codes = saved_identity_codes(saved["model"])
+            if codes is None:
+                raise ValueError(
+                    f"{self.config.identity_codes}: its network reads a card's identity as halves, "
+                    "not as a row for each card"
+                )
+            return codes
+        return database_codes(self.root)
 
     def _frozen(
         self, named: str, device: str | None = None

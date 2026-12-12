@@ -62,7 +62,12 @@ from torch._dynamo.utils import counters
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ygo_training.checkpoints import load, saved_card_options, saved_network_widths
+from ygo_training.checkpoints import (
+    load,
+    saved_card_options,
+    saved_card_rows,
+    saved_network_widths,
+)
 from ygo_training.config import TrainerConfig
 from ygo_training.ppo_trainer import PpoTrainer
 
@@ -274,8 +279,11 @@ def main() -> None:
     board = metadata.get("board_representation", "mean-pool")
     # The model built as the checkpoint's was, for it to load: as wide, and
     # told of a card what it was told (from format 16), its table the
-    # checkpoint's own, as `evaluate-suite` builds it.
+    # checkpoint's own, its cards' rows the checkpoint's (from format 17), as
+    # `evaluate-suite` builds it.
     built: dict = saved_network_widths(metadata)
+    if saved_card_rows(metadata) == "cards":
+        built.update(card_rows="cards", identity_codes=str(args.checkpoint))
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(

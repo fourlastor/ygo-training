@@ -133,6 +133,12 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
             f"{checkpoint} is told of a card beside its input (its description, or an identity "
             "hidden), which a forward pass written elsewhere is not: it is not exported"
         )
+    if model.card_rows != "halves":
+        # Nor does one read a card's identity as a row of its own (format 17).
+        raise ValueError(
+            f"{checkpoint} reads a card's identity as a row of its own (`train --card-rows "
+            "cards`), which a forward pass written elsewhere does not: it is not exported"
+        )
     state = {name: value.detach().cpu().numpy() for name, value in model.state_dict().items()}
     metadata = payload.get("metadata", {})
     about = {

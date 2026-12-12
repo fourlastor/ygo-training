@@ -1158,7 +1158,7 @@ goes. It measures speed only. On the same machine, 44,651 decisions:
   every size. Since 2026-10-13 a transaction's members are given theirs
   in one read, which took another 0.48 s off (above).
 
-The model is built as its checkpoint says (its widths, and its card table from format 16),
+The model is built as its checkpoint says (its widths, its card table from format 16, its cards' rows from 17),
 so a network of the pool's is timed as its runs train it. `--profile` watches one more
 pass with PyTorch's profiler; `--filled` and `--nondeterministic` measure all of it
 again with the memory the deterministic algorithms hand out filled first
@@ -2538,6 +2538,19 @@ the first checkpoint it is given says; a model
 told nothing more is still written in format 15, which revisions before
 format 16 load. `tools/export_checkpoint.py` refuses a checkpoint told
 more, which a forward pass written elsewhere does not look up.
+
+`train --card-rows cards` reads a card's identity as a row of its own, one
+for each card of the databases the run reads and for 0, rather than as the
+two halves of its passcode's low and high 16 bits, which cards share by the
+bits alone (`model.CardRowEmbedding`; [the experiment](../experiments/2026-12-12-width-and-card-rows.md)).
+Each row begins as the card's two halves side by side, drawn as a network of
+halves draws them, and every other weight is drawn as before: under one seed
+the two begin as one function. A code with no row reads zeros, which never
+learn. It is checkpoint format 17, its cards in its state
+(`card_identity.codes`), told more of a card or not: `checkpoints.load`
+refuses a network built otherwise, and `evaluate-suite`, a held opponent, a
+past self and a run that goes on (`--continue`, `--resume`) build theirs
+with the checkpoint's cards. `tools/export_checkpoint.py` refuses it.
 
 ## `edopro`
 

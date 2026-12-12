@@ -27,6 +27,8 @@ class TrainingProtocolDefaults:
 
 GOLDEN_TRAINING_PROTOCOL = TrainingProtocolDefaults()
 BOARD_REPRESENTATIONS = ("mean-pool", "individual-tokens")
+# How a network reads a card's identity (`TrainerConfig.card_rows`).
+CARD_ROWS = ("halves", "cards")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -240,6 +242,13 @@ class TrainerConfig:
     # (`checkpoints.saved_network_widths`).
     embedding_dim: int = 96
     hidden_dim: int = 192
+    # How a card's identity is read (`PolicyValueNet.card_rows`): two halves
+    # whose rows cards share by the bits of their codes, or from format 17 a
+    # row of its own for each card (`cards`), of those of the checkpoint
+    # `identity_codes` names, or where it names none, of the databases the run
+    # reads (`card_rows.database_codes`).
+    card_rows: str = "halves"
+    identity_codes: str | None = None
     # Parts of LEAVE_OUT the model does not read: each is given nothing where
     # it was, and the network keeps every weight it has, so that models that
     # read less begin as the same network under the same seed.  A checkpoint
@@ -636,6 +645,10 @@ class TrainerConfig:
         # A card's identity is two halves of embedding_dim (`CardIdentityEmbedding`).
         if self.embedding_dim < 2 or self.hidden_dim < 1:
             raise ValueError("embedding_dim is 2 at least and hidden_dim 1 at least")
+        if self.card_rows not in CARD_ROWS:
+            raise ValueError(f"card_rows is one of {', '.join(CARD_ROWS)}, not {self.card_rows!r}")
+        if self.identity_codes is not None and self.card_rows != "cards":
+            raise ValueError("identity_codes names the cards of a network of a row for each card")
         if any(part not in LEAVE_OUT for part in self.leave_out) or len(set(self.leave_out)) != len(
             self.leave_out
         ):

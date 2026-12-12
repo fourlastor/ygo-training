@@ -153,6 +153,62 @@ class CardIdentityEmbedding(nn.Module):
         return torch.cat((self.low(low), self.high(high)), dim=-1)
 
 
+class CardRowEmbedding(nn.Module):
+    """A card's identity as a row of its own (docs/gen-3-candidates.md, 15):
+    one for each code of ``codes``, the cards of the databases the engine
+    read when the network was made and 0, a card that is hidden. A code not
+    among them reads a last row of zeros, which never learns. The codes are
+    kept in the network's state, so that a card's row is the one it was
+    made with, whatever databases a later run reads.
+
+    The two halves (`CardIdentityEmbedding`) share their rows by the bits of
+    a passcode: 94% of the pool's cards share their high row with other
+    cards of it. Made from them (`of_halves`), each card's row begins as its
+    two halves side by side: the network answers as theirs does until it
+    learns, and only the sharing is gone."""
+
+    def __init__(self, codes: Tensor, embedding_dim: int):
+        super().__init__()
+        codes = torch.as_tensor(codes).detach().to("cpu", torch.int64).reshape(-1)
+        if not len(codes) or int(codes[0]) != 0 or int(codes[-1]) >= 1 << 32:
+            raise ValueError("A network's cards are 32-bit codes, 0 the first")
+        if len(codes) > 1 and not bool((codes[1:] > codes[:-1]).all()):
+            raise ValueError("A network's cards are in order, each once")
+        self.register_buffer("codes", codes.clone())
+        # Made as it is given, its rows set after: no generator is drawn
+        # from, so that every weight drawn after it is drawn as for halves.
+        self.table = nn.Embedding.from_pretrained(
+            torch.zeros(len(codes) + 1, embedding_dim), freeze=False, padding_idx=len(codes)
+        )
+
+    @classmethod
+    def of_halves(cls, halves: CardIdentityEmbedding, codes: Tensor) -> CardRowEmbedding:
+        """A row for each code of ``codes``, each its two halves of
+        ``halves`` side by side."""
+        if halves.rows is not None:
+            raise ValueError("A card's rows are made of whole halves")
+        made = cls(codes, halves.low.embedding_dim + halves.high.embedding_dim)
+        made = made.to(halves.low.weight.device)
+        with torch.no_grad():
+            made.table.weight[:-1] = torch.cat(
+                (
+                    halves.low.weight[made.codes & 0xFFFF],
+                    halves.high.weight[(made.codes >> 16) & 0xFFFF],
+                ),
+                dim=-1,
+            )
+        return made
+
+    def keep(self, rows: CardRows, *, learns: bool = False) -> None:
+        """Nothing to keep (`CardIdentityEmbedding.keep`): a row for each card
+        it was made with, and for no other code."""
+
+    def forward(self, card: Tensor) -> Tensor:
+        codes = self.codes
+        place = torch.searchsorted(codes, card).clamp_max(codes.shape[0] - 1)
+        return self.table(torch.where(codes[place] == card, place, codes.shape[0]))
+
+
 class PolicyValueNet(nn.Module):
     """Scores only the answers a decision offers.
 
@@ -168,6 +224,11 @@ class PolicyValueNet(nn.Module):
     ``hide_identities`` the identity of that share of the cards hidden in
     each update of training (``hide``), and at play the identity of every
     card it was not trained on (``play``), which it keeps.
+
+    From format 17, with ``identity_codes`` a card's identity is a row of its own
+    for each of those codes (`CardRowEmbedding`), made of the two halves the
+    network draws first: under one seed it begins as the network of halves,
+    every other weight the same.
     """
 
     def __init__(
@@ -180,6 +241,7 @@ class PolicyValueNet(nn.Module):
         cards: CardTable | None = None,
         descriptions: bool = False,
         hide_identities: float = 0.0,
+        identity_codes: Tensor | None = None,
     ):
         super().__init__()
         if board_representation not in BOARD_REPRESENTATIONS:
@@ -198,7 +260,11 @@ class PolicyValueNet(nn.Module):
         # where that gives the same bits (`_rows`); off, each its own, as the
         # tests compare.
         self.rows_at_once = True
-        self.card_identity = CardIdentityEmbedding(embedding_dim)
+        self.card_identity: CardIdentityEmbedding | CardRowEmbedding = CardIdentityEmbedding(
+            embedding_dim
+        )
+        if identity_codes is not None:
+            self.card_identity = CardRowEmbedding.of_halves(self.card_identity, identity_codes)
         self.card_kind_embedding = nn.Embedding(4, 8)
         self.attribute_embedding = nn.Embedding(16, 8)
         self.race_embedding = nn.Embedding(64, 12)
@@ -301,6 +367,12 @@ class PolicyValueNet(nn.Module):
     @property
     def hides_identities(self) -> bool:
         return self.hide_identities > 0.0
+
+    @property
+    def card_rows(self) -> str:
+        """How a card's identity is read: ``halves``, two rows shared by the
+        bits of its code, or ``cards``, a row of its own (format 17)."""
+        return "cards" if isinstance(self.card_identity, CardRowEmbedding) else "halves"
 
     def hide(self, hidden: Tensor) -> None:
         """Hide the identities of the cards of the table ``hidden`` marks and

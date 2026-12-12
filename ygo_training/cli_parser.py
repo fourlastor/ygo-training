@@ -9,6 +9,7 @@ from typing import Any
 
 from .config import (
     BOARD_REPRESENTATIONS,
+    CARD_ROWS,
     GOLDEN_TRAINING_PROTOCOL,
     GROUPS_OVER,
     IN_FLIGHT_MINIBATCH,
@@ -166,6 +167,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         type=int,
         default=192,
         help="how wide what the network carries of a decision is; a checkpoint keeps it (default: 192)",
+    )
+    parser.add_argument(
+        "--card-rows",
+        choices=CARD_ROWS,
+        default="halves",
+        help=(
+            "how the network reads a card's identity: two halves whose rows cards share by the "
+            "bits of their codes, or a row of its own for each card of the databases the run "
+            "reads, kept in its checkpoints (format 17); a checkpoint keeps it (default: halves)"
+        ),
     )
     parser.add_argument(
         "--leave-out",

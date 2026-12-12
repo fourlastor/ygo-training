@@ -25,10 +25,16 @@ from .schema import model_policy_input_schema, schema_digest
 # told more of a card than its input gives, by the code it carries
 # (`card_table`): the cards' descriptions, or identities it hides. A model
 # told nothing more is written in format 15, which revisions before 16 load
-# as well; the input of the two is the same.
+# as well; the input of the two is the same. Format 17 (2026-12-12) is a
+# network that reads a card's identity as a row of its own (`model.
+# CardRowEmbedding`, its codes in its state), told more of a card or not: no
+# revision before it reads such a network, whose input is format 15's.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
-LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT)
+ROWS_FORMAT = 17
+LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT)
+# Where a network of a row for each card keeps its codes in its state.
+IDENTITY_CODES = "card_identity.codes"
 # A checkpoint's files are named as they will be with this after it, until
 # they are finished. What lists a run's checkpoints looks for `model-*.pt`
 # and passes such a name by. It has no dot of its own: torch names the
@@ -85,8 +91,23 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "card_rows", "halves") != "halves":
+        return ROWS_FORMAT
     told = getattr(model, "reads_descriptions", False) or getattr(model, "hides_identities", False)
     return CARDS_FORMAT if told else FORMAT_VERSION
+
+
+def saved_card_rows(metadata: dict[str, Any]) -> str:
+    """How a checkpoint's model reads a card's identity (`PolicyValueNet.
+    card_rows`): as its description says, which says it only of rows."""
+    return str(metadata.get("card_rows", "halves"))
+
+
+def saved_identity_codes(state: dict[str, Any]) -> torch.Tensor | None:
+    """The cards a checkpoint's model has a row each of, from its state:
+    none for a model of halves."""
+    codes = state.get(IDENTITY_CODES)
+    return None if codes is None else codes.detach().to("cpu")
 
 
 def card_options(model: torch.nn.Module) -> dict[str, Any]:
@@ -231,6 +252,15 @@ def write(
         raise ValueError(
             f"Checkpoint metadata says the network is {saved_network_widths(metadata)} wide, "
             f"the model is {widths}"
+        )
+    # So too a model of a row for each card; one of halves as before.
+    rows = str(getattr(model, "card_rows", "halves"))
+    if rows != "halves":
+        metadata.setdefault("card_rows", rows)
+    if saved_card_rows(metadata) != rows:
+        raise ValueError(
+            f"Checkpoint metadata says a card's identity is read as {saved_card_rows(metadata)}, "
+            f"the model reads it as {rows}"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -411,6 +441,22 @@ def load(
             f"The checkpoint's network is {saved_widths} wide, this one {network_widths(model)}: "
             "build it as the checkpoint says (`checkpoints.saved_network_widths`)"
         )
+    if isinstance(model, PolicyValueNet):
+        saved_rows = saved_card_rows(saved_metadata)
+        if saved_rows != model.card_rows:
+            raise ValueError(
+                f"The checkpoint's network reads a card's identity as {saved_rows}, this one as "
+                f"{model.card_rows}: build it as the checkpoint says (`checkpoints.saved_card_rows`)"
+            )
+        saved_codes = saved_identity_codes(payload["model"])
+        if saved_codes is not None and not torch.equal(
+            saved_codes, model.card_identity.codes.detach().to("cpu")
+        ):
+            raise ValueError(
+                f"The checkpoint's network has a row for each of {len(saved_codes)} cards, this "
+                f"one for {len(model.card_identity.codes)} others: build it with the checkpoint's "
+                "(`checkpoints.saved_identity_codes`)"
+            )
     saved_optimizer = payload.get("optimizer")
     model.load_state_dict(payload["model"])
     if hasattr(model, "leave_out"):
@@ -459,6 +505,7 @@ def load_inference_model(
         cards=CardTable.of_state(inspected["model"]),
         descriptions=cards["card_descriptions"],
         hide_identities=cards["hide_identities"],
+        identity_codes=saved_identity_codes(inspected["model"]),
     ).to(device)
     payload = load(path, model, map_location=device, pairings=pairings)
     model.eval()

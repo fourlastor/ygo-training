@@ -143,18 +143,34 @@ def _places(kept: Tensor) -> Tensor:
 def database_rows(root: Path) -> CardRows:
     """The rows of every card of the databases the engine reads at ``root``
     (`environment.card_databases`, which `EXTRA_CARDS` adds to), and of 0."""
-    return _database_rows(tuple(path.resolve() for path in card_databases(Path(root).resolve())))
+    return _database_rows(_databases(root))
+
+
+def database_codes(root: Path) -> Tensor:
+    """Every card of the databases the engine reads at ``root``, and 0, in
+    order: the cards a network of a row each is made with
+    (`model.CardRowEmbedding`)."""
+    return torch.tensor(_database_codes(_databases(root)), dtype=torch.int64)
+
+
+def _databases(root: Path) -> tuple[Path, ...]:
+    return tuple(path.resolve() for path in card_databases(Path(root).resolve()))
 
 
 @cache
-def _database_rows(paths: tuple[Path, ...]) -> CardRows:
-    codes: set[int] = set()
+def _database_codes(paths: tuple[Path, ...]) -> tuple[int, ...]:
+    codes: set[int] = {0}
     for path in paths:
         if not path.is_file():
             raise FileNotFoundError(f"{path}: no card database there")
         with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as database:
             codes.update(code for (code,) in database.execute("SELECT id FROM datas"))
-    return CardRows.of_codes(codes)
+    return tuple(sorted(codes))
+
+
+@cache
+def _database_rows(paths: tuple[Path, ...]) -> CardRows:
+    return CardRows.of_codes(_database_codes(paths))
 
 
 def kept_table(weight: Tensor, rows: Tensor, *, learns: bool) -> nn.Embedding:
