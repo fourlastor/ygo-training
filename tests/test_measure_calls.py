@@ -56,6 +56,15 @@ def games() -> list[dict]:
     ]
 
 
+def played(results: list[dict]) -> list[dict]:
+    """A measure's games but for their digests. Answers the network scores exactly alike (in
+    the plain measure below, 107 of the 1,908 decisions of two answers or more, two copies of
+    one card among them) can be taken the other way where a batch is laid out otherwise, by
+    groups or graphs: the digest tells them apart (since 1e516f3b), nothing else of the game
+    does."""
+    return [{name: value for name, value in result.items() if name != "digest"} for result in results]
+
+
 def test_a_measure_by_groups_and_graphs_plays_the_games_of_every_call_as_it_is():
     import torch
 
@@ -93,7 +102,8 @@ def test_a_measure_by_groups_and_graphs_plays_the_games_of_every_call_as_it_is()
         by_groups = len(begun)
         # Not grouped: every duel together, as one group, whatever the pool's.
         together = measured(pool)
-    assert fast == plain == together
+    assert played(fast) == played(plain)
+    assert together == plain
     assert sum(result["decisions"] for result in plain) > 100
     assert by_groups > 2 and len(begun) == by_groups
     for found in (graphs, held_graphs):
@@ -145,6 +155,6 @@ def test_a_suite_asks_both_networks_as_it_names_them(tmp_path):
             trainer.model.load_state_dict(model.state_dict())
             trainer.model.eval()
             measures.append(trainer.evaluate_pool("blackwing", OPPONENTS, 4, 2012, checkpoint=True))
-        assert measures[0] == measures[1]
+        assert played(measures[0]) == played(measures[1])
         assert fast.graphs.told["answered"] > 0 and fast.held_graphs.told["answered"] > 0
         assert fast.graphs.failed is None and fast.held_graphs.failed is None
