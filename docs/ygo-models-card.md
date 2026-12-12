@@ -60,9 +60,14 @@ Students are the champions distilled into one network of every deck. At each
 decision of a deck that has a champion, the student is taught that champion's
 chances over the answers: in duels it plays itself, or, for the `-record`
 ones, in a record of the champions' own duels. Each starts from
-`batch-seven`, widened to its size, and learns for 4,096 updates. A name
-tells how many champions taught it and its size: 7M (a card's identity 96
-wide, a decision 192), 16M (192 and 384), 37M (384 and 768).
+`batch-seven`, widened to its size, and learns for 4,096 updates, `512-37m`
+for 8,192. A name tells how many champions taught it and its size: 7M (a
+card's identity 96 wide, a decision 192), 16M (192 and 384), 37M (384 and
+768).
+
+`512-37m`, taught by all 512 champions, is gen 2's network. Against
+`batch-seven` at its first choice, on the decks of the pool, it keeps 0.875
+of what each deck's champion gains over `batch-seven`.
 
 ## Using them
 

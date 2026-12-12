@@ -89,6 +89,11 @@ STUDENTS = {
             "runs/gen2-students-256-record/95m/student-mean/4096.pt",
             "runs/gen2-students-256-record/95m/student/run.json",
         ),
+        # Gen 2's network (experiments/2026-11-17-champions-distilled.md, 2026-12-12).
+        "512-37m": (
+            "runs/gen2-students-512/37m/student-mean/8192.pt",
+            "runs/gen2-students-512/37m/student/run.json",
+        ),
     },
 }
 # The checkout's own folders: a path in a run's settings is written from the
