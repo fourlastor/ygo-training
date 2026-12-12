@@ -162,6 +162,28 @@ def kind_entropy(
     return told
 
 
+def kind_held(steps: list[dict[str, Any]], held: torch.Tensor) -> dict[str, tuple[torch.Tensor, int]]:
+    """How many of the first decisions of a minibatch's transactions that are of a kind a floor
+    covers (`DECISION_KINDS`) ACH's threshold held (``held``, a mask of the ``steps``,
+    `ppo.joint_ppo_loss_components`), by kind, with how many there were. Nothing is waited
+    for."""
+    places: dict[str, list[int]] = {}
+    opened: set[object] = set()
+    for position, step in enumerate(steps):
+        key = step["_transaction_key"]
+        if key in opened:
+            continue
+        opened.add(key)
+        name = DECISION_KINDS.get(step.get("prompt_type"))
+        if name is not None:
+            places.setdefault(name, []).append(position)
+    told: dict[str, tuple[torch.Tensor, int]] = {}
+    for name, found in places.items():
+        chosen = held[copies.tensor(found, held.device, torch.long)]
+        told[name] = (chosen.sum(), len(found))
+    return told
+
+
 def seat_deck(trajectory: dict[str, Any], step: dict[str, Any], learner: str) -> str:
     """The deck of the seat a step's decision was asked of: the learner's,
     ``learner`` in a game that names none, or the other seat's where the
@@ -452,6 +474,13 @@ class PpoOptimizer:
         # covers, summed by kind over the update's steps, and at how many (`kind_entropy`).
         kind_sums: dict[str, list[Any]] = defaultdict(list)
         kind_counts: dict[str, int] = defaultdict(int)
+        # The decisions ACH's threshold held, summed over the update's steps, of how many
+        # trained on; and among the first decisions of the kinds a floor covers, by kind
+        # (`kind_held`, `ppo.joint_ppo_loss_components`).
+        held_sums: list[Any] = []
+        held_steps = 0
+        kind_held_sums: dict[str, list[Any]] = defaultdict(list)
+        kind_held_counts: dict[str, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
         # the rollout policy is measured before its step; the update ends
         # before stepping once it exceeds 1.5 x the target.
@@ -547,6 +576,13 @@ class PpoOptimizer:
                     for name in FLOOR_SUMS:
                         if name in components:
                             floor_sums[name].append(components[name].detach())
+                    if "logits_held" in components:
+                        held = components["logits_held"]
+                        held_sums.append(components["logits_held_count"])
+                        held_steps += int(held.numel())
+                        for name, (summed, counted) in kind_held(objective.steps, held).items():
+                            kind_held_sums[name].append(summed)
+                            kind_held_counts[name] += counted
                     if target_kl is not None:
                         # Read at each step where it can stop the update.
                         kl = float(components["approximate_kl"].detach())
@@ -579,6 +615,8 @@ class PpoOptimizer:
             second_sums,
             *floor_sums.values(),
             *kind_sums.values(),
+            held_sums,
+            *kind_held_sums.values(),
         ]
         read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
@@ -631,6 +669,15 @@ class PpoOptimizer:
             metrics[f"kind_{name}_entropy"] = (
                 sum(kind_sums.get(name, [])) / counted if counted else 0.0
             )
+        if self.config.logits_threshold is not None:
+            # The share of the decisions trained on whose push ACH's threshold held, and of the
+            # first decisions of each kind a floor covers.
+            metrics["logits_held"] = sum(held_sums) / max(1, held_steps)
+            for name in DECISION_KINDS.values():
+                counted = kind_held_counts.get(name, 0)
+                metrics[f"kind_{name}_held"] = (
+                    sum(kind_held_sums.get(name, [])) / counted if counted else 0.0
+                )
         if self.config.floor > 0.0:
             # The transactions the floor forced among those trained on, the network's mean
             # chance of their answers when it was forced, and of them those under zero: how
@@ -1216,6 +1263,7 @@ class PpoOptimizer:
             clip_epsilon=self.config.clip_epsilon,
             entropy_coefficient=self.config.entropy_coefficient,
             rollout_temperature=self.config.rollout_temperature,
+            logits_threshold=self.config.logits_threshold,
         )
         group_ids, root_positions, root_indices = self._joint_groups(chunk, indices)
         value_roots = None

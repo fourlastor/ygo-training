@@ -473,6 +473,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help="weight of the PPO entropy bonus (default: 0.01)",
     )
     parser.add_argument(
+        "--logits-threshold",
+        type=float,
+        default=None,
+        help=(
+            "ACH's threshold: a decision whose answer already scores this far above the mean "
+            "of its legal answers' scores is not pushed higher where its transaction won, nor "
+            "one as far below pushed lower where it lost; only the loss is held "
+            "(experiments/2026-12-12-sureness-dials-from-nothing.md; default: none)"
+        ),
+    )
+    parser.add_argument(
         "--clip",
         type=float,
         default=0.2,

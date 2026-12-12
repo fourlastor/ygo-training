@@ -187,6 +187,10 @@ class TrainerConfig:
     # the library's pool.  `learner_deck` is the first of them.
     learner_decks: list[str] | None = None
     entropy_coefficient: float = 0.01
+    # ACH's threshold (`--logits-threshold`, `ppo.joint_ppo_loss_components`): a decision whose
+    # answer already scores this far above the mean of its legal answers is not pushed higher
+    # when it won, nor one as far below pushed lower when it lost. None holds none.
+    logits_threshold: float | None = None
     # PPO's clip on the ratio of an answer's chances to the rollout's.
     clip_epsilon: float = 0.2
     # UPGO, as ygo-agent's trainer adds it (`--upgo`): each transaction's
@@ -662,6 +666,8 @@ class TrainerConfig:
             raise ValueError("a card_table is read for card_descriptions or hide_identities")
         if self.entropy_coefficient < 0.0:
             raise ValueError("entropy_coefficient must be non-negative")
+        if self.logits_threshold is not None and not self.logits_threshold > 0.0:
+            raise ValueError("logits_threshold must be positive where given")
         if not 0.0 < self.clip_epsilon < 1.0:
             raise ValueError("clip_epsilon must be between 0 and 1")
         if self.target_kl is not None and not self.target_kl > 0.0:

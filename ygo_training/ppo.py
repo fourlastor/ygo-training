@@ -19,6 +19,8 @@ class PpoConfig:
     value_coefficient: float = 0.5
     max_gradient_norm: float = 1.0
     rollout_temperature: float = 1.0
+    # ACH's threshold (`joint_ppo_loss_components`): None holds no decision.
+    logits_threshold: float | None = None
 
 
 def generalized_advantage(
@@ -199,6 +201,20 @@ def joint_ppo_loss_components(
     components then tell how many forced transactions were under zero
     (``floor_lost``), their weights' sum (``floor_weight_sum``) and at how
     many the bound held the term (``floor_dual_clipped``).
+
+    With ``config.logits_threshold``, ACH's threshold (Fu et al. 2022, "Actor-
+    Critic Policy Optimization in a Large-Scale Imperfect-Information Game",
+    https://openreview.net/forum?id=DTXZqTNV5nW; experiments/2026-12-12-
+    sureness-dials-from-nothing.md): a decision whose answer's score already
+    lies the threshold or more above the mean of its legal answers' scores is
+    not pushed higher where its transaction's advantage is zero or more, nor
+    one the threshold or more below that mean pushed lower where it is under
+    zero. The gradient through its probability is stopped; its part in the
+    ratio stays, so the loss's value, the clip and the KL are as they were,
+    and every other decision is pushed as it was. Only the loss is held: the
+    network's scores are its own. The components then tell, decision by
+    decision, which were held (``logits_held``, a mask of the steps) and how
+    many (``logits_held_count``).
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
@@ -206,10 +222,25 @@ def joint_ppo_loss_components(
     # and the step waited there for the network's answers at every minibatch
     # (2026-12-07). A score gone wrong still stops the run once the update's
     # numbers are read (`optimization.PpoOptimizer.update`).
-    distribution = torch.distributions.Categorical(
-        logits=logits / config.rollout_temperature, validate_args=False
-    )
+    scores = logits / config.rollout_temperature
+    distribution = torch.distributions.Categorical(logits=scores, validate_args=False)
     step_log_probs = distribution.log_prob(actions)
+    held_told: dict[str, Tensor] = {}
+    if config.logits_threshold is not None:
+        with torch.no_grad():
+            # The places with no answer score -inf (`model.PolicyValueNet`).
+            legal = torch.isfinite(scores)
+            mean = torch.where(legal, scores, torch.zeros_like(scores)).sum(-1) / legal.sum(
+                -1
+            ).clamp_min(1)
+            above = scores.gather(-1, actions.unsqueeze(-1)).squeeze(-1) - mean
+            held = torch.where(
+                advantages[group_ids] >= 0,
+                above >= config.logits_threshold,
+                above <= -config.logits_threshold,
+            )
+        step_log_probs = torch.where(held, step_log_probs.detach(), step_log_probs)
+        held_told = {"logits_held": held, "logits_held_count": held.sum()}
     groups = int(root_positions.numel())
     new_joint = torch.zeros(groups, dtype=step_log_probs.dtype, device=logits.device)
     old_joint = torch.zeros_like(new_joint)
@@ -260,4 +291,5 @@ def joint_ppo_loss_components(
         "clip_fraction": clip_fraction,
         "total": policy + weighted_value + weighted_entropy,
         **floored,
+        **held_told,
     }

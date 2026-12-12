@@ -152,7 +152,10 @@ Most of the changes can be read at the pool's scale in one of two places.
        entropy of 0.58 against 0.34). Not a change for gen 3: the recipe's 0.01 stays, and
        the floor is the form left.
      - **Read again from nothing, beside the floor, if the search finds the sureness
-       costly** (agreed on 2026-12-12). That cost was read from champions the copies had
+       costly** (agreed on 2026-12-12). Then agreed the same day without waiting for the
+       search, once ygo-agent's released network showed the same spike at its chain windows:
+       an arm of seed B's run at 0.03, the bonus at which our normalized advantages rest as
+       its raw ones do at 0.01 ([two dials of sureness](../experiments/2026-12-12-sureness-dials-from-nothing.md)). That cost was read from champions the copies had
        made sure. The bonus pushes an answer of chance `p` in proportion to
        `p log(1/p)`, least where the network is sure, and in a doubling neither arm's
        entropy settled. From nothing it acts while the sureness forms.
@@ -187,6 +190,10 @@ Most of the changes can be read at the pool's scale in one of two places.
        it pays. The search and the readings of strength tell that.
      - If the search finds the sureness costly, proposed as a third arm from nothing beside
        the floor and the bonus.
+     - Its form in the loss, ACH's threshold at 5 (no push past a score 5 above its
+       decision's mean; `train --logits-threshold`), agreed on 2026-12-12 as the bonus's
+       twin arm from seed B's start ([two dials of sureness](../experiments/2026-12-12-sureness-dials-from-nothing.md)):
+       the network's scores are not capped, only no longer pushed past it.
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
