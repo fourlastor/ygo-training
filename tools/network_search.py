@@ -3,7 +3,8 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
-        [--z 1.645] [--most N] [--withhold MOMENT ...] [--threads 24] [--slots 256] [--device cuda]
+        [--z 1.645] [--most N] [--withhold MOMENT ...] [--copies 8] [--threads 24] [--slots 256] \\
+        [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
 
@@ -29,12 +30,17 @@ the answer taken and the first choice are played again in JUDGE worlds the stage
 the answer's lead there, judged in fresh worlds, is what the search found at the decision (the
 worlds that chose an answer flatter it). A decision where a card is banished face-down unknown
 to the seat is not searched: a world leaves it where it is. A game played on from a decision
-comes to it by the game's own answers; one that comes to another decision (none should) or
 that the engine stops counts in no world. With COMPARE, the first choice of that checkpoint at
 each searched decision is kept beside it. With WITHHOLD (draw, standby, main-end, battle-start,
 battle-end, end), the learner's seat passes the chain windows of those moments without asking, in
 the plain games, the searched ones and every game played on (`SeatSetup::chain_withhold` in
 crates/ygo-env): they are never searched.
+
+The searched games are played at once, each in COPIES duels alike, and each searches its own
+decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
+(`Pool::save` in crates/ygo-env), plays an answer on from it in a world, goes back to it and plays
+the next (`Pool::resume`); none is played again from the deal. A game's results are its own,
+whatever else is played beside it and however many duels play it.
 
 `report` tells the searched games' rate against the plain games', game by game; how often the
 search left the first choice, for answers of which chance and of which kind; the leads judged in
@@ -54,7 +60,7 @@ import json
 import math
 import sys
 import time
-from collections import Counter
+from collections import Counter, deque
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -72,8 +78,9 @@ from ygo_training.edopro_review import alike
 SEARCHED = {1: "Idle", 2: "Battle", 3: "Chain", 4: "YesNo"}
 # Where a view has a card banished; one whose code it shows as 0 is hidden from the seat.
 BANISHED = 6
-# The pool's groups: the games, and what is played on from their decisions.
-GAMES, BRANCHES = 0, 1
+# The pool's groups: each game is played in one, all its duels with it, one group's decisions passed
+# through the network while the other's duels are played on.
+GROUPS = 2
 MASK = 0xFFFF_FFFF_FFFF_FFFF
 # The world of a game played on from a decision with nothing dealt again: the game's own.
 ACTUAL = None
@@ -255,7 +262,7 @@ def finished(pool: Any, group: int) -> Any:
     """`pool.finish(group)`, where its time went kept in `SPENT`."""
     began = time.perf_counter()
     round_ = pool.finish(group)
-    name = "games" if group == GAMES else "branches"
+    name = "rounds"
     SPENT[f"{name}_finish_seconds"] += time.perf_counter() - began
     for part, seconds in round_.seconds.items():
         SPENT[f"{name}_{part}_seconds"] += seconds
@@ -271,7 +278,9 @@ def spent_line(spent: dict[str, float], seconds: float) -> str:
     if not seconds:
         return "  where the time went: not kept"
     parts = []
-    for name in ("games", "branches"):
+    # A search before the games were played at once kept its games' rounds and its branches' apart.
+    names = [name for name in ("games", "branches", "rounds") if f"{name}_rounds" in spent]
+    for name in names:
         finish = spent.get(f"{name}_finish_seconds", 0.0)
         threads = spent.get(f"{name}_threads_seconds", 0.0)
         batch = spent.get(f"{name}_batch_seconds", 0.0)
@@ -282,21 +291,27 @@ def spent_line(spent: dict[str, float], seconds: float) -> str:
             f"copy {100 * copy / seconds:.0f}%)"
         )
     network = spent.get("network_seconds", 0.0)
-    rest = seconds - network - sum(spent.get(f"{name}_finish_seconds", 0.0) for name in ("games", "branches"))
+    rest = seconds - network - sum(spent.get(f"{name}_finish_seconds", 0.0) for name in names)
+    sized = names[-1] if names else "rounds"
     sizes = ", ".join(
-        f"{label} {spent.get(f'branches_rounds {label}', 0):.0f} "
-        f"({100 * spent.get(f'branches_decisions {label}', 0) / max(spent.get('decisions', 1), 1):.0f}% of decisions)"
+        f"{label} {spent.get(f'{sized}_rounds {label}', 0):.0f} "
+        f"({100 * spent.get(f'{sized}_decisions {label}', 0) / max(spent.get('decisions', 1), 1):.0f}% of decisions)"
         for label in [f"under {edge}" for edge in ROUND_SIZES] + [f"{ROUND_SIZES[-1]} or more"]
     )
-    replayed = spent.get("replayed", 0)
-    return (
+    line = (
         f"  where the time went: the network {100 * network / seconds:.0f}% "
         f"({spent.get('network_passes', 0):.0f} passes, {spent.get('network_decisions', 0):.0f} decisions); "
         + "; ".join(parts)
         + f"; the rest here {100 * rest / seconds:.0f}%\n"
-        f"  branches' rounds by their decisions: {sizes}; of the decisions played on, "
-        f"{100 * replayed / max(spent.get('decisions', 1), 1):.0f}% the game played again to its decision"
+        f"  {'branches' if sized == 'branches' else 'the'} rounds by their decisions: {sizes}"
     )
+    if "replayed" in spent:
+        replayed = spent["replayed"]
+        line += (
+            f"; of the decisions played on, {100 * replayed / max(spent.get('decisions', 1), 1):.0f}% "
+            "the game played again to its decision"
+        )
+    return line
 
 
 def first_choices(network: Any, arrays: dict[str, np.ndarray], rows: Any, device: str) -> Any:
@@ -306,157 +321,49 @@ def first_choices(network: Any, arrays: dict[str, np.ndarray], rows: Any, device
     return scores_of(network, arrays, rows, device).argmax(-1)
 
 
-def play_branches(
-    pool: Any,
-    networks: tuple[Any, Any],
-    device: str,
-    games: list[dict[str, Any]],
-    plan: list[tuple[dict[str, Any], int, int | None]],
-    stats: Counter,
-) -> None:
-    """Each of `plan` (a searched decision, an answer, a world) played on from its decision: the
-    game played again to it by its own answers, the world dealt there (none at `ACTUAL`: the
-    game's own world, its chance going on as it would) and the answer given, then the searching
-    checkpoint's seat and the held one's at their first choices; its result for the searching
-    seat kept under the answer and the world."""
-    if not plan:
-        return
-    model, held = networks
-    branches = []
-    for task, answer, world in plan:
-        game = games[task["game"]]
-        branches.append(
-            {
-                "task": task,
-                "answer": answer,
-                "world": world,
-                "answers": game["answers"],
-                "cut": task["cut"],
-                "seat": int(game["game"]["learner_player"]),
-                "seed": None
-                if world is ACTUAL
-                else world_seed(int(game["game"]["seed"]), task["engine_answer"], world),
-                "step": 0,
-                "came": None,
-            }
-        )
-    first = pool.submit([games[task["game"]]["setup"] for task, _, _ in plan])
-    waiting = {first + offset: branch for offset, branch in enumerate(branches)}
-    stats["branches"] += len(branches)
-    pool.begin(BRANCHES, ())
-    round_ = finished(pool, BRANCHES)
-    while True:
-        for over in round_.finished:
-            branch = waiting.pop(int(over["duel"]))
-            value = result(over, branch["seat"]) if branch["came"] else None
-            stats["strayed"] += int(branch["came"] is False)
-            failure = over.get("failure")
-            stats["failed"] += int(failure is not None)
-            # A world the engine could not deal (`Episode::deal`): no result, as a world that
-            # failed, but counted apart.
-            stats["undealt"] += int(str(failure or "").startswith(UNDEALT))
-            branch["task"]["results"][branch["answer"]][branch["world"]] = value
-        # The games waiting in the other group count among those in flight.
-        if not waiting:
-            break
-        if not len(round_):
-            raise SystemExit(f"{len(waiting)} games played on neither ended nor asked")
-        chosen = np.zeros(len(round_), dtype=np.int64)
-        own, theirs = [], []
-        mask = round_.arrays["action_mask"]
-        for row, duel in enumerate(round_.duel.tolist()):
-            branch = waiting[duel]
-            step = branch["step"]
-            branch["step"] = step + 1
-            if step < branch["cut"]:
-                chosen[row] = branch["answers"][step]
-                stats["replayed"] += 1
-                continue
-            if step == branch["cut"]:
-                task = branch["task"]
-                branch["came"] = (
-                    int(round_.answer[row]) == task["engine_answer"]
-                    and int(round_.arrays["decision_kind"][row]) == task["kind"]
-                    and int(mask[row].sum()) == task["offered"]
-                )
-                if branch["came"]:
-                    if branch["seed"] is not None:
-                        pool.deal(duel, branch["seed"])
-                    chosen[row] = branch["answer"]
-                    continue
-            (own if int(round_.player[row]) == branch["seat"] else theirs).append(row)
-        stats["decisions"] += len(round_)
-        chosen[own] = first_choices(model, round_.arrays, own, device)
-        chosen[theirs] = first_choices(held, round_.arrays, theirs, device)
-        pool.begin(BRANCHES, chosen.astype(np.uint32))
-        round_ = finished(pool, BRANCHES)
-    taken = pool.failed()
-    stats["failures_told"] += len(taken)
-
-
-def search(
-    pool: Any,
-    networks: tuple[Any, Any],
-    device: str,
-    games: list[dict[str, Any]],
-    tasks: list[dict[str, Any]],
-    args: argparse.Namespace,
-    stats: Counter,
-) -> None:
-    """The answers of the searched decisions `tasks`, stage by stage (`staged`, `decided`)."""
+def searching(task: dict[str, Any], args: argparse.Namespace) -> Any:
+    """The search of a decision, stage by stage (`staged`, `decided`): each stage's plays, an answer
+    and a world each, yielded in turn, their results in `task["results"]` when it goes on; at its
+    end the answer taken, and where it left the first choice, the two judged in fresh worlds."""
     stages = [int(count) for count in args.stages]
-    for task in tasks:
-        task["results"] = {answer: {} for answer in task["candidates"]}
-        task["played"] = list(task["candidates"])
-        task["worlds"] = stages[0]
-    plan = [
-        (task, answer, world)
-        for task in tasks
-        for answer in task["candidates"]
-        for world in range(stages[0])
-    ]
-    play_branches(pool, networks, device, games, plan, stats)
+    task["results"] = {answer: {} for answer in task["candidates"]}
+    task["played"] = list(task["candidates"])
+    task["worlds"] = stages[0]
+    yield [(answer, world) for answer in task["candidates"] for world in range(stages[0])]
     for done, total in pairwise(stages):
-        plan = []
-        for task in tasks:
-            if task["worlds"] < done:
-                continue
-            ordered = {answer: in_order(task["results"][answer], done) for answer in task["played"]}
-            going = staged(ordered, task["first"], args.kept)
-            task["played"] = going or [task["first"]]
-            if going:
-                task["worlds"] = total
-                plan += [(task, answer, world) for answer in going for world in range(done, total)]
-        play_branches(pool, networks, device, games, plan, stats)
-    for task in tasks:
-        ordered = {
-            answer: in_order(task["results"][answer], task["worlds"]) for answer in task["played"]
-        }
-        task["chosen"], task["lead"] = decided(ordered, task["first"], args.z)
+        if task["worlds"] < done:
+            continue
+        ordered = {answer: in_order(task["results"][answer], done) for answer in task["played"]}
+        going = staged(ordered, task["first"], args.kept)
+        task["played"] = going or [task["first"]]
+        if going:
+            task["worlds"] = total
+            yield [(answer, world) for answer in going for world in range(done, total)]
+    ordered = {
+        answer: in_order(task["results"][answer], task["worlds"]) for answer in task["played"]
+    }
+    task["chosen"], task["lead"] = decided(ordered, task["first"], args.z)
     # Judged: where the first choice was left, the answer taken and the first choice again, in
     # worlds no stage dealt.
     start, judge = stages[-1], int(args.judge)
-    left = [task for task in tasks if judge and task["chosen"] != task["first"]]
-    plan = [
-        (task, answer, world)
-        for task in left
-        for answer in (task["first"], task["chosen"])
-        for world in range(start, start + judge)
-    ]
-    play_branches(pool, networks, device, games, plan, stats)
-    for task in tasks:
-        task["judged"] = None
-    for task in left:
-        task["fresh"] = {
-            answer: in_order(task["results"][answer], judge, start)
-            for answer in (task["first"], task["chosen"])
-        }
-        lead, error, count = paired(task["fresh"][task["chosen"]], task["fresh"][task["first"]])
-        task["judged"] = {
-            "lead": lead,
-            "error": error if math.isfinite(error) else None,
-            "worlds": count,
-        }
+    task["judged"] = None
+    if not judge or task["chosen"] == task["first"]:
+        return
+    pair = (task["first"], task["chosen"])
+    yield [(answer, world) for answer in pair for world in range(start, start + judge)]
+    task["fresh"] = {answer: in_order(task["results"][answer], judge, start) for answer in pair}
+    lead, error, count = paired(task["fresh"][task["chosen"]], task["fresh"][task["first"]])
+    task["judged"] = {
+        "lead": lead,
+        "error": error if math.isfinite(error) else None,
+        "worlds": count,
+    }
+
+
+def slots_for(games: int, copies: int, threads: int) -> int:
+    """The duels a thread of the pool holds, for every game's duels to start in the first round
+    of its group: a group's duels go to the threads in turn, by their numbers."""
+    return GROUPS * math.ceil(math.ceil(games / GROUPS) * copies / threads)
 
 
 def search_games(
@@ -470,106 +377,237 @@ def search_games(
     describe: Any,
     choice_names: dict[int, str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], Counter]:
-    """The games with the learner's seat searched: each game's end and answers, every searched
-    decision as it was decided, and what was played to decide them."""
+    """The games with the learner's seat searched: each game's end, every searched decision as it
+    was decided, and what was played to decide them.
+
+    Every game is played at once, in COPIES duels alike given the same answers, in one of the
+    pool's groups (`pool` has `GROUPS`, and a thread holds `slots_for` duels); each searches its
+    own decisions one after another, a stage's plays shared out among its duels. A searched
+    decision is saved in each of them (`Pool::save` in crates/ygo-env), which plays an answer on
+    from it in a world, goes back to it (`Pool::resume`) and plays the next, none played again from
+    the deal; decided, each goes back to it a last time and plays on with the answer taken."""
     model, held = networks
+    copies = int(getattr(args, "copies", 1))
+    stages = [int(count) for count in args.stages]
+    if not 1 <= copies <= 2 * stages[0]:
+        raise SystemExit(f"from 1 to {2 * stages[0]} copies: a game's duels share its first stage")
+    withhold = withheld_moments(args)
     stats: Counter = Counter()
     played = [
-        {"game": game, "setup": setup_of(learner, game, args.limit, withheld_moments(args)), "answers": [], "over": None}
+        {
+            "game": game,
+            "setup": setup_of(learner, game, args.limit, withhold),
+            "answers": [],
+            "over": None,
+            "duels": [],
+            "ended": 0,
+            "search": None,
+            "searched": 0,
+        }
         for game in games
     ]
-    first = pool.submit([game["setup"] for game in played], show=True)
-    searched_in = [0] * len(played)
-    decisions: list[dict[str, Any]] = []
-    pool.begin(GAMES, ())
-    round_ = finished(pool, GAMES)
+    if not played:
+        return [], [], stats
+    # A group's games are submitted before its first round, which starts all their duels, so that
+    # a game's duels wait together; its first duel alone is shown.
+    going = [0] * GROUPS
+    for group in range(GROUPS):
+        for place in range(group, len(played), GROUPS):
+            game = played[place]
+            game["group"] = group
+            game["duels"] = [pool.submit([game["setup"]], show=True)]
+            if copies > 1:
+                more = pool.submit([game["setup"]] * (copies - 1))
+                game["duels"] += list(range(more, more + copies - 1))
+            going[group] += 1
+        pool.begin(group, ())
+    base = played[0]["duels"][0]
+    game_of = np.zeros(len(played) * copies, dtype=np.int64)
+    for place, game in enumerate(played):
+        for duel in game["duels"]:
+            game_of[duel - base] = place
+    seat_of = np.array([int(game["game"]["learner_player"]) for game in played], dtype=np.int64)
+    searching_now = np.zeros(len(played), dtype=bool)
+    decided_at: list[tuple[int, int, dict[str, Any]]] = []
+
+    def seed_of(game: dict[str, Any], task: dict[str, Any], world: int | None) -> int | None:
+        if world is ACTUAL:
+            return None
+        return world_seed(int(game["game"]["seed"]), task["engine_answer"], world)
+
+    def go_on(place: int) -> None:
+        """Give a game's idle duels the next plays of its search; past a stage's last, the next
+        stage's; past its last, every duel back to the decision with the answer taken."""
+        game = played[place]
+        search = game["search"]
+        while True:
+            while search["queue"] and search["idle"]:
+                duel = search["idle"].pop()
+                answer, world = search["queue"].popleft()
+                pool.resume(duel, answer, seed_of(game, search["task"], world))
+                search["running"][duel] = (answer, world)
+                stats["branches"] += 1
+            if search["queue"] or search["running"]:
+                return
+            try:
+                search["queue"].extend(next(search["gen"]))
+            except StopIteration:
+                break
+        task = search["task"]
+        if len(search["idle"]) != copies:
+            raise SystemExit(f"game {place}: {len(search['idle'])} of its duels at the decision")
+        for duel in game["duels"]:
+            pool.resume(duel, task["chosen"], None, release=True)
+        game["answers"].append(task["chosen"])
+        decided_at.append((task["cut"], place, told(task, played, describe)))
+        game["search"] = None
+        searching_now[place] = False
+
     began = time.perf_counter()
-    while True:
-        for over in round_.finished:
-            played[int(over["duel"]) - first]["over"] = over
-        going = sum(game["over"] is None for game in played)
-        if not going:
-            break
-        if not len(round_):
-            raise SystemExit(f"{going} games neither ended nor asked")
-        places = (round_.duel - first).tolist()
-        players = round_.player.tolist()
-        own = np.array(
-            [
-                row
-                for row, place in enumerate(places)
-                if players[row] == int(played[place]["game"]["learner_player"])
-            ],
-            dtype=np.int64,
-        )
-        theirs = np.setdiff1d(np.arange(len(round_)), own)
-        chosen = np.zeros(len(round_), dtype=np.int64)
-        chosen[theirs] = first_choices(held, round_.arrays, theirs, device)
-        tasks = []
-        if len(own):
-            scores = scores_of(model, round_.arrays, own, device)
-            chosen[own] = scores.argmax(-1)
-            for position, row in enumerate(own.tolist()):
-                place = places[row]
-                view = round_.views[row]
-                kind = int(round_.arrays["decision_kind"][row])
-                if args.most is not None and searched_in[place] >= args.most:
+    told_at = began
+    begun = [True] * GROUPS
+    while any(begun):
+        for group in range(GROUPS):
+            if not begun[group]:
+                continue
+            round_ = finished(pool, group)
+            begun[group] = False
+            # Plays ended: a game's own end, its duels together, or a play on from its decision.
+            for over in round_.finished:
+                duel = int(over["duel"])
+                place = int(game_of[duel - base])
+                game = played[place]
+                if not over.get("parked"):
+                    game["ended"] += 1
+                    if duel == game["duels"][0]:
+                        game["over"] = over
+                    going[group] -= int(game["ended"] == copies)
                     continue
-                if not searchable(view, kind):
-                    continue
-                listed = candidates(view, scores[position], args.candidates)
-                if len(listed) < 2:
-                    continue
-                searched_in[place] += 1
-                logits = scores[position][: len(view["choices"])]
-                finite = np.isfinite(logits)
-                chances = np.zeros(len(logits))
-                chances[finite] = np.exp(logits[finite] - logits[finite].max())
-                chances /= chances.sum()
-                tasks.append(
-                    {
-                        "game": place,
-                        "row": row,
-                        "cut": len(played[place]["answers"]),
-                        "engine_answer": int(round_.answer[row]),
-                        "kind": kind,
-                        "offered": int(round_.arrays["action_mask"][row].sum()),
-                        "first": int(chosen[row]),
-                        "candidates": listed,
-                        "chances": chances,
-                        "view": view,
-                        "kinds": [
-                            choice_names.get(int(round_.arrays["action_kind"][row, answer]), "?")
-                            for answer in range(len(view["choices"]))
-                        ],
+                search = game["search"]
+                answer, world = search["running"].pop(duel)
+                failure = over.get("failure")
+                stats["failed"] += int(failure is not None)
+                # A world the engine could not deal (`Episode::deal`): no result, as a world that
+                # failed, but counted apart.
+                stats["undealt"] += int(str(failure or "").startswith(UNDEALT))
+                search["task"]["results"][answer][world] = result(over, int(seat_of[place]))
+                search["idle"].append(duel)
+                go_on(place)
+            rows = len(round_)
+            chosen = np.zeros(rows, dtype=np.int64)
+            if rows:
+                at = round_.duel - base
+                places = game_of[at]
+                own = round_.player == seat_of[places]
+                own_rows = np.flatnonzero(own)
+                their_rows = np.flatnonzero(~own)
+                scores = np.zeros((0, 0))
+                if len(own_rows):
+                    scores = scores_of(model, round_.arrays, own_rows, device)
+                    chosen[own_rows] = scores.argmax(-1)
+                chosen[their_rows] = first_choices(held, round_.arrays, their_rows, device)
+                in_search = searching_now[places]
+                stats["decisions"] += int(in_search.sum())
+                # The games' own decisions: a game's duels wait at the same one, and are given
+                # its first duel's answer, or start its search.
+                by_game: dict[int, list[int]] = {}
+                for row in np.flatnonzero(~in_search).tolist():
+                    by_game.setdefault(int(places[row]), []).append(row)
+                own_index = np.full(rows, -1, dtype=np.int64)
+                own_index[own_rows] = np.arange(len(own_rows))
+                tasks = []
+                for place, game_rows in by_game.items():
+                    game = played[place]
+                    duels = round_.duel[game_rows].tolist()
+                    if sorted(duels) != game["duels"]:
+                        raise SystemExit(f"game {place}'s duels do not wait together")
+                    row = game_rows[duels.index(game["duels"][0])]
+                    stats["game_decisions"] += 1
+                    task = None
+                    searched = args.most is None or game["searched"] < args.most
+                    if own[row] and searched:
+                        view = round_.views[row]
+                        kind = int(round_.arrays["decision_kind"][row])
+                        if searchable(view, kind):
+                            position = int(own_index[row])
+                            listed = candidates(view, scores[position], args.candidates)
+                            if len(listed) >= 2:
+                                logits = scores[position][: len(view["choices"])]
+                                finite = np.isfinite(logits)
+                                chances = np.zeros(len(logits))
+                                chances[finite] = np.exp(logits[finite] - logits[finite].max())
+                                chances /= chances.sum()
+                                task = {
+                                    "game": place,
+                                    "row": row,
+                                    "cut": len(game["answers"]),
+                                    "engine_answer": int(round_.answer[row]),
+                                    "kind": kind,
+                                    "offered": int(round_.arrays["action_mask"][row].sum()),
+                                    "first": int(chosen[row]),
+                                    "candidates": listed,
+                                    "chances": chances,
+                                    "view": view,
+                                    "kinds": [
+                                        choice_names.get(
+                                            int(round_.arrays["action_kind"][row, answer]), "?"
+                                        )
+                                        for answer in range(len(view["choices"]))
+                                    ],
+                                }
+                    if task is None:
+                        answer = int(chosen[row])
+                        chosen[game_rows] = answer
+                        game["answers"].append(answer)
+                    else:
+                        tasks.append((task, game_rows))
+                if tasks and compare is not None:
+                    beside = first_choices(
+                        compare, round_.arrays, [task["row"] for task, _ in tasks], device
+                    )
+                    for (task, _), other in zip(tasks, beside.tolist(), strict=True):
+                        task["compare"] = int(other)
+                # A search begun: each of the game's duels saves the decision and plays on.
+                for task, game_rows in tasks:
+                    place = task["game"]
+                    game = played[place]
+                    generator = searching(task, args)
+                    search = {
+                        "task": task,
+                        "gen": generator,
+                        "queue": deque(next(generator)),
+                        "running": {},
+                        "idle": [],
                     }
-                )
-        if tasks:
-            if compare is not None:
-                beside = first_choices(
-                    compare, round_.arrays, [task["row"] for task in tasks], device
-                )
-                for task, other in zip(tasks, beside.tolist(), strict=True):
-                    task["compare"] = int(other)
-            search(pool, networks, device, played, tasks, args, stats)
-            for task in tasks:
-                chosen[task["row"]] = task["chosen"]
-                decisions.append(told(task, played, describe))
-        for row, place in enumerate(places):
-            played[place]["answers"].append(int(chosen[row]))
-        stats["game_decisions"] += len(round_)
-        if SPENT["games_rounds"] % 25 == 0:
-            spent = {**SPENT, "replayed": stats["replayed"], "decisions": stats["decisions"]}
+                    game["search"] = search
+                    game["searched"] += 1
+                    searching_now[place] = True
+                    for row in game_rows:
+                        duel = int(round_.duel[row])
+                        answer, world = search["queue"].popleft()
+                        pool.save(duel)
+                        seed = seed_of(game, task, world)
+                        if seed is not None:
+                            pool.deal(duel, seed)
+                        chosen[row] = answer
+                        search["running"][duel] = (answer, world)
+                        stats["branches"] += 1
+            if going[group]:
+                pool.begin(group, chosen.astype(np.uint32))
+                begun[group] = True
+            elif rows:
+                raise SystemExit(f"group {group}: {rows} decisions of games that ended")
+        if time.perf_counter() - told_at >= 300:
+            told_at = time.perf_counter()
             print(
-                f"{SPENT['games_rounds']:.0f} rounds of the games, {len(decisions)} decisions searched, "
-                f"{going} games going, {(time.perf_counter() - began) / 3600:.2f} h\n"
-                + spent_line(spent, time.perf_counter() - began),
+                f"{len(decided_at)} decisions searched, {sum(going)} games going, "
+                f"{(told_at - began) / 3600:.2f} h\n"
+                + spent_line({**SPENT, "decisions": stats["decisions"]}, told_at - began),
                 flush=True,
             )
-        pool.begin(GAMES, chosen.astype(np.uint32))
-        round_ = finished(pool, GAMES)
+    stats["failures_told"] += len(pool.failed())
     ends = []
-    for game, searched in zip(played, searched_in, strict=True):
+    for game in played:
         seat = int(game["game"]["learner_player"])
         ends.append(
             {
@@ -578,9 +616,11 @@ def search_games(
                 "learner_player": seat,
                 "searched": result(game["over"], seat),
                 "searched_turns": int(game["over"]["turns"]),
-                "decisions_searched": searched,
+                "decisions_searched": game["searched"],
             }
         )
+    # In the order of the games' answers, game by game at each.
+    decisions = [kept for _, _, kept in sorted(decided_at, key=lambda entry: entry[:2])]
     return ends, decisions, stats
 
 
@@ -676,7 +716,8 @@ def play(args: argparse.Namespace) -> None:
     SPENT.clear()
     with Environment(ROOT) as environment:
         describe = describer(environment)
-        with DuelPool(ROOT, threads=args.threads, slots=args.slots, groups=2) as pool:
+        slots = slots_for(len(games), args.copies, args.threads)
+        with DuelPool(ROOT, threads=args.threads, slots=slots, groups=GROUPS) as pool:
             ends, decisions, stats = search_games(
                 pool,
                 (model, held),
@@ -689,7 +730,7 @@ def play(args: argparse.Namespace) -> None:
                 pool.choice_names,
             )
     seconds["searched"] = time.perf_counter() - started
-    seconds["spent"] = {**SPENT, "replayed": stats["replayed"], "decisions": stats["decisions"]}
+    seconds["spent"] = {**SPENT, "decisions": stats["decisions"]}
     outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
     by_index = {int(game["index"]): game for game in plain}
     for end in ends:
@@ -716,6 +757,7 @@ def play(args: argparse.Namespace) -> None:
         "z": args.z,
         "most": args.most,
         "withhold": list(args.withhold or []),
+        "copies": args.copies,
         "seconds": seconds,
         "played": dict(stats),
         "games": ends,
@@ -1000,7 +1042,9 @@ def main() -> None:
                          help="the learner's seat withholds the chain windows of these moments")
     playing.add_argument("--limit", type=int, default=4096)
     playing.add_argument("--threads", type=int, default=24)
-    playing.add_argument("--slots", type=int, default=256)
+    playing.add_argument("--slots", type=int, default=256, help="a thread's duels in the plain games")
+    playing.add_argument("--copies", type=int, default=8,
+                         help="the duels each searched game is played in, a stage's plays shared among them")
     playing.add_argument("--device", default="cuda")
     reading = commands.add_parser("report")
     reading.add_argument("output", type=Path)

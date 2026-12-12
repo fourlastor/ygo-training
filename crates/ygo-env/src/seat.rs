@@ -19,6 +19,7 @@ use crate::follow::Follower;
 use crate::Result;
 
 /// One player's view of the duel, rebuilt from the messages it is fed.
+#[derive(Clone)]
 pub struct Table {
     db: Arc<dyn CardDatabase>,
     projection: Projection,
@@ -83,6 +84,7 @@ impl Table {
 /// card a message names.  It asks no one anything.  It is what a critic that
 /// sees the hidden cards reads in training, beside the seat's own view; a
 /// seat that plays never reads it.
+#[derive(Clone)]
 pub struct Sight {
     db: Arc<dyn CardDatabase>,
     projection: Projection,

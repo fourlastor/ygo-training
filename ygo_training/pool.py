@@ -279,6 +279,37 @@ class DuelPool:
         if self._lib.ygo_pool_deal(self._handle, int(duel), int(seed) & 0xFFFF_FFFF_FFFF_FFFF) != 0:
             raise self._error(f"cannot deal a world for duel {duel}")
 
+    def save(self, duel: int) -> None:
+        """Save the decision ``duel`` waits on before the next round gives it its answer
+        (``Pool::save`` in ``crates/ygo-env``), to play on from it again with :meth:`resume`:
+        a search plays a decision's answers one after another in the one duel, none of them a
+        duel played again from its deal. The duel is then kept at its end, its slot its own, and
+        comes in its round's ``finished`` as ``parked``; until its save point goes its decisions
+        are not shown."""
+        if self._lib.ygo_pool_save(self._handle, int(duel)) != 0:
+            raise self._error(f"cannot save the decision of duel {duel}")
+
+    def resume(self, duel: int, answer: int, world: int | None = None, release: bool = False) -> None:
+        """Take ``duel``, kept at its end, back to the decision it saved at the next round of
+        its group and give it ``answer`` there, in a world dealt from ``world`` where there is
+        one (as :meth:`deal`); it comes in that round as a duel that was answered does. With
+        ``release`` its save point goes, and it plays on from there as any other duel."""
+        dealt = world is not None
+        seed = int(world) & 0xFFFF_FFFF_FFFF_FFFF if dealt else 0
+        if (
+            self._lib.ygo_pool_resume(
+                self._handle, int(duel), int(answer), int(dealt), seed, int(bool(release))
+            )
+            != 0
+        ):
+            raise self._error(f"cannot take duel {duel} back to its decision")
+
+    def release(self, duel: int) -> None:
+        """Let go of ``duel``, kept at its end, at the next round of its group: it ends there
+        for good."""
+        if self._lib.ygo_pool_release(self._handle, int(duel)) != 0:
+            raise self._error(f"cannot let go of duel {duel}")
+
     def step(self, answers: Any = ()) -> Round:
         """Answer the last round's decisions, each with one of its choices and
         in the order of that round, and take every duel to its next decision
@@ -326,7 +357,9 @@ class DuelPool:
         finally:
             self._lib.ygo_pool_round_free(stepped)
         for over in layout["finished"]:
-            about = self._about.pop(int(over["duel"]), {})
+            # A duel kept at its end for a decision it saved goes on from there.
+            parked = bool(over.get("parked"))
+            about = (self._about.get if parked else self._about.pop)(int(over["duel"]), {})
             if over.get("failure") is not None:
                 self._failed.append(
                     {

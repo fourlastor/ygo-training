@@ -323,3 +323,63 @@ def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision()
         for decision in once[1]
         if decision["chosen"] == decision["first"]
     )
+
+
+def row_scores(network: object, arrays: dict, rows: object, device: str) -> np.ndarray:
+    """Scores of a decision's answers from its own row alone: a hash of its fixed-width numbers,
+    its kind and its answer. A network's scores round by what else is in their batch, and two
+    answers alike (copies of a card) can then trade places."""
+    import hashlib
+
+    rows = np.asarray(rows, dtype=np.int64)
+    mask = arrays["action_mask"][rows].astype(bool)
+    scalars = arrays["scalars"][rows]
+    kinds = arrays["decision_kind"][rows]
+    scores = np.full(mask.shape, -np.inf)
+    for place in range(len(rows)):
+        key = scalars[place].tobytes() + kinds[place].tobytes()
+        for answer in np.flatnonzero(mask[place]):
+            digest = hashlib.blake2b(key + int(answer).to_bytes(2, "little"), digest_size=8)
+            scores[place, answer] = int.from_bytes(digest.digest(), "little") % 100_003 / 10_000
+    return scores
+
+
+@needs_the_environment
+def test_a_games_search_is_its_own_however_many_duels_play_it(monkeypatch) -> None:
+    # Every game is played at once in COPIES duels alike, a stage's plays shared out among them,
+    # each going back to the decision it saved (`Pool::save`, `Pool::resume`). With answers a
+    # decision's own row decides, the search is the same whatever the copies, decision by
+    # decision and world by world. (Checked on 2026-12-12 against the search it replaced, which
+    # played each play on in a duel played again to its decision: the same 16 decisions.)
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool
+
+    monkeypatch.setattr(tool, "scores_of", row_scores)
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+
+    def search(copies: int) -> tuple:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096,
+            copies=copies,
+        )
+        slots = tool.slots_for(len(games), copies, 2)
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=slots, groups=tool.GROUPS) as pool,
+        ):
+            ends, decisions, stats = tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )
+        return ends, decisions, stats["branches"], stats["decisions"]
+
+    alone = search(1)
+    assert alone[1] and any(decision["judged"] for decision in alone[1])
+    assert search(3) == alone
+    with pytest.raises(SystemExit, match="copies"):
+        search(5)

@@ -35,14 +35,14 @@
 //!   ([`Pool::submit`]): each comes with the view it was packed from, for
 //!   what is read of a decision beside the model's input.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use crate::episode::{Environment, Episode, Event, Over, Setup};
+use crate::episode::{Environment, Episode, Event, Over, Saved, Setup};
 use crate::follow::{Label, COUNTED};
 use crate::pack::{self, Array, Batch, Data, Packed};
 use crate::view::View;
@@ -79,6 +79,11 @@ struct Shown {
 pub struct Finished {
     pub duel: usize,
     pub over: Over,
+    /// The duel had a decision saved ([`Pool::save`]): it is kept, to go back
+    /// to that decision ([`Pool::restore`]) or to be let go ([`Pool::release`]).
+    pub parked: bool,
+    /// The group whose slot it has.
+    pub group: usize,
 }
 
 /// What a round leaves: the decisions that wait, and the duels that ended.
@@ -118,8 +123,19 @@ struct Queued {
 enum Command {
     /// Duels to queue, then the answers to this thread's waiting duels: those
     /// of `group`, or all of them, each with the seed of the world dealt
-    /// before it is given where one is ([`Pool::deal`]).
-    Run { group: Option<usize>, queued: Vec<Queued>, answers: Vec<(usize, u32, Option<u64>)> },
+    /// before it is given where one is ([`Pool::deal`]) and whether its
+    /// decision is saved first ([`Pool::save`]).  Before them, the duels kept
+    /// at their ends that are let go ([`Pool::release`]); after them, those
+    /// that go back to their saved decisions to be answered there again,
+    /// each with its answer, its world and whether its save point goes
+    /// ([`Pool::resume`]).
+    Run {
+        group: Option<usize>,
+        queued: Vec<Queued>,
+        answers: Vec<(usize, u32, Option<u64>, bool)>,
+        resumes: Vec<(usize, u32, Option<u64>, bool)>,
+        releases: Vec<usize>,
+    },
     Stop,
 }
 
@@ -130,6 +146,8 @@ struct Report {
     /// What became of the cards of decisions kept before, by their duel.
     labels: Vec<(usize, Label)>,
     finished: Vec<Finished>,
+    /// Duels kept at their end for a decision saved, let go with it.
+    released: usize,
     /// How long the thread took over the round.
     seconds: f64,
 }
@@ -142,6 +160,10 @@ struct Running<'a> {
     keep: bool,
     show: bool,
     follow: bool,
+    /// The decision saved ([`Pool::save`]).
+    saved: Option<Saved>,
+    /// The duel ended where it had a decision saved, and is kept for it.
+    parked: bool,
 }
 
 /// A decision as the pool passes it on, and the same with nothing hidden
@@ -149,7 +171,9 @@ struct Running<'a> {
 fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<&View>) -> Result<Shown> {
     let packed = environment.pack(view).map_err(|e| format!("duel {}: {e}", entry.duel))?;
     let whole = whole.map(|whole| environment.pack(whole)).transpose().map_err(|e| format!("duel {}: {e}", entry.duel))?;
-    let shown = entry.show.then(|| serde_json::to_value(view)).transpose().map_err(|e| e.to_string())?;
+    // A duel playing on from a decision it saved is a search's: not shown.
+    let show = entry.show && entry.saved.is_none();
+    let shown = show.then(|| serde_json::to_value(view)).transpose().map_err(|e| e.to_string())?;
     Ok(Shown {
         duel: entry.duel,
         packed,
@@ -170,6 +194,19 @@ fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<
 /// The duels every thread draws from, where they are not dealt in advance.
 type Shared = Arc<Mutex<VecDeque<Queued>>>;
 
+/// Give a waiting duel its answer, in the world of `world` dealt first where
+/// there is one.  A duel the world cannot be dealt for ends there,
+/// unanswered.
+fn given(entry: &mut Running, answer: u32, world: Option<u64>) -> Result<()> {
+    let duel = entry.duel;
+    if let Some(seed) = world {
+        if !entry.episode.deal(seed).map_err(|e| format!("duel {duel}: {e}"))? {
+            return Ok(());
+        }
+    }
+    entry.episode.choose(answer as usize).map_err(|e| format!("duel {duel}: {e}"))
+}
+
 /// Take a thread's duels one round forward: those of `group`, or all of
 /// them.  A group has `slots` of the thread's duels.  A free slot of a group
 /// that is taken forward takes its next duel from `shared` where there is
@@ -183,27 +220,52 @@ fn round<'a>(
     slots: usize,
     groups: usize,
     group: Option<usize>,
-    answers: &[(usize, u32, Option<u64>)],
+    answers: &[(usize, u32, Option<u64>, bool)],
+    resumes: &[(usize, u32, Option<u64>, bool)],
+    releases: &[usize],
 ) -> Result<Report> {
     let taken = |entry: &Running| group.map_or(true, |group| entry.group == group);
-    let waiting = running.iter().filter(|entry| taken(entry)).count();
+    let mut report = Report::default();
+    // A duel kept at its end for a decision saved, let go with it.
+    for duel in releases {
+        let at = running
+            .iter()
+            .position(|entry| entry.duel == *duel && taken(entry) && entry.parked)
+            .ok_or(format!("duel {duel} is not kept at its end"))?;
+        running.remove(at);
+        report.released += 1;
+    }
+    let waiting = running.iter().filter(|entry| taken(entry) && !entry.parked).count();
     if answers.len() != waiting {
         return Err(format!("{} answers for {waiting} waiting duels", answers.len()));
     }
-    for (duel, answer, world) in answers {
+    for (duel, answer, world, save) in answers {
         let entry = running
             .iter_mut()
-            .find(|entry| entry.duel == *duel && taken(entry))
+            .find(|entry| entry.duel == *duel && taken(entry) && !entry.parked)
             .ok_or(format!("duel {duel} does not wait"))?;
-        // A duel the world cannot be dealt for ends there, unanswered.
-        if let Some(seed) = world {
-            if !entry.episode.deal(*seed).map_err(|e| format!("duel {duel}: {e}"))? {
-                continue;
+        if *save {
+            if entry.keep || entry.follow {
+                return Err(format!("duel {duel}: a duel whose decisions are kept is not saved"));
             }
+            entry.saved = Some(entry.episode.save().map_err(|e| format!("duel {duel}: {e}"))?);
         }
-        entry.episode.choose(*answer as usize).map_err(|e| format!("duel {duel}: {e}"))?;
+        given(entry, *answer, *world)?;
     }
-    let mut report = Report::default();
+    // Back to their saved decisions, answered there again.
+    for (duel, answer, world, release) in resumes {
+        let entry = running
+            .iter_mut()
+            .find(|entry| entry.duel == *duel && taken(entry) && entry.parked)
+            .ok_or(format!("duel {duel} is not kept at its end"))?;
+        let saved = entry.saved.as_ref().ok_or(format!("duel {duel} has no decision saved"))?;
+        entry.episode.restore(saved).map_err(|e| format!("duel {duel}: {e}"))?;
+        entry.parked = false;
+        if *release {
+            entry.saved = None;
+        }
+        given(entry, *answer, *world)?;
+    }
     let mut index = 0;
     loop {
         if index == running.len() {
@@ -218,9 +280,9 @@ fn round<'a>(
             };
             let Some(Queued { duel, setup, keep, show }) = next else { break };
             let episode = environment.start(&setup).map_err(|e| format!("duel {duel}: {e}"))?;
-            running.push(Running { duel, group: free, episode, keep, show, follow: setup.follow });
+            running.push(Running { duel, group: free, episode, keep, show, follow: setup.follow, saved: None, parked: false });
         }
-        if !taken(&running[index]) {
+        if !taken(&running[index]) || running[index].parked {
             index += 1;
             continue;
         }
@@ -238,7 +300,15 @@ fn round<'a>(
             report.labels.extend(labels.into_iter().map(|label| (duel, label)));
         }
         if let Some(over) = over {
-            report.finished.push(Finished { duel, over });
+            let group = entry.group;
+            if entry.saved.is_some() {
+                // Kept at its end, to go back to the decision it saved.
+                report.finished.push(Finished { duel, over, parked: true, group });
+                entry.parked = true;
+                index += 1;
+                continue;
+            }
+            report.finished.push(Finished { duel, over, parked: false, group });
             running.remove(index);
             continue;
         }
@@ -262,13 +332,22 @@ fn work(
     let opened = Environment::open(&paths[0], &paths[1], &paths[2]);
     let mut queue = VecDeque::new();
     let mut running = Vec::new();
-    while let Ok(Command::Run { group, queued, answers }) = commands.recv() {
+    while let Ok(Command::Run { group, queued, answers, resumes, releases }) = commands.recv() {
         queue.extend(queued);
         let started = Instant::now();
         let report = match &opened {
-            Ok(environment) => {
-                round(environment, &mut queue, shared.as_ref(), &mut running, slots, groups, group, &answers)
-            }
+            Ok(environment) => round(
+                environment,
+                &mut queue,
+                shared.as_ref(),
+                &mut running,
+                slots,
+                groups,
+                group,
+                &answers,
+                &resumes,
+                &releases,
+            ),
             Err(message) => Err(message.clone()),
         };
         let report = report.map(|report| Report { seconds: started.elapsed().as_secs_f64(), ..report });
@@ -342,6 +421,17 @@ pub struct Pool {
     /// The worlds to deal before the next answers to waiting duels are
     /// given ([`Pool::deal`]): each its seed, by its duel.
     worlds: HashMap<usize, u64>,
+    /// The waiting duels whose decisions are saved before their answers
+    /// ([`Pool::save`]).
+    saves: HashSet<usize>,
+    /// The duels kept at their ends for the decisions they saved, with the
+    /// thread and the group each is on; and of them, those to go back to
+    /// their decisions, each with its answer, its world and whether its save
+    /// point goes ([`Pool::resume`]), and those let go ([`Pool::release`]),
+    /// at the next round of their groups.
+    parked: HashMap<usize, (usize, usize)>,
+    resuming: Vec<(usize, u32, Option<u64>, bool)>,
+    releasing: Vec<usize>,
 }
 
 impl Pool {
@@ -430,6 +520,10 @@ impl Pool {
             forgotten: 0,
             held: 0,
             worlds: HashMap::new(),
+            saves: HashSet::new(),
+            parked: HashMap::new(),
+            resuming: Vec::new(),
+            releasing: Vec::new(),
         })
     }
 
@@ -467,11 +561,66 @@ impl Pool {
     /// there.  A duel the world cannot be dealt for ends there, unanswered,
     /// as one the engine stops.
     pub fn deal(&mut self, duel: usize, seed: u64) -> Result<()> {
-        let waits = self.asked.contains(&duel) || self.asked_of.iter().any(|asked| asked.contains(&duel));
-        if !waits {
+        if !self.waits(duel) {
             return Err(format!("duel {duel} does not wait for an answer"));
         }
         self.worlds.insert(duel, seed);
+        Ok(())
+    }
+
+    /// Whether the duel `duel` waits for an answer, from the last round of
+    /// its group.
+    fn waits(&self, duel: usize) -> bool {
+        self.asked.contains(&duel) || self.asked_of.iter().any(|asked| asked.contains(&duel))
+    }
+
+    /// Save the decision the duel `duel` waits on before the answer the next
+    /// round gives it ([`Episode::save`]), to play on from it again
+    /// ([`Pool::resume`]): a search plays a decision's answers one after
+    /// another in the one duel, none of them a duel played again from its
+    /// deal.  A duel with a decision saved is kept at its end, its slot its
+    /// own, and comes in the round's `finished` as kept
+    /// ([`Finished::parked`]); a later save point takes the place of an
+    /// earlier one.  Until its save point goes, its decisions are not shown
+    /// ([`Round::views`]): they are a search's.  A duel whose decisions are
+    /// kept is not saved.
+    pub fn save(&mut self, duel: usize) -> Result<()> {
+        if !self.waits(duel) {
+            return Err(format!("duel {duel} does not wait for an answer"));
+        }
+        self.saves.insert(duel);
+        Ok(())
+    }
+
+    /// Whether the duel `duel` is kept at its end with nothing asked of it
+    /// yet.
+    fn kept_at_end(&self, duel: usize) -> bool {
+        self.parked.contains_key(&duel)
+            && !self.resuming.iter().any(|resume| resume.0 == duel)
+            && !self.releasing.contains(&duel)
+    }
+
+    /// Take the duel `duel`, kept at its end, back to the decision it saved
+    /// at the next round of its group, and give it `answer` there, in a world
+    /// dealt from `world` where there is one ([`Pool::deal`]): it comes in
+    /// that round as a duel that was answered does.  With `release` its save
+    /// point goes as it is taken back, and it plays on from there as any
+    /// other duel, to its end.
+    pub fn resume(&mut self, duel: usize, answer: u32, world: Option<u64>, release: bool) -> Result<()> {
+        if !self.kept_at_end(duel) {
+            return Err(format!("duel {duel} is not kept at its end"));
+        }
+        self.resuming.push((duel, answer, world, release));
+        Ok(())
+    }
+
+    /// Let go of the duel `duel`, kept at its end, at the next round of its
+    /// group, and of the decision it saved: it ends there for good.
+    pub fn release(&mut self, duel: usize) -> Result<()> {
+        if !self.kept_at_end(duel) {
+            return Err(format!("duel {duel} is not kept at its end"));
+        }
+        self.releasing.push(duel);
         Ok(())
     }
 
@@ -566,14 +715,38 @@ impl Pool {
     /// Send a round to the threads: the duels of `group`, or all of them,
     /// each with its answer.
     fn send(&mut self, group: Option<usize>, asked: &[usize], owners: &[usize], answers: &[u32]) -> Result<()> {
-        let mut given: Vec<Vec<(usize, u32, Option<u64>)>> = vec![Vec::new(); self.workers.len()];
+        let threads = self.workers.len();
+        let mut given: Vec<Vec<(usize, u32, Option<u64>, bool)>> = vec![Vec::new(); threads];
         for ((duel, owner), answer) in asked.iter().zip(owners).zip(answers) {
-            given[*owner].push((*duel, *answer, self.worlds.remove(duel)));
+            given[*owner].push((*duel, *answer, self.worlds.remove(duel), self.saves.remove(duel)));
         }
-        for ((worker, queued), answers) in self.workers.iter().zip(&mut self.queued).zip(given) {
+        // The duels kept at their ends that this round takes back or lets go.
+        let ours = |of: usize| group.map_or(true, |group| group == of);
+        let mut resumes: Vec<Vec<(usize, u32, Option<u64>, bool)>> = vec![Vec::new(); threads];
+        let mut releases: Vec<Vec<usize>> = vec![Vec::new(); threads];
+        for resume in std::mem::take(&mut self.resuming) {
+            let (thread, of) = self.parked[&resume.0];
+            if ours(of) {
+                self.parked.remove(&resume.0);
+                resumes[thread].push(resume);
+            } else {
+                self.resuming.push(resume);
+            }
+        }
+        for duel in std::mem::take(&mut self.releasing) {
+            let (thread, of) = self.parked[&duel];
+            if ours(of) {
+                self.parked.remove(&duel);
+                releases[thread].push(duel);
+            } else {
+                self.releasing.push(duel);
+            }
+        }
+        let commands = self.workers.iter().zip(&mut self.queued).zip(given).zip(resumes).zip(releases);
+        for ((((worker, queued), answers), resumes), releases) in commands {
             worker
                 .commands
-                .send(Command::Run { group, queued: std::mem::take(queued), answers })
+                .send(Command::Run { group, queued: std::mem::take(queued), answers, resumes, releases })
                 .map_err(|_| "a thread of the pool has stopped")?;
         }
         Ok(())
@@ -617,9 +790,14 @@ impl Pool {
         let mut samples = Vec::new();
         let mut labels = Vec::new();
         let mut finished = Vec::new();
+        let mut released = 0;
         let mut on: HashMap<usize, usize> = HashMap::new();
         for (thread, report) in reports {
             on.extend(report.waiting.iter().map(|decision| (decision.duel, thread)));
+            for ended in report.finished.iter().filter(|ended| ended.parked) {
+                self.parked.insert(ended.duel, (thread, ended.group));
+            }
+            released += report.released;
             waiting.extend(report.waiting);
             samples.extend(report.samples);
             labels.extend(report.labels);
@@ -630,7 +808,8 @@ impl Pool {
         waiting.sort_by_key(|decision| decision.duel);
         samples.sort_by_key(|decision| decision.duel);
         finished.sort_by_key(|ended| ended.duel);
-        self.in_flight -= finished.len();
+        // A duel kept at its end is still in flight, until it is let go.
+        self.in_flight -= finished.iter().filter(|ended| !ended.parked).count() + released;
         let duels: Vec<usize> = waiting.iter().map(|decision| decision.duel).collect();
         let owners = duels.iter().map(|duel| on[duel]).collect();
 

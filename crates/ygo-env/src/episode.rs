@@ -26,7 +26,7 @@ use ygo_policies::agent::Policy;
 use ygo_policies::cards::CardDatabase;
 use ygo_policies::model::{ChoiceKind, Decision, DecisionKind, Location, Observation};
 use ygo_policies::registry;
-use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State};
+use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, Snapshot, State};
 use ygo_policies_ocgcore::query::read_location;
 use ygo_policies_ocgcore::redact::redact;
 use ygo_policies_ocgcore::wire::{location, msg, query};
@@ -623,7 +623,7 @@ struct Seat {
 /// `MSG_UPDATE_DATA` and what they decode to.  A refresh is most often the
 /// one before it byte for byte (84% of those before a selection in games
 /// between pilots), and is then not decoded again.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Refreshes {
     last: Vec<(Vec<u8>, Message)>,
 }
@@ -653,6 +653,7 @@ impl Refreshes {
 }
 
 /// A selection being answered.
+#[derive(Clone)]
 struct Pending {
     player: usize,
     asked: Asked,
@@ -663,6 +664,63 @@ struct Pending {
     shown: Option<Vec<usize>>,
     /// The lever that would have answered the step shown, and its answer.
     lever: Option<(Lever, usize)>,
+}
+
+impl Seat {
+    /// A copy that goes on as this seat would, its pilot's memory and
+    /// chance with it.
+    fn fork(&self) -> Result<Seat> {
+        let pilot = match &self.pilot {
+            Some(pilot) => Some(pilot.fork().ok_or("a seat's pilot cannot be copied")?),
+            None => None,
+        };
+        Ok(Seat {
+            table: self.table.clone(),
+            control: self.control,
+            pilot,
+            observe: self.observe,
+            handover: self.handover,
+            trail: self.trail.clone(),
+            sight: self.sight.clone(),
+            followers: self.followers.clone(),
+            heard: self.heard.clone(),
+            chain_pass: self.chain_pass,
+            chain_order: self.chain_order,
+            chain_withhold: self.chain_withhold,
+            levers: self.levers,
+        })
+    }
+}
+
+/// An episode at a caller's decision that waits for its answer: the
+/// engine's snapshot of the duel and all the episode keeps beside it
+/// ([`Episode::save`]).  [`Episode::restore`] takes the episode back to it as
+/// often as it is asked, so that a search plays a decision's answers on
+/// from it one after another in the one duel, none played again from the
+/// deal.
+pub struct Saved {
+    snapshot: Snapshot,
+    seats: [Seat; 2],
+    answers: [VecDeque<Vec<u8>>; 2],
+    kept: Recorded,
+    pending: Option<Pending>,
+    samples: Vec<View>,
+    levered: Vec<bool>,
+    whole: Option<View>,
+    labels: Vec<Label>,
+    decisions: usize,
+    turns: u32,
+    digest: u64,
+    departures: usize,
+    refreshes: Refreshes,
+}
+
+impl Saved {
+    /// The bytes of the engine's image of the duel it holds, where the
+    /// engine tells them.
+    pub fn bytes(&self) -> Option<u64> {
+        self.snapshot.byte_len()
+    }
 }
 
 /// One duel.  [`Episode::advance`] runs it until the caller has to decide or
@@ -786,6 +844,56 @@ impl Episode<'_> {
             return Err("no outside seat's prompt is waiting for an answer".into());
         }
         self.respond(response.to_vec());
+        Ok(())
+    }
+
+    /// Keep the episode as it stands at the caller's decision that waits
+    /// for its answer, to go back to with [`Episode::restore`].
+    pub fn save(&mut self) -> Result<Saved> {
+        let pending = self.pending.as_ref().ok_or("no decision waits to be saved")?;
+        if pending.shown.is_none() || self.seats[pending.player].control != Control::Caller {
+            return Err("an episode is saved at a caller's decision that waits for its answer".into());
+        }
+        let snapshot = self.duel.snapshot()?;
+        Ok(Saved {
+            snapshot,
+            seats: [self.seats[0].fork()?, self.seats[1].fork()?],
+            answers: self.answers.clone(),
+            kept: self.kept.clone(),
+            pending: self.pending.clone(),
+            samples: self.samples.clone(),
+            levered: self.levered.clone(),
+            whole: self.whole.clone(),
+            labels: self.labels.clone(),
+            decisions: self.decisions,
+            turns: self.turns,
+            digest: self.digest,
+            departures: self.departures,
+            refreshes: self.refreshes.clone(),
+        })
+    }
+
+    /// Go back to `saved`, which this episode kept ([`Episode::save`]): the
+    /// duel and all the episode keeps beside it as they were at that
+    /// decision, which waits for its answer again, whatever was played
+    /// since, to the duel's end or not.
+    pub fn restore(&mut self, saved: &Saved) -> Result<()> {
+        self.duel.restore(&saved.snapshot)?;
+        self.seats = [saved.seats[0].fork()?, saved.seats[1].fork()?];
+        self.answers = saved.answers.clone();
+        self.kept = saved.kept.clone();
+        self.pending = saved.pending.clone();
+        self.samples = saved.samples.clone();
+        self.levered = saved.levered.clone();
+        self.whole = saved.whole.clone();
+        self.labels = saved.labels.clone();
+        self.decisions = saved.decisions;
+        self.turns = saved.turns;
+        self.digest = saved.digest;
+        self.departures = saved.departures;
+        self.refreshes = saved.refreshes.clone();
+        self.over = None;
+        self.request = None;
         Ok(())
     }
 

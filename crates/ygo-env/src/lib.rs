@@ -35,7 +35,7 @@ pub mod seat;
 pub mod trail;
 pub mod view;
 
-pub use crate::episode::{Control, Entry, Environment, Episode, Event, Options, Over, SeatSetup, Setup};
+pub use crate::episode::{Control, Entry, Environment, Episode, Event, Options, Over, Saved, SeatSetup, Setup};
 pub use crate::pool::Pool;
 pub use crate::view::View;
 

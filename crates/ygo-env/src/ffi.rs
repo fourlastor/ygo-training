@@ -420,6 +420,58 @@ pub unsafe extern "C" fn ygo_pool_deal(pool: *mut Pool, duel: u64, seed: u64) ->
     })
 }
 
+/// Save the decision the pool's duel `duel` waits on before the next round
+/// gives it its answer, to play on from it again ([`Pool::save`]).  0, or -1
+/// on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_save(pool: *mut Pool, duel: u64) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.save(duel as usize)?;
+        Ok(0)
+    })
+}
+
+/// Take the pool's duel `duel`, kept at its end, back to the decision it
+/// saved and give it `answer` there, in a world dealt from `world` where
+/// `dealt` is not 0, at the next round of its group; with `release` other
+/// than 0, its save point goes ([`Pool::resume`]).  0, or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_resume(
+    pool: *mut Pool,
+    duel: u64,
+    answer: u32,
+    dealt: u32,
+    world: u64,
+    release: u32,
+) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.resume(duel as usize, answer, (dealt != 0).then_some(world), release != 0)?;
+        Ok(0)
+    })
+}
+
+/// Let go of the pool's duel `duel`, kept at its end, at the next round of
+/// its group ([`Pool::release`]).  0, or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_release(pool: *mut Pool, duel: u64) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.release(duel as usize)?;
+        Ok(0)
+    })
+}
+
 /// Wait for the duels of `group`, which was begun, and give its round, as
 /// [`ygo_pool_step`] gives the round of all the duels ([`Pool::finish`]).
 ///
@@ -454,6 +506,7 @@ fn stepped(mut round: Round) -> Result<*mut Stepped> {
     for ended in &round.finished {
         let mut over = serde_json::to_value(&ended.over).map_err(|e| e.to_string())?;
         over["duel"] = ended.duel.into();
+        over["parked"] = ended.parked.into();
         finished.push(over);
     }
     let seconds = serde_json::json!({"threads": round.seconds[0], "batch": round.seconds[1]});
@@ -472,7 +525,8 @@ fn stepped(mut round: Round) -> Result<*mut Stepped> {
 /// arrays (the model's input for the waiting decisions, what tells them
 /// apart under `meta_` names, then one number for each decision of an
 /// observed seat under `sample_` names); `finished`, the duels that ended,
-/// each with its number and how it ended; `in_flight`, the duels not yet
+/// each with its number, how it ended and whether it is kept at its end for
+/// a decision it saved (`parked`, [`Pool::save`]); `in_flight`, the duels not yet
 /// ended; `seconds`, how long the `threads` took and then the `batch`;
 /// `views` and `sample_views`, the view of each waiting decision and of
 /// each observed one, null where its duel does not show them.

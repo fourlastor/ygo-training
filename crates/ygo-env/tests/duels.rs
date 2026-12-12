@@ -794,3 +794,87 @@ fn a_world_is_dealt_only_from_a_callers_decision_that_waits() {
     episode.choose(0).unwrap();
     assert!(episode.deal(3).is_err());
 }
+
+/// Blackwing against Monarch between two callers with their pilots
+/// alongside, as a search seats them, every decision answered at random
+/// from one seed up to seat 0's first Main Phase command of the duel's third
+/// turn: the episode there, and the answers that brought it there.
+fn at_the_third_turn(environment: &Environment) -> (ygo_env::Episode<'_>, Vec<usize>, View) {
+    let caller = || seat(Control::Caller, false, false);
+    let mut episode = environment.start(&setup(7, ["blackwing", "monarch"], [caller(), caller()])).unwrap();
+    let mut decide = at_random(5);
+    let mut given = Vec::new();
+    loop {
+        let event = episode.advance().unwrap();
+        assert!(event.over.is_none(), "the duel ended before its third turn");
+        let decision = event.decision.unwrap();
+        if decision.player == 0 && decision.question.kind == IDLE && decision.turn >= 3 {
+            return (episode, given, decision);
+        }
+        let answer = decide(&decision);
+        episode.choose(answer).unwrap();
+        given.push(answer);
+    }
+}
+
+/// From a decision that waits: `answer` given, in `world` dealt where there
+/// is one, then every decision at random from `seed`, to the duel's end.
+fn branch(episode: &mut ygo_env::Episode<'_>, answer: usize, world: Option<u64>, seed: u64) -> Played {
+    if let Some(world) = world {
+        if !episode.deal(world).unwrap() {
+            return played(&episode.advance().unwrap().over.expect("a duel whose world cannot be dealt ends"));
+        }
+    }
+    episode.choose(answer).unwrap();
+    let mut decide = at_random(seed);
+    loop {
+        let event = episode.advance().unwrap();
+        if let Some(over) = event.over {
+            return played(&over);
+        }
+        episode.choose(decide(&event.decision.unwrap())).unwrap();
+    }
+}
+
+#[test]
+fn a_decision_saved_plays_on_as_the_duel_played_again_to_it() {
+    // A search plays a decision's answers on from it one after another in
+    // the one duel, going back to it each time (`Episode::save`,
+    // `Episode::restore`), where it played each in a duel of its own, played
+    // again to the decision by its answers. Each branch must end as there,
+    // digest for digest, in the game's own world and in worlds dealt again.
+    let environment = environment();
+    let (mut episode, given, decision) = at_the_third_turn(&environment);
+    let saved = episode.save().unwrap();
+    let answers = decision.choices.len();
+    let branches: Vec<(usize, Option<u64>, u64)> =
+        (0..answers.min(3)).flat_map(|answer| [(answer, None, 11), (answer, Some(3), 12), (answer, Some(4), 13)]).collect();
+    let mut ends = Vec::new();
+    for (index, &(answer, world, seed)) in branches.iter().enumerate() {
+        if index > 0 {
+            episode.restore(&saved).unwrap();
+        }
+        ends.push(branch(&mut episode, answer, world, seed));
+    }
+    for (&(answer, world, seed), end) in branches.iter().zip(&ends) {
+        let (mut again, again_given, _) = at_the_third_turn(&environment);
+        assert_eq!(again_given, given);
+        assert_eq!(&branch(&mut again, answer, world, seed), end, "answer {answer}, world {world:?}");
+    }
+    assert!(ends.iter().any(|end| *end != ends[0]), "every branch played the same duel");
+    // Gone back once more, the duel goes on as the game itself does.
+    episode.restore(&saved).unwrap();
+    let (mut game, _, _) = at_the_third_turn(&environment);
+    assert_eq!(branch(&mut episode, 0, None, 99), branch(&mut game, 0, None, 99));
+}
+
+#[test]
+fn an_episode_is_saved_only_at_a_callers_decision_that_waits() {
+    let environment = environment();
+    let caller = || seat(Control::Caller, false, false);
+    let mut episode = environment.start(&setup(7, ["blackwing", "monarch"], [caller(), caller()])).unwrap();
+    assert!(episode.save().is_err());
+    assert!(episode.advance().unwrap().decision.is_some());
+    episode.choose(0).unwrap();
+    assert!(episode.save().is_err());
+}

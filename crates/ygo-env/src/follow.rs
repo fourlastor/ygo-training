@@ -82,6 +82,7 @@ pub struct Label {
 }
 
 /// The cards of one decision's state, followed through the duel.
+#[derive(Clone)]
 pub struct Follower {
     pub answer: usize,
     pub step: usize,
