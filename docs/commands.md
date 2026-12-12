@@ -4352,6 +4352,34 @@ these weights, and what comes out is `outputs.json`. The reference is
   in (65,536 rows each for the low and the high half of the code); a
   checkpoint reads the rows of the cards it meets.
 
+### As an ONNX graph
+
+```sh
+uv run --with onnx --with onnxruntime python tools/export_onnx.py \
+  runs/example/checkpoints/model-02279.pt exported/model-02279.onnx
+```
+
+For a project that runs the network with ONNX Runtime (`onnxruntime-web` in
+a page) rather than a forward pass of its own: the forward pass and its
+weights in one file, written on 2026-12-12 for Rogue Duelist's game. Its
+inputs are the arrays the shared crates build for a batch of decisions, by
+name and in their types (64-bit whole numbers, 32-bit floats, booleans);
+its outputs `logits`, minus infinity where a decision has no such answer,
+and `value`. The answer taken is the highest score's, the first of equal
+ones.
+
+- The graph reads the history's LSTM without packing its batch, and takes a
+  whole number's low and high 16 bits by remainder and floor rather than by
+  bits, which ONNX takes only of numbers without a sign; both answer the
+  same.
+- It is kept only once ONNX Runtime answers every decision of the shared
+  vectors as the network does, one at a time and in one batch: scores and
+  value within 0.001, the same answers missing and taken. The twin of
+  Rogue Duelist's decks came within 4.6e-5 of its scores.
+- `onnx` and `onnxruntime` are not the project's dependencies: `uv run
+  --with` brings them for the run, and `tests/test_export_onnx.py` is
+  skipped without them.
+
 ## The models on Hugging Face
 
 ```sh

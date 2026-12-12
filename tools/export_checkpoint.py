@@ -119,8 +119,10 @@ def answers(model: torch.nn.Module, vectors: dict[str, Any]) -> list[dict[str, A
     return found
 
 
-def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
-    model, payload = load_inference_model(checkpoint, device="cpu")
+def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
+    """Whether a network can be seated by a forward pass written elsewhere,
+    or what it is told that such a pass is not (`tools/export_onnx.py` asks
+    the same)."""
     if model.leave_out:
         # A forward pass written elsewhere reads every part of the input.
         raise ValueError(
@@ -139,6 +141,11 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
             f"{checkpoint} reads a card's identity as a row of its own (`train --card-rows "
             "cards`), which a forward pass written elsewhere does not: it is not exported"
         )
+
+
+def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
+    model, payload = load_inference_model(checkpoint, device="cpu")
+    exportable(model, checkpoint)
     state = {name: value.detach().cpu().numpy() for name, value in model.state_dict().items()}
     metadata = payload.get("metadata", {})
     about = {
