@@ -128,13 +128,16 @@ enum Command {
     /// at their ends that are let go ([`Pool::release`]); after them, those
     /// that go back to their saved decisions to be answered there again,
     /// each with its answer, its world and whether its save point goes
-    /// ([`Pool::resume`]).
+    /// ([`Pool::resume`]).  With them, the decisions this thread showed in
+    /// an earlier round, once batched, for it to let go of: freed where
+    /// they were made, after the thread has reported, and not here.
     Run {
         group: Option<usize>,
         queued: Vec<Queued>,
         answers: Vec<(usize, u32, Option<u64>, bool)>,
         resumes: Vec<(usize, u32, Option<u64>, bool)>,
         releases: Vec<usize>,
+        spent: Vec<Shown>,
     },
     Stop,
 }
@@ -332,7 +335,7 @@ fn work(
     let opened = Environment::open(&paths[0], &paths[1], &paths[2]);
     let mut queue = VecDeque::new();
     let mut running = Vec::new();
-    while let Ok(Command::Run { group, queued, answers, resumes, releases }) = commands.recv() {
+    while let Ok(Command::Run { group, queued, answers, resumes, releases, spent }) = commands.recv() {
         queue.extend(queued);
         let started = Instant::now();
         let report = match &opened {
@@ -354,6 +357,7 @@ fn work(
         if reports.send((index, group, report)).is_err() {
             break;
         }
+        drop(spent);
     }
 }
 
@@ -394,6 +398,11 @@ pub struct Pool {
     queued: Vec<Vec<Queued>>,
     /// Or the one queue all the threads draw from.
     shared: Option<Shared>,
+    /// The decisions of the last round once batched, by the thread they
+    /// came from, which lets go of them (`Command::Run`): freeing some
+    /// thirty arrays a decision here took a quarter of a network search's
+    /// time.
+    spent: Vec<Vec<Shown>>,
     submitted: usize,
     in_flight: usize,
     /// The duels of the last round's decisions, in the order of its batch,
@@ -502,6 +511,7 @@ impl Pool {
             workers,
             reports,
             early: Vec::new(),
+            spent: (0..threads).map(|_| Vec::new()).collect(),
             groups,
             asked_of: vec![Vec::new(); groups],
             owners_of: vec![Vec::new(); groups],
@@ -742,11 +752,13 @@ impl Pool {
                 self.releasing.push(duel);
             }
         }
-        let commands = self.workers.iter().zip(&mut self.queued).zip(given).zip(resumes).zip(releases);
-        for ((((worker, queued), answers), resumes), releases) in commands {
+        let commands =
+            self.workers.iter().zip(&mut self.queued).zip(given).zip(resumes).zip(releases).zip(&mut self.spent);
+        for (((((worker, queued), answers), resumes), releases), spent) in commands {
+            let (queued, spent) = (std::mem::take(queued), std::mem::take(spent));
             worker
                 .commands
-                .send(Command::Run { group, queued: std::mem::take(queued), answers, resumes, releases })
+                .send(Command::Run { group, queued, answers, resumes, releases, spent })
                 .map_err(|_| "a thread of the pool has stopped")?;
         }
         Ok(())
@@ -793,7 +805,7 @@ impl Pool {
         let mut released = 0;
         let mut on: HashMap<usize, usize> = HashMap::new();
         for (thread, report) in reports {
-            on.extend(report.waiting.iter().map(|decision| (decision.duel, thread)));
+            on.extend(report.waiting.iter().chain(&report.samples).map(|decision| (decision.duel, thread)));
             for ended in report.finished.iter().filter(|ended| ended.parked) {
                 self.parked.insert(ended.duel, (thread, ended.group));
             }
@@ -873,8 +885,12 @@ impl Pool {
             batch.arrays.extend(described("meta_", &waiting, rows));
             Some(batch)
         };
-        let samples = if samples.is_empty() { Vec::new() } else { described("sample_", &samples, sampled) };
+        let sampled = if samples.is_empty() { Vec::new() } else { described("sample_", &samples, sampled) };
         let seconds = [seconds, started.elapsed().as_secs_f64()];
+        for decision in waiting.into_iter().chain(samples) {
+            self.spent[on[&decision.duel]].push(decision);
+        }
+        let samples = sampled;
         let round = Round { batch, duels, samples, views, sample_views, finished, in_flight: self.in_flight, seconds };
         Ok((round, owners))
     }
