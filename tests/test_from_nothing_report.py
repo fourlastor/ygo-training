@@ -184,25 +184,41 @@ def test_elo_beside_the_rate_and_the_drawn_answers_beside_the_first_choice(tmp_p
     )
 
 
-def test_fourteen_decks_at_home_with_batch_seven_beside(tmp_path: Path) -> None:
+def test_fourteen_decks_at_both_homes_with_batch_seven_beside(tmp_path: Path) -> None:
     out = tmp_path / "a"
-    # The network against `fourteen-decks` on its decks: 3 games of 8 won in every pairing.
+    # The network against `fourteen-decks` on its decks: 3 games of 8 won in every pairing;
+    # on the network's lists, 5 of 8.
     measure(out / "16/fourteen.json", every(3, 5))
-    # Batch seven against it on the same deals, told once beside: half, a draw as half.
+    measure(out / "16/fourteen-lists.json", every(5, 3))
+    # Batch seven against it on the same deals, told once beside each: half, a draw as half;
+    # and a quarter.
     measure(out / "fourteen-batch-seven.json", every(3, 3, 2))
+    measure(out / "fourteen-lists-batch-seven.json", every(2, 6))
 
     told = tool.report(out, [16], 520)
-    found = told["points"]["16"]["readings"]["fourteen"]
-    assert found["rate"] == pytest.approx(3 / 8) and found["pairings"] == 4
-    assert told[tool.FOURTEEN_BESIDE]["rate"] == pytest.approx(0.5)
+    readings = told["points"]["16"]["readings"]
+    assert readings["fourteen"]["rate"] == pytest.approx(3 / 8)
+    assert readings["fourteen"]["pairings"] == 4
+    assert readings["fourteen-lists"]["rate"] == pytest.approx(5 / 8)
+    beside = told[tool.FOURTEEN_BESIDE]
+    assert beside["fourteen"]["rate"] == pytest.approx(0.5)
+    assert beside["fourteen-lists"]["rate"] == pytest.approx(0.25)
     text = tool.shown(told)
-    assert "fourteen" in text.splitlines()[2]
+    assert "fourteen-lists" in text.splitlines()[2]
     assert "Batch seven against fourteen-decks on the same deals as `fourteen`: 50.0 ± 0.0" in text
+    assert (
+        "Batch seven against fourteen-decks on the same deals as `fourteen-lists`: 25.0 ± 0.0"
+        in text
+    )
 
 
-def test_no_batch_seven_beside_where_it_is_not_measured(tmp_path: Path) -> None:
+def test_batch_seven_beside_only_where_it_is_measured(tmp_path: Path) -> None:
     out = tmp_path / "a"
     measure(out / "16/fourteen.json", every(3, 5))
     told = tool.report(out, [16], 520)
     assert tool.FOURTEEN_BESIDE not in told
     assert "Batch seven against fourteen-decks" not in tool.shown(told)
+    measure(out / "fourteen-lists-batch-seven.json", every(2, 6))
+    told = tool.report(out, [16], 520)
+    assert list(told[tool.FOURTEEN_BESIDE]) == ["fourteen-lists"]
+    assert "same deals as `fourteen`:" not in tool.shown(told)

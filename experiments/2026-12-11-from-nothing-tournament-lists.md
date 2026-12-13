@@ -231,6 +231,21 @@ Elo.
        the specialist at its home.
      - It tells how a network made for a few decks fares at home against the network from
        nothing, at about its duels.
+   - The other way round, at the network's home (agreed the same day): `fourteen-decks`
+     against the network and against batch seven on five of the lists the network trained
+     on, one of each of the five archetypes. Each is the list, of the ten nearest
+     `fourteen-decks`' deck of its archetype by the Jaccard index of their cards, whose card
+     copies `fourteen-decks` trained with most.
+     - The lists: tl-26403 (Blackwing), tl-26401 (Lightsworn), tl-25926 (Infernity),
+       tl-00128 (Gladiator Beasts) and tl-00376 (Monarchs, with frogs). `fourteen-decks`
+       trained with 76.4% to 94.7% of their copies, batch seven with 92.7% to 100%, the
+       network with all.
+     - The same 25 pairings, games and seats at each point
+       (`eval_suites/from-nothing-fourteen-lists.json`, the lists from LISTS;
+       OUT/POINT/fourteen-lists.json, the column `fourteen-lists`), and batch seven against
+       `fourteen-decks` on the same deals once beside (OUT/fourteen-lists-batch-seven.json).
+     - With the first, it tells whether the two homes weigh the same: what the network
+       loses at the home of `fourteen-decks`, beside what it gains at its own.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.

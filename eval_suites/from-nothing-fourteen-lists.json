@@ -1,0 +1,41 @@
+{
+  "name": "from-nothing-fourteen-lists",
+  "primary": "tl-26403-vs-five",
+  "cases": [
+    {
+      "name": "tl-26403-vs-five",
+      "learner": "tl-26403",
+      "opponent": "tl-26403,tl-26401,tl-25926,tl-00128,tl-00376",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "tl-26401-vs-five",
+      "learner": "tl-26401",
+      "opponent": "tl-26403,tl-26401,tl-25926,tl-00128,tl-00376",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "tl-25926-vs-five",
+      "learner": "tl-25926",
+      "opponent": "tl-26403,tl-26401,tl-25926,tl-00128,tl-00376",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "tl-00128-vs-five",
+      "learner": "tl-00128",
+      "opponent": "tl-26403,tl-26401,tl-25926,tl-00128,tl-00376",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "tl-00376-vs-five",
+      "learner": "tl-00376",
+      "opponent": "tl-26403,tl-26401,tl-25926,tl-00128,tl-00376",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    }
+  ]
+}
