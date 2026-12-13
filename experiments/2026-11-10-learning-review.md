@@ -8,14 +8,17 @@
 whose record held it until 2026-11-17, on the development machine. **The critic's two
 readings were fixed before its fit.**
 
-**Last updated:** 2026-11-17 (moved here word for word from the expanded pool's record,
-which held it until then)
+**Last updated:** 2026-12-13, where its code is kept (moved here word for word on
+2026-11-17 from the expanded pool's record, which held it until then)
 
 ## Beside the batches: two measurements of a review of the learning (recorded on 2026-11-10)
 
 A review of what could improve the learning, made on 2026-11-09 beside batch five,
-measured two things on the development machine, each in a worktree of its own whose code
-is not committed. Neither trains anything.
+measured two things on the development machine. Neither trains anything. Their code was
+not committed then: it is kept in the history as two patches, added by 956226eb and taken
+out of the tree by the commit after it, `measures.patch` on 88155c63 and
+`ygo-policies.patch` on the policies at 5a0cc20b (how to apply them, in 956226eb's
+message).
 
 - **What a seat has seen and is not shown.** Over all71's four held updates (264,111
   decisions), a seat is not shown a card it has seen at 23.2% ± 0.7% of its decisions:
