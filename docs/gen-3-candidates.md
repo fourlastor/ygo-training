@@ -113,7 +113,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      So it cannot use the record. It is read on students taught on-policy, or on a
      record of its own.
    - **What a seat has seen, by what became of it** (made clear on 2026-12-14). A card
-     seen and not moved since is known, as one the seat saw before it was Set. A card
+     seen and not moved since is known, as one the seat saw before it was Set, or a Set
+     Trap that De-Spell revealed and left in place, which the view hides again. A card
      shuffled where it is, as at a hand shuffle, is still known to be there: the hand
      holds the same cards, only their order is lost, and that is what the projection
      forgets. A card shuffled into the Deck is one of its cards, a chance: the belief
