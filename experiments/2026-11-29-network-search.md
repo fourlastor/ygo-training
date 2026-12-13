@@ -10,8 +10,10 @@ day, before anything ran, after a review of the champions' growth
 judged in fresh worlds, the leads are read decision by decision, chain windows and yes-or-no
 questions are searched too, and the rules below are fixed.
 
-**Last updated:** 2026-12-12 (an engine fault of the worlds dealt, found and mended: it could
-hide a gain in two games of each search, never make one; the readings stand). Read on
+**Last updated:** 2026-12-13 (a value's screen beside the search finds leads its test cannot
+tell: its nine points a game are a floor; the readings stand). On 2026-12-12 an engine fault of
+the worlds dealt was found and mended: it could hide a gain in two games of each search, never
+make one. Read on
 2026-11-30: a look ahead finds about nine points a game at 960 and at 15,360 alike, four fifths
 of it behind answers the network gives under 5%; a floor worth an arm and a teacher worth its
 next gate; closed.
@@ -267,6 +269,13 @@ other decisions, and on the same deals the search's gain adds to training's. One
 960 updates plays about as well as sixteen times the training. By the rules fixed before it ran,
 both a floor on the network's confidence and the search as its teacher are worth their next
 steps. One deck tells of one deck.
+
+A later check (2026-12-13, [A value in place of a play's end](2026-12-12-value-screen.md)) read
+the 960 search again with the champion's value two and three turns on beside it. Judged the same
+way, in fresh worlds and by plays to the end, its screens find 1.55 to 1.85 times this lead at the
+search's own bar. The extra lies mostly in many small leads where the search kept the first choice:
+over 32 worlds of results, its test passes only leads of about 13 points. So the nine points are a
+floor on what the network leaves, not all of it. The share under 5% stays near four fifths.
 
 Next step: two designs, each to be agreed before anything runs.
 - The teacher's gate: whether a champion fitted to the search's answers in half the games gives
