@@ -81,9 +81,11 @@ Most of the changes can be read at the pool's scale in one of two places.
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
      and is never read at play.
-   - **Its agreement.** The hidden cards would be the targets of a loss, never input.
-     That is a use of hidden information beside the one agreed on 2026-10-22, a critic
-     in training only. It needs its own agreement.
+   - **Its agreement, given on 2026-12-14.** The hidden cards are used in training only,
+     as the targets of a loss. They are never given to the network when it ranks its
+     answers, in training as at play, as no seat has them. That is a use of hidden
+     information beside the one agreed on 2026-10-22, a critic in training only. Read at
+     play, the head reads the seat's view alone.
    - **For:**
      - In the fresh agent's match, the network's mistakes included errors on hidden
        cards ([2026-12-01](../experiments/2026-12-01-fresh-agent.md)).
@@ -110,6 +112,12 @@ Most of the changes can be read at the pool's scale in one of two places.
    - This changes the input: a commit in `native/ygo-model-input` and in the projection.
      So it cannot use the record. It is read on students taught on-policy, or on a
      record of its own.
+   - **What a seat has seen, by what became of it** (made clear on 2026-12-14). A card
+     seen and not moved since is known, as one the seat saw before it was Set. A card
+     shuffled where it is, as at a hand shuffle, is still known to be there: the hand
+     holds the same cards, only their order is lost, and that is what the projection
+     forgets. A card shuffled into the Deck is one of its cards, a chance: the belief
+     head's to guess (3).
 
 ## The champions
 
