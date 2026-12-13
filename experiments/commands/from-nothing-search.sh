@@ -17,7 +17,8 @@
 # measures (OUT/POINT/champion-*.json). THREADS engine threads (24); at the lowest priority.
 # With STOP_FILE there, no part begins. With HORIZONS (turns, as "1 2 3"), the network's search
 # makes beside it the screens of a value that many turns on (tools/network_search.py --horizons,
-# experiments/2026-12-12-value-screen.md), its own answers, results and judgement the same; the
+# experiments/2026-12-12-value-screen.md), its own answers, results and judgement the same, and
+# the plays made for the screens alone stopped at the furthest horizon one reads them at; the
 # champion's search is made without them, once for both seeds.
 set -euo pipefail
 cd "$(dirname "$0")/../.."

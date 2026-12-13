@@ -3,7 +3,8 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
-        [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ...] [--copies 8] \\
+        [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \
+        [--copies 8] \\
         [--threads 24] [--slots 256] [--shards 3] [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
@@ -42,10 +43,13 @@ CHECKPOINT's network gives its seat at the seat's first decision of a turn H or 
 searched decision's (from its view; 1 won, -1 lost) and how many decisions the play took to get
 there; a play that ends first keeps its end instead (a win 1, a loss -1, a draw or the limit 0).
 A horizon's screen makes the search's stages and takes its answer by its rules with those values
-in place of the results: the answers it plays on in a later stage are played there too, to the
-game's end, and where it leaves the first choice, its answer is judged in the search's fresh
-worlds beside the first choice. The search's own answers, results and judgement are those it
-makes without them; the game goes on with its answer.
+in place of the results: the answers it plays on in a later stage are played there too, and
+where it leaves the first choice, its answer is judged in the search's fresh worlds beside the
+first choice. A play made for the screens alone goes as far as the furthest horizon a screen
+reads it at, and is dropped there (`Pool::stop`; with --to-the-end, as
+the check of 2026-12-13 played them, to the game's end): it keeps its values and no result
+(STOPPED). The search's own answers, results and judgement are those it makes without them; the
+game goes on with its answer.
 
 The searched games are played at once, each in COPIES duels alike, and each searches its own
 decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
@@ -123,6 +127,9 @@ def world_seed(seed: int, answer: int, world: int) -> int:
 
 # How the failure of a world that could not be dealt begins (`Episode::deal`).
 UNDEALT = "a world cannot be dealt"
+# The result of a play made for a search's screens alone, dropped at the furthest horizon one
+# reads it at (`searching_screened`): it has its values there, and no end.
+STOPPED = "stopped"
 
 
 def result(over: dict[str, Any], seat: int) -> float | None:
@@ -407,16 +414,19 @@ def judgement(one: list[float | None], other: list[float | None]) -> dict[str, A
 def screened(task: dict[str, Any], answer: int, slot: int) -> dict[int, float | None]:
     """An answer's plays as the screen of the horizon of `slot` reads them, world by world: the
     value its play came to there, or where the play ended first its end (a win 1, a loss -1, a
-    draw or the limit 0); none where the engine stopped it, as for its result."""
+    draw or the limit 0); none where the engine stopped it, as for its result, and where a play
+    dropped at a horizon (STOPPED) did not come to this one."""
     read: dict[int, float | None] = {}
     for world, found in task["results"][answer].items():
         values = task["plays"][answer][world][0]
         if found is None:
             read[world] = None
-        elif values[slot] is None:
-            read[world] = 2.0 * found - 1.0
-        else:
+        elif values[slot] is not None:
             read[world] = values[slot]
+        elif found == STOPPED:
+            read[world] = None
+        else:
+            read[world] = 2.0 * found - 1.0
     return read
 
 
@@ -426,13 +436,17 @@ def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
     stage played there too, and the answer it takes, where it leaves the first choice, judged in
     the search's fresh worlds beside the first choice. The search's own stages, answer and
     judgement are those `searching` makes; `task["own_worlds"]` holds how many of an answer's
-    worlds it played them in."""
+    worlds it played them in. A later stage's play of an answer only screens play on is made as
+    far as the furthest horizon they read it at: `task["stop_at"]` holds that horizon's place in
+    HORIZONS by the play's answer and world (none with --to-the-end)."""
     stages = [int(count) for count in args.stages]
     task["results"] = {answer: {} for answer in task["candidates"]}
     task["plays"] = {answer: {} for answer in task["candidates"]}
     task["played"] = list(task["candidates"])
     task["worlds"] = stages[0]
     task["own_worlds"] = {answer: stages[0] for answer in task["candidates"]}
+    task["stop_at"] = {}
+    to_the_end = bool(getattr(args, "to_the_end", False))
     task["screens"] = screens = [
         {"horizon": int(horizon), "played": list(task["candidates"]), "worlds": stages[0]}
         for horizon in args.horizons
@@ -440,6 +454,7 @@ def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
     yield [(answer, world) for answer in task["candidates"] for world in range(stages[0])]
     for done, total in pairwise(stages):
         wanted: set[int] = set()
+        own: set[int] = set()
         if task["worlds"] >= done:
             ordered = {answer: in_order(task["results"][answer], done) for answer in task["played"]}
             going = staged(ordered, task["first"], args.kept)
@@ -448,6 +463,9 @@ def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
                 task["worlds"] = total
                 task["own_worlds"].update(dict.fromkeys(going, total))
                 wanted.update(going)
+                own.update(going)
+        # The furthest horizon each answer only screens play on is read at, by its place.
+        furthest: dict[int, int] = {}
         for slot, screen in enumerate(screens):
             if screen["worlds"] < done:
                 continue
@@ -459,6 +477,14 @@ def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
             if going:
                 screen["worlds"] = total
                 wanted.update(going)
+                for answer in going:
+                    at = furthest.get(answer)
+                    if at is None or screen["horizon"] > screens[at]["horizon"]:
+                        furthest[answer] = slot
+        if not to_the_end:
+            for answer, slot in furthest.items():
+                if answer not in own:
+                    task["stop_at"].update({(answer, world): slot for world in range(done, total)})
         if wanted:
             yield [
                 (answer, world)
@@ -574,6 +600,9 @@ def search_games(
     play_count = np.zeros(duels, dtype=np.int64)
     play_values = np.full((duels, len(horizons)), np.nan)
     play_reach = np.full((duels, len(horizons)), -1, dtype=np.int64)
+    # The place in HORIZONS of the horizon a play is dropped at (`searching_screened`), -1 for
+    # none: played to its end.
+    play_stop = np.full(duels, -1, dtype=np.int64)
     turn_at = 0
     if horizons:
         from ygo_training.schema import SCALARS
@@ -585,13 +614,14 @@ def search_games(
             return None
         return world_seed(int(game["game"]["seed"]), task["engine_answer"], world)
 
-    def begun_play(duel: int, task: dict[str, Any]) -> None:
+    def begun_play(duel: int, task: dict[str, Any], answer: int, world: int | None) -> None:
         """A duel's play leaves the searched decision: nothing reached yet."""
         at = duel - base
         play_turn[at] = int(task["view"]["turn"])
         play_count[at] = 0
         play_values[at] = np.nan
         play_reach[at] = -1
+        play_stop[at] = task["stop_at"].get((answer, world), -1)
 
     def ended_play(duel: int) -> tuple[list[float | None], list[int | None], int]:
         """A duel's play as it ended: its value at each horizon and the decisions it took to get
@@ -613,7 +643,7 @@ def search_games(
                 pool.resume(duel, answer, seed_of(game, search["task"], world))
                 search["running"][duel] = (answer, world)
                 if horizons:
-                    begun_play(duel, search["task"])
+                    begun_play(duel, search["task"], answer, world)
                 stats["branches"] += 1
             if search["queue"] or search["running"]:
                 return
@@ -703,6 +733,23 @@ def search_games(
                         reached = mine[come]
                         play_values[at[reached], slot] = worth[own_index[reached]]
                         play_reach[at[reached], slot] = play_count[at[reached]]
+                    # A play made for the screens alone, come to the furthest horizon they read
+                    # it at: dropped where it waits, unanswered, and its duel given the next.
+                    stops = play_stop[at[mine]]
+                    over = mine[stops >= 0]
+                    over = over[~np.isnan(play_values[at[over], play_stop[at[over]]])]
+                    for row in over.tolist():
+                        duel = int(round_.duel[row])
+                        place = int(places[row])
+                        search = played[place]["search"]
+                        pool.stop(duel)
+                        answer, world = search["running"].pop(duel)
+                        search["task"]["results"][answer][world] = STOPPED
+                        search["task"]["plays"][answer][world] = ended_play(duel)
+                        play_stop[duel - base] = -1
+                        search["idle"].append(duel)
+                        stats["stopped"] += 1
+                        go_on(place)
                 tasks = []
                 for place, game_rows in by_game.items():
                     game = played[place]
@@ -780,7 +827,7 @@ def search_games(
                         chosen[row] = answer
                         search["running"][duel] = (answer, world)
                         if horizons:
-                            begun_play(duel, task)
+                            begun_play(duel, task, answer, world)
                         stats["branches"] += 1
             if going[group]:
                 pool.begin(group, chosen.astype(np.uint32))
@@ -1070,6 +1117,7 @@ def play(args: argparse.Namespace) -> None:
         "most": args.most,
         "withhold": list(args.withhold or []),
         "horizons": list(getattr(args, "horizons", None) or []),
+        "to_the_end": bool(getattr(args, "to_the_end", False)),
         "copies": args.copies,
         "shards": args.shards,
         "seconds": seconds,
@@ -1277,8 +1325,10 @@ def screen_values(decision: dict[str, Any], answer: int, slot: int) -> list[floa
     for play in candidate["plays"]:
         if play is None or play[0] is None:
             read.append(None)
+        elif play[1 + slot] is not None:
+            read.append(play[1 + slot])
         else:
-            read.append(2.0 * play[0] - 1.0 if play[1 + slot] is None else play[1 + slot])
+            read.append(None if play[0] == STOPPED else 2.0 * play[0] - 1.0)
     return read
 
 
@@ -1373,7 +1423,7 @@ def screen_lines(found: dict[str, Any]) -> list[str]:
             plays = [play for candidate in decision["candidates"] for play in candidate["plays"]]
             plays += [play for judged in decision["fresh_plays"].values() for play in judged]
             for play in plays:
-                if play is None or play[0] is None:
+                if play is None or play[0] is None or play[0] == STOPPED:
                     continue
                 lengths += play[count_at]
                 if play[at_value] is None:
@@ -1389,6 +1439,8 @@ def screen_lines(found: dict[str, Any]) -> list[str]:
                     continue
                 for mine, base in zip(candidate["plays"], first["plays"], strict=False):
                     if mine is None or base is None or mine[0] is None or base[0] is None:
+                        continue
+                    if STOPPED in (mine[0], base[0]):
                         continue
                     if mine[0] == base[0]:
                         continue
@@ -1589,6 +1641,8 @@ def main() -> None:
                          help="the learner's seat withholds the chain windows of these moments")
     playing.add_argument("--horizons", type=int, nargs="+",
                          help="beside the search, the screens a value this many turns on would make")
+    playing.add_argument("--to-the-end", action="store_true",
+                         help="the plays made for the screens alone played to the game's end")
     playing.add_argument("--limit", type=int, default=4096)
     playing.add_argument("--threads", type=int, default=24)
     playing.add_argument("--slots", type=int, default=256, help="a thread's duels in the plain games")

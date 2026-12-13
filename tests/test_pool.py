@@ -2191,6 +2191,86 @@ def test_a_decision_saved_in_the_pool_plays_on_as_the_duel_played_again_to_it():
     assert len({end[0] for end in ends}) > 1, "every branch played the same duel"
 
 
+def test_a_play_stopped_where_it_waits_goes_back_to_its_decision_as_one_that_ended():
+    # A search reads some plays only so far: such a play is stopped where it waits, that round's
+    # answer to it not given, and its duel kept as at its end, to be taken back to the saved
+    # decision in the same round or a later one, or let go of. The branches played after a
+    # stopped one must end as they end in a duel of their own played again to the decision; let
+    # go of from a stop, the duel plays on as the game does.
+    with DuelPool(ROOT, threads=1, slots=2) as pool:
+        duel, round_, answers = to_the_decision(pool)
+        with pytest.raises(DuelError):
+            pool.stop(duel)
+        offered = int(round_.arrays["action_mask"][0].sum())
+        branches = [
+            (answer, world, seed)
+            for answer in range(min(offered, 3))
+            for world, seed in ((None, 11), (3, 12))
+        ]
+        pool.save(duel)
+        with pytest.raises(DuelError):
+            pool.stop(duel)
+        round_ = pool.step([offered - 1])
+        ends = []
+        for index, (answer, world, seed) in enumerate(branches):
+            # The play before, five decisions in, stopped: an answer no decision has is not given.
+            for _ in range(5):
+                assert round_.duel.tolist() == [duel] and not round_.finished
+                round_ = pool.step([picked(round_, 0, 5)])
+            pool.stop(duel)
+            for refused in (pool.stop, pool.save, lambda duel: pool.deal(duel, 1)):
+                with pytest.raises(DuelError):
+                    refused(duel)
+            if index % 3 == 1:
+                # Taken back a round later: the stop alone leaves nothing waiting.
+                round_ = pool.step([10_000])
+                assert (round_.in_flight, len(round_), round_.finished) == (1, 0, [])
+                pool.resume(duel, answer, world)
+                round_ = pool.step([])
+            else:
+                pool.resume(duel, answer, world)
+                round_ = pool.step([10_000])
+            assert round_.in_flight == 1 and all(view is None for view in round_.views)
+            # Played to its end once in two, the other stopped in turn at the next branch.
+            if index % 2 == 0:
+                over, round_ = played_out(pool, duel, round_, seed, kept=True)
+                pool.resume(duel, offered - 1)
+                round_ = pool.step([])
+                ends.append((over["digest"], over["winner"], over["turns"], over["decisions"]))
+            else:
+                ends.append(None)
+        for _ in range(5):
+            round_ = pool.step([picked(round_, 0, 5)])
+        pool.stop(duel)
+        pool.resume(duel, 0, None, release=True)
+        round_ = pool.step([10_000])
+        assert round_.views[0] is not None
+        last, _ = played_out(pool, duel, round_, 99, kept=False)
+        assert pool.step([]).in_flight == 0
+        # A stopped duel let go of ends there for good.
+        other, round_, _ = to_the_decision(pool)
+        pool.save(other)
+        round_ = pool.step([0])
+        pool.stop(other)
+        pool.release(other)
+        round_ = pool.step([10_000])
+        assert (round_.in_flight, len(round_), round_.finished) == (0, 0, [])
+
+    with DuelPool(ROOT, threads=1, slots=1) as pool:
+        for (answer, world, seed), end in zip(branches, ends, strict=True):
+            if end is None:
+                continue
+            again, round_, _ = to_the_decision(pool, answers)
+            if world is not None:
+                pool.deal(again, world)
+            over, _ = played_out(pool, again, pool.step([answer]), seed, kept=False)
+            assert (over["digest"], over["winner"], over["turns"], over["decisions"]) == end
+        game, round_, _ = to_the_decision(pool, answers)
+        over, _ = played_out(pool, game, pool.step([0]), 99, kept=False)
+        assert over["digest"] == last["digest"]
+    assert sum(end is not None for end in ends) == (len(branches) + 1) // 2 >= 2
+
+
 def test_a_duel_kept_at_its_end_is_let_go_of_or_taken_back_only_so():
     with DuelPool(ROOT, threads=1, slots=2) as pool:
         duel, round_, _ = to_the_decision(pool)

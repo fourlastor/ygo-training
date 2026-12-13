@@ -253,12 +253,19 @@ it finds much more at about a third of them. The search's L is a floor.
 ## What follows
 
 - **The second search.** Seed B's network search at 16,000 runs with the same check beside it
-  (`HORIZONS="1 2 3"`, `experiments/commands/from-nothing-search.sh`, from a9915d44). Its own
-  readings are unchanged, as here. If the two-turn screen at 3.09 with a least lead of 2 meets all
-  three there, it is built.
-- **Building it.** The pool must stop a play at a horizon, which it cannot yet do. Until it can, a
-  screened search costs more than the search alone, since all its plays go to the end: here 414M
-  decisions with three screens beside it, against 189M.
+  (`HORIZONS="1 2 3"`, `experiments/commands/from-nothing-search.sh`). Its own readings are
+  unchanged, as here. A play made for the screens alone goes only as far as the furthest horizon
+  one reads it at (`Pool::stop`): the screens' stages, answers, judgements and values are those of
+  plays to the end, but how well the value tells a play's end (reading 1) is read over the plays
+  that reach it, the search's own and the judgement's. If the two-turn screen at 3.09 with a least
+  lead of 2 meets all three there, it is built.
+- **Building it.** A screened search alone stops its stage plays at the horizon and plays its
+  judgement to the end: for the rule's screen, 0.30 of the search's decisions here. The check
+  costs more, since it makes the search's plays beside the screens': here 414M decisions with three
+  screens, against the search's 189M. Of the 226M it adds, the screens' plays past their horizon
+  are 92M, which the stop saves (to 1.71 times the search's); their plays up to it, 33M, are what
+  the screens read; and the judgement of their answers, 101M, is the measurement, played to the
+  end.
 - **Not decided: what the search measures.** As a measure of what the network leaves, a screen that
   finds more is the better instrument. Two turns on at 1.645 with a least lead of 2 finds 1.62 L at
   0.36 of the decisions. Its L would not compare with the searches read so far, game-0104's

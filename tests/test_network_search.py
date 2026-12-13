@@ -156,6 +156,12 @@ def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alon
     assert (second["played"], second["chosen"], second["lead"]) == ([0, 2, 1], 2, pytest.approx(0.85))
     assert second["judged"] == {"lead": 0.0, "error": 0.0, "worlds": 2}
     assert beside["judged_answers"] == [0, 1, 2]
+    # 2's later worlds, played for the second screen alone, go as far as its horizon only.
+    assert beside["stop_at"] == {(2, 2): 1, (2, 3): 1}
+    whole = task()
+    to_the_end = argparse.Namespace(**vars(args), to_the_end=True)
+    driven(tool.searching_screened(whole, to_the_end), whole, played)
+    assert whole["stop_at"] == {} and whole["screens"] == beside["screens"]
     # Kept as the search keeps a decision: its own results as alone, 2's later worlds the
     # second screen's alone; the plays and screens beside them.
     places = [{"game": {"index": 7, "opponent": "x"}}]
@@ -584,10 +590,10 @@ def test_screens_beside_a_search_through_the_pool_leave_its_games_as_they_were(
         {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
     ]
 
-    def search(horizons: list | None) -> tuple:
+    def search(horizons: list | None, to_the_end: bool = False) -> tuple:
         args = argparse.Namespace(
             candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096,
-            copies=2, horizons=horizons,
+            copies=2, horizons=horizons, to_the_end=to_the_end,
         )
         slots = tool.slots_for(len(games), 2, 2)
         with (
@@ -643,3 +649,27 @@ def test_screens_beside_a_search_through_the_pool_leave_its_games_as_they_were(
     for decision, screen in left:
         assert screen["judged"] is not None
         assert {str(decision["first"]), str(screen["chosen"])} <= set(decision["fresh_plays"])
+    # The plays made for the screens alone, dropped at the furthest horizon one reads them at,
+    # come to what they come to when played to the end: the same values there, and the same
+    # stages, answers and judgements for the screens; no result, and fewer decisions made.
+    whole_ends, whole, whole_stats = search([1, 2], to_the_end=True)
+    assert whole_ends == ends
+    assert stats["stopped"] > 0 and "stopped" not in whole_stats
+    assert stats["branches"] == whole_stats["branches"]
+    assert stats["decisions"] < whole_stats["decisions"]
+    stopped = 0
+    for decision, other in zip(decisions, whole, strict=True):
+        assert decision["screens"] == other["screens"]
+        assert decision["fresh_plays"] == other["fresh_plays"]
+        for candidate, alike in zip(decision["candidates"], other["candidates"], strict=True):
+            for play, full in zip(candidate["plays"], alike["plays"], strict=True):
+                if play is None or play[0] != tool.STOPPED:
+                    assert play == full
+                    continue
+                stopped += 1
+                _, one, two, at_one, at_two, count = play
+                assert full[0] != tool.STOPPED and count <= full[5]
+                assert (one, at_one) == (full[1], full[3])
+                assert (two, at_two) in ((full[2], full[4]), (None, None))
+                assert count in (at_one, at_two)
+    assert stopped == stats["stopped"]

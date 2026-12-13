@@ -458,6 +458,21 @@ pub unsafe extern "C" fn ygo_pool_resume(
     })
 }
 
+/// Drop the play of the pool's duel `duel`, which has a decision saved and
+/// waits on another, where it waits: kept as at its end from here
+/// ([`Pool::stop`]).  0, or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_stop(pool: *mut Pool, duel: u64) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.stop(duel as usize)?;
+        Ok(0)
+    })
+}
+
 /// Let go of the pool's duel `duel`, kept at its end, at the next round of
 /// its group ([`Pool::release`]).  0, or -1 on failure.
 ///

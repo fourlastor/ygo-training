@@ -304,6 +304,16 @@ class DuelPool:
         ):
             raise self._error(f"cannot take duel {duel} back to its decision")
 
+    def stop(self, duel: int) -> None:
+        """Drop the play of ``duel``, which has a decision saved and waits on another from the
+        last round of its group, where it waits (``Pool::stop`` in ``crates/ygo-env``): that
+        round's answer to it is not given, and from here it is kept as at its end, to be taken
+        back to its decision with :meth:`resume`, at once or later, or let go of with
+        :meth:`release`; it comes in no round's ``finished``. A search plays on only as far as
+        it reads."""
+        if self._lib.ygo_pool_stop(self._handle, int(duel)) != 0:
+            raise self._error(f"cannot stop duel {duel} where it waits")
+
     def release(self, duel: int) -> None:
         """Let go of ``duel``, kept at its end, at the next round of its group: it ends there
         for good."""
