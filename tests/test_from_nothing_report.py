@@ -4,6 +4,7 @@ fixed before the run."""
 from __future__ import annotations
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -287,3 +288,73 @@ def test_by_pairing_without_the_cards_known(tmp_path: Path) -> None:
     assert found["unknown"] == {} and list(found["seats"]) == ["the network"]
     text = tool.shown(told)
     assert "unknown" not in text and "By pairing, `fourteen` at 16" in text
+
+
+def reading(
+    both: dict[str, float], theirs: dict[str, float], ours: dict[str, float], error: float
+) -> dict:
+    """A reading by pairing as `by_pairing` tells it: each deck's share in both seats, the share
+    of its copies unknown to `fourteen-decks` and to the network, the reading's error."""
+    return {
+        "decks": list(both),
+        "seats": {"the network": {deck: {"both": share} for deck, share in both.items()}},
+        "unknown": {
+            deck: {"the network": ours[deck], "fourteen-decks": theirs[deck]} for deck in both
+        },
+        "rate": {"the network": {"error": error}},
+    }
+
+
+def test_the_cards_fit_pools_the_slope_within_the_readings() -> None:
+    # Half a point of share a point unknown in both readings, each its own level: no scatter.
+    # Away the network misses a fifth of chaos; at home fourteen-decks a fifth of b.
+    nothing = {"chaos": 0.0, "zombie": 0.0, "a": 0.0, "b": 0.0}
+    by = {
+        "fourteen": reading(
+            {"chaos": 0.4, "zombie": 0.5}, nothing, {"chaos": 0.2, "zombie": 0.0}, 0.03
+        ),
+        "fourteen-lists": reading({"a": 0.6, "b": 0.7}, {"a": 0.0, "b": 0.2}, nothing, 0.04),
+    }
+    fitted = tool.cards(by, "the network")
+    assert fitted["slope"] == pytest.approx(0.5) and fitted["slope error"] == pytest.approx(0)
+    levels = fitted["at equal cards"]
+    # At equal cards: the mean less the slope at the mean unknown share (-0.1, then +0.1).
+    assert levels["fourteen"]["share"] == pytest.approx(0.45 - 0.5 * -0.1)
+    assert levels["fourteen-lists"]["share"] == pytest.approx(0.65 - 0.5 * 0.1)
+    assert levels["fourteen"]["error"] == pytest.approx(0.03)
+    assert fitted["both homes"]["share"] == pytest.approx((0.5 + 0.6) / 2)
+    assert fitted["both homes"]["error"] == pytest.approx(math.hypot(0.03, 0.04) / 2)
+    assert fitted["decks"] == 4
+    # No deck whose unknown share differs from another's in a reading: nothing to fit.
+    flat = {
+        "fourteen": reading(
+            {"chaos": 0.4, "zombie": 0.5}, nothing, {"chaos": 0.1, "zombie": 0.1}, 0.03
+        )
+    }
+    assert tool.cards(flat, "the network") is None
+
+
+def test_a_reading_of_many_decks_told_by_its_fit_alone(tmp_path: Path) -> None:
+    out = tmp_path / "a"
+    decks = [f"tl-{index:05d}" for index in range(tool.TABLED + 1)]
+    won = {}
+    for index, learner in enumerate(decks):
+        for opponent in decks:
+            if opponent != learner:
+                won[(learner, opponent)] = (index, tool.TABLED + 1 - index, 0)
+    measure(out / "16/fourteen-unseen.json", won)
+    known = {
+        deck: {"the network": 1.0, "fourteen-decks": 1.0 - index / 20, "batch seven": 1.0}
+        for index, deck in enumerate(decks)
+    }
+    (out / tool.KNOWN).write_text(json.dumps({"networks": list(known[decks[0]]), "decks": known}))
+    told = tool.report(out, [16], 520)
+    assert told["points"]["16"]["readings"]["fourteen-unseen"]["pairings"] == len(won)
+    assert told["cards"]["the network"]["decks"] == len(decks)
+    text = tool.shown(told)
+    assert (
+        f"`fourteen-unseen` at 16 (fourteen-decks on the lists unseen): {len(decks)} decks" in text
+    )
+    assert "  the network\n" not in text  # no table of its pairings
+    assert "at equal cards: `fourteen-unseen`" in text
+    assert "fourteen-unseen" in text.splitlines()[2]

@@ -261,6 +261,18 @@ Elo.
      `fourteen-decks` and the cards each network knows are the same for every run on the
      lists: made once (SHARED, analysis/gen-3/from-nothing/fourteen, seed B's readings of
      batch seven) and copied into each run's OUT.
+   - On ground neither trained on (agreed the same day): the network against `fourteen-decks`
+     on every ordered pairing of the 50 lists unseen, 4 games each (the unseen readings'
+     suite; OUT/POINT/fourteen-unseen.json, the column `fourteen-unseen`), and batch seven
+     against it on the same deals once (SHARED). It has no home, but it is not even in cards:
+     `fourteen-decks` trained with 61.8% of their copies on average (29.1% to 87.5%), the
+     network with 95.3% and batch seven with 95.7%. So it is read through the fit below.
+   - The fit of the cards each side knows (agreed the same day): a deck's share in both seats
+     against the share of its copies unknown to `fourteen-decks` less that unknown to the
+     network, its slope pooled within the readings, each its own level, and each reading's
+     share at equal cards, with the mean of the two homes'. It splits a lead into what the
+     cards each side knows give and the rest: the play, and on the homes any difference in
+     what each gets from its home, which this design cannot tell apart.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.

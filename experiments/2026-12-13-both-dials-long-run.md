@@ -91,6 +91,12 @@ Fixed before it runs:
 5. **The network search** at 16,000 updates, as seed B's
    (`experiments/commands/from-nothing-search.sh`), on the deck seed B's search plays, its value
    screens beside it.
+6. **Against `fourteen-decks`**, without a mark, at each point to 16,000 updates (added on
+   2026-12-13, [the run from nothing's readings](2026-12-11-from-nothing-tournament-lists.md)):
+   at both homes and on the lists neither trained on, with the fit of the cards each side
+   knows (`experiments/commands/from-nothing-fourteen.sh`, RUN and OUT naming the run), beside
+   seed B's on the same deals. A cheap reading of how far the run has come at this scale, a
+   few minutes a point.
 
 ## What it decides
 

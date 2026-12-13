@@ -13,10 +13,12 @@ archetypes the tournament lists play, every ordered pairing: against each deck's
 Beside them: against batch seven on the tournament lists (`lists`); against batch seven and
 the student on the lists left out of them only as unofficial, which neither side trained on
 (`unseen`, `unseen-student`); against `fourteen-decks`, a network of fourteen decks of the
-pool, on every ordered pairing of the five of them the network knows (`fourteen`) and of five
-of the network's lists of those archetypes (`fourteen-lists`), with batch seven against it on
-the same deals told once beside each (OUT/fourteen-batch-seven.json,
-OUT/fourteen-lists-batch-seven.json); and against the learner at the point before (`before`).
+pool, on every ordered pairing of the five of them the network knows (`fourteen`), of five
+of the network's lists of those archetypes (`fourteen-lists`) and of the lists unseen
+(`fourteen-unseen`), with batch seven against it on the same deals told once beside each
+(OUT/fourteen-batch-seven.json, OUT/fourteen-lists-batch-seven.json,
+OUT/fourteen-unseen-batch-seven.json); and against the learner at the point before
+(`before`).
 
 A rate is the network's share of a reading's games, a draw counted as half, each pairing
 alike; its standard error the spread of the pairings' shares about it over the square root
@@ -41,7 +43,12 @@ each pairing's share for the network and for batch seven on the same deals, and 
 share in the network's seat, in the other's and in both, in which the deck's own strength
 cancels, as it raises one seat's share as much as it lowers the other's. Beside each deck,
 the share of its card copies each network never trained with, from OUT/fourteen-known.json
-(tools/card_knowledge.py) where it is there.
+(tools/card_knowledge.py) where it is there; a reading of more decks than a table holds is
+told by its fit alone. The fit: a deck's share in both seats against the share of its copies
+unknown to `fourteen-decks` less that unknown to the network, its slope pooled within the
+readings, each its own level, and each reading's share where both sides know as much of a
+deck's cards (at equal cards), with the mean of the two homes'. Its error: the reading's
+beside the slope's, by the reading's mean unknown share.
 """
 
 from __future__ import annotations
@@ -53,7 +60,15 @@ from pathlib import Path
 from typing import Any
 
 MARKED = ("pilots", "batch-seven", "student", "champions")
-BESIDE = ("lists", "unseen", "unseen-student", "fourteen", "fourteen-lists", "before")
+BESIDE = (
+    "lists",
+    "unseen",
+    "unseen-student",
+    "fourteen",
+    "fourteen-lists",
+    "fourteen-unseen",
+    "before",
+)
 NAMES = {
     "pilots": "the pilots",
     "batch-seven": "gen 1 (batch seven)",
@@ -64,6 +79,7 @@ NAMES = {
     "unseen-student": "the student on the lists unseen",
     "fourteen": "fourteen-decks on five of its decks",
     "fourteen-lists": "fourteen-decks on five of the network's lists",
+    "fourteen-unseen": "fourteen-decks on the lists unseen",
     "before": "the point before",
 }
 ERRORS = 2.0
@@ -80,12 +96,16 @@ FOURTEEN_BESIDE = "batch seven against fourteen-decks"
 FOURTEEN_FILES = {
     "fourteen": "fourteen-batch-seven.json",
     "fourteen-lists": "fourteen-lists-batch-seven.json",
+    "fourteen-unseen": "fourteen-unseen-batch-seven.json",
 }
 # The share of each deck's card copies each network trained with (tools/card_knowledge.py),
 # and the labels of the networks in it and in the readings by pairing.
 KNOWN = "fourteen-known.json"
-NETWORK, GEN_1 = "the network", "batch seven"
+NETWORK, GEN_1, FOURTEEN_DECKS = "the network", "batch seven", "fourteen-decks"
 SEATS = ("own", "other", "both")
+# The most decks a reading by pairing is shown with in tables.
+TABLED = 8
+HOMES = ("fourteen", "fourteen-lists")
 Pairings = dict[tuple[str, str], tuple[float, int]]
 
 
@@ -255,6 +275,10 @@ def report(out: Path, points: list[int], duels: int, other: Path | None = None) 
                     point, ours, pairings(out / file), known
                 )
                 break
+    for name in (NETWORK, GEN_1):
+        fitted = cards(told.get("by pairing", {}), name)
+        if fitted:
+            told.setdefault("cards", {})[name] = fitted
     if other is not None:
         told["two runs"] = {}
         for point in points:
@@ -295,6 +319,7 @@ def by_pairing(
             }
             for name, pairs in found.items()
         },
+        "rate": {name: rate(pairs) for name, pairs in found.items()},
         "seats": {name: seats(pairs, decks) for name, pairs in found.items()},
         "unknown": {
             deck: {label: 1 - share for label, share in known[deck].items()}
@@ -304,11 +329,81 @@ def by_pairing(
     }
 
 
+def cards(by: dict[str, dict[str, Any]], name: str) -> dict[str, Any] | None:
+    """The fit of a network's readings by pairing (the module's docstring), where a deck's
+    unknown share varies within some reading."""
+    readings = []
+    for column, found in by.items():
+        seats = found["seats"].get(name, {})
+        decks = [deck for deck in found["decks"] if deck in seats and deck in found["unknown"]]
+        if decks:
+            unknown = found["unknown"]
+            x = [unknown[deck][FOURTEEN_DECKS] - unknown[deck][name] for deck in decks]
+            y = [seats[deck]["both"] for deck in decks]
+            readings.append((column, x, y, found["rate"][name]["error"]))
+
+    def mean(values: list[float]) -> float:
+        return sum(values) / len(values)
+
+    sxx = sum(sum((xi - mean(x)) ** 2 for xi in x) for _, x, _, _ in readings)
+    if sxx == 0:
+        return None
+    sxy = sum(
+        sum((xi - mean(x)) * (yi - mean(y)) for xi, yi in zip(x, y, strict=True))
+        for _, x, y, _ in readings
+    )
+    slope = sxy / sxx
+    residuals = [
+        yi - mean(y) - slope * (xi - mean(x))
+        for _, x, y, _ in readings
+        for xi, yi in zip(x, y, strict=True)
+    ]
+    free = len(residuals) - len(readings) - 1
+    scatter = math.sqrt(sum(r * r for r in residuals) / free) if free > 0 else float("nan")
+    slope_error = scatter / math.sqrt(sxx)
+    levels = {
+        column: {
+            "share": mean(y) - slope * mean(x),
+            "error": math.hypot(error, mean(x) * slope_error),
+            "unknown": mean(x),
+            "reading error": error,
+        }
+        for column, x, y, error in readings
+    }
+    told: dict[str, Any] = {
+        "slope": slope,
+        "slope error": slope_error,
+        "scatter": scatter,
+        "decks": len(residuals),
+        "at equal cards": levels,
+    }
+    if all(home in levels for home in HOMES):
+        # The slope's error enters both homes' levels, each by its mean unknown share.
+        first, second = (levels[column] for column in HOMES)
+        unknown = (first["unknown"] + second["unknown"]) / 2
+        told["both homes"] = {
+            "share": (first["share"] + second["share"]) / 2,
+            "error": math.hypot(
+                math.hypot(first["reading error"], second["reading error"]) / 2,
+                unknown * slope_error,
+            ),
+        }
+    return told
+
+
 def pairing_lines(column: str, found: dict[str, Any]) -> list[str]:
     """A reading by pairing: a table of the pairings for each network, then one by deck."""
     decks = found["decks"]
     games = max(cell["games"] for cell in found["rates"][NETWORK].values())
     width = max(len(deck) for deck in decks) + 2
+    if len(decks) > TABLED:
+        return [
+            "",
+            (
+                f"By pairing, `{column}` at {found['point']} ({NAMES[column]}): {len(decks)}"
+                " decks, told by the fit below (each deck in OUT/report.json)"
+            ),
+        ]
     lines = [
         "",
         f"By pairing, `{column}` at {found['point']} ({NAMES[column]}): the share %, the",
@@ -376,14 +471,15 @@ def millions(value: int) -> str:
 def shown(told: dict[str, Any]) -> str:
     lines = ["The network's share of the games, % ± standard error, each pairing alike", ""]
     columns = [*MARKED, *BESIDE]
-    head = f"{'point':>7} {'duels':>8}  " + "  ".join(f"{name:>14}" for name in columns)
+    wide = max(14, *(len(name) for name in columns))
+    head = f"{'point':>7} {'duels':>8}  " + "  ".join(f"{name:>{wide}}" for name in columns)
     lines += [head, "-" * len(head)]
     for point, found in told["points"].items():
         readings = found["readings"]
         cells = [percent(readings.get(name)) for name in columns]
         lines.append(
             f"{point:>7} {millions(found['duels']):>8}  "
-            + "  ".join(f"{cell:>14}" for cell in cells)
+            + "  ".join(f"{cell:>{wide}}" for cell in cells)
         )
         total = found["champions measured"]
         if "champions" not in readings and total:
@@ -394,7 +490,7 @@ def shown(told: dict[str, Any]) -> str:
         readings = found["readings"]
         lines.append(
             f"{point:>7} {millions(found['duels']):>8}  "
-            + "  ".join(f"{elo(readings.get(name)):>14}" for name in columns)
+            + "  ".join(f"{elo(readings.get(name)):>{wide}}" for name in columns)
         )
     if FOURTEEN_BESIDE in told:
         lines.append("")
@@ -405,6 +501,32 @@ def shown(told: dict[str, Any]) -> str:
             )
     for column, found in told.get("by pairing", {}).items():
         lines += pairing_lines(column, found)
+    if "cards" in told:
+        lines += [
+            "",
+            "The cards each side knows, over the readings by pairing: a deck's share in both seats",
+            "against the share of its copies unknown to fourteen-decks less that unknown to the",
+            "network, and each reading's share at equal cards, %",
+        ]
+        for name, fitted in told["cards"].items():
+            levels = ", ".join(
+                f"`{column}` {100 * level['share']:.1f} ± {100 * level['error']:.1f}"
+                for column, level in fitted["at equal cards"].items()
+            )
+            homes = fitted.get("both homes")
+            lines += [
+                (
+                    f"  {name}: {fitted['slope']:+.2f} ± {fitted['slope error']:.2f} a point of"
+                    f" share unknown ({fitted['decks']} decks, a deck's scatter"
+                    f" {100 * fitted['scatter']:.1f})"
+                ),
+                f"    at equal cards: {levels}"
+                + (
+                    f"; both homes {100 * homes['share']:.1f} ± {100 * homes['error']:.1f}"
+                    if homes
+                    else ""
+                ),
+            ]
     lines += ["", "Marks (the duels to them lie between the two told):"]
     for name, marks in told["marks"].items():
         parts = []
