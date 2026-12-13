@@ -1059,6 +1059,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         duels hold a deck to its cards: the 613 lists hold 52 beyond it (T.G. Striker,
         Nimble Sunfish and Infernity Barrier among them), which play as they are, though a
         seat cannot name them where an effect asks for a card's name (`announce::nameable`).
+        That is seldom asked: no list of the 613 runs a card that names one, and 7 of the
+        pool's 555 decks do; a network naming one of some 4,000 cards would hardly hit.
         So a list for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
         outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
