@@ -64,11 +64,18 @@ def test_each_step_leaves_out_its_lists() -> None:
         record(10, {DARK_MAGICIAN: 39, MIND_CRUSH: 1}, event="Regional - London England"),
         record(11, {DARK_MAGICIAN: 44}, event="WCQ European Championship 2011"),
     ]
-    kept, left, named = tool.selected(records)
+    steps = tool.Steps()
+    kept, left, named = tool.selected(records, steps=steps)
 
     assert [r["deck_id"] for r, _, _ in kept] == ["deck-00001", "deck-00011"]
     assert left == {"whole": 8, "played": 7, "distinct": 6, "official": 3, "names no card": 2}
     assert dict(named) == {MIND_CRUSH: 1}
+    # Left out only as unofficial, kept for the lists unseen.
+    assert [r["deck_id"] for r, _, _ in steps.unofficial] == [
+        "deck-00007",
+        "deck-00008",
+        "deck-00009",
+    ]
 
 
 def test_staged_lists_have_neutral_names_and_no_player(tmp_path: Path) -> None:
@@ -99,6 +106,47 @@ def test_staged_lists_have_neutral_names_and_no_player(tmp_path: Path) -> None:
     (folder / "tl-00999.ydk").write_text("#main\n")
     with pytest.raises(SystemExit):
         tool.stage(source, folder)
+
+
+def test_the_lists_unseen_are_those_left_out_only_as_unofficial(tmp_path: Path) -> None:
+    source = tmp_path / "decks.json"
+    source.write_text(
+        json.dumps(
+            [
+                record(330, {DARK_MAGICIAN: 37, MONSTER_REBORN: 3}),
+                record(331, {DARK_MAGICIAN: 40}, event="Local tournament"),
+                # The first list again at a shop: not distinct, in neither folder.
+                record(332, {DARK_MAGICIAN_PRINTING: 37, MONSTER_REBORN: 3}, event="Shop event"),
+                # Unofficial and naming a card: in neither.
+                record(333, {DARK_MAGICIAN: 39, MIND_CRUSH: 1}, event="Local tournament"),
+                record(334, {DARK_MAGICIAN: 41}, source_type="historical_simulator_tournament"),
+                # Not whole: in neither.
+                record(335, {DARK_MAGICIAN: 39}, event="Local tournament"),
+            ]
+        )
+    )
+    trained, unseen = tmp_path / "lists", tmp_path / "unseen"
+    assert tool.stage(source, trained)["staged"] == 1
+    told = tool.stage_unseen(source, unseen)
+
+    assert tool.staged(trained) == ["tl-00330"]
+    assert tool.staged(unseen) == ["tl-00331", "tl-00334"] and told["staged"] == 2
+    table = (unseen / "lists.tsv").read_text()
+    assert "tl-00331\tdeck-00331\tLocal tournament\t" in table and "Player" not in table
+    assert sorted(tool.load_list(unseen / "tl-00334.ydk")["main"]) == [DARK_MAGICIAN] * 41
+
+    lists = [f"tl-{n:05d}" for n in range(1, 6)]
+    suite = tool.unseen_suite(lists)
+    checked_evaluation_suite(suite)
+    assert [case["learner"] for case in suite["cases"]] == lists
+    for case in suite["cases"]:
+        met = case["opponent"].split(",")
+        assert sorted(met) == [n for n in lists if n != case["learner"]]
+        assert case["games"] == tool.UNSEEN_GAMES and case["opponent_policy"] == "checkpoint"
+    with pytest.raises(SystemExit):
+        tool.unseen_suite(lists, games=3)
+    with pytest.raises(SystemExit):
+        tool.unseen_suite(lists[:1])
 
 
 def test_a_champion_plays_the_deals_of_its_pairings() -> None:

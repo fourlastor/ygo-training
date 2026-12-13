@@ -10,8 +10,9 @@ learner's checkpoint after POINT updates in the network's seat. On the pool's li
 archetypes the tournament lists play, every ordered pairing: against each deck's pilot
 (`pilots`), batch seven's network, gen 1 (`batch-seven`), gen 2's student (`student`) and gen
 2's champions, each in the pairings where the other seat plays its deck (`champion-DECK`).
-Beside them: against batch seven on the tournament lists (`lists`) and against the learner
-at the point before (`before`).
+Beside them: against batch seven on the tournament lists (`lists`); against batch seven and
+the student on the lists left out of them only as unofficial, which neither side trained on
+(`unseen`, `unseen-student`); and against the learner at the point before (`before`).
 
 A rate is the network's share of a reading's games, a draw counted as half, each pairing
 alike; its standard error the spread of the pairings' shares about it over the square root
@@ -41,13 +42,15 @@ from pathlib import Path
 from typing import Any
 
 MARKED = ("pilots", "batch-seven", "student", "champions")
-BESIDE = ("lists", "before")
+BESIDE = ("lists", "unseen", "unseen-student", "before")
 NAMES = {
     "pilots": "the pilots",
     "batch-seven": "gen 1 (batch seven)",
     "student": "gen 2's student",
     "champions": "gen 2's champions",
     "lists": "batch seven on the lists",
+    "unseen": "batch seven on the lists unseen",
+    "unseen-student": "the student on the lists unseen",
     "before": "the point before",
 }
 ERRORS = 2.0

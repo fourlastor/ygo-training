@@ -15,7 +15,7 @@ a larger entropy bonus, agreed the same day; L by the gap to the first choice to
 and F, added the same day; seed A held, agreed the same day, until
 [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
 have read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had
-read)
+read; the lists neither side trained on read beside the others, agreed the same day)
 
 **Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
 seed B's network search have read: whether the chain windows with nothing to answer make a
@@ -189,6 +189,28 @@ Elo.
 2. **Beside, without a mark.**
    - Against batch seven on the training lists: each list against 8 others drawn by this
      record's seed, a game from each seat (9,808 games).
+   - Against batch seven and gen 2's student on lists neither side trained on (agreed on
+     2026-12-13): the 50 lists of the collection left out only as unofficial, none naming a
+     card (`tools/tournament_lists.py stage-unseen`), staged outside the repository as the
+     training lists are and named only for these measures. They were played from October 2010
+     to July 2011, 46 at local events (35 of them at two in Japan) and 4 at an event played on
+     a simulator. Each against every other, 4 games, two from each seat (9,800 games).
+     - Both sides know their cards as well: 95.6% of their cards' copies are of cards the
+       training lists hold, 95.7% of cards batch seven's pool holds. The pool's 17 decks read
+       on hold 92.8% of cards the training lists hold, and the training lists 93.4% of cards
+       the pool holds.
+     - They are built as the training lists are. A list's Jaccard index (its Main and Extra
+       Deck's cards) with its nearest training list is 0.65 at the median, against 0.80 for a
+       training list with its nearest other; with its nearest deck of the pool, 0.40, where
+       the training lists lie from the pool. So the reading tells how much of the network's
+       lead on its training lists comes from having trained on those lists, not where it
+       stands on decks foreign to both.
+     - No set at hand is foreign to both and known as well by both. Rogue Duelist's decks,
+       the boss decks of Sands of the Duel and the two decks without a card that names a card
+       among the nine kept out of batch seven's pool lie far from both, but batch seven knows
+       80% to 94% of their cards' copies against 28% to 51%. The 32 decks held out of gen 2's
+       champions and student are not foreign to gen 1: batch seven trained on them, and the
+       student began from it.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.
@@ -324,7 +346,9 @@ number.
 - `tools/tournament_lists.py`: DuelingMeta's events fetched (`fetch`), the selection from
   both sources, the staging under neutral names (`stage`, `--duelingmeta`), the pool decks
   nearest each list (`nearest`), and the readings' suites (`suites`). A champion's suite is
-  played on the deals its pairings have against the other opponents.
+  played on the deals its pairings have against the other opponents. The lists left out only
+  as unofficial staged apart (`stage-unseen`) and their suite (`unseen-suite`), added on
+  2026-12-13.
 - `experiments/commands/from-nothing.sh`: the run (`run`, to LAST updates of the learner;
   with HOURS a part stops after so many hours, so a queue's chain of parts makes it whatever
   its pace), its measures at the points it has made with the confirmations and the drawn

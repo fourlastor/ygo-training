@@ -27,7 +27,9 @@
 # decks read on, GAMES games each, against batch seven's network, gen 2's student (STUDENT), each
 # deck's own pilot, and each champion of gen 2 (CHAMPIONS/DECK-clusters-mean/960.pt) in the
 # pairings where the other seat plays its deck; beside them, against batch seven on the
-# tournament lists, and against the learner at the point before on the pairings. An opponent
+# tournament lists, against batch seven and the student on the lists left out of LISTS only as
+# unofficial (UNSEEN, where it holds any), and against the learner at the point before on the
+# pairings. An opponent
 # not there yet (the student before it is measured) is left for a later measure, as is a
 # file whose case failed. Into OUT/POINT/OPPONENT.json, AT_ONCE measures at a time. Then each
 # mark met on those deals and not yet confirmed (tools/from_nothing_report.py --to-confirm)
@@ -69,6 +71,12 @@ OUT=${OUT:-analysis/gen-3/from-nothing/seed-$SEED}
 LOGS=${LOGS:-$OUT/logs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 SUITES=${SUITES:-analysis/gen-3/from-nothing/suites}
+# The lists left out of LISTS only as unofficial, naming no card (tools/tournament_lists.py
+# stage-unseen): neither the network nor gen 1 and gen 2 trained on them, and both know their
+# cards as well (experiments/2026-12-11-from-nothing-tournament-lists.md, agreed on
+# 2026-12-13). Read beside the others without a mark; empty, or a folder with no list staged,
+# reads none.
+UNSEEN=${UNSEEN-$HOME/ygo-training/tournament-lists-2011-unseen}
 DEVICE=${DEVICE:-cuda}
 # Options of `train` that make another network than 7M, given to every run of the learner.
 NETWORK=${NETWORK:-}
@@ -167,6 +175,10 @@ if ! ls "$LISTS"/tl-*.ydk > /dev/null 2>&1; then
 fi
 export YGO_EXTRA_DECKS=$LISTS
 decks=$(cd "$LISTS" && ls tl-*.ydk | sed 's/\.ydk$//' | paste -sd, -)
+unseen=
+if [ -n "$UNSEEN" ] && ls "$UNSEEN"/tl-*.ydk > /dev/null 2>&1; then
+  unseen=$UNSEEN
+fi
 learner=$RUN
 ((OF == 1)) || learner=$RUN/r$((OF - 1))
 
@@ -368,6 +380,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     "${python[@]}" tools/tournament_lists.py suites "$LISTS" "$SUITES" --games "$GAMES" \
       --each "$EACH" --seed "$SUITE_SEED" "${read_on[@]}"
   fi
+  if [ -n "$unseen" ] && [ ! -f "$SUITES/unseen.json" ]; then
+    "${python[@]}" tools/tournament_lists.py unseen-suite "$unseen" "$SUITES"
+  fi
   AT_ONCE_STOP=$STOP_FILE
   # shellcheck source=experiments/commands/at-once.sh
   source "$here/at-once.sh"
@@ -383,6 +398,24 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     if have "$BATCH_SEVEN"; then
       played "$at/lists" "$SUITES/lists.json" "$SUITE_SEED" "$network" \
         --opponent-checkpoint "$BATCH_SEVEN" "${play[@]}"
+    fi
+    if [ -n "$unseen" ]; then
+      # Its lists named for its own measures alone, each begun as it is named here: the run
+      # and every other measure see the decks they always saw.
+      export YGO_EXTRA_DECKS=$LISTS:$unseen
+      for opponent in batch-seven student; do
+        held=$BATCH_SEVEN
+        name=unseen
+        if [ "$opponent" = student ]; then
+          held=$STUDENT
+          name=unseen-student
+        fi
+        if have "$held"; then
+          played "$at/$name" "$SUITES/unseen.json" "$SUITE_SEED" "$network" \
+            --opponent-checkpoint "$held" "${play[@]}"
+        fi
+      done
+      export YGO_EXTRA_DECKS=$LISTS
     fi
     if [ -n "$before" ] && ((${#play[@]} == 0)); then
       played "$at/before" "$SUITES/pairings.json" "$SUITE_SEED" "$network" \

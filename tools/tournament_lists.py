@@ -27,6 +27,12 @@ end at 515), its placing the site's place (9 for the 9th to the 16th). FOLDER is
   update some four times as long.
 Told: how many lists each step leaves, and the cards that name a card.
 
+`stage-unseen SOURCE FOLDER [--duelingmeta EVENTS]`: the lists left out only as unofficial,
+those that pass every other step and name no card, written to FOLDER as `stage` writes the
+lists the run trains: lists of 2010-11 that neither the run nor the pool's networks trained
+on, of cards both know as well (agreed on 2026-12-13). FOLDER is another than the run's, so
+that its lists are only named where a reading plays them.
+
 `nearest FOLDER`: each staged list's nearest deck of the pool, by the Jaccard index of their
 Main Decks' cards (printings read as their cards), and how many lists are nearest each, the
 decks the run is read on (`READ_ON`) first.
@@ -45,11 +51,19 @@ decks the run is read on (`READ_ON`) first.
   from each, against the checkpoint held.
 With `--read-on`, the pairings of those decks alone, for a trial.
 
+`unseen-suite FOLDER OUT`: OUT/unseen.json, each list `stage-unseen` wrote to FOLDER against
+every other, UNSEEN_GAMES games each, the seats in turn, against the checkpoint held: a case
+for each list in the network's seat, its games enough for a case to fill a measure's round.
+
     uv run python tools/tournament_lists.py fetch ~/ygo-training/duelingmeta-2010-11
     uv run python tools/tournament_lists.py stage analysis/meta-decks-2011/decks.json \\
         ~/ygo-training/tournament-lists-2011 --duelingmeta ~/ygo-training/duelingmeta-2010-11
     uv run python tools/tournament_lists.py suites ~/ygo-training/tournament-lists-2011 \\
         analysis/gen-3/from-nothing/suites
+    uv run python tools/tournament_lists.py stage-unseen analysis/meta-decks-2011/decks.json \\
+        ~/ygo-training/tournament-lists-2011-unseen
+    uv run python tools/tournament_lists.py unseen-suite \\
+        ~/ygo-training/tournament-lists-2011-unseen analysis/gen-3/from-nothing/suites
 """
 
 from __future__ import annotations
@@ -120,6 +134,7 @@ AGENT = "Mozilla/5.0 (compatible; tournament-lists)"
 ONLINE = re.compile(r"online", re.IGNORECASE)
 GAMES = 16
 EACH = 8
+UNSEEN_GAMES = 4
 SEED = 2012
 STEPS = ("whole", "played", "distinct", "official", "names no card")
 
@@ -169,7 +184,9 @@ Key = tuple[tuple[tuple[int, int], ...], tuple[tuple[int, int], ...]]
 
 class Steps:
     """The steps a list passes to be staged (`STEPS`), in order. The lists seen are kept from
-    one source to the next, so a list is distinct of every list before it in either."""
+    one source to the next, so a list is distinct of every list before it in either. Those
+    left out only as unofficial, naming no card, are kept in `unofficial`, as `run` keeps
+    those it stages."""
 
     def __init__(self, policies: Path = POLICIES) -> None:
         self.kinds = card_kinds(policies)
@@ -178,6 +195,7 @@ class Steps:
         self.alias = aliases(policies)
         self.seen: set[Key] = set()
         self.naming: dict[int, bool] = {}
+        self.unofficial: list[tuple[Any, Counter[int], Counter[int]]] = []
 
     def card(self, code: int) -> int:
         return self.alias.get(code, code)
@@ -218,10 +236,12 @@ class Steps:
                 continue
             self.seen.add(key)
             left["distinct"] += 1
+            naming_here = sorted({self.card(code) for code in codes if self.names(code)})
             if not at_official:
+                if not naming_here:
+                    self.unofficial.append((record, main, extra))
                 continue
             left["official"] += 1
-            naming_here = sorted({self.card(code) for code in codes if self.names(code)})
             if naming_here:
                 named.update(naming_here)
                 continue
@@ -359,16 +379,13 @@ def clean(text: Any) -> str:
     return " ".join(str(text or "").split())
 
 
-def stage(
-    source: Path, folder: Path, policies: Path = POLICIES, events: Path | None = None
-) -> dict[str, Any]:
-    """Write the lists the run trains into FOLDER, the collection's and, with EVENTS, then
-    DuelingMeta's; and what was left at each step of each."""
-    records = json.loads(source.read_text(encoding="utf-8"))
-    steps = Steps(policies)
-    names = card_names(policies)
-    kept, left, named = selected(records, policies, steps)
-    rows = [
+Row = tuple[str, Any, Any, Any, Any, Any, Counter[int], Counter[int]]
+
+
+def collection_rows(kept: list[tuple[dict[str, Any], Counter[int], Counter[int]]]) -> list[Row]:
+    """The collection's lists as they are staged: name, record, event, date, placing, source
+    page, Main and Extra Deck."""
+    return [
         (
             list_name(record),
             record["deck_id"],
@@ -381,6 +398,52 @@ def stage(
         )
         for record, main, extra in kept
     ]
+
+
+def duelingmeta_rows(kept: list[tuple[dict[str, Any], Counter[int], Counter[int]]]) -> list[Row]:
+    """DuelingMeta's lists as they are staged, as `collection_rows`."""
+    return [
+        (
+            record["name"],
+            record["record"],
+            record["event"],
+            record["date"],
+            record["placing"],
+            record["source"],
+            main,
+            extra,
+        )
+        for record, main, extra in kept
+    ]
+
+
+def written(folder: Path, rows: list[Row]) -> None:
+    """Each row's list into FOLDER as `NAME.ydk`, and FOLDER/lists.tsv; refused where two
+    lists would have one name or FOLDER holds a list the rows do not."""
+    names = [row[0] for row in rows]
+    if len(set(names)) != len(names):
+        raise SystemExit("two lists would be staged under one name")
+    folder.mkdir(parents=True, exist_ok=True)
+    stale = {path.stem for path in folder.glob("tl-*.ydk")} - set(names)
+    if stale:
+        raise SystemExit(f"{folder} holds lists this staging does not: {sorted(stale)[:5]}")
+    table = ["name\trecord\tevent\tdate\tplacing\tsource"]
+    for name, record, event, date, placing, url, main, extra in rows:
+        (folder / f"{name}.ydk").write_text(ydk(main, extra, record), encoding="utf-8")
+        table.append("\t".join(clean(value) for value in (name, record, event, date, placing, url)))
+    (folder / "lists.tsv").write_text("\n".join(table) + "\n", encoding="utf-8")
+
+
+def stage(
+    source: Path, folder: Path, policies: Path = POLICIES, events: Path | None = None
+) -> dict[str, Any]:
+    """Write the lists the run trains into FOLDER, the collection's and, with EVENTS, then
+    DuelingMeta's; and what was left at each step of each."""
+    records = json.loads(source.read_text(encoding="utf-8"))
+    steps = Steps(policies)
+    names = card_names(policies)
+    kept, left, named = selected(records, policies, steps)
+    rows = collection_rows(kept)
     told: dict[str, Any] = {
         "records": len(records),
         "left": left,
@@ -389,19 +452,7 @@ def stage(
     if events is not None:
         theirs = duelingmeta(events)
         kept_theirs, left_theirs, named_theirs = steps.run(theirs)
-        rows += [
-            (
-                record["name"],
-                record["record"],
-                record["event"],
-                record["date"],
-                record["placing"],
-                record["source"],
-                main,
-                extra,
-            )
-            for record, main, extra in kept_theirs
-        ]
+        rows += duelingmeta_rows(kept_theirs)
         told["duelingmeta"] = {
             "events": len({record["source"] for record, _, _ in theirs}),
             "of the circuit": len({record["source"] for record, _, at in theirs if at}),
@@ -412,18 +463,28 @@ def stage(
             },
             "staged": len(kept_theirs),
         }
-    written = [row[0] for row in rows]
-    if len(set(written)) != len(written):
-        raise SystemExit("two lists would be staged under one name")
-    folder.mkdir(parents=True, exist_ok=True)
-    stale = {path.stem for path in folder.glob("tl-*.ydk")} - set(written)
-    if stale:
-        raise SystemExit(f"{folder} holds lists this staging does not: {sorted(stale)[:5]}")
-    table = ["name\trecord\tevent\tdate\tplacing\tsource"]
-    for name, record, event, date, placing, url, main, extra in rows:
-        (folder / f"{name}.ydk").write_text(ydk(main, extra, record), encoding="utf-8")
-        table.append("\t".join(clean(value) for value in (name, record, event, date, placing, url)))
-    (folder / "lists.tsv").write_text("\n".join(table) + "\n", encoding="utf-8")
+    written(folder, rows)
+    told["staged"] = len(rows)
+    return told
+
+
+def stage_unseen(
+    source: Path, folder: Path, policies: Path = POLICIES, events: Path | None = None
+) -> dict[str, Any]:
+    """Write the lists left out only as unofficial, naming no card, into FOLDER, as `stage`
+    writes the lists the run trains: the collection's and, with EVENTS, then DuelingMeta's,
+    through the same steps in the same order; and how many there are of each."""
+    records = json.loads(source.read_text(encoding="utf-8"))
+    steps = Steps(policies)
+    selected(records, policies, steps)
+    rows = collection_rows(steps.unofficial)
+    told: dict[str, Any] = {"records": len(records), "collection": len(rows)}
+    if events is not None:
+        steps.unofficial = []
+        steps.run(duelingmeta(events))
+        rows += duelingmeta_rows(steps.unofficial)
+        told["duelingmeta"] = len(steps.unofficial)
+    written(folder, rows)
     told["staged"] = len(rows)
     return told
 
@@ -533,6 +594,29 @@ def suites(
     return made
 
 
+def unseen_suite(lists: list[str], games: int = UNSEEN_GAMES) -> dict[str, Any]:
+    """The suite of the lists `stage-unseen` staged: each against every other, GAMES games
+    each, the seats in turn, against the checkpoint held."""
+    if games < 2 or games % 2:
+        raise SystemExit(f"a pairing plays an even number of games, not {games}")
+    if len(lists) < 2:
+        raise SystemExit("the lists unseen are read two at least")
+    return {
+        "name": "from-nothing-unseen",
+        "primary": f"{lists[0]}-vs-unseen",
+        "cases": [
+            {
+                "name": f"{name}-vs-unseen",
+                "learner": name,
+                "opponent": ",".join(other for other in lists if other != name),
+                "opponent_policy": "checkpoint",
+                "games": games,
+            }
+            for name in lists
+        ],
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -542,6 +626,10 @@ def main() -> None:
     staging.add_argument("source", type=Path)
     staging.add_argument("folder", type=Path)
     staging.add_argument("--duelingmeta", type=Path, help="a folder of DuelingMeta's events")
+    unseen = commands.add_parser("stage-unseen")
+    unseen.add_argument("source", type=Path)
+    unseen.add_argument("folder", type=Path)
+    unseen.add_argument("--duelingmeta", type=Path, help="a folder of DuelingMeta's events")
     near = commands.add_parser("nearest")
     near.add_argument("folder", type=Path)
     made = commands.add_parser("suites")
@@ -551,6 +639,10 @@ def main() -> None:
     made.add_argument("--each", type=int, default=EACH)
     made.add_argument("--seed", type=int, default=SEED)
     made.add_argument("--read-on", help="the decks read on, by commas (default: READ_ON)")
+    unseen_made = commands.add_parser("unseen-suite")
+    unseen_made.add_argument("folder", type=Path)
+    unseen_made.add_argument("out", type=Path)
+    unseen_made.add_argument("--games", type=int, default=UNSEEN_GAMES)
     args = parser.parse_args()
     if args.command == "fetch":
         chosen = fetch(args.folder)
@@ -559,6 +651,16 @@ def main() -> None:
         print(f"{len(chosen)} events written to {args.folder}")
     elif args.command == "stage":
         print(json.dumps(stage(args.source, args.folder, events=args.duelingmeta), indent=2))
+    elif args.command == "stage-unseen":
+        print(json.dumps(stage_unseen(args.source, args.folder, events=args.duelingmeta), indent=2))
+    elif args.command == "unseen-suite":
+        lists = staged(args.folder)
+        if not lists:
+            raise SystemExit(f"no list is staged in {args.folder}")
+        args.out.mkdir(parents=True, exist_ok=True)
+        suite = unseen_suite(lists, args.games)
+        (args.out / "unseen.json").write_text(json.dumps(suite, indent=2) + "\n", encoding="utf-8")
+        print(f"{len(lists)} lists; {args.out / 'unseen.json'} written")
     elif args.command == "nearest":
         found = nearest(args.folder)
         print(json.dumps({key: found[key] for key in ("read on", "others")}, indent=2))
