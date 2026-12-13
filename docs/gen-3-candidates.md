@@ -1009,6 +1009,31 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       yardstick, at matched variety. That is 28 at gen 3's home, on strong lists; beside 28
       on the pool's decks, it would tell whether the decks' strength bears on the speed.
 
+## Once the recipe is settled
+
+30. **More cards than strong decks hold.**
+    - Noted on 2026-12-13, not for now: the recipe and its candidates come first, longer
+      runs and more decks after.
+    - Why. Gen 3 trains on strong decks by design (26), and strength gathers on few cards:
+      the 613 lists hold 648 different cards, where the pool's 546 decks hold 3,265. Their
+      side decks, which the staged lists leave out, add little: in the 209 staged lists
+      from the collection (the other 404 are DuelingMeta's, not read), the side decks hold
+      61 cards their Main and Extra Decks do not, 17 of them outside the pool, in 560 of
+      their 3,077 copies. Lists placed at events run out long before the cards do.
+    - Ways, none designed:
+      - Other formats played under the same rules, each with its own strong decks and
+        cards. Cards beyond the pool would need the cards a seat may name to cover them
+        (`announce::nameable`, the pool's cards since 2026-11-12).
+      - Weaker decks for breadth beside the strong for play, at a share and in a seat to be
+        read: a weak opponent rewards plays a strong one punishes (26).
+      - A network that reads a card it never trained with, as format 16 tells a card's
+        description and hides the identity of every card not trained on: not told apart on
+        decks outside training at thirteen decks' scale (+0.5 ± 0.5, 2026-10-18). The cards
+        each side knows now give a cheap measure of it: about 0.2 points of share for each
+        point of a deck's copies a side never trained with, read on `fourteen-decks`
+        against seed B (2026-12-13, `tools/card_knowledge.py`).
+      - Decks built by a program for strength, the most open of them.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
