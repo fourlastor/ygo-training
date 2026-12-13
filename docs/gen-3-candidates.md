@@ -999,6 +999,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       fourteen lists, a few minutes a point, as against `fourteen-decks` now
       (`experiments/commands/from-nothing-fourteen.sh`, agreed on 2026-12-13). The deciding
       test of gen 3's champions against gen 2's stays as it is (28).
+    - Two uses, told apart the same day. Between gen 3's recipes, in relative terms: each
+      run read against the yardstick, and the differences between the runs read, not any
+      one reading's level. Made for its fourteen lists alone, the yardstick specialises on
+      them, at home there as `fourteen-decks` and seed B are on theirs, but for runs on the
+      same lists that offset is the same and cancels.
+    - Between gen 3's recipe and October's, the offset counts, and needs a calibration: one
+      model of gen 3's recipe, made once on the same fourteen lists and read against the
+      yardstick, at matched variety. That is 28 at gen 3's home, on strong lists; beside 28
+      on the pool's decks, it would tell whether the decks' strength bears on the speed.
 
 ## An extension of a generation, not a priority
 
