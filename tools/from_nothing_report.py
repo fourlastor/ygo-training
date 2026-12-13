@@ -35,6 +35,13 @@ against it drew their answers (OUT/POINT/sampled/OPPONENT.json, the pilots as th
 rates are told beside its first choice's, and whether any falls on the other side of half.
 With OTHER, the other seed's OUT: at each point both made, this run's rate against batch
 seven less the other's, each pairing on the same deals.
+
+The readings against `fourteen-decks` are told by pairing too, at the last point measured:
+each pairing's share for the network and for batch seven on the same deals, and by deck its
+share in the network's seat, in the other's and in both, in which the deck's own strength
+cancels, as it raises one seat's share as much as it lowers the other's. Beside each deck,
+the share of its card copies each network never trained with, from OUT/fourteen-known.json
+(tools/card_knowledge.py) where it is there.
 """
 
 from __future__ import annotations
@@ -74,6 +81,11 @@ FOURTEEN_FILES = {
     "fourteen": "fourteen-batch-seven.json",
     "fourteen-lists": "fourteen-lists-batch-seven.json",
 }
+# The share of each deck's card copies each network trained with (tools/card_knowledge.py),
+# and the labels of the networks in it and in the readings by pairing.
+KNOWN = "fourteen-known.json"
+NETWORK, GEN_1 = "the network", "batch seven"
+SEATS = ("own", "other", "both")
 Pairings = dict[tuple[str, str], tuple[float, int]]
 
 
@@ -232,6 +244,17 @@ def report(out: Path, points: list[int], duels: int, other: Path | None = None) 
             beside[column] = rate(found)
     if beside:
         told[FOURTEEN_BESIDE] = beside
+    known = {}
+    if (out / KNOWN).is_file():
+        known = json.loads((out / KNOWN).read_text(encoding="utf8"))["decks"]
+    for column, file in FOURTEEN_FILES.items():
+        for point in reversed(points):
+            ours = pairings(out / str(point) / f"{column}.json")
+            if ours:
+                told.setdefault("by pairing", {})[column] = by_pairing(
+                    point, ours, pairings(out / file), known
+                )
+                break
     if other is not None:
         told["two runs"] = {}
         for point in points:
@@ -240,6 +263,98 @@ def report(out: Path, points: list[int], duels: int, other: Path | None = None) 
             if ours and theirs:
                 told["two runs"][str(point)] = difference(ours, theirs)
     return told
+
+
+def seats(found: Pairings, decks: list[str]) -> dict[str, dict[str, float]]:
+    """Each deck's share in the network's seat (the pairings it plays the deck in) and in the
+    other's (those the other seat plays it in), each pairing alike, and their mean."""
+    told = {}
+    for deck in decks:
+        own = [found[(deck, other)][0] for other in decks if (deck, other) in found]
+        theirs = [found[(other, deck)][0] for other in decks if (other, deck) in found]
+        if own and theirs:
+            mine, others = sum(own) / len(own), sum(theirs) / len(theirs)
+            told[deck] = {"own": mine, "other": others, "both": (mine + others) / 2}
+    return told
+
+
+def by_pairing(
+    point: int, ours: Pairings, theirs: Pairings | None, known: dict[str, dict[str, float]]
+) -> dict[str, Any]:
+    """A reading against `fourteen-decks` by pairing: the network's and batch seven's share of
+    each pairing, by deck in each seat, and the share of each deck unknown to each network."""
+    decks = list(dict.fromkeys(deck for pairing in ours for deck in pairing))
+    found = {NETWORK: ours} | ({GEN_1: theirs} if theirs else {})
+    return {
+        "point": point,
+        "decks": decks,
+        "rates": {
+            name: {
+                f"{a} vs {b}": {"rate": share, "games": games}
+                for (a, b), (share, games) in pairs.items()
+            }
+            for name, pairs in found.items()
+        },
+        "seats": {name: seats(pairs, decks) for name, pairs in found.items()},
+        "unknown": {
+            deck: {label: 1 - share for label, share in known[deck].items()}
+            for deck in decks
+            if deck in known
+        },
+    }
+
+
+def pairing_lines(column: str, found: dict[str, Any]) -> list[str]:
+    """A reading by pairing: a table of the pairings for each network, then one by deck."""
+    decks = found["decks"]
+    games = max(cell["games"] for cell in found["rates"][NETWORK].values())
+    width = max(len(deck) for deck in decks) + 2
+    lines = [
+        "",
+        f"By pairing, `{column}` at {found['point']} ({NAMES[column]}): the share %, the",
+        (
+            f"network's deck in rows and fourteen-decks' in columns; a pairing {games} games,"
+            f" ± about {100 * math.sqrt(0.25 / games):.1f}"
+        ),
+    ]
+    for name, cells in found["rates"].items():
+        lines += [f"  {name}", f"  {'':>{width}}" + "".join(f"{deck:>{width}}" for deck in decks)]
+        for row in decks:
+            shares = [cells.get(f"{row} vs {deck}") for deck in decks]
+            lines.append(
+                f"  {row:>{width}}"
+                + "".join(
+                    f"{100 * cell['rate']:>{width}.1f}" if cell else f"{'-':>{width}}"
+                    for cell in shares
+                )
+            )
+    names = list(found["seats"])
+    knowers = list(next(iter(found["unknown"].values()), {}))
+    lines += [
+        "  By deck: the share % in its own seat, in the other's and in both, where its strength",
+        "  cancels" + ("; the share % of its copies unknown to each network" if knowers else ""),
+        f"  {'':>{width}}"
+        + "".join(f"{name:>18}" for name in names)
+        + (f"  {'unknown to':<{sum(len(label) + 2 for label in knowers)}}" if knowers else ""),
+        f"  {'':>{width}}"
+        + "".join(f"{seat:>6}" for _ in names for seat in SEATS)
+        + ("  " + "".join(f"{label:>{len(label) + 2}}" for label in knowers) if knowers else ""),
+    ]
+    for deck in decks:
+        line = f"  {deck:>{width}}"
+        for name in names:
+            seat = found["seats"][name].get(deck)
+            line += "".join(f"{100 * seat[part]:>6.1f}" for part in SEATS) if seat else f"{'-':>18}"
+        if knowers:
+            unknown = found["unknown"].get(deck)
+            line += "  " + "".join(
+                f"{100 * unknown[label]:>{len(label) + 2}.1f}"
+                if unknown
+                else f"{'-':>{len(label) + 2}}"
+                for label in knowers
+            )
+        lines.append(line)
+    return lines
 
 
 def percent(reading: dict[str, float] | None) -> str:
@@ -288,6 +403,8 @@ def shown(told: dict[str, Any]) -> str:
                 f"Batch seven against fourteen-decks on the same deals as `{column}`: "
                 f"{percent(found)} (in Elo {elo(found)})"
             )
+    for column, found in told.get("by pairing", {}).items():
+        lines += pairing_lines(column, found)
     lines += ["", "Marks (the duels to them lie between the two told):"]
     for name, marks in told["marks"].items():
         parts = []

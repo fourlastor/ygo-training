@@ -246,6 +246,21 @@ Elo.
        `fourteen-decks` on the same deals once beside (OUT/fourteen-lists-batch-seven.json).
      - With the first, it tells whether the two homes weigh the same: what the network
        loses at the home of `fourteen-decks`, beside what it gains at its own.
+   - Both told by pairing too (agreed the same day), at the last point measured: each
+     pairing's share for the network and for batch seven, and by deck its share in the
+     network's seat, in the other's and in both, in which the deck's own strength cancels.
+     Beside each deck, the share of its card copies each network never trained with
+     (`tools/card_knowledge.py`, OUT/fourteen-known.json): the network trained on the
+     lists, `fourteen-decks` on its fourteen decks, batch seven on the decks of its
+     clusters (`data/deck-clusters/batch-seven.json`). It tells how much the cards a network
+     does not know weigh on its result: at the home of `fourteen-decks` they are all the
+     network's, at the network's nearly all those of `fourteen-decks`.
+   - Kept as a cheap reading of every run on the lists, the dials' and the long run's too
+     (agreed the same day): a run's own measures alone, two a point of some two minutes each,
+     `RUN` and `OUT` naming a run that is not a seed's. Batch seven's readings against
+     `fourteen-decks` and the cards each network knows are the same for every run on the
+     lists: made once (SHARED, analysis/gen-3/from-nothing/fourteen, seed B's readings of
+     batch seven) and copied into each run's OUT.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.

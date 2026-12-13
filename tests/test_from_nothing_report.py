@@ -222,3 +222,68 @@ def test_batch_seven_beside_only_where_it_is_measured(tmp_path: Path) -> None:
     told = tool.report(out, [16], 520)
     assert list(told[tool.FOURTEEN_BESIDE]) == ["fourteen-lists"]
     assert "same deals as `fourteen`:" not in tool.shown(told)
+
+
+def test_fourteen_by_pairing_with_the_cards_each_network_never_trained_with(
+    tmp_path: Path,
+) -> None:
+    out = tmp_path / "a"
+    # Chaos the stronger deck: 6 of 8 against zombie, 2 of 8 where zombie meets it; mirrors
+    # at half. An earlier point is not told by pairing.
+    won = {
+        ("chaos", "chaos"): (4, 4, 0),
+        ("chaos", "zombie"): (6, 2, 0),
+        ("zombie", "chaos"): (2, 6, 0),
+        ("zombie", "zombie"): (4, 4, 0),
+    }
+    measure(out / "8/fourteen-lists.json", every(1, 7))
+    measure(out / "16/fourteen-lists.json", won)
+    measure(out / "fourteen-lists-batch-seven.json", every(3, 5))
+    known = {
+        "chaos": {"the network": 1.0, "fourteen-decks": 0.75, "batch seven": 0.9},
+        "zombie": {"the network": 1.0, "fourteen-decks": 1.0, "batch seven": 1.0},
+    }
+    (out / tool.KNOWN).write_text(json.dumps({"networks": list(known["chaos"]), "decks": known}))
+
+    told = tool.report(out, [8, 16], 520)
+    assert "fourteen" not in told["by pairing"]
+    found = told["by pairing"]["fourteen-lists"]
+    assert found["point"] == 16 and found["decks"] == ["chaos", "zombie"]
+    assert found["rates"]["the network"]["chaos vs zombie"] == {"rate": 0.75, "games": 8}
+    # The deck's strength raises its own seat as much as it lowers the other: both at half.
+    seats = found["seats"]["the network"]
+    assert seats["chaos"] == pytest.approx({"own": 0.625, "other": 0.375, "both": 0.5})
+    assert seats["zombie"] == pytest.approx({"own": 0.375, "other": 0.625, "both": 0.5})
+    assert found["seats"]["batch seven"]["chaos"]["both"] == pytest.approx(3 / 8)
+    assert found["unknown"]["chaos"]["fourteen-decks"] == pytest.approx(0.25)
+
+    lines = tool.shown(told).splitlines()
+    assert any("By pairing, `fourteen-lists` at 16" in line for line in lines)
+    assert any("a pairing 8 games, ± about 17.7" in line for line in lines)
+    # The rows of chaos, not the tables' headings that name it first.
+    rows = [line.split() for line in lines if line.split()[:1] == ["chaos"]]
+    rows = [row for row in rows if row[1] != "zombie"]
+    assert rows[0] == ["chaos", "50.0", "75.0"]  # the network's pairings
+    assert rows[1] == ["chaos", "37.5", "37.5"]  # batch seven's
+    assert rows[2] == [
+        "chaos",
+        "62.5",
+        "37.5",
+        "50.0",
+        "37.5",
+        "37.5",
+        "37.5",
+        "0.0",
+        "25.0",
+        "10.0",
+    ]
+
+
+def test_by_pairing_without_the_cards_known(tmp_path: Path) -> None:
+    out = tmp_path / "a"
+    measure(out / "16/fourteen.json", every(3, 5))
+    told = tool.report(out, [16], 520)
+    found = told["by pairing"]["fourteen"]
+    assert found["unknown"] == {} and list(found["seats"]) == ["the network"]
+    text = tool.shown(told)
+    assert "unknown" not in text and "By pairing, `fourteen` at 16" in text
