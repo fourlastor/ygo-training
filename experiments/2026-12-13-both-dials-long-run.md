@@ -78,7 +78,10 @@ Fixed before it runs:
 2. **At play**, paired with seed B pairing by pairing at each point, at its first choice, each
    suite alike, paying or costing at twice the error; the second deals where a mark is
    confirmed; the drawn answers at 4,000 and 16,000. Beside it, what each dial alone gained
-   against seed B from 500 to 4,000 updates.
+   against seed B from 500 to 4,000 updates; and, without a mark, the same on the lists neither
+   side trained on, against batch seven and gen 2's student, measured once the run has made its
+   16,000 updates (added on 2026-12-13,
+   [the run from nothing's readings](2026-12-11-from-nothing-tournament-lists.md)).
 3. **Sureness** on the lineage reading's fixed decisions, scored as the dials' were
    (`analysis/gen-3/from-nothing/sureness/`), at 4,000, 8,000 and 16,000 updates, beside seed B at
    the same points (its 8,000 and 16,000 scored too) and both runs of one dial at 4,000; the
