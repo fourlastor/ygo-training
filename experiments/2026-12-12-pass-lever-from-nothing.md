@@ -1,14 +1,14 @@
 # The pass lever from nothing: do the windows with nothing to answer make a network sure?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-12, and agreed the same day, before the longer runs from nothing: seed
 A of [the run from nothing](2026-12-11-from-nothing-tournament-lists.md) and the arms of
 [width and a card's row](2026-12-12-width-and-card-rows.md) wait until this and seed B's
 network search have read.
 
-**Last updated:** 2026-12-12 (designed and built before the arm runs; what the lever takes away
-read the same day, and the readings at the opponent's attack kept to the windows it leaves)
+**Last updated:** 2026-12-13 (the arm run to 4,000 updates and read: surer at the chain windows it
+answers, less sure at the rest, not told apart at play)
 
 The questions:
 - In training, do the chain windows with nothing to answer, which EDOPro's client passes for
@@ -121,9 +121,77 @@ them left.
    champion that had learned the windows it passes about a point at play (2026-12-02); a
    gain here is the arm's beyond that cost.
 
+## Results (read on 2026-12-13)
+
+The arm ran on the CUDA machine as designed, its four points measured at play with the lever on its
+seat. Readings 1 to 3 are on the lineage reading's 1,856 pilots' games played again, each decision
+scored by seed B's points and the arm's, every game's decisions the same in all
+(`analysis/gen-3/from-nothing/sureness/lever-arm.txt`, `scripts/read_lever_arm.py`; the arm's scores
+`lever-seed-2016-pilots.jsonl`); their errors come from resampling the decks, a step between the two
+networks on the same draws. Reading 4 pairs the two networks pairing by pairing on the same deals
+(`analysis/gen-3/from-nothing/pass-lever/paired-play.txt`, `paired_play.py`, from each point's
+results in `seed-2016/` beside them and seed B's). The numbers are at 4,000 updates unless told.
+
+1. **Surer at the chain windows the lever leaves, not less.** The lever leaves 40.9% of the 62,266
+   chain windows. At those the arm gives the other answers together under one in a million at 23.9%
+   of them, seed B at 18.0% (+5.9 ± 0.7; +2.2 ± 0.4 at 1,000 updates, +5.5 ± 0.8 at 2,000). Nearly
+   all of it is a sure pass: the windows collapsed on an activation are 1.2% against 2.0%, and
+   passing is the first choice about as often (77.3% against 76.7%). At those of kinds where the
+   pilots act under 5% of the time it is 39.1% against 29.5% (+9.7 ± 1.2): answering its own chain
+   45.3% against 37.4% (+7.8 ± 1.4), its own attack 33.4% against 22.3% (+11.1 ± 1.9), and the
+   opponent's Standby and Main Phase 2 with nothing at hand 59.8% against 39.7% and 38.4% against
+   20.5%. Even at the windows the lever passes, which the arm never answered in training, it is
+   surer than seed B: 20.6% against 16.6% (+4.0 ± 1.1). It is less sure where the pilots act more
+   with nothing at hand: at the opponent's End Phase 0.5% against 12.9%, passing first at 80.1%
+   against 97.8% (the pilots act at 25.1% of those), at its own End Phase 28.0% against 49.1%, at
+   its own Main Phase 1 2.1% against 6.3%. The sign the reading gave for a habit carried from the
+   windows it no longer sees, fewer sure windows, is not there.
+2. **Less sure at the other decisions.** Of the decisions that are not chain windows, the arm has
+   the others under one in a million at 5.7% against seed B's 8.9% (−3.3 ± 0.3; −2.7 ± 0.3 at
+   2,000) and its first choice at 99.9% or more at 22.0% against 28.2% (−6.2 ± 0.3). At the battle
+   decisions with an attack offered 4.1% against 10.8% (−6.7 ± 0.8), at the Main Phase's commands
+   2.1% against 4.5% (−2.3 ± 0.3), at yes or no 49.9% against 61.6% (−11.7 ± 2.6). This is what
+   the reading gave for a sureness carried from the windows the lever passes.
+3. **The free-chain cards at the opponent's attack, at the windows the lever leaves**, the arm's mean
+   chance of activating each beside seed B's, the pilots' share and the offers there: Waboku 27.1%
+   against 15.6% (+11.4 ± 4.1; the pilots 75.9%, 83 offers), Compulsory Evacuation Device 38.6%
+   against 37.3% (+1.3 ± 2.9; 67.3%, 52), Book of Moon 21.4% against 27.4% (−6.1 ± 1.0; 45.8%,
+   369), Call of the Haunted 35.7% against 22.4% (+13.3 ± 1.5; 84.7%, 124). The control: Swift
+   Scarecrow 32.6% against 30.7% (+2.0 ± 1.8; 66.7%), Battle Fader 90.6% against 85.9%
+   (+4.7 ± 4.7; 59.5%), alike at 4,000 (the arm's Scarecrow was 13 to 21 points under seed B's from
+   500 to 2,000). Two of the four nearer the pilots, one alike and one further, and not in the order
+   of what the lever passes of their offers with nothing at hand: Call of the Haunted, of which it
+   passes the least, moves most. Both networks lose them from their start: the arm's Waboku from
+   82.7% at 500 updates and its Call of the Haunted from 83.6%, which it held at 80.2% and 73.8% at
+   1,000 and 2,000 updates while seed B's stood at 33.2% and 41.9%.
+4. **At play, not told apart.** The arm less seed B, pairing by pairing on the same deals, each
+   suite alike: +0.37 ± 0.28 points at 500 updates, −0.37 ± 0.31 at 1,000, −0.28 ± 0.31 at 2,000
+   and −0.37 ± 0.31 at 4,000. At 4,000, against the pilots −1.02 ± 0.77, batch seven −0.43 ± 0.73,
+   the student +0.48 ± 0.68, gen 2's champions −0.69 ± 0.77 and on the lists −0.18 ± 0.54. Of the
+   twenty readings three lie past two standard errors, two ways and none at 4,000: on the lists at
+   500 and 1,000 updates (+1.63 ± 0.49, +1.23 ± 0.52) and against the pilots at 1,000
+   (−2.25 ± 0.77). Both reach the pilots' mark at 4,000 updates (the arm 52.5 ± 1.3%, seed B
+   53.5 ± 1.3%, which passes it there too).
+
+One run of each: the errors tell that these two networks differ, not that the lever alone made the
+difference, and no second seed of the recipe has been read to say how far a run's own course moves
+its sureness.
+
+## Conclusion
+
+The chain windows with nothing to answer do not make a network from nothing sure at the chain
+windows. Trained without them, the arm grew surer at the windows it still answers, nearly all of it
+sure passes, and at the windows it never answered too, while it grew less sure at the other
+decisions: the lever moved where the sureness lies rather than taking it away. The habit at the
+opponent's attack falls in the arm as in seed B, for two of the four cards less. At play, with the
+lever on its seat, the arm is seed B's equal at every point: training without the windows neither
+gained nor lost anything that shows, where playing with the lever cost a champion trained with them
+about a point (2026-12-02). Gen 3 has no reason from this arm to train with the lever, and the spike at the
+chain windows is not the noise windows' making: the [two dials](2026-12-12-sureness-dials-from-nothing.md)
+take it at the loss.
+
 ## What follows
 
-- Seed A and the arms of the two by two wait for this and seed B's network search (agreed on
-  2026-12-12); what gen 3 does with the answer is decided then.
-- If the arm reads a gain, a second can tell the two ways it may come apart: the windows
-  kept, a pass not counted as a step of λ.
+- No gain, so no second arm to tell how a gain came apart.
+- Seed A and the arms of the two by two still wait for seed B's network search, as agreed on
+  2026-12-12; what gen 3 does with the answer is decided then.

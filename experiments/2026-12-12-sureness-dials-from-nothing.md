@@ -5,11 +5,12 @@
 **Proposed:** 2026-12-12, once ygo-agent's released network was read at the same kinds of
 decision, and agreed the same day: two arms of seed B's run from nothing beside
 [the pass lever's](2026-12-12-pass-lever-from-nothing.md), the bonus at 0.03 and the threshold
-at 5, run at once on the CUDA machine after the lever's arm is measured. Not waiting for seed
+at 5, run on the CUDA machine after the lever's arm is measured. Not waiting for seed
 B's network search: they are read whatever it finds.
 
-**Last updated:** 2026-12-12 (designed and built before the arms run; ygo-agent's trainer's
-curve read into the Why)
+**Last updated:** 2026-12-13 (the arms run one after the other, both at once not fitting in the
+machine's memory; designed and built before the arms ran, ygo-agent's trainer's curve read into
+the Why on 2026-12-12)
 
 The questions:
 - Does a larger entropy bonus, the one at which our policy rests as ygo-agent's does, keep a
@@ -105,9 +106,11 @@ The questions:
   and yes or no (`kind_*_held`).
 - **To 4,000 updates of the learner** (2.1 million duels), its checkpoints at 500, 1,000,
   2,000 and 4,000: seed B's four points on the fixed decisions, and the lever's.
-- **On the CUDA machine, at once** (`experiments/commands/from-nothing-dials.sh`): the two
-  rings through one MPS server, each with 10 of the machine's 20 threads, two to each of its
-  runs where seed B's had five. The duels are the recipe's; the threads change only their pace.
+- **On the CUDA machine, one after the other** (`experiments/commands/from-nothing-dials.sh`,
+  `ARMS=entropy` then `ARMS=ach`): each ring alone with the machine's 20 threads, as the pass
+  lever's arm ran. Both rings at once, each with 10 threads through one MPS server as first
+  planned, do not fit in the machine's 91 GB: each of the eight runs holds some 12 GB. The duels
+  are the recipe's; the threads change only their pace.
 - **Read at play** on the readings' suites as seed B is at each point: against batch seven,
   the pilots, the student, gen 2's champions, on the lists and against its own point before;
   the drawn answers at 4,000. No exploiters.

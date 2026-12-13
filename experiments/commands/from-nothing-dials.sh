@@ -18,7 +18,9 @@
 # (experiments/commands/at-once.sh), which their runs reach through the pipes it names and
 # start none of their own. Each stops as from-nothing.sh's run does (HOURS, STOP_FILE) and goes
 # on from where it stands when started again. With one arm, its ring alone, as from-nothing.sh
-# runs it.
+# runs it. Both at once need some 100 GB of the machine's memory, each of their eight runs some
+# 12 GB: on the CUDA machine (91 GB) they run one after the other, ARMS=entropy then ARMS=ach,
+# each with THREADS=20 as the pass lever's arm.
 #
 # measure, report. Each arm's in turn, as from-nothing.sh makes them, AT_ONCE measures at a
 # time.
