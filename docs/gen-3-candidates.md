@@ -1051,7 +1051,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         those that make no sense in the format, as Pot of Greed in 2011's (the same day).
         The game's list forbids 53 cards, limits 66 and semi-limits 18, and the duels hold
         no deck to it: 331 of the pool's 555 decks pass its limits, 276 with a forbidden
-        card. What binds the duels is the cards a seat may name (`announce::nameable`): a
+        card, 47 of the 53 among them (Heavy Storm in 193, mostly a copy a deck; Pot of
+        Greed in 28). What binds the duels is the cards a seat may name (`announce::nameable`): a
         card of a game of like meta beyond World Championship 2011's, which a generalist may
         meet (Lightning Storm is not among the game's cards), would widen them. So a list
         for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
