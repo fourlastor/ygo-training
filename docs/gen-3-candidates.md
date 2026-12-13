@@ -935,6 +935,43 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         holds there does not tell strength from what exploits those habits: set aside on
         2026-12-10, not run. A champion's edge read against the network from nothing does.
 
+28. **The speed from nothing, at the same decks: an ablation.**
+    - Noted on 2026-12-13 as a possible ablation, not agreed to run.
+    - Why. The run from nothing's seed B, at 16,000 updates (8.32 million duels, about a day
+      of the development machine's card), is level with batch seven where a list lies as
+      near the one side's training as the other's: 49.3% ± 1.7, and 47.0% ± 1.9 against gen
+      2's student. Read on the 50 lists neither side trained on, each game fitted on its two
+      lists' nearness to each side's training and read where the nearness is equal, with
+      errors by a bootstrap over the lists
+      ([its record](../experiments/2026-12-11-from-nothing-tournament-lists.md)). On the
+      pool's own lists of those archetypes, where gen 1 and gen 2 are at home, it is under
+      batch seven (43.4%) and under each deck's champion of gen 2 (39.6%).
+    - But it learned narrower decks. Its 613 lists hold 648 different cards, and a list
+      shares 80% of its cards with its nearest other (the median); the pool's 546 decks hold
+      3,265, sharing 31%. Its speed may be the narrower decks', not the start's.
+    - The deciding test waits for gen 3's champions (agreed on 2026-12-13): each made by gen
+      3's own recipe, not a copy of gen 2's, which what gen 3 learns may better, and read
+      against gen 2's champion of its deck.
+    - The ablation could tell sooner, at matched variety: a run from nothing on the fourteen
+      decks of `fourteen-decks` ([its card](../models/fourteen-decks.md), released on
+      2026-10-28), read head to head against that network on its 196 ordered pairings. Both
+      play at home, on the same decks and cards, and the duels the run takes to reach it
+      compare with that network's whole making, the pilots' copies included: about 10.4
+      million. Its fourteen champions took about 7.0 million (960 updates of 520 duels each,
+      the pilot imitated from scratch and then PPO), their copy from scratch about 1.2
+      million (2,240 updates) and its PPO about 2.2 million (4,320).
+    - Not seed B against it on lists neither trained on: it knows 293 cards, 61.9% of those
+      lists' card copies, where seed B knows 95.6% and batch seven 95.7%. Its own decks are
+      its home.
+    - Gen 3 trains on strong decks by design, lists placed at official events (26, 27). The
+      fourteen are the pool's decks, not tournament lists, and some are weak: Burn,
+      Spellcasters and Crystal Beasts win 29.7% to 43.1% against the pilots as
+      `fourteen-decks` plays them. That could change what the ablation reads, so beside the
+      speed it tells whether the strong decks bear on it.
+    - Its recipe is gen 3's, once the run from nothing settles it, as for the champions
+      ([the long run of both dials](../experiments/2026-12-13-both-dials-long-run.md)). Read
+      at each doubling of its duels, some 3,000 games a point (16 a pairing).
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
