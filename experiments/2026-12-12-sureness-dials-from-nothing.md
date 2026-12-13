@@ -1,6 +1,6 @@
 # Two dials of sureness from nothing: a larger entropy bonus, and ACH's threshold
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-12, once ygo-agent's released network was read at the same kinds of
 decision, and agreed the same day: two arms of seed B's run from nothing beside
@@ -8,9 +8,10 @@ decision, and agreed the same day: two arms of seed B's run from nothing beside
 at 5, run on the CUDA machine after the lever's arm is measured. Not waiting for seed
 B's network search: they are read whatever it finds.
 
-**Last updated:** 2026-12-13 (the arms run one after the other, both at once not fitting in the
-machine's memory; designed and built before the arms ran, ygo-agent's trainer's curve read into
-the Why on 2026-12-12)
+**Last updated:** 2026-12-13 (both arms run to 4,000 updates and read the same day: both less sure
+than seed B at every kind of decision, and both over it at play at 4,000 updates, the bonus at every
+point and the threshold from behind; a long run of the dials in seed A's place agreed the same day, its
+design once seed B's network search has read)
 
 The questions:
 - Does a larger entropy bonus, the one at which our policy rests as ygo-agent's does, keep a
@@ -140,11 +141,121 @@ The questions:
    more than twice the difference's standard error, **costs** where it is under by as much,
    and is **not told apart** otherwise. The other points are read the same way, as a curve.
 
+## Results (read on 2026-12-13)
+
+Both arms ran on the CUDA machine as designed, one after the other, each to 4,000 updates of the
+learner (2.08 million duels) with its setting in every run of its ring, neither with the lever nor a
+window withheld. Readings 1 and 2 are on the lineage reading's 1,856 pilots' games of 67 decks played
+again, each decision scored by seed B's points and each arm's, every game's decisions the same in all
+(`analysis/gen-3/from-nothing/sureness/dials-arms.txt`, `scripts/read_dials.py`; the arms' scores
+`dials-seed-2016-pilots.jsonl`). Their errors come from resampling the games, a step between two
+networks on the same draws, and every verdict holds as well with the decks resampled. Each run's own
+games beside them are its metrics over its last hundred updates up to each point
+(`dials-own-games.txt`, `scripts/own_games.py`). Reading 3 pairs each arm with seed B pairing by
+pairing on the same deals, both measured on the same engine, scripts, card database and pilots
+(`analysis/gen-3/from-nothing/dials/paired-play.txt` and `by-deck.txt`, from `../paired_play.py` and
+`../by_deck.py`, each arm's results in `dials/ARM/seed-2016/`). The numbers are at 4,000 updates unless
+told.
+
+1. **Both less sure at every kind of decision.**
+   - At the chain windows the other answers together are under one in a million at 0.5% of them in
+     the entropy arm and 5.8% in the ACH arm, against seed B's 17.2% (−16.7 ± 0.8, −11.3 ± 0.7;
+     batch seven 25.8%). The first choice is at 99.9% or more at 15.1% and 39.4% of them against
+     52.2%, and the others' median is 10^-0.9 and 10^-2.2 against 10^-3.1.
+   - The entropy arm's windows hardly deepen after 500 updates: their median goes 10^-0.6, 10^-0.7,
+     10^-0.8 and 10^-0.9 at the four points, seed B's 10^-1.2, 10^-1.9, 10^-2.3 and 10^-3.1. The ACH
+     arm's share under one in a million levels off near 6% from 1,000 updates (3.8%, 5.2%, 5.8%),
+     where seed B's goes from 2.2% and 4.7% to 17.2% between 2,000 and 4,000. Early the ACH arm was
+     the surer: at 500 updates its first choice was at 99.9% or more at 17.7% of the windows, seed B's
+     at 9.6% (+8.1 ± 0.8).
+   - At the chain windows of two answers, which the threshold keeps from being pushed past 10^-4.3
+     by their own push, the ACH arm still has 6.9% under one in a million, seed B 19.3%: carried there
+     from other decisions through the network they share. Over its last hundred updates its threshold
+     held 27.7% of the chain windows' first decisions and 20.5% of all decisions.
+   - Elsewhere, the others under one in a million: at the Main Phase's commands 0.0% and 0.1% against
+     4.5% (both −4.4 ± 0.2), at the battle decisions with an attack offered 0.2% and 0.0% against
+     10.8%, at yes or no 20.9% and 38.9% against 61.6% (−40.7 ± 1.4, −22.7 ± 1.2), where the threshold
+     held 41.7%.
+   - The threshold reaches beyond the collapse. It is on an answer's score less the mean of its legal
+     answers' scores, which answers with no chance pull down, so at a decision of many answers it holds
+     well short of sure: at the Main Phase it held 11.5% of the decisions, while the arm's first choice
+     was at 99.9% or more at 1.6% of the fixed ones.
+
+2. **Activating at the chain windows: the entropy arm more, the ACH arm as seed B; at the opponent's
+   attack the control moves as far as the free-chain cards.**
+   - At the fixed chain windows the entropy arm's mean chance of activating is 28.2%, the ACH arm's
+     15.6% and seed B's 16.6% (+11.6 ± 0.7, −1.0 ± 0.5); batch seven's 14.6%, and the pilots activate
+     at 11.1% of them. In their own games the entropy arm activates at 15.9% of its chain windows, the
+     ACH arm at 9.8% and seed B at 9.0%, each at about half at its start.
+   - At the opponent's attack, each card's mean chance of being activated in the entropy arm, the ACH
+     arm and seed B, beside the pilots' share there and its offers: Waboku 44.1%, 22.7% and 14.9%
+     (the pilots 61.6%, 112 offers), Call of the Haunted 39.4%, 15.7% and 21.5% (85.8%, 134),
+     Compulsory Evacuation Device 35.7%, 30.3% and 33.1% (57.6%, 66), Book of Moon 36.0%, 27.1% and
+     27.8% (45.4%, 388). By the reading's rule the entropy arm is nearer the pilots at Waboku, Call of
+     the Haunted and Book of Moon and not told apart at Compulsory; the ACH arm is nearer at Waboku,
+     further at Call of the Haunted (+5.9 ± 1.3) and not told apart at the other two.
+   - The control moved as far: Swift Scarecrow 46.9% and 49.2% against seed B's 30.7% (the pilots
+     66.7%), Battle Fader 70.8% and 59.1% against 85.9% (59.5%), each nearer the pilots in both arms
+     by more than twice its error. What moved at the opponent's attack is the arms' sureness in
+     general, each chance further from its edge, not a habit of the free-chain cards' windows.
+
+3. **At play both pay at 4,000 updates: the entropy arm at every point, the ACH arm from behind.**
+   Each arm less seed B, pairing by pairing on the same deals, each suite alike, in points of winning
+   chance:
+   - The entropy arm: +1.75 ± 0.28 at 500 updates, +1.06 ± 0.31 at 1,000, +1.23 ± 0.32 at 2,000 and
+     +2.42 ± 0.32 at 4,000. At 4,000, against the pilots +1.71 ± 0.76 (to confirm; on the second
+     deals, where the pilots' mark is confirmed, +2.18 ± 0.78), batch seven +2.81 ± 0.75, the student
+     +3.18 ± 0.74, gen 2's champions +1.54 ± 0.78 and on the lists +2.89 ± 0.54. It reached the
+     pilots' mark at 2,000 updates, seed B at 4,000.
+   - The ACH arm: −1.79 ± 0.29 at 500, −0.93 ± 0.30 at 1,000, +0.30 ± 0.31 at 2,000 and +2.36 ± 0.32
+     at 4,000. At 4,000, against the pilots +2.60 ± 0.79 (on the second deals +1.12 ± 0.82), batch
+     seven +2.08 ± 0.70, the student +2.77 ± 0.76, gen 2's champions +2.29 ± 0.76 and on the lists
+     +2.09 ± 0.55. Against its own point before it gained more than seed B at each doubling: 58.4%,
+     57.2% and 54.9% at 1,000, 2,000 and 4,000 updates, seed B 57.2%, 54.1% and 53.8%, the entropy
+     arm 56.0%, 56.2% and 54.4%.
+   - Seed B gained about five points on each suite from 4,000 to 8,000 updates, so either arm's gain
+     at 4,000 is about half that doubling.
+   - Both gain in the same decks. Of the 17 decks the network plays against the pilots and the
+     networks, both gain most with Scrap, X-Saber, Gravekeeper and Gladiator (the entropy arm 6.5 to
+     7.7 points, the ACH arm 3.9 to 6.9) and both lose with game-0040 (−3.2 ± 1.1, −2.4 ± 0.9); their
+     gains by deck correlate at 0.90. At 2,000 updates neither had those gains. The lever's arm, a run
+     from the same start beside the same seed B, correlates with each at 0.5 and gains 0.7 to 1.8
+     points with those four decks.
+   - With their answers drawn both are under seed B at 4,000: the entropy arm by 3.04 ± 0.40, the
+     ACH arm by 4.23 ± 0.41, at every suite.
+
+One run of each arm: the errors tell that these networks differ from seed B's, not that a dial alone
+made the difference. The lever's arm, a run from the same start with a change not told apart at
+play, stood within 0.4 points of seed B at every point.
+
+## Conclusion
+
+Both dials kept a network from nothing from growing as sure as seed B at every kind of decision, and
+both made it stronger at its first choice, which EDOPro plays, by about half a doubling of its
+training at 4,000 updates. They came to it by different roads. The bonus was ahead from 500 updates,
+before seed B was sure anywhere, so its gain there is not the collapse's: it keeps every decision
+softer, and its self-play activates at more of its chain windows. The threshold, whose self-play
+activates as seed B's does, was behind while seed B was still unsure and passed it between 2,000 and
+4,000 updates, as seed B's chain windows under one in a million went from 4.7% to 17.2%; there both
+arms came to their gains, in the same decks, which the lever's arm does not share. Read together, by
+4,000 updates seed B's sureness had begun to cost it. One run of each, and a threshold that reaches
+beyond the collapse, make that the likeliest reading rather than one shown. What they gain is in the
+first choice: drawn, both play worse than seed B, and that is the noise they train with.
+
 ## What follows
 
-- An arm that is less sure and does not cost is a candidate for gen 3's runs from nothing,
-  beside the lever's arm and the floor (`docs/gen-3-candidates.md`, 6).
-- An arm less sure that costs tells that the sureness, there, is worth what it costs to keep
-  away: the bonus cost a champion already sure the same way.
-- Neither less sure: the spike is not the loss's push alone, and the windows themselves, the
-  lever's arm's question, are what is left.
+- Both arms are candidates for gen 3's runs from nothing, and both paid, where the design asked of a
+  candidate only that it not cost.
+- Agreed on 2026-12-13, once both had been read at play: seed A is not made on the recipe as it
+  stands, 16,000 updates and more on a recipe gen 3 would not keep. In its place, a long run of seed
+  B's recipe and seed with the dials, to 16,000 updates, read against seed B there as a long ablation.
+  - Both dials together: the bonus for its early gain, the threshold as the bound that holds where the
+    bonus's does not, for the bonus bounds an answer by its gap and the threshold whatever the gap.
+  - The bonus constant in this first long run; whether and when to lower it is read from its curve
+    (the trainer has no schedule for it yet).
+  - Read at seed B's points: its play paired with seed B's, its sureness on the fixed decisions (seed
+    B's 8,000 and 16,000 scored too), the threshold's held share over the run, its 4,000 point against
+    both arms, and the network search at 16,000 as on seed B.
+  - Its design is settled once seed B's network search has read, with all the numbers in.
+- What each dial adds over the long run is not in that reading: it reads both together against
+  neither. Either arm can go on from its 4,000 updates if that is wanted.

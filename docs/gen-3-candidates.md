@@ -164,6 +164,14 @@ Most of the changes can be read at the pool's scale in one of two places.
        policy spent its responses sooner. That is the answers' and not the start's, so an
        arm from nothing is read at its chain windows too (`tools/confidence_floor.py`'s
        kinds of decision).
+     - **Read from nothing on 2026-12-13: it pays.** Seed B's run with the bonus at 0.03, to
+       4,000 updates ([two dials of sureness](../experiments/2026-12-12-sureness-dials-from-nothing.md)):
+       less sure than seed B at every kind of decision (at the chain windows the others under
+       one in a million at 0.5% of them against 17.2%), it activates at more of them, and at
+       its first choice it is over seed B at every point, +1.75 ± 0.28 points at 500 updates
+       and +2.42 ± 0.32 at 4,000, about half a doubling. Drawn, it plays 3.04 ± 0.40 worse.
+       One run. Kept, beside the threshold, for the long run in seed A's place (agreed on
+       2026-12-13), the bonus constant in it.
    - **A bounded score** (proposed on 2026-12-12). Each answer's score passed through
      `C tanh(s / C)` before the places with no answer are masked (`ygo_training/model.py`,
      the head's scores), so that no two scores lie more than 2C apart: at C = 5 no answer
@@ -194,6 +202,13 @@ Most of the changes can be read at the pool's scale in one of two places.
        decision's mean; `train --logits-threshold`), agreed on 2026-12-12 as the bonus's
        twin arm from seed B's start ([two dials of sureness](../experiments/2026-12-12-sureness-dials-from-nothing.md)):
        the network's scores are not capped, only no longer pushed past it.
+     - **Read on 2026-12-13: it pays from behind.** Less sure than seed B at every kind of
+       decision (5.8% of the chain windows under one in a million), its self-play activating
+       as seed B's, it was under seed B at 500 and 1,000 updates (−1.79 ± 0.29, −0.93 ± 0.30)
+       and over it at 4,000 (+2.36 ± 0.32), passing it as seed B's collapsed windows went from
+       4.7% to 17.2%, with its gains in the same decks as the bonus's. Its threshold, on a
+       score less its decision's mean, also holds decisions of many answers well short of sure.
+       Drawn, it plays 4.23 ± 0.41 worse. One run. Kept with the bonus for the long run.
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
@@ -253,6 +268,11 @@ Most of the changes can be read at the pool's scale in one of two places.
      and a larger entropy bonus beside it, each an arm from nothing (the bonus agreed the
      same day). Found well under it, the floor stays aside.
    - Gen 3's champions take whichever pays.
+   - **Both dials paid from nothing (read on 2026-12-13).** By 4,000 updates seed B's sureness
+     had begun to cost it, the likeliest reading of one run of each. A long run of seed B's
+     recipe and seed with both, to 16,000 updates against seed B, takes seed A's place, agreed
+     the same day, its design once seed B's network search has read. The floor, the other form,
+     has not been run from nothing.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
@@ -937,7 +957,8 @@ machine's card once its second seed ends
 ([its record](../experiments/2026-12-11-from-nothing-tournament-lists.md)). The
 entropy bonus's reading (6) is of the same kind: if the network search finds a network
 from nothing sure against answers that win, it is read beside the floor before gen 3's
-recipe settles (agreed on 2026-12-12). On batch seven's line they stand.
+recipe settles (agreed on 2026-12-12). It was read from nothing before the search, on
+2026-12-13, and paid where on batch seven's line it had not. On batch seven's line they stand.
 
 - **Champions twice as wide:** +0.24 ± 0.22 points at 960 updates, at 1.7 times the
   card's time ([2026-11-25](../experiments/2026-11-25-wide-champions.md)). Read again

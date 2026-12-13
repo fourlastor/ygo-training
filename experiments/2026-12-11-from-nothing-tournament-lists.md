@@ -14,12 +14,20 @@ the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, ag
 a larger entropy bonus, agreed the same day; L by the gap to the first choice told beside L
 and F, added the same day; seed A held, agreed the same day, until
 [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
-have read)
+have read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had
+read)
 
 **Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
 seed B's network search have read: whether the chain windows with nothing to answer make a
 network from nothing sure, and whether its sureness costs, are understood before the longer
 runs are made. Seed B goes on to 16,000 updates and its search.
+
+**Not made on this recipe (agreed on 2026-12-13):** both
+[dials of sureness](2026-12-12-sureness-dials-from-nothing.md) made a run from seed B's start
+less sure and stronger by 4,000 updates, so seed A's 16,000 updates and more are not spent on the
+recipe as it stands. A long run of seed B's recipe and seed with both dials, to 16,000 updates
+and read against seed B there, takes its place on the CUDA machine, its design settled once seed
+B's network search has read. Seed B's readings here stand as they were fixed.
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of
