@@ -1060,7 +1060,13 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         Nimble Sunfish and Infernity Barrier among them), which play as they are, though a
         seat cannot name them where an effect asks for a card's name (`announce::nameable`).
         That is seldom asked: no list of the 613 runs a card that names one, and 7 of the
-        pool's 555 decks do; a network naming one of some 4,000 cards would hardly hit.
+        pool's 555 decks do; a network naming one of some 4,000 cards would hardly hit. The
+        games the pool's decks come from name with the hidden cards in view, which a seat
+        may never do. Nor does EDOPro give a shorter list: the engine sends only a filter of
+        the legal names, and EDOPro's window searches every card of its database that passes
+        it by the name typed (read in its source on 2026-12-14). A shorter list a seat could
+        give legally, the cards it has seen in the duel, would change the rule of 2026-11-12,
+        and is not worth it while no list names a card.
         So a list for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
         outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
