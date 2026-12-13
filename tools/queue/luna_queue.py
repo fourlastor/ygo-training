@@ -310,15 +310,24 @@ def now() -> str:
     return dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
 
 
+def build_command() -> str:
+    """What builds the checkout at a task's commit before its command runs
+    (`run`): the environment's library and the engine, unless the
+    environment names another (YGO_QUEUE_BUILD; empty, none: a try)."""
+    return os.environ.get("YGO_QUEUE_BUILD", "cargo build --release")
+
+
 def run(task: dict[str, Any]) -> dict[str, Any]:
     """A task, run: the checkout at its commit, its submodules at their pins
     (filled from the checkout YGO_QUEUE_SUBMODULES names, where it names one),
-    its command from the checkout's root with the machine's settings for this
-    hour and its own variables beside the worker's, everything it prints in
-    its log, compressed once it ends (`compressed`). A checkout with changes
-    of its own to what it tracks is left as it is, and the task fails. A task
-    that ends while the queue is paused (`pause`) fails as paused, for
-    `resume` to queue it again."""
+    built (`build_command`), then its command from the checkout's root with
+    the machine's settings for this hour and its own variables beside the
+    worker's, everything it prints in its log, compressed once it ends
+    (`compressed`). A command does not run on a build of another commit's,
+    whatever the task before built: a build that fails fails the task before
+    its command. A checkout with changes of its own to what it tracks is left
+    as it is, and the task fails. A task that ends while the queue is paused
+    (`pause`) fails as paused, for `resume` to queue it again."""
     where = checkout()
     if git(where, "status", "--porcelain", "--untracked-files=no"):
         raise RuntimeError(f"{where} has changes of its own: no task runs over them")
@@ -335,6 +344,8 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
     )
     settings, mode = settings_now()
     given = {"STOP_FILE": str(stop_file()), **settings, **task["env"]}
+    build = build_command()
+    command = f"{build} && {{ {task['command']}\n}}" if build else task["command"]
     runs = []
     if given.get("NICE"):
         runs += ["nice", "-n", given["NICE"]]
@@ -359,11 +370,12 @@ def run(task: dict[str, Any]) -> dict[str, Any]:
                     if settings
                     else ""
                 )
+                + (f"  {build}, then\n" if build else "")
                 + f"  {task['command']}\n"
             )
             told.flush()
             process = subprocess.Popen(
-                [*runs, "bash", "-c", task["command"]],
+                [*runs, "bash", "-c", command],
                 cwd=where,
                 env={**os.environ, **given},
                 stdout=told,

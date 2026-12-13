@@ -45,6 +45,8 @@ def place(tmp_path, monkeypatch):
     monkeypatch.setenv("YGO_QUEUE_LOGS", str(tmp_path / "logs"))
     monkeypatch.setenv("YGO_QUEUE_PLACE", str(tmp_path / "queue"))
     monkeypatch.delenv("YGO_QUEUE_SUBMODULES", raising=False)
+    # These checkouts have nothing to build (test_a_task_is_built_at_its_commit_before_it_runs).
+    monkeypatch.setenv("YGO_QUEUE_BUILD", "")
     monkeypatch.setenv("RQ_JOB_ID", "try-1")
     (tmp_path / "queue").mkdir()
     return checkout, commits, tmp_path / "logs"
@@ -88,6 +90,26 @@ def test_a_task_runs_in_the_checkout_at_its_commit_with_its_variables(place):
     # The next task moves the checkout to its own commit.
     tool.run(task(second, "cat told.txt > seen.txt"))
     assert (checkout / "seen.txt").read_text() == "second"
+
+
+def test_a_task_is_built_at_its_commit_before_it_runs(place, monkeypatch):
+    # The build runs in the checkout at the task's commit, before its command, whatever the
+    # task before built: a command whose lines are joined by ; and || keeps them all.
+    checkout, (first, second), logs = place
+    monkeypatch.setenv("YGO_QUEUE_BUILD", "cp told.txt built.txt")
+    tool.run(task(first, "cat built.txt > seen.txt; false || echo after"))
+    assert (checkout / "seen.txt").read_text() == "first"
+    assert "cp told.txt built.txt, then" in told(logs) and "after" in told(logs)
+    tool.run(task(second, "cat built.txt > seen.txt"))
+    assert (checkout / "seen.txt").read_text() == "second"
+    # A build that fails fails the task, and its command does not run.
+    monkeypatch.setenv("YGO_QUEUE_BUILD", "exit 4")
+    with pytest.raises(RuntimeError, match="exited 4"):
+        tool.run(task(first, "echo ran > ran.txt; exit 0"))
+    assert not (checkout / "ran.txt").exists()
+    assert tool.build_command() == "exit 4"
+    monkeypatch.delenv("YGO_QUEUE_BUILD")
+    assert tool.build_command() == "cargo build --release"
 
 
 def test_a_task_that_fails_fails_its_job_and_says_where_its_log_is(place):

@@ -15,8 +15,10 @@ its own tasks, from its own queue.
   Python environment are the ones every run before used.
 - **Where a task runs.** In luna's checkout, `~/ygo-training/ygo`, at the
   task's commit: the worker checks the commit out, updates the submodules to
-  its pins, and runs the task's command from the checkout's root, with its
-  variables beside the worker's (`tools/queue/luna_queue.py`, `run`). What it
+  its pins, builds it (`cargo build --release`: a command never runs on the
+  build of the task before, and a build that fails fails the task), and runs
+  the task's command from the checkout's root, with its variables beside the
+  worker's (`tools/queue/luna_queue.py`, `run`). What it
   writes goes where a run's results always go, to `runs/` and `analysis/`,
   which no commit tracks. A checkout with changes of its own to what it
   tracks is left alone, and the task fails. The checkout belongs to the
