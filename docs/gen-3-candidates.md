@@ -1029,8 +1029,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         period's last weeks; the seat's view has a place for Xyz materials. Each format's
         decks would outclass those of the year before, so formats would be mixed by
         drawing a duel's two decks from the same format, never across them. Cards beyond
-        the pool would need the cards a seat may name to cover them (`announce::nameable`,
-        the pool's cards since 2026-11-12). Each format still holds few strong decks.
+        the game's list play as they are, as 52 of the lists' do; only naming them, where an
+        effect asks for a card's name, would need the names a seat may give widened
+        (`announce::nameable`, the game's cards since 2026-11-12). Each format still holds
+        few strong decks.
       - Weaker decks for breadth beside the strong for play, at a share and in a seat to be
         read: a weak opponent rewards plays a strong one punishes (26).
       - A network that reads a card it never trained with, as format 16 tells a card's
@@ -1052,10 +1054,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         The game's list forbids 53 cards, limits 66 and semi-limits 18, and the duels hold
         no deck to it: 331 of the pool's 555 decks pass its limits, 276 with a forbidden
         card, 47 of the 53 among them (Heavy Storm in 193, mostly a copy a deck; Pot of
-        Greed in 28). What binds the duels is the cards a seat may name (`announce::nameable`): a
-        card of a game of like meta beyond World Championship 2011's, which a generalist may
-        meet (Lightning Storm is not among the game's cards), would widen them. So a list
-        for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
+        Greed in 28). It forbids cards most games of its years allow (made clear the same
+        day), Heavy Storm for one, which 223 of the 613 lists run, a copy each. Nor do the
+        duels hold a deck to its cards: the 613 lists hold 52 beyond it (T.G. Striker,
+        Nimble Sunfish and Infernity Barrier among them), which play as they are, though a
+        seat cannot name them where an effect asks for a card's name (`announce::nameable`).
+        So a list for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
         outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
         day). An archetype that never placed at an event still has a best build, far
