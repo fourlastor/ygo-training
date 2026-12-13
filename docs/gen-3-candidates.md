@@ -1045,9 +1045,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         for World Championship 2011 holds only cards a seat may name: the game's list
         (`data/wc2011.lflist.conf`) holds 4,059 cards, 794 of them in no deck of the pool.
         But GameFAQs' robots.txt refuses Anthropic's crawlers and other AI crawlers (read on
-        2026-12-14), so its lists are not ours to gather by program: by hand, with the site's
-        leave, or from another source whose terms allow it. Posters' names stay outside the
-        repository, as the tournament records' do.
+        2026-12-14), so its lists are not gathered by program. Decks would be built by hand
+        on the threads' advice, inspired by their lists rather than copied (the plan the same
+        day), in EDOPro's deck editor with the game's list as its banlist, which takes it as
+        it is. Posters' names stay outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
         day). An archetype that never placed at an event still has a best build, far
         stronger than its game deck. The network judges: a candidate played in both seats
