@@ -95,6 +95,12 @@ Most of the changes can be read at the pool's scale in one of two places.
      - A critic that sees the hidden cards: +0.1 ± 0.2 ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)).
    - **Read** as a student taught from the record. Its targets come from the duel, as the
      sighted critic's view does (`whole`).
+   - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
+     seat's view alone. The names a seat gives, from its guesses of the other player's
+     hand and Deck: a card that names one would be trained on and played legally (30).
+     And the worlds a search at play deals, in place of the other player's real list,
+     which the network search used. The lists favour its guesses: a list shares 80% of
+     its cards with its nearest other (28). It needs what the seat has seen kept (4).
 4. **What the other player has shown.**
    - A seat is not shown a card it has seen at 23.2% ± 0.7% of its decisions: 18.0% for
      a card in the other player's hand, 7.0% for a card face down on the field
@@ -1066,7 +1072,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         the legal names, and EDOPro's window searches every card of its database that passes
         it by the name typed (read in its source on 2026-12-14). A shorter list a seat could
         give legally, the cards it has seen in the duel, would change the rule of 2026-11-12,
-        and is not worth it while no list names a card.
+        and is not worth it while no list names a card. A belief head read at play would
+        give one too: its guesses of the other player's cards (3).
         So a list for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
         outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
@@ -1095,7 +1102,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 - **A search at play.**
   - Ataraxos's form (arXiv 2511.07312): the other player's hidden cards dealt by a belief
     network, the network playing both seats in each world dealt, and one step toward what
-    the search finds, held near the network. It needs nothing the seat does not see.
+    the search finds, held near the network. It needs nothing the seat does not see. Its
+    belief network could be the belief head read at play (3, noted on 2026-12-14).
   - The network search, dealt from the opponent's real list and played out by the
     opponent's own network, found about nine points a game
     ([2026-11-29](../experiments/2026-11-29-network-search.md)).
