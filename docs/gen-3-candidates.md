@@ -1047,8 +1047,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         But GameFAQs' robots.txt refuses Anthropic's crawlers and other AI crawlers (read on
         2026-12-14), so its lists are not gathered by program. Decks would be built by hand
         on the threads' advice, inspired by their lists rather than copied (the plan the same
-        day), in EDOPro's deck editor with the game's list as its banlist, which takes it as
-        it is. Posters' names stay outside the repository, as the tournament records' do.
+        day). Not to the game's limits: in training a banned card is fair game, short of
+        those that make no sense in the format, as Pot of Greed in 2011's (the same day).
+        The game's list forbids 53 cards, limits 66 and semi-limits 18, and the duels hold
+        no deck to it: 331 of the pool's 555 decks pass its limits, 276 with a forbidden
+        card. What binds the duels is the cards a seat may name (`announce::nameable`): a
+        card of a game of like meta beyond World Championship 2011's, which a generalist may
+        meet (Lightning Storm is not among the game's cards), would widen them. So a list
+        for EDOPro's deck editor would forbid only the cards kept out. Posters' names stay
+        outside the repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
         day). An archetype that never placed at an event still has a best build, far
         stronger than its game deck. The network judges: a candidate played in both seats
