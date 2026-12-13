@@ -987,15 +987,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       PPO on the fourteen (4,320): about 10.4 million duels, about one run of gen 3 to 16,000
       updates (8.32 million), made once. Fourteen strong lists of fourteen archetypes, among
       those gen 3 trains on (26).
-    - The pilots are its cost. A list from outside the pool is piloted by the policies'
-      generic policy (`crates/ygo-env/src/episode.rs`), but a seat can name another policy,
-      so a list could be played by the pilot of its nearest deck of the pool. 304 of the 613
-      lists share at least 40% of their cards with a deck of the pool, on 24 decks (Quickdraw
+    - The pilots are its cost: fourteen written for the lists, as each deck of
+      `fourteen-decks` had its own. The policies give a list from outside the pool their
+      generic policy (`crates/ygo-env/src/episode.rs`), and another deck's pilot plays the
+      cards it was not written for as it can: either would make it another recipe. A list
+      of an archetype the pool has could start from that deck's pilot: 304 of the 613 lists
+      share at least 40% of their cards with a deck of the pool, on 24 decks (Quickdraw
       Plants 89, Six Samurai 38, Blackwing 33, Gravekeepers and Machina 19 each); only 80
-      share 50%, on 11 decks. A pilot plays the cards it was not written for as it can, so
-      how well it plays its list would be read before the copy: against the other pilots,
-      beside the pilot on its own deck. The generic policy for every list needs nothing
-      more but starts the copies weaker; writing pilots for the lists is the most work.
+      share 50%, on 11 decks.
     - What it reads: a run of gen 3 at its points on the 196 ordered pairings of the
       fourteen lists, a few minutes a point, as against `fourteen-decks` now
       (`experiments/commands/from-nothing-fourteen.sh`, agreed on 2026-12-13). The deciding
