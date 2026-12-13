@@ -212,6 +212,11 @@ def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alon
     # 9 decisions. The first screen's, the same plays at 5 where they came to the horizon.
     assert "its plays 0.0M decisions" in text
     assert tool.screen_lines({**found, "horizons": []}) == []
+    # What the search found for each 1,000 games played on counts its own 14, not the screens'
+    # beside them: 50 points in the one game.
+    judged = {**found, "judge": 2, "played": {"branches": 30}}
+    assert tool.own_plays(judged) == 14
+    assert "+3571.429 points for each 1,000 games played on" in "\n".join(tool.judged_lines(judged))
 
 
 def test_the_report() -> None:

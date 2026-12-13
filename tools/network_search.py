@@ -1176,11 +1176,30 @@ def judged_lines(found: dict[str, Any]) -> list[str]:
                 for kind in sorted(in_kind)
             )
         )
-    branches = found["played"].get("branches", 0)
-    if branches:
-        found_points = 100 * told["lead"] * told["games"] / branches * 1000
+    plays = own_plays(found)
+    if plays:
+        found_points = 100 * told["lead"] * told["games"] / plays * 1000
         lines.append(f"    {found_points:+.3f} points for each 1,000 games played on")
     return lines
+
+
+def own_plays(found: dict[str, Any]) -> int:
+    """The games the search played on of its own: every one played, but with screens beside it
+    (HORIZONS) those its stages and judgement made, not those made for the screens alone."""
+    decisions = found["decisions"]
+    if not any("screens" in decision for decision in decisions):
+        return int(found["played"].get("branches", 0))
+    first_stage, judge = int(found["stages"][0]), int(found["judge"])
+    staged = sum(
+        decision["worlds"]
+        if candidate["answer"] in decision["played"] and decision["worlds"] > first_stage
+        else first_stage
+        for decision in decisions
+        for candidate in decision["candidates"]
+    )
+    return staged + sum(
+        2 * judge for decision in decisions if judge and decision["chosen"] != decision["first"]
+    )
 
 
 def other_answers(found: dict[str, Any]) -> str | None:
