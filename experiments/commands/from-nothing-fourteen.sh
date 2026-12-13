@@ -16,7 +16,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-SEED=${SEED:?the run's seed, as experiments/commands/from-nothing.sh has it}
+SEED=${SEED:?the seed of the run, as experiments/commands/from-nothing.sh has it}
 OF=${OF:-4}
 POINTS=${POINTS:-500 1000 2000 4000 8000 16000}
 RUN=${RUN:-runs/gen-3/from-nothing/seed-$SEED}
