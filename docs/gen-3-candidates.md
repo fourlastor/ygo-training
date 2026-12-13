@@ -972,6 +972,35 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       ([the long run of both dials](../experiments/2026-12-13-both-dials-long-run.md)). Read
       at each doubling of its duels, some 3,000 games a point (16 a pairing).
 
+29. **A yardstick at gen 3's home: October's recipe on fourteen of the lists.**
+    - Noted on 2026-12-13, not agreed and not for now.
+    - Why. Gen 3's runs are read against networks made elsewhere: batch seven, gen 2's
+      student and champions, the pilots and `fourteen-decks`, all at home on the pool's
+      decks, where a run on the lists plays away; and against seed B, gen 3's own line,
+      which a change of recipe makes again. A network made once by a fixed recipe on lists
+      gen 3 trains on would be a yardstick at gen 3's home that no change of its recipe
+      asks to make again: each run read head to head on its lists, both at home and both
+      knowing the cards, without training new opponents for every recipe.
+    - The recipe, fixed: that of `fourteen-decks` ([its card](../models/fourteen-decks.md)).
+      Each list's champion from its pilot's copy (240 updates imitated from scratch, then
+      720 of PPO), the fourteen copied into one network from scratch (2,240 updates), then
+      PPO on the fourteen (4,320): about 10.4 million duels, about one run of gen 3 to 16,000
+      updates (8.32 million), made once. Fourteen strong lists of fourteen archetypes, among
+      those gen 3 trains on (26).
+    - The pilots are its cost. A list from outside the pool is piloted by the policies'
+      generic policy (`crates/ygo-env/src/episode.rs`), but a seat can name another policy,
+      so a list could be played by the pilot of its nearest deck of the pool. 304 of the 613
+      lists share at least 40% of their cards with a deck of the pool, on 24 decks (Quickdraw
+      Plants 89, Six Samurai 38, Blackwing 33, Gravekeepers and Machina 19 each); only 80
+      share 50%, on 11 decks. A pilot plays the cards it was not written for as it can, so
+      how well it plays its list would be read before the copy: against the other pilots,
+      beside the pilot on its own deck. The generic policy for every list needs nothing
+      more but starts the copies weaker; writing pilots for the lists is the most work.
+    - What it reads: a run of gen 3 at its points on the 196 ordered pairings of the
+      fourteen lists, a few minutes a point, as against `fourteen-decks` now
+      (`experiments/commands/from-nothing-fourteen.sh`, agreed on 2026-12-13). The deciding
+      test of gen 3's champions against gen 2's stays as it is (28).
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
