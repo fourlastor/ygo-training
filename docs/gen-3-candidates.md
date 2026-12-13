@@ -1039,6 +1039,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         each side knows now give a cheap measure of it: about 0.2 points of share for each
         point of a deck's copies a side never trained with, read on `fourteen-decks`
         against seed B (2026-12-13, `tools/card_knowledge.py`).
+      - Lists players built for the games the pool's cards come from (noted on 2026-12-14):
+        the GameFAQs boards of the World Championship and Tag Force games hold many threads
+        of advice on building decks, niche lists to start from and improve on. A list built
+        for World Championship 2011 holds only cards a seat may name: the game's list
+        (`data/wc2011.lflist.conf`) holds 4,059 cards, 794 of them in no deck of the pool.
+        But GameFAQs' robots.txt refuses Anthropic's crawlers and other AI crawlers (read on
+        2026-12-14), so its lists are not ours to gather by program: by hand, with the site's
+        leave, or from another source whose terms allow it. Posters' names stay outside the
+        repository, as the tournament records' do.
       - Decks built by a program for strength, the most open of them (sketched the same
         day). An archetype that never placed at an event still has a best build, far
         stronger than its game deck. The network judges: a candidate played in both seats
