@@ -29,7 +29,8 @@ was it seed B's?
   on the development machine with its 24 threads:
   - **plain**: seed B's recipe as it stands, as seed A's run would have begun;
   - **dials**: those [the long run](2026-12-13-both-dials-long-run.md) goes on with from its
-    gate, both (the arm `both`), or ACH's threshold alone where the gate holds the pair.
+    gate at 4,000 updates, both (the arm `both`), or ACH's threshold alone where that gate holds
+    the pair.
 - Measured at 500, 1,000, 2,000 and 4,000 updates at the first choice on the readings' suites and
   the same deals as seed B, and with the answers drawn at 4,000. No exploiters.
 

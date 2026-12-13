@@ -271,7 +271,7 @@ Most of the changes can be read at the pool's scale in one of two places.
    - **Both dials paid from nothing (read on 2026-12-13).** By 4,000 updates seed B's sureness
      had begun to cost it, the likeliest reading of one run of each. A long run of seed B's
      recipe and seed with both, to 16,000 updates against seed B, takes seed A's place, agreed
-     the same day with a gate at 4,000 updates
+     the same day with gates at 4,000 and 8,000 updates
      ([its record](../experiments/2026-12-13-both-dials-long-run.md)), and the dials are run
      from seed A's start beside a control to 4,000
      ([a second seed](../experiments/2026-12-13-dials-second-seed.md)). The floor, the other

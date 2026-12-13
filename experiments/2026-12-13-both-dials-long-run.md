@@ -6,15 +6,16 @@
 had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA machine
 ([the run from nothing](2026-12-11-from-nothing-tournament-lists.md)): seed B's recipe and start
 with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
-readings were agreed the same day, with a gate at 4,000 updates before the run goes on.
+readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
-**Last updated:** 2026-12-13 (designed and agreed, its gate fixed)
+**Last updated:** 2026-12-13 (designed and agreed, its gates fixed: at 4,000 updates on the drawn
+answers, at 8,000 on the first choice)
 
 The questions:
 - Over 16,000 updates, does seed B's recipe with both dials stay less sure than seed B, and does
   what the dials paid at 4,000 updates hold, grow or turn at play?
-- At 4,000 updates, do the two dials together compound: is the pair under either dial alone at
-  its first choice, or does it cost more with its answers drawn than the two alone added?
+- Do the two dials together compound: with its answers drawn, does the pair cost more at 4,000
+  updates than the two alone added, and at its first choice is it under either dial alone?
 
 ## Why
 
@@ -47,14 +48,19 @@ The questions:
   on the readings' suites and the same deals; the second deals where a mark is met; its answers
   drawn at 4,000 and 16,000; exploiters at 4,000 and 16,000 and at the points of its confirmed
   marks, as the launcher makes them for seed B.
-- **The gate at 4,000 updates.** The run stops at 4,000 updates and is measured. Then
-  `tools/dials_gate.py` reads it beside the two runs of one dial and seed B at 4,000, pairing by
-  pairing on the same deals, the suites each alike, and the run goes on only where both hold:
-  1. At its first choice it is under neither run of one dial by more than twice the error: the
-     two together do no worse than the better alone.
-  2. With its answers drawn, its cost against seed B is not more than the two runs' costs added
-     (3.04 and 4.23 points at 4,000) by more than twice the error.
-  - Where either fails, the pair ends at 4,000 updates, read as a third arm of the dials, and the
+- **Two gates** (`tools/dials_gate.py`), each pairing by pairing on the same deals, the suites
+  each alike:
+  1. **At 4,000 updates, the drawn answers.** The run stops at 4,000 updates and is measured. It
+     goes on unless, with its answers drawn, its cost against seed B is more than the two runs of
+     one dial cost added (3.04 and 4.23 points at 4,000) by more than twice the error. Its first
+     choice is read beside it, against each run of one dial and seed B, and holds nothing there.
+  2. **At 8,000 updates, the first choice.** It stops again at 8,000 updates and is measured, and
+     goes on to 16,000 unless at its first choice it is under seed B by more than twice the error.
+     The first choice is judged here rather than at 4,000 (agreed the same day): ACH's run was
+     behind seed B up to 1,000 updates and passed it only between 2,000 and 4,000, and the pair may
+     start as slowly or more slowly, ACH's slowness compounded rather than mended by the bonus. At
+     8,000 the runs of one dial have stopped, so seed B is the reference.
+  - Where either holds, the pair ends where it stands, read as a third arm of the dials, and the
     ACH arm goes on in its place from its 4,000 updates to 16,000, read the same way: the
     threshold is the dial meant to hold over a long run, and a constant bonus the one expected to
     need lowering.
@@ -67,7 +73,8 @@ The questions:
 
 Fixed before it runs:
 
-1. **The gate**, at 4,000 updates, as above.
+1. **The gates**, at 4,000 and 8,000 updates, as above; at 4,000 the first choice against each
+   run of one dial beside them.
 2. **At play**, paired with seed B pairing by pairing at each point, at its first choice, each
    suite alike, paying or costing at twice the error; the second deals where a mark is
    confirmed; the drawn answers at 4,000 and 16,000. Beside it, what each dial alone gained

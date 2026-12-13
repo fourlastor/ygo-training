@@ -1,23 +1,29 @@
-"""The gate of the long run of both dials at 4,000 updates
-(experiments/2026-12-13-both-dials-long-run.md): the run with both dials beside each run with one
-of them and seed B, pairing by pairing on the same deals (a pairing's case and opponent, as
-`evaluate-suite` keeps them), the mean over a suite's pairings and its error from their spread,
-the suites pooled each alike. The run goes on (exit 0) only if both hold:
+"""The gates of the long run of both dials (experiments/2026-12-13-both-dials-long-run.md): the
+run with both dials beside seed B and, where given, each run with one of them, pairing by pairing
+on the same deals (a pairing's case and opponent, as `evaluate-suite` keeps them), the mean over
+a suite's pairings and its error from their spread, the suites pooled each alike. Three rules,
+each read where its readings are given; those named by --hold hold the run:
 
-  1. At its first choice (OUT/POINT: the pilots, batch seven, gen 2's student, gen 2's
-     champions and the lists), it is under no run of one dial by more than twice the error.
-  2. With its answers drawn (OUT/POINT/sampled: the pilots, batch seven, the student and the
-     champions), its cost against seed B is not more than the one-dial runs' costs added by more
-     than twice the error: pairing by pairing, both + (runs - 1) x seed B - the runs of one dial,
-     not under twice its error.
+  first-control  At its first choice (OUT/POINT: the pilots, batch seven, gen 2's student, gen
+                 2's champions and the lists) it is not under seed B by more than twice the error.
+  first-dials    At its first choice it is under no run of one dial by more than twice the error.
+  drawn          With its answers drawn (OUT/POINT/sampled: the pilots, batch seven, the student
+                 and the champions), its cost against seed B is not more than the one-dial runs'
+                 costs added by more than twice the error: pairing by pairing, both + (runs - 1) x
+                 seed B - the runs of one dial, not under twice its error.
 
-Otherwise exit 1, which holds the parts queued after it; exit 2 where a reading is missing. The
-same reading goes to OUT/gate-POINT.txt of the run with both.
+Exit 0 where every rule held by holds, 1 where one fails, which holds the parts queued after it,
+2 where a reading is missing. The same reading goes to OUT/gate-POINT.txt of the run with both.
+At 4,000 updates the drawn rule holds and the first choice is read beside it; at 8,000, where the
+runs of one dial have stopped, the first choice against seed B holds:
 
-    python3 tools/dials_gate.py --point 4000 --both analysis/gen-3/from-nothing/dials/both/seed-2016 \\
+    python3 tools/dials_gate.py --point 4000 --hold drawn \\
+        --both analysis/gen-3/from-nothing/dials/both/seed-2016 \\
         --dial analysis/gen-3/from-nothing/dials/entropy/seed-2016 \\
         --dial analysis/gen-3/from-nothing/dials/ach/seed-2016 \\
         --control ~/ygo-training/from-nothing/seed-2016
+    python3 tools/dials_gate.py --point 8000 --hold first-control \\
+        --both analysis/gen-3/from-nothing/dials/both/seed-2016 --control ~/ygo-training/from-nothing/seed-2016
 """
 
 from __future__ import annotations
@@ -93,10 +99,21 @@ def main() -> int:
     parser.add_argument("--point", type=int, default=4000)
     parser.add_argument("--both", type=Path, required=True, help="the run with both dials' OUT")
     parser.add_argument(
-        "--dial", type=Path, action="append", required=True, help="a run with one dial's OUT"
+        "--dial", type=Path, action="append", default=[], help="a run with one dial's OUT"
     )
     parser.add_argument("--control", type=Path, required=True, help="seed B's OUT")
+    parser.add_argument(
+        "--hold",
+        action="append",
+        default=[],
+        choices=("first-control", "first-dials", "drawn"),
+        help="a rule that holds the run where it fails",
+    )
     args = parser.parse_args()
+    if not args.hold:
+        parser.error("name the rules that hold the run (--hold)")
+    if {"first-dials", "drawn"} & set(args.hold) and not args.dial:
+        parser.error("the rules first-dials and drawn read the runs of one dial (--dial)")
     point = str(args.point)
     both, dials, control = (
         args.both / point,
@@ -109,42 +126,53 @@ def main() -> int:
         lines.append(text)
         print(text, flush=True)
 
-    say(
-        f"The gate at {point} updates, pairing by pairing on the same deals, points of winning chance,"
-    )
-    say("the suites each alike (each suite's mean, error and pairings beside):")
+    def verdict(rule: str, failed: bool, failing: str, passing: str) -> str:
+        nonlocal held
+        if rule not in args.hold:
+            return f"{failing if failed else passing} (read, does not hold)"
+        held |= failed
+        return failing if failed else passing
+
+    say(f"The gate at {point} updates (holding: {', '.join(args.hold)}), pairing by pairing on the")
+    say("same deals, points of winning chance, the suites each alike (each suite's mean, error and")
+    say("pairings beside):")
     try:
         mean, error, cells = pooled([both, control], [1.0, -1.0], FIRST)
+        under = mean < -2 * error
         say(
-            f"  at its first choice, both less seed B: {100 * mean:+.2f} ± {100 * error:.2f}   {'; '.join(cells)}"
+            f"  first-control, at its first choice, both less seed B: {100 * mean:+.2f} ± {100 * error:.2f}"
+            f" -> {verdict('first-control', under, 'UNDER it by more than twice the error', 'not under it')}"
+            f"   {'; '.join(cells)}"
         )
         for dial in dials:
             mean, error, cells = pooled([both, dial], [1.0, -1.0], FIRST)
             under = mean < -2 * error
-            held |= under
             say(
-                f"  1. at its first choice, both less {dial.parent.parent.name}: {100 * mean:+.2f} ± {100 * error:.2f}"
-                f" -> {'UNDER it by more than twice the error' if under else 'not under it'}   {'; '.join(cells)}"
+                f"  first-dials, at its first choice, both less {dial.parent.parent.name}:"
+                f" {100 * mean:+.2f} ± {100 * error:.2f}"
+                f" -> {verdict('first-dials', under, 'UNDER it by more than twice the error', 'not under it')}"
+                f"   {'; '.join(cells)}"
             )
-        drawn = [folder / "sampled" for folder in (both, *dials, control)]
-        mean, error, cells = pooled([drawn[0], drawn[-1]], [1.0, -1.0], DRAWN)
-        say(
-            f"  drawn, both less seed B: {100 * mean:+.2f} ± {100 * error:.2f}   {'; '.join(cells)}"
-        )
-        for index, dial in enumerate(dials):
-            mean, error, cells = pooled([drawn[1 + index], drawn[-1]], [1.0, -1.0], DRAWN)
+        if dials:
+            drawn = [folder / "sampled" for folder in (both, *dials, control)]
+            mean, error, cells = pooled([drawn[0], drawn[-1]], [1.0, -1.0], DRAWN)
             say(
-                f"  drawn, {dial.parent.parent.name} less seed B: {100 * mean:+.2f} ± {100 * error:.2f}   {'; '.join(cells)}"
+                f"  drawn, both less seed B: {100 * mean:+.2f} ± {100 * error:.2f}   {'; '.join(cells)}"
             )
-        weights = [1.0] + [-1.0] * len(dials) + [len(dials) - 1.0]
-        mean, error, cells = pooled(drawn, weights, DRAWN)
-        over = mean < -2 * error
-        held |= over
-        say(
-            f"  2. drawn, both's cost beyond the one-dial runs' added: {100 * mean:+.2f} ± {100 * error:.2f}"
-            f" -> {'MORE than their sum by more than twice the error' if over else 'not more than their sum'}"
-            f"   {'; '.join(cells)}"
-        )
+            for index, dial in enumerate(dials):
+                mean, error, cells = pooled([drawn[1 + index], drawn[-1]], [1.0, -1.0], DRAWN)
+                say(
+                    f"  drawn, {dial.parent.parent.name} less seed B: {100 * mean:+.2f} ± {100 * error:.2f}"
+                    f"   {'; '.join(cells)}"
+                )
+            weights = [1.0] + [-1.0] * len(dials) + [len(dials) - 1.0]
+            mean, error, cells = pooled(drawn, weights, DRAWN)
+            over = mean < -2 * error
+            say(
+                f"  drawn, both's cost beyond the one-dial runs' added: {100 * mean:+.2f} ± {100 * error:.2f}"
+                f" -> {verdict('drawn', over, 'MORE than their sum by more than twice the error', 'not more than their sum')}"
+                f"   {'; '.join(cells)}"
+            )
     except Missing as missing:
         say(f"  a reading is missing: {missing}")
         (args.both / f"gate-{point}.txt").write_text("\n".join(lines) + "\n")
@@ -152,7 +180,7 @@ def main() -> int:
     say(
         "The run with both dials goes on."
         if not held
-        else "The run with both dials is held: a rule failed."
+        else "The run with both dials is held: a rule that holds failed."
     )
     (args.both / f"gate-{point}.txt").write_text("\n".join(lines) + "\n")
     return 1 if held else 0
