@@ -1021,9 +1021,16 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       61 cards their Main and Extra Decks do not, 17 of them outside the pool, in 560 of
       their 3,077 copies. Lists placed at events run out long before the cards do.
     - Ways, none designed:
-      - Other formats played under the same rules, each with its own strong decks and
-        cards. Cards beyond the pool would need the cards a seat may name to cover them
-        (`announce::nameable`, the pool's cards since 2026-11-12).
+      - Later formats, not older: power creep makes the older ones weaker (made clear the
+        same day). After the lists' year come the Xyz formats, to Pendulum's rules in 2014:
+        EDOPro's second Master Rule, which differs from the first, the one the duels play,
+        by one old ruling of ignition priority, and allows Xyz monsters, which the first
+        forbids (`DUEL_MODE_MR1_FORB`). The pool holds none; the lists hold 11, from the
+        period's last weeks; the seat's view has a place for Xyz materials. Each format's
+        decks would outclass those of the year before, so formats would be mixed by
+        drawing a duel's two decks from the same format, never across them. Cards beyond
+        the pool would need the cards a seat may name to cover them (`announce::nameable`,
+        the pool's cards since 2026-11-12). Each format still holds few strong decks.
       - Weaker decks for breadth beside the strong for play, at a share and in a seat to be
         read: a weak opponent rewards plays a strong one punishes (26).
       - A network that reads a card it never trained with, as format 16 tells a card's
@@ -1032,7 +1039,26 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         each side knows now give a cheap measure of it: about 0.2 points of share for each
         point of a deck's copies a side never trained with, read on `fourteen-decks`
         against seed B (2026-12-13, `tools/card_knowledge.py`).
-      - Decks built by a program for strength, the most open of them.
+      - Decks built by a program for strength, the most open of them (sketched the same
+        day). An archetype that never placed at an event still has a best build, far
+        stronger than its game deck. The network judges: a candidate played in both seats
+        against strong lists, a few hundred games each. Candidates come from changing a
+        card, its copies or a package of a list or a deck of the pool, and the best deck is
+        kept in each niche, an archetype or a strategy, so the search spreads instead of
+        converging on one deck (a search for quality and diversity). Then trained on, judged
+        again and searched again: a league of decks.
+      - What makes it hard. It judges a deck as the network plays it, so it needs a strong
+        network, and it finds the network's holes as the exploiters did. A card the network
+        never trained with looks weak (about 0.2 points a point of copies), so the search
+        shuns the very cards it is for, unless candidates are trained on before they are
+        judged or the network reads cards. A search for wins finds stall locks and loops
+        (the cut duels' Cloudian and Destructotron) unless a cut duel counts as a loss. A
+        deck strong for two networks is likelier strong in itself. 10,000 candidates of 200
+        games are some 2 million games, about 30 hours of the development machine's card at
+        the unseen reading's pace; a model that tells a deck's result from its list, taught
+        on the decks judged, could screen candidates first. A first probe: the slots in
+        which an archetype's lists differ, searched over the pool's cards, the variants
+        against the lists they came from.
 
 ## An extension of a generation, not a priority
 
