@@ -8,7 +8,8 @@ A of [the run from nothing](2026-12-11-from-nothing-tournament-lists.md) and the
 network search have read.
 
 **Last updated:** 2026-12-13 (the arm run to 4,000 updates and read: surer at the chain windows it
-answers, less sure at the rest, not told apart at play)
+answers, less sure at the rest, not told apart at play; the drawn answers at 4,000, which the design
+named and the first reading left out, read the same day: under seed B)
 
 The questions:
 - In training, do the chain windows with nothing to answer, which EDOPro's client passes for
@@ -129,7 +130,7 @@ scored by seed B's points and the arm's, every game's decisions the same in all
 (`analysis/gen-3/from-nothing/sureness/lever-arm.txt`, `scripts/read_lever_arm.py`; the arm's scores
 `lever-seed-2016-pilots.jsonl`); their errors come from resampling the decks, a step between the two
 networks on the same draws. Reading 4 pairs the two networks pairing by pairing on the same deals
-(`analysis/gen-3/from-nothing/pass-lever/paired-play.txt`, `paired_play.py`, from each point's
+(`analysis/gen-3/from-nothing/pass-lever/paired-play.txt`, `../paired_play.py`, from each point's
 results in `seed-2016/` beside them and seed B's). The numbers are at 4,000 updates unless told.
 
 1. **Surer at the chain windows the lever leaves, not less.** The lever leaves 40.9% of the 62,266
@@ -171,7 +172,12 @@ results in `seed-2016/` beside them and seed B's). The numbers are at 4,000 upda
    twenty readings three lie past two standard errors, two ways and none at 4,000: on the lists at
    500 and 1,000 updates (+1.63 ± 0.49, +1.23 ± 0.52) and against the pilots at 1,000
    (−2.25 ± 0.77). Both reach the pilots' mark at 4,000 updates (the arm 52.5 ± 1.3%, seed B
-   53.5 ± 1.3%, which passes it there too).
+   53.5 ± 1.3%, which passes it there too). With the answers drawn at 4,000, the arm's with the
+   lever on its seat and the networks against it drawing theirs, the arm is under seed B by
+   1.40 ± 0.36 points, each suite alike: against the pilots −1.75 ± 0.72, batch seven
+   −1.23 ± 0.73, the student −1.43 ± 0.76 and gen 2's champions −1.19 ± 0.66. That goes with
+   reading 2, a network less sure at the decisions it does not pass drawing more answers it would
+   not choose, but was not measured apart. The first choice, which EDOPro plays, is the reading.
 
 One run of each: the errors tell that these two networks differ, not that the lever alone made the
 difference, and no second seed of the recipe has been read to say how far a run's own course moves
