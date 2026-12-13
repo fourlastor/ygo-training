@@ -15,7 +15,10 @@
 # and a champion's is made once for both seeds (CHAMPION_OUT/champion-DECK), since it is the
 # same champion, deck, opponent and deals. DECK names the deck rather than the point's
 # measures (OUT/POINT/champion-*.json). THREADS engine threads (24); at the lowest priority.
-# With STOP_FILE there, no part begins.
+# With STOP_FILE there, no part begins. With HORIZONS (turns, as "1 2 3"), the network's search
+# makes beside it the screens of a value that many turns on (tools/network_search.py --horizons,
+# experiments/2026-12-12-value-screen.md), its own answers, results and judgement the same; the
+# champion's search is made without them, once for both seeds.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -31,6 +34,7 @@ PARTS=${PARTS:-network champion}
 DECK=${DECK:-}
 GAMES=${GAMES:-}
 THREADS=${THREADS:-24}
+HORIZONS=${HORIZONS:-}
 CHAMPIONS=${CHAMPIONS:-runs/cluster-champions}
 SUITES=${SUITES:-analysis/many-teachers/champions}
 HELD=${HELD:-runs/expanded-pool/batch-seven-mean/3840.pt}
@@ -84,10 +88,13 @@ for part in $PARTS; do
     exit 0
   fi
   measured=()
+  beside=()
   case $part in
     network)
       searched=$network
       at=$SEARCH_OUT/network
+      # shellcheck disable=SC2206 # the turns, one word each
+      [ -z "$HORIZONS" ] || beside=(--horizons $HORIZONS)
       ;;
     champion)
       searched=$CHAMPIONS/$DECK-clusters-mean/960.pt
@@ -103,7 +110,7 @@ for part in $PARTS; do
   if [ ! -f "$at.json" ]; then
     nice -n 19 "$PYTHON" tools/network_search.py play "$at.json.part" --checkpoint "$searched" \
       --opponent "$HELD" --suite "$suite" --threads "$THREADS" ${GAMES:+--games "$GAMES"} \
-      > "$at.log" 2>&1
+      "${beside[@]}" > "$at.log" 2>&1
     mv "$at.json.part" "$at.json"
   fi
   "$PYTHON" tools/network_search.py report "$at.json" "${measured[@]}" > "$at.txt"
