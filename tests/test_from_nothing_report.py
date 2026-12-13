@@ -182,3 +182,27 @@ def test_elo_beside_the_rate_and_the_drawn_answers_beside_the_first_choice(tmp_p
     assert found["elo_error"] == pytest.approx(
         400 / math.log(10) * found["error"] / (rate * (1 - rate))
     )
+
+
+def test_fourteen_decks_at_home_with_batch_seven_beside(tmp_path: Path) -> None:
+    out = tmp_path / "a"
+    # The network against `fourteen-decks` on its decks: 3 games of 8 won in every pairing.
+    measure(out / "16/fourteen.json", every(3, 5))
+    # Batch seven against it on the same deals, told once beside: half, a draw as half.
+    measure(out / "fourteen-batch-seven.json", every(3, 3, 2))
+
+    told = tool.report(out, [16], 520)
+    found = told["points"]["16"]["readings"]["fourteen"]
+    assert found["rate"] == pytest.approx(3 / 8) and found["pairings"] == 4
+    assert told[tool.FOURTEEN_BESIDE]["rate"] == pytest.approx(0.5)
+    text = tool.shown(told)
+    assert "fourteen" in text.splitlines()[2]
+    assert "Batch seven against fourteen-decks on the same deals as `fourteen`: 50.0 ± 0.0" in text
+
+
+def test_no_batch_seven_beside_where_it_is_not_measured(tmp_path: Path) -> None:
+    out = tmp_path / "a"
+    measure(out / "16/fourteen.json", every(3, 5))
+    told = tool.report(out, [16], 520)
+    assert tool.FOURTEEN_BESIDE not in told
+    assert "Batch seven against fourteen-decks" not in tool.shown(told)

@@ -12,7 +12,10 @@ archetypes the tournament lists play, every ordered pairing: against each deck's
 2's champions, each in the pairings where the other seat plays its deck (`champion-DECK`).
 Beside them: against batch seven on the tournament lists (`lists`); against batch seven and
 the student on the lists left out of them only as unofficial, which neither side trained on
-(`unseen`, `unseen-student`); and against the learner at the point before (`before`).
+(`unseen`, `unseen-student`); against `fourteen-decks`, a network of fourteen decks of the
+pool, on every ordered pairing of the five of them the network knows (`fourteen`), with batch
+seven against it on the same deals told once beside (OUT/fourteen-batch-seven.json); and
+against the learner at the point before (`before`).
 
 A rate is the network's share of a reading's games, a draw counted as half, each pairing
 alike; its standard error the spread of the pairings' shares about it over the square root
@@ -42,7 +45,7 @@ from pathlib import Path
 from typing import Any
 
 MARKED = ("pilots", "batch-seven", "student", "champions")
-BESIDE = ("lists", "unseen", "unseen-student", "before")
+BESIDE = ("lists", "unseen", "unseen-student", "fourteen", "before")
 NAMES = {
     "pilots": "the pilots",
     "batch-seven": "gen 1 (batch seven)",
@@ -51,6 +54,7 @@ NAMES = {
     "lists": "batch seven on the lists",
     "unseen": "batch seven on the lists unseen",
     "unseen-student": "the student on the lists unseen",
+    "fourteen": "fourteen-decks on five of its decks",
     "before": "the point before",
 }
 ERRORS = 2.0
@@ -61,6 +65,8 @@ ELO = 400.0 / math.log(10.0)
 CONFIRM = "confirm"
 SAMPLED = "sampled"
 MARKS = ("reached", "past")
+# Batch seven against `fourteen-decks` on the deals of the column `fourteen`.
+FOURTEEN_BESIDE = "batch seven against fourteen-decks"
 Pairings = dict[tuple[str, str], tuple[float, int]]
 
 
@@ -212,6 +218,9 @@ def report(out: Path, points: list[int], duels: int, other: Path | None = None) 
                     break
                 told["not confirmed"].append({"opponent": name, "mark": mark, "point": point})
             told["marks"][name][mark] = found
+    beside = pairings(out / "fourteen-batch-seven.json")
+    if beside:
+        told[FOURTEEN_BESIDE] = rate(beside)
     if other is not None:
         told["two runs"] = {}
         for point in points:
@@ -261,6 +270,15 @@ def shown(told: dict[str, Any]) -> str:
             f"{point:>7} {millions(found['duels']):>8}  "
             + "  ".join(f"{elo(readings.get(name)):>14}" for name in columns)
         )
+    if FOURTEEN_BESIDE in told:
+        found = told[FOURTEEN_BESIDE]
+        lines += [
+            "",
+            (
+                "Batch seven against fourteen-decks on the same deals as `fourteen`: "
+                f"{percent(found)} (in Elo {elo(found)})"
+            ),
+        ]
     lines += ["", "Marks (the duels to them lie between the two told):"]
     for name, marks in told["marks"].items():
         parts = []

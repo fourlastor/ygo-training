@@ -1,0 +1,41 @@
+{
+  "name": "from-nothing-fourteen",
+  "primary": "blackwing-vs-five",
+  "cases": [
+    {
+      "name": "blackwing-vs-five",
+      "learner": "blackwing",
+      "opponent": "blackwing,lightsworn,infernity,gladiator,monarch",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "lightsworn-vs-five",
+      "learner": "lightsworn",
+      "opponent": "blackwing,lightsworn,infernity,gladiator,monarch",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "infernity-vs-five",
+      "learner": "infernity",
+      "opponent": "blackwing,lightsworn,infernity,gladiator,monarch",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "gladiator-vs-five",
+      "learner": "gladiator",
+      "opponent": "blackwing,lightsworn,infernity,gladiator,monarch",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    },
+    {
+      "name": "monarch-vs-five",
+      "learner": "monarch",
+      "opponent": "blackwing,lightsworn,infernity,gladiator,monarch",
+      "opponent_policy": "checkpoint",
+      "games": 128
+    }
+  ]
+}

@@ -211,6 +211,26 @@ Elo.
        80% to 94% of their cards' copies against 28% to 51%. The 32 decks held out of gen 2's
        champions and student are not foreign to gen 1: batch seven trained on them, and the
        student began from it.
+   - Against `fourteen-decks` at home, on the five of its decks the network knows (agreed on
+     2026-12-13): the network of fourteen decks made by October's recipe, each deck's
+     champion from its pilot's copy, the fourteen copied into one network from scratch, then
+     PPO on its fourteen decks alone ([its card](../models/fourteen-decks.md)). It took some
+     10.4 million duels in all, the pilots' copies included, where the network has 8.32
+     million at 16,000 updates.
+     - The decks: Blackwing, Lightsworn, Infernity, Gladiator Beasts and Monarchs, the five
+       of its fourteen whose cards' copies the training lists hold 89.6% to 98.2% of (65.4%
+       over the fourteen, none of Crystal Beasts'). All five are among the 17 read on, and
+       archetypes the network trained on: their Jaccard index with its nearest training list
+       is 0.33 to 0.51.
+     - Every ordered pairing of the five, mirrors too (25), 128 games each, 64 from each
+       seat, the network's deck against `fourteen-decks`' (3,200 games), at each point
+       (`experiments/commands/from-nothing-fourteen.sh`, `eval_suites/from-nothing-fourteen.json`;
+       OUT/POINT/fourteen.json, the column `fourteen` of `tools/from_nothing_report.py`).
+     - Beside it, once: batch seven against `fourteen-decks` on the same deals, knowing
+       every card of the five (OUT/fourteen-batch-seven.json): gen 1's broad network against
+       the specialist at its home.
+     - It tells how a network made for a few decks fares at home against the network from
+       nothing, at about its duels.
    - The network against itself at the point before, on the same deals.
    - The learner against each past self it met, update by update (`past_self_won` and
      `past_self_ended` in the run's metrics): a cycle shows there long before a doubling.
