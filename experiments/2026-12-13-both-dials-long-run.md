@@ -1,0 +1,89 @@
+# Both dials over a long run: the entropy bonus and ACH's threshold together, to 16,000 updates
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-13, once [both dials of sureness](2026-12-12-sureness-dials-from-nothing.md)
+had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA machine
+([the run from nothing](2026-12-11-from-nothing-tournament-lists.md)): seed B's recipe and start
+with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
+readings were agreed the same day, with a gate at 4,000 updates before the run goes on.
+
+**Last updated:** 2026-12-13 (designed and agreed, its gate fixed)
+
+The questions:
+- Over 16,000 updates, does seed B's recipe with both dials stay less sure than seed B, and does
+  what the dials paid at 4,000 updates hold, grow or turn at play?
+- At 4,000 updates, do the two dials together compound: is the pair under either dial alone at
+  its first choice, or does it cost more with its answers drawn than the two alone added?
+
+## Why
+
+- **Both dials paid at 4,000 updates, from seed B's start.** The entropy bonus at 0.03 was over
+  seed B at every point (+1.75 ± 0.28 points at 500 updates, +2.42 ± 0.32 at 4,000), ACH's
+  threshold at 5 from behind (−1.79 ± 0.29 at 500, +2.36 ± 0.32 at 4,000), both in the same decks.
+  Read together, seed B's sureness had begun to cost it by 4,000 updates. With their answers drawn
+  both played worse than seed B (−3.04 ± 0.40, −4.23 ± 0.41).
+- **Seed A's slot.** The run from nothing was to make a second seed, A, to 16,000 updates and more
+  on the recipe as it stands. Agreed on 2026-12-13 not to spend it on a recipe gen 3 would not
+  keep: in its place, the recipe with the dials, read against seed B over the same length, a long
+  ablation.
+- **Both together.** The bonus for its gain from the start; the threshold as the bound that holds
+  where the bonus's does not, for a bonus bounds an answer by its gap and the threshold whatever
+  the gap. Each was read alone, and each softens the same decisions by its own road: together they
+  may do no better than one, or soften play past what either did. The gate reads that first.
+- **The bonus constant.** The trainer has no schedule for it. Whether and when to lower it in a
+  long run is read from this run's curve rather than chosen now.
+
+## Design
+
+- **One run.** The run from nothing's recipe and seed B's start
+  (`experiments/commands/from-nothing.sh`, seed 2016: its network, the lists, a fifth of the duels
+  against past selves, PPO at 1e-4, 520 duels an update, a ring of four), with the entropy bonus
+  at 0.03 and ACH's threshold at 5 in every run of its ring
+  (`train --entropy-coefficient 0.03 --logits-threshold 5`), no lever and no chain window
+  withheld, as the runs of one dial had it, to 16,000 updates of the learner on the CUDA machine
+  (`experiments/commands/from-nothing-dials.sh`, the arm `both`).
+- **Read as seed B.** At 500, 1,000, 2,000, 4,000, 8,000 and 16,000 updates, at its first choice
+  on the readings' suites and the same deals; the second deals where a mark is met; its answers
+  drawn at 4,000 and 16,000; exploiters at 4,000 and 16,000 and at the points of its confirmed
+  marks, as the launcher makes them for seed B.
+- **The gate at 4,000 updates.** The run stops at 4,000 updates and is measured. Then
+  `tools/dials_gate.py` reads it beside the two runs of one dial and seed B at 4,000, pairing by
+  pairing on the same deals, the suites each alike, and the run goes on only where both hold:
+  1. At its first choice it is under neither run of one dial by more than twice the error: the
+     two together do no worse than the better alone.
+  2. With its answers drawn, its cost against seed B is not more than the two runs' costs added
+     (3.04 and 4.23 points at 4,000) by more than twice the error.
+  - Where either fails, the pair ends at 4,000 updates, read as a third arm of the dials, and the
+    ACH arm goes on in its place from its 4,000 updates to 16,000, read the same way: the
+    threshold is the dial meant to hold over a long run, and a constant bonus the one expected to
+    need lowering.
+  - The drawn bound is the sum because both dials take chance from the first choice. Less than
+    their sum is the overlap of two dials that soften the same decisions, and whether that noise
+    costs over a long run is what the run is for. More than their sum is a softness neither
+    showed alone.
+
+## Readings
+
+Fixed before it runs:
+
+1. **The gate**, at 4,000 updates, as above.
+2. **At play**, paired with seed B pairing by pairing at each point, at its first choice, each
+   suite alike, paying or costing at twice the error; the second deals where a mark is
+   confirmed; the drawn answers at 4,000 and 16,000. Beside it, what each dial alone gained
+   against seed B from 500 to 4,000 updates.
+3. **Sureness** on the lineage reading's fixed decisions, scored as the dials' were
+   (`analysis/gen-3/from-nothing/sureness/`), at 4,000, 8,000 and 16,000 updates, beside seed B at
+   the same points (its 8,000 and 16,000 scored too) and both runs of one dial at 4,000; the
+   threshold's held share and the run's own activation at the chain windows over the run.
+4. **Exploiters** at 4,000 and 16,000 updates, beside seed B's on the same pairings: how far a
+   network softer at every kind of decision is exploited.
+5. **The network search** at 16,000 updates, as seed B's
+   (`experiments/commands/from-nothing-search.sh`), on the deck seed B's search plays, its value
+   screens beside it.
+
+## What it decides
+
+Whether gen 3's runs from nothing take both dials, one or neither, and whether the bonus needs a
+schedule; with [the dials from a second seed](2026-12-13-dials-second-seed.md), whether their gain
+at 4,000 updates was the recipe's or seed B's start's.

@@ -26,8 +26,10 @@ runs are made. Seed B goes on to 16,000 updates and its search.
 [dials of sureness](2026-12-12-sureness-dials-from-nothing.md) made a run from seed B's start
 less sure and stronger by 4,000 updates, so seed A's 16,000 updates and more are not spent on the
 recipe as it stands. A long run of seed B's recipe and seed with both dials, to 16,000 updates
-and read against seed B there, takes its place on the CUDA machine, its design settled once seed
-B's network search has read. Seed B's readings here stand as they were fixed.
+and read against seed B there, takes its place on the CUDA machine
+([its record](2026-12-13-both-dials-long-run.md)). Seed A's seed, 2012, serves as the dials'
+second seed, to 4,000 updates with and without them
+([its record](2026-12-13-dials-second-seed.md)). Seed B's readings here stand as they were fixed.
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of

@@ -271,8 +271,11 @@ Most of the changes can be read at the pool's scale in one of two places.
    - **Both dials paid from nothing (read on 2026-12-13).** By 4,000 updates seed B's sureness
      had begun to cost it, the likeliest reading of one run of each. A long run of seed B's
      recipe and seed with both, to 16,000 updates against seed B, takes seed A's place, agreed
-     the same day, its design once seed B's network search has read. The floor, the other form,
-     has not been run from nothing.
+     the same day with a gate at 4,000 updates
+     ([its record](../experiments/2026-12-13-both-dials-long-run.md)), and the dials are run
+     from seed A's start beside a control to 4,000
+     ([a second seed](../experiments/2026-12-13-dials-second-seed.md)). The floor, the other
+     form, has not been run from nothing.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

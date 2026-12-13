@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # Two dials of a network's sureness from nothing (experiments/2026-12-12-sureness-dials-from-nothing.md):
-# seed B's run from seed B's network (SEED, experiments/commands/from-nothing.sh) again with one
+# seed B's run from seed B's network (SEED, experiments/commands/from-nothing.sh) again with a
 # change to its loss in each arm, everything else as the pass lever's arm
-# (experiments/commands/from-nothing-lever.sh) but the lever, which neither has, in training or
-# at play, and no chain window withheld:
+# (experiments/commands/from-nothing-lever.sh) but the lever, which none has, in training or at
+# play, and no chain window withheld:
 #
 #   entropy  the entropy bonus at ENTROPY, 0.03, rather than 0.01 (`train --entropy-coefficient`)
 #   ach      ACH's threshold at THRESHOLD, 5 (`train --logits-threshold`)
+#   both     the two together (experiments/2026-12-13-both-dials-long-run.md, to 16,000 updates)
+#   plain    neither: seed B's recipe from the network of SEED, the control of another seed's
+#            arms (experiments/2026-12-13-dials-second-seed.md, SEED=2012)
 #
 # To LAST updates of the learner, read at POINTS on the readings' suites as seed B is read at
 # them. Each arm's runs and readings are its own, RUNS/ARM/seed-SEED and OUTS/ARM/seed-SEED; the
-# suites are seed B's. No exploiters. Run from the repository root, a part a job of the queue.
-# PARTS names what is made, in its order; ARMS which arms (both by default):
+# suites are seed B's. Run from the repository root, a part a job of the queue. PARTS names what
+# is made, in its order; ARMS which arms (entropy and ach by default):
 #
 # run. The arms' rings at once on one card, each a ring of OF runs with THREADS of the
 # machine's threads (THREADS / OF to each run), through one MPS server started here
@@ -22,10 +25,14 @@
 # 12 GB: on the CUDA machine (91 GB) they run one after the other, ARMS=entropy then ARMS=ach,
 # each with THREADS=20 as the pass lever's arm.
 #
-# measure, report. Each arm's in turn, as from-nothing.sh makes them, AT_ONCE measures at a
-# time.
+# measure, exploit, report. Each arm's in turn, as from-nothing.sh makes them, AT_ONCE measures
+# at a time; exploiters only where PARTS names them (the long run's, at its confirmed marks'
+# points and at EXPLOIT_AT), under RUNS/ARM/exploit. SAMPLED and EXPLOIT_AT, where set, are
+# from-nothing.sh's.
 #
 #   PARTS=run HOURS=15.5 bash experiments/commands/from-nothing-dials.sh
+#   ARMS=both LAST=4000 POINTS="500 1000 2000 4000 8000 16000" PARTS=run THREADS=20 \
+#     bash experiments/commands/from-nothing-dials.sh
 set -euo pipefail
 PARTS=${PARTS:-run measure report}
 ARMS=${ARMS:-entropy ach}
@@ -44,9 +51,9 @@ here=$(dirname "${BASH_SOURCE[0]}")
 read -ra arms <<< "$ARMS"
 for name in "${arms[@]}"; do
   case $name in
-    entropy | ach) ;;
+    entropy | ach | both | plain) ;;
     *)
-      echo "An arm is entropy or ach, not $name" >&2
+      echo "An arm is entropy, ach, both or plain, not $name" >&2
       exit 1
       ;;
   esac
@@ -59,6 +66,8 @@ arm() {
   case $name in
     entropy) network="--entropy-coefficient $ENTROPY" ;;
     ach) network="--logits-threshold $THRESHOLD" ;;
+    both) network="--entropy-coefficient $ENTROPY --logits-threshold $THRESHOLD" ;;
+    plain) network= ;;
   esac
   env PARTS="$parts" SEED="$SEED" LAST="$LAST" POINTS="$POINTS" NETWORK="$network" PLAY= \
     RUN="$RUNS/$name/seed-$SEED" OUT="$OUTS/$name/seed-$SEED" LOGS="$OUTS/$name/seed-$SEED/logs" \
@@ -82,7 +91,7 @@ if [[ " $PARTS " == *" run "* ]]; then
 fi
 
 later=()
-for part in measure report; do
+for part in measure exploit report; do
   [[ " $PARTS " != *" $part "* ]] || later+=("$part")
 done
 if ((${#later[@]})); then

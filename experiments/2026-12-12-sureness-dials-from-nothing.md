@@ -10,8 +10,8 @@ B's network search: they are read whatever it finds.
 
 **Last updated:** 2026-12-13 (both arms run to 4,000 updates and read the same day: both less sure
 than seed B at every kind of decision, and both over it at play at 4,000 updates, the bonus at every
-point and the threshold from behind; a long run of the dials in seed A's place agreed the same day, its
-design once seed B's network search has read)
+point and the threshold from behind; a long run of the dials in seed A's place agreed the same day, with
+a gate at 4,000 updates, and the dials from a second seed beside it)
 
 The questions:
 - Does a larger entropy bonus, the one at which our policy rests as ygo-agent's does, keep a
@@ -256,6 +256,9 @@ first choice: drawn, both play worse than seed B, and that is the noise they tra
   - Read at seed B's points: its play paired with seed B's, its sureness on the fixed decisions (seed
     B's 8,000 and 16,000 scored too), the threshold's held share over the run, its 4,000 point against
     both arms, and the network search at 16,000 as on seed B.
-  - Its design is settled once seed B's network search has read, with all the numbers in.
+  - Its design and readings were agreed the same day, with a gate at 4,000 updates before it goes
+    on: [the long run of both dials](2026-12-13-both-dials-long-run.md). Beside it, the dials from
+    seed A's start with a control of their own, to 4,000 updates:
+    [the dials from a second seed](2026-12-13-dials-second-seed.md).
 - What each dial adds over the long run is not in that reading: it reads both together against
   neither. Either arm can go on from its 4,000 updates if that is wanted.
