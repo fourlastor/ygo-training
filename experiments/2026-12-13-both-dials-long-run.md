@@ -118,3 +118,14 @@ schedule; with [the dials from a second seed](2026-12-13-dials-second-seed.md), 
 at 4,000 updates was the recipe's or seed B's start's. That record, read on 2026-12-14, found it the
 recipe's: from seed 2012 both dials pay over plain at every point from 1,000 updates (+1.44 ± 0.32
 points at 4,000), so this run reads the recipe.
+
+The drawn answers' cost is no concern at play, which draws none (agreed on 2026-12-14). Each dial
+plays 5 to 7 points worse drawing its answers than at its first choice, against the same deals with
+the networks against it drawing theirs: the entropy arm −4.17 ± 0.40 at 4,000 updates, the ACH arm
+−5.49 ± 0.39, the pair from seed 2012 −6.08 ± 0.40, where seed B gains +1.18 ± 0.37 at 4,000 and
++1.17 ± 0.38 at 16,000 and plain from seed 2012 −0.24 ± 0.34 (`analysis/gen-3/from-nothing/
+dials/drawn-less-first.txt`): both dials keep chance on answers other than the first choice, and
+drawing plays them. What is watched is training: the run plays its own duels and its past selves
+drawing, so it learns against a copy of itself that errs more, which would show as its first
+choice's growth slowing or turning against seed B's and the ACH arm's over the same stretch, and as
+holes the exploiters find at 16,000.
