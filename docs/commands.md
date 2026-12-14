@@ -4148,13 +4148,16 @@ networks' first choice. In each game CHECKPOINT's seat lost, at each of the
 network search's decisions, every one of its six likeliest answers but the one
 it gave is played on in the game's own world: nothing dealt again (`ACTUAL` in
 `tools/network_search.py`), the engine's chance going on as it would, both
-networks then at their first choice. Each is one play, its game played again
-from its deal to the decision, as the network search played its answers before
-it played them on in place (2026-12-12). With `--last-turns K`,
-only the decisions at most K turns before the game's last are. An answer that
-wins is a find: the game was winnable in hindsight. As a check, the answer
-given at each lost game's first such decision is played on the same way and
-ends as the game did. Each find (the first `--most-finds` of a game) and the
+networks then at their first choice. Each is one play, made in place as the
+network search makes its plays: a lost game is played again by its own answers
+in up to eight duels (`--copies`), its plays dealt to them in turn, and each
+duel saves a decision it has plays of and plays them on from it one after
+another, none from the deal (since 2026-12-14; the replay of a game from its
+deal for each play, which it replaced, gave the same results). With
+`--last-turns K`, only the decisions at most K turns before the game's last
+are. An answer that wins is a find: the game was winnable in hindsight. As a
+check, the answer given at each lost game's first such decision is played on
+the same way and ends as the game did. Each find (the first `--most-finds` of a game) and the
 answer given are then played in 32 worlds dealt again from what the seat could
 see (`--judge`), as the network search judges an answer. `report` sorts the
 lost games: of skill (a find leads the answer given there by 1.645 standard

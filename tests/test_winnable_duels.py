@@ -51,8 +51,8 @@ def test_only_the_decisions_near_a_games_end_are_played_on_with_the_last_turns(
     planned = []
     monkeypatch.setattr(
         tool,
-        "play_branches",
-        lambda pool, networks, device, played, plan, stats: planned.extend(plan),
+        "play_in_place",
+        lambda pool, networks, device, played, plan, stats, copies: planned.extend(plan),
     )
     played = [{"over": {"turns": 10}}, {"over": {"turns": 6}}, {"over": {"turns": 9}}]
     tasks = [
@@ -262,7 +262,7 @@ def through_the_pool():
     def run() -> tuple:
         with (
             Environment(ROOT) as environment,
-            DuelPool(ROOT, threads=2, slots=64, groups=2) as pool,
+            DuelPool(ROOT, threads=2, slots=64) as pool,
         ):
             played, tasks = tool.plain_games(
                 pool,
@@ -283,7 +283,7 @@ def through_the_pool():
             # Every answer given in a lost game, played on in its own world, ends as it did.
             given = tool.Counter()
             mine = [each for each in tasks if each["game"] in lost]
-            tool.play_branches(
+            tool.play_in_place(
                 pool,
                 (model, held),
                 "cpu",
