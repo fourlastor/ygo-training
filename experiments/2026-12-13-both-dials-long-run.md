@@ -9,8 +9,9 @@ with both dials, to 16,000 updates, read against seed B there, the bonus constan
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
 **Last updated:** 2026-12-14 (agreed: ACH's arm goes on to 16,000 updates beside the pair as its
-control, on the development machine; 2026-12-13, designed and agreed, its gates fixed: at 4,000
-updates on the drawn answers, at 8,000 on the first choice)
+control, on the development machine; the search at 16,000 made by the value's screen alone, beside
+seed B's network searched the same way, changed before it ran; 2026-12-13, designed and agreed, its
+gates fixed: at 4,000 updates on the drawn answers, at 8,000 on the first choice)
 
 The questions:
 - Over 16,000 updates, does seed B's recipe with both dials stay less sure than seed B, and does
@@ -101,9 +102,17 @@ Fixed before it runs:
    threshold's held share and the run's own activation at the chain windows over the run.
 4. **Exploiters** at 4,000 and 16,000 updates, beside seed B's on the same pairings: how far a
    network softer at every kind of decision is exploited.
-5. **The network search** at 16,000 updates, as seed B's
-   (`experiments/commands/from-nothing-search.sh`), on the deck seed B's search plays, its value
-   screens beside it.
+5. **The network search** at 16,000 updates, by the value's screen alone
+   (`tools/network_search.py --screen`, the screen agreed on 2026-12-14 in
+   [the value screen's record](2026-12-12-value-screen.md): two turns on, a bar of 3.09, a lead of
+   2 points or more), on the deck seed B's search plays (`quickdraw-plant`), beside seed B's
+   network at 16,000 searched the same way (`experiments/commands/from-nothing-search.sh` with
+   `SCREEN=agreed`). Changed on 2026-12-14, before it ran, from the search by results with the
+   screens beside it that seed B's was: the screen is what the search measures from then on, and
+   its L does not compare with a search's by results. Seed B's screen was read along the games
+   its search's answers made; searched by the screen alone, its games go on with the screen's
+   answers, as the long run's do. Its plays are about a fifth of the decisions of seed B's search
+   with the screens beside it.
 6. **Against `fourteen-decks`**, without a mark, at each point to 16,000 updates (added on
    2026-12-13, [the run from nothing's readings](2026-12-11-from-nothing-tournament-lists.md)):
    at both homes and on the lists neither trained on, with the fit of the cards each side

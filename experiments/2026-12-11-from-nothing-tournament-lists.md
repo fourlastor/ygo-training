@@ -486,7 +486,8 @@ champion's in `analysis/gen-3/from-nothing/search/`; L by the gap to the first c
 - What follows as agreed, the floor and a larger entropy bonus as arms from nothing, was not
   waited for: the [dials of sureness](2026-12-12-sureness-dials-from-nothing.md) ran from seed
   B's start beside it, and [the long run of both dials](2026-12-13-both-dials-long-run.md) is
-  searched at 16,000 as seed B is here.
+  searched at 16,000 by the value's screen alone, beside seed B's network searched again the same
+  way (changed on 2026-12-14).
 - Beside the search, the screens by a value two and three turns on confirm
   [the value screen's](2026-12-12-value-screen.md) rule (read there).
 
