@@ -44,7 +44,6 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
-from decision_pairing import result_for
 from deck_clusters import gain, pooled
 from exploiter_departures import first_choices, setup
 from pairing_exploiters_breadth import measure
@@ -57,6 +56,14 @@ OWN = 0
 SPELL_TRAP_ZONE = 4
 FACE_DOWN = (2, 8)
 OUTCOME = {1.0: "win", -1.0: "loss", 0.0: "draw"}
+
+
+def result_for(over: dict[str, Any], seat: int) -> float:
+    """A duel's result for ``seat``: +1, -1, or 0 for a draw or a duel the limit stops."""
+    winner = over.get("winner")
+    if over.get("limit") or winner not in (0, 1):
+        return 0.0
+    return 1.0 if winner == seat else -1.0
 
 
 def backrow(view: dict[str, Any]) -> int:

@@ -109,6 +109,10 @@ what a decision played on costs in play.
 
 ## The build (2026-10-23)
 
+Its tools of the second and fourth measurements, `tools/decision_pairing.py` and
+`tools/branch_credit.py`, were taken out of the tree on 2026-12-14, the experiment closed;
+they are in the history up to 1358f7f8.
+
 - **`tools/decision_pairing.py`** (`play`, `report`; tests in
   `tests/test_decision_pairing.py`): the duels on the pool, the network's
   answers drawn as the run's updates draw them (a draw seeded by the duel and
