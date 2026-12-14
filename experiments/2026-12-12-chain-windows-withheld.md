@@ -1,12 +1,13 @@
 # Chain windows withheld: do the phases' empty windows matter at play, or to the search?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-12, beside [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md),
 whose lever leaves a third of the empty windows: two cheap checks before a network is trained
 without the windows of the Draw and Standby Phases and the Main Phases' ends.
 
-**Last updated:** 2026-12-12 (designed and built; at play, not told apart)
+**Last updated:** 2026-12-14 (the search read: not told apart either; the window after the Draw
+Phase's draw stays asked under the rule as built)
 
 The questions:
 - At play, does a network lose anything when the chain windows of the Draw and Standby Phases
@@ -77,8 +78,53 @@ The questions:
    through the trail, whose earlier answers no longer hold those passes; their ends changed in
    470, 222 from a loss to a win and 248 the other way. Not told apart: the windows cost the
    network nothing at play, and a network trained without them may be read.
+2. **In the search** (read on 2026-12-14, `analysis/network-search/960-withheld.json`; its
+   searched decisions placed by playing its games again, `960-withheld-context.jsonl`, in the
+   kinds of 2026-11-30, `960-withheld-windows.txt`; the two searches beside each other game by
+   game, `960-withheld-compare.txt`): `game-0104`'s champion at 960, its seat withholding,
+   searched 8,845 chain windows where the search of 2026-11-30 searched 12,108. The gain judged
+   in fresh worlds, the withholding's less that of 2026-11-30 on the same deals: **−0.04 ± 0.35
+   points a game at the chain windows** (+1.57 against +1.61), −0.25 ± 0.88 over all (+9.07
+   against +9.32). The activations the search took where the network passed, their count and
+   the gain judged, in points a game:
+
+   | | 2026-11-30 | withheld |
+   |---|---|---|
+   | the empty windows of the Draw, Standby and Main Phases | 97, +0.73 | 42, +0.40 |
+   | the other chain windows | 94, +0.59 | 90, +0.78 |
+
+   The same three cards at both: Raigeki Break, Call of the Haunted, Mystical Space Typhoon. The
+   withholding took 55 of the activations at those windows, worth about +0.33; the 42 left are at
+   windows the rule asks: a Main Phase's empty windows before its end, which it never names, the
+   Draw Phase's first (below), and any offering a card from elsewhere than the hand or the Spell &
+   Trap Zones. At the other windows the cards were taken no more often (90
+   against 94), and the gain judged there rose by +0.19, Raigeki Break's. Whether the +0.33 went
+   to later windows or was lost lies within a standard error of the chain windows' change: not
+   told apart. The search's plain games ended otherwise in 4 of 514, each a win become a loss
+   (−0.78 ± 0.39), beside reading 1's 33,924 games.
+
+   **The Draw Phase's first window stays asked.** The turn's draw adds to the drawing player's
+   timing those of a card drawn and of a card added to the hand (`TIMING_DRAW` and
+   `TIMING_TOHAND`, `operations.cpp` of the policies' engine), and the window after it is asked
+   with them (`processor.cpp`, the Draw Phase's step: the draw, its window, then the phase's own,
+   whose timing is the Draw Phase's alone). The rule names neither, so it withholds only the
+   phase's own window. Of the empty windows the search searched, the Draw Phase's went from 2,606
+   to 1,363, each of those left offering only Raigeki Break, Call of the Haunted or Mystical
+   Space Typhoon besides passing; the Standby Phase's from 1,314 to 41, the opponent's Main
+   Phases' from 1,552 to 827. Reading 1 withheld the same windows: what it found is the rule as
+   built, the window after the draw kept.
+
+## Conclusion
+
+Neither reading tells the windows the rule takes from playing them: at play −0.08 ± 0.06 points
+over 33,924 games, in the search −0.04 ± 0.35 at the chain windows. What the search found there
+(+0.73 on 2026-11-30, of which the rule takes about +0.33) is too little for one search of 514
+games to tell moved from lost. The rule as built keeps the window after the Draw Phase's draw,
+where about half the Draw Phase's searched windows remain.
 
 ## What follows
 
-- Both read, a network trained without these windows can be designed beside the pass lever from
-  nothing, which waits on luna.
+- A network trained without these windows can be designed beside the pass lever from nothing.
+  Whether it withholds the window after the Draw Phase's draw as well, by naming the draw's
+  timing in the Draw Phase, is that design's to settle; the readings here hold for the rule as
+  built.
