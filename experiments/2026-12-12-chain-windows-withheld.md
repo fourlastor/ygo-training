@@ -7,7 +7,7 @@ whose lever leaves a third of the empty windows: two cheap checks before a netwo
 without the windows of the Draw and Standby Phases and the Main Phases' ends.
 
 **Last updated:** 2026-12-14 (the search read: not told apart either; the window after the Draw
-Phase's draw stays asked under the rule as built)
+Phase's draw stays asked under the rule as built; withholding agreed not needed the same day)
 
 The questions:
 - At play, does a network lose anything when the chain windows of the Draw and Standby Phases
@@ -124,7 +124,8 @@ where about half the Draw Phase's searched windows remain.
 
 ## What follows
 
-- A network trained without these windows can be designed beside the pass lever from nothing.
-  Whether it withholds the window after the Draw Phase's draw as well, by naming the draw's
-  timing in the Draw Phase, is that design's to settle; the readings here hold for the rule as
-  built.
+- **Withholding is not needed for now (agreed on 2026-12-14, on these readings).** The windows
+  are left as the engine asks them: no network is trained without them, and the window after
+  the Draw Phase's draw is not taken up. The rule (`SeatSetup::chain_withhold`) stays as built,
+  asked for only by the readings' tools (`tools/chain_withhold.py`, `tools/network_search.py
+  --withhold`).
