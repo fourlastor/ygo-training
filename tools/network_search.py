@@ -3,8 +3,8 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
-        [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \
-        [--copies 8] \\
+        [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \\
+        [--screen [TURNS BAR LEAST]] [--copies 8] \\
         [--threads 24] [--slots 256] [--shards 3] [--device cuda]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
@@ -50,6 +50,15 @@ reads it at, and is dropped there (`Pool::stop`; with --to-the-end, as
 the check of 2026-12-13 played them, to the game's end): it keeps its values and no result
 (STOPPED). The search's own answers, results and judgement are those it makes without them; the
 game goes on with its answer.
+
+With SCREEN, the search is made by a value's screen alone: where it names none, the one agreed on
+2026-12-14 (SCREEN: the value two turns on, a bar of 3.09 standard errors and a lead of 2 points
+of chance or more; experiments/2026-12-12-value-screen.md). Its stages are the screen of TURNS
+turns on's, every play of theirs dropped at the horizon, or at its end where it ends first; its
+answer leaves the first choice where it leads it by BAR standard errors and by LEAST points of
+chance or more (the most leading of those over the bar), and is judged beside it in JUDGE fresh
+worlds played to the end, as the search's is. Its plays keep what HORIZONS keeps of them for its
+one horizon, and the game goes on with its answer.
 
 The searched games are played at once, each in COPIES duels alike, and each searches its own
 decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
@@ -128,8 +137,13 @@ def world_seed(seed: int, answer: int, world: int) -> int:
 # How the failure of a world that could not be dealt begins (`Episode::deal`).
 UNDEALT = "a world cannot be dealt"
 # The result of a play made for a search's screens alone, dropped at the furthest horizon one
-# reads it at (`searching_screened`): it has its values there, and no end.
+# reads it at (`searching_screened`), or of a play of a search by a screen alone
+# (`searching_by_screen`): it has its values there, and no end.
 STOPPED = "stopped"
+# The screen a search is made by alone where --screen names none, agreed on 2026-12-14
+# (experiments/2026-12-12-value-screen.md): the value two turns on, a bar of 3.09 standard errors
+# (one-sided 0.1%) and a lead of 2 points of chance or more.
+SCREEN = (2, 3.09, 0.02)
 
 
 def result(over: dict[str, Any], seat: int) -> float | None:
@@ -261,6 +275,28 @@ def withheld_moments(args: argparse.Namespace) -> int:
     for name in getattr(args, "withhold", None) or []:
         withhold |= MOMENTS[name]
     return withhold
+
+
+def screen_of(args: argparse.Namespace) -> tuple[int, float, float] | None:
+    """The screen a search is made by alone (--screen): the turns on its value is read, the bar in
+    standard errors and the least lead in chance (--screen names it in points); SCREEN where it
+    names none, and none for a search by its plays' results."""
+    named = getattr(args, "screen", None)
+    if named is None:
+        return None
+    if not named:
+        return SCREEN
+    turns, z, least = named
+    return int(turns), float(z), float(least) / 100
+
+
+def horizons_of(args: argparse.Namespace) -> list[int]:
+    """The horizons a search's plays keep their values at: its screen's for a search by a screen
+    alone, HORIZONS beside a search."""
+    screen = screen_of(args)
+    if screen is not None:
+        return [screen[0]]
+    return [int(horizon) for horizon in (getattr(args, "horizons", None) or [])]
 
 
 def scores_of(network: Any, arrays: dict[str, np.ndarray], rows: np.ndarray, device: str) -> Any:
@@ -523,6 +559,65 @@ def searching_screened(task: dict[str, Any], args: argparse.Namespace) -> Any:
             screen["judged"] = judgement(fresh[screen["chosen"]], fresh[task["first"]])
 
 
+def searching_by_screen(task: dict[str, Any], args: argparse.Namespace) -> Any:
+    """The search of a decision made by a value's screen alone (`screen_of`): the stages
+    `searching` makes, read by the value each play comes to TURNS on (`screened`, at its one
+    horizon) in place of its result, and every play of theirs dropped there (`task["stop_at"]`),
+    or at its end where it ends first; the answer taken where it leads the first choice by BAR
+    standard errors and by LEAST in chance or more (a value's lead is twice its chance's), the
+    most leading of those over the bar, its lead the value's; and where it left the first choice,
+    the two judged in fresh worlds played to the end. Kept as a decision with screens beside a
+    search is (`told`), its one screen's stages, answer and judgement its own."""
+    turns, z, least = screen_of(args)
+    stages = [int(count) for count in args.stages]
+    task["results"] = {answer: {} for answer in task["candidates"]}
+    task["plays"] = {answer: {} for answer in task["candidates"]}
+    task["played"] = list(task["candidates"])
+    task["worlds"] = stages[0]
+    task["stop_at"] = {}
+
+    def stopped(plays: list[tuple[int, int]]) -> list[tuple[int, int]]:
+        task["stop_at"].update(dict.fromkeys(plays, 0))
+        return plays
+
+    yield stopped([(answer, world) for answer in task["candidates"] for world in range(stages[0])])
+    for done, total in pairwise(stages):
+        if task["worlds"] < done:
+            continue
+        ordered = {answer: in_order(screened(task, answer, 0), done) for answer in task["played"]}
+        going = staged(ordered, task["first"], args.kept)
+        task["played"] = going or [task["first"]]
+        if going:
+            task["worlds"] = total
+            yield stopped([(answer, world) for answer in going for world in range(done, total)])
+    ordered = {
+        answer: in_order(screened(task, answer, 0), task["worlds"]) for answer in task["played"]
+    }
+    chosen, lead = decided(ordered, task["first"], z)
+    # The answer that leads most of those over the bar: under the least lead, so is every other.
+    if lead < 2.0 * least:
+        chosen, lead = task["first"], 0.0
+    task["chosen"], task["lead"], task["judged"] = chosen, lead, None
+    screen = {
+        "horizon": turns,
+        "played": list(task["played"]),
+        "worlds": task["worlds"],
+        "chosen": chosen,
+        "lead": lead,
+        "judged": None,
+    }
+    task["screens"] = [screen]
+    start, judge = stages[-1], int(args.judge)
+    task["fresh_worlds"] = (start, judge)
+    pair = [task["first"], chosen]
+    task["judged_answers"] = pair if judge and chosen != task["first"] else []
+    if not task["judged_answers"]:
+        return
+    yield [(answer, world) for answer in pair for world in range(start, start + judge)]
+    task["fresh"] = {answer: in_order(task["results"][answer], judge, start) for answer in pair}
+    task["judged"] = screen["judged"] = judgement(task["fresh"][chosen], task["fresh"][pair[0]])
+
+
 def slots_for(games: int, copies: int, threads: int) -> int:
     """The duels a thread of the pool holds, for every game's duels to start in the first round
     of its group: a group's duels go to the threads in turn, by their numbers."""
@@ -592,16 +687,24 @@ def search_games(
     seat_of = np.array([int(game["game"]["learner_player"]) for game in played], dtype=np.int64)
     searching_now = np.zeros(len(played), dtype=bool)
     decided_at: list[tuple[int, int, dict[str, Any]]] = []
-    # With HORIZONS, each duel's play as it goes (`searching_screened`): the searched decision's
-    # turn, its decisions so far, and at each horizon the value it came to and at which of them.
-    horizons = [int(horizon) for horizon in (getattr(args, "horizons", None) or [])]
+    # With HORIZONS, or a screen alone, each duel's play as it goes (`searching_screened`,
+    # `searching_by_screen`): the searched decision's turn, its decisions so far, and at each
+    # horizon the value it came to and at which of them.
+    horizons = horizons_of(args)
+    searcher = (
+        searching_by_screen
+        if screen_of(args) is not None
+        else searching_screened
+        if horizons
+        else searching
+    )
     duels = len(played) * copies
     play_turn = np.zeros(duels, dtype=np.int64)
     play_count = np.zeros(duels, dtype=np.int64)
     play_values = np.full((duels, len(horizons)), np.nan)
     play_reach = np.full((duels, len(horizons)), -1, dtype=np.int64)
-    # The place in HORIZONS of the horizon a play is dropped at (`searching_screened`), -1 for
-    # none: played to its end.
+    # The place in HORIZONS of the horizon a play is dropped at (`searching_screened`,
+    # `searching_by_screen`), -1 for none: played to its end.
     play_stop = np.full(duels, -1, dtype=np.int64)
     turn_at = 0
     if horizons:
@@ -734,7 +837,8 @@ def search_games(
                         play_values[at[reached], slot] = worth[own_index[reached]]
                         play_reach[at[reached], slot] = play_count[at[reached]]
                     # A play made for the screens alone, come to the furthest horizon they read
-                    # it at: dropped where it waits, unanswered, and its duel given the next.
+                    # it at, or a stage's play of a search by a screen alone, come to its
+                    # horizon: dropped where it waits, unanswered, and its duel given the next.
                     stops = play_stop[at[mine]]
                     over = mine[stops >= 0]
                     over = over[~np.isnan(play_values[at[over], play_stop[at[over]]])]
@@ -806,7 +910,7 @@ def search_games(
                 for task, game_rows in tasks:
                     place = task["game"]
                     game = played[place]
-                    generator = (searching_screened if horizons else searching)(task, args)
+                    generator = searcher(task, args)
                     search = {
                         "task": task,
                         "gen": generator,
@@ -878,14 +982,15 @@ def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> d
     game = played[task["game"]]["game"]
     chances = task["chances"]
     worlds = task["worlds"]
-    # Beside screens, an answer's results are kept only in the worlds the search played it in.
+    # Beside screens, an answer's results are kept only in the worlds the search played it in;
+    # a play dropped at a horizon has none.
     own = task.get("own_worlds")
 
     def results_of(answer: int) -> list[float | None]:
         found = in_order(task["results"][answer], worlds)
-        if own is None:
-            return found
-        return [value if world < own[answer] else None for world, value in enumerate(found)]
+        if own is not None:
+            found = [value if world < own[answer] else None for world, value in enumerate(found)]
+        return [None if value == STOPPED else value for value in found]
 
     kept = {
         "game": int(game["index"]),
@@ -1091,6 +1196,7 @@ def play(args: argparse.Namespace) -> None:
     seconds["searched"] = time.perf_counter() - started
     seconds["spent"] = {**SPENT, "decisions": stats["decisions"]}
     outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
+    screen = screen_of(args)
     by_index = {int(game["index"]): game for game in plain}
     for end in ends:
         game = by_index[end["index"]]
@@ -1113,11 +1219,15 @@ def play(args: argparse.Namespace) -> None:
         "stages": [int(count) for count in args.stages],
         "judge": int(args.judge),
         "kept": args.kept,
-        "z": args.z,
+        # The bar its answers were taken at: a screen's, for a search by a screen alone.
+        "z": args.z if screen is None else screen[1],
         "most": args.most,
         "withhold": list(args.withhold or []),
-        "horizons": list(getattr(args, "horizons", None) or []),
+        "horizons": horizons_of(args),
         "to_the_end": bool(getattr(args, "to_the_end", False)),
+        "screen": None
+        if screen is None
+        else {"turns": screen[0], "z": screen[1], "least": screen[2]},
         "copies": args.copies,
         "shards": args.shards,
         "seconds": seconds,
@@ -1413,7 +1523,8 @@ def screen_lines(found: dict[str, Any]) -> list[str]:
         f"    the search: {100 * own['lead']:+.2f} ± {100 * own['error']:.2f}, "
         f"{0 if own['under_5'] is None else 100 * own['under_5']:.0f}% of it under 5%, the first "
         f"choice left at {sum(d['chosen'] != d['first'] for d in decisions)}; its plays "
-        f"{spent_own / 1e6:.1f}M decisions"
+        f"{spent_own / 1e6:.1f}M decisions ({spent_own / max(len(decisions), 1):.0f} a searched "
+        "decision)"
     )
     for slot, horizon in enumerate(horizons):
         at_value, at_reach = 1 + slot, 1 + len(horizons) + slot
@@ -1519,16 +1630,56 @@ def screen_lines(found: dict[str, Any]) -> list[str]:
     return lines
 
 
+def screened_lines(found: dict[str, Any]) -> list[str]:
+    """A search made by a screen alone (--screen): the share of its stages' plays that came to
+    the horizon, the rest ended first, and the decisions its plays took, its stages' and its
+    judgement's, a searched decision (a search's own are `screen_lines`' "its plays")."""
+    count_at = 1 + 2 * len(found["horizons"])
+    decisions = found["decisions"]
+    staged = judged = came = plays = 0
+    for decision in decisions:
+        for candidate in decision["candidates"]:
+            for play in candidate["plays"]:
+                if play is None:
+                    continue
+                plays += 1
+                came += play[0] == STOPPED
+                staged += play[count_at]
+        judged += sum(
+            play[count_at]
+            for fresh in decision["fresh_plays"].values()
+            for play in fresh
+            if play is not None
+        )
+    searched = max(len(decisions), 1)
+    turns = int(found["screen"]["turns"])
+    return [
+        (
+            f"  played to the value {turns} turn{'s' if turns > 1 else ''} on: "
+            f"{100 * came / max(plays, 1):.0f}% of its stages' {plays} plays came to it, the rest "
+            f"ended first; its plays {(staged + judged) / 1e6:.2f}M decisions, "
+            f"{(staged + judged) / searched:.0f} a searched decision (its stages "
+            f"{staged / searched:.0f}, its judgement {judged / searched:.0f})"
+        )
+    ]
+
+
 def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str:
     games = found["games"]
+    screen = found.get("screen")
     worlds = "/".join(str(count) for count in found["stages"])
+    bar = f"z {found['z']}"
+    if screen:
+        turns = int(screen["turns"])
+        worlds += f" each played to the value {turns} turn{'s' if turns > 1 else ''} on"
+        bar += f", a lead of {100 * screen['least']:g} points or more"
     if found.get("judge"):
         worlds += f", judged in {found['judge']} fresh"
     lines = [
         (
-            f"{found['checkpoint']} searched, against {found['opponent']} held, "
-            f"{len(games)} games of {found['case']}: {found['candidates']} answers, "
-            f"worlds {worlds}, z {found['z']}"
+            f"{found['checkpoint']} searched{' by its value alone' if screen else ''}, against "
+            f"{found['opponent']} held, {len(games)} games of {found['case']}: "
+            f"{found['candidates']} answers, worlds {worlds}, {bar}"
         )
     ]
     pairs = [
@@ -1578,10 +1729,11 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
         )
     if found.get("judge"):
         lines += judged_lines(found)
-    others = other_answers(found)
+    # A search by a screen alone has few results in its stages' worlds: its plays stopped there.
+    others = None if screen else other_answers(found)
     if others is not None:
         lines.append(others)
-    lines += screen_lines(found)
+    lines += screened_lines(found) if screen else screen_lines(found)
     beside = [decision for decision in decisions if "compare" in decision]
     if beside:
         moved = [decision for decision in beside if decision["chosen"] != decision["first"]]
@@ -1597,7 +1749,9 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
     played = found["played"]
     lines.append(
         f"  played on: {played.get('branches', 0)} games from their decisions, "
-        f"{played.get('decisions', 0)} decisions; {played.get('strayed', 0)} came to another "
+        f"{played.get('decisions', 0)} decisions "
+        f"({played.get('decisions', 0) / max(len(decisions), 1):.0f} a searched decision); "
+        f"{played.get('strayed', 0)} came to another "
         f"decision, {played.get('failed', 0)} stopped by the engine, "
         f"{played.get('undealt', 0)} of them where the world could not be dealt; "
         f"{found['seconds'].get('searched', 0) / 3600:.2f} h searching"
@@ -1643,6 +1797,9 @@ def main() -> None:
                          help="beside the search, the screens a value this many turns on would make")
     playing.add_argument("--to-the-end", action="store_true",
                          help="the plays made for the screens alone played to the game's end")
+    playing.add_argument("--screen", type=float, nargs="*", metavar="TURNS BAR LEAST",
+                         help="the search made by the screen of a value TURNS on alone, at a bar of "
+                         "BAR standard errors and a lead of LEAST points or more (alone: 2 3.09 2)")
     playing.add_argument("--limit", type=int, default=4096)
     playing.add_argument("--threads", type=int, default=24)
     playing.add_argument("--slots", type=int, default=256, help="a thread's duels in the plain games")
@@ -1665,6 +1822,14 @@ def main() -> None:
             raise SystemExit("two answers or more, and stages of worlds that grow")
         if args.judge < 0:
             raise SystemExit("no fewer than no fresh worlds")
+        if args.screen is not None:
+            if len(args.screen) not in (0, 3):
+                raise SystemExit("a screen is its turns, its bar and its least lead, or none named")
+            if args.horizons or args.to_the_end:
+                raise SystemExit("a search by a screen alone has no screens beside it")
+            turns = screen_of(args)[0]
+            if turns < 1 or turns != (args.screen or [turns])[0]:
+                raise SystemExit("a screen reads its value a whole number of turns on, one or more")
         play(args)
     elif args.command == "decide":
         print(

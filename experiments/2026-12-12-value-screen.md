@@ -6,10 +6,11 @@
 were read from its run in place. Agreed and built the same day, as a check run beside a search
 that changes none of its answers.
 
-**Last updated:** 2026-12-13 (read: a screen two turns on meets the rule at 0.30 of the search's
-decisions, and the screens find leads the search's test cannot tell; confirmed on seed B's
-network search on 2026-12-14: the rule's screen meets all three there, 1.37 L at 0.38 of the
-decisions)
+**Last updated:** 2026-12-14 (read on 2026-12-13: a screen two turns on meets the rule at 0.30
+of the search's decisions, and the screens find leads the search's test cannot tell; confirmed on
+seed B's network search on 2026-12-14: the rule's screen meets all three there, 1.37 L at 0.38 of
+the decisions; built the same day as a search by the screen alone, `--screen`, and agreed as what
+the search measures)
 
 The questions:
 - How well does a champion's value, read one, two or three turns after an answer, tell how the
@@ -297,14 +298,25 @@ two turns on +21.38 ± 1.57 (1.67 L, +8.60 ± 1.34 over the search), three turns
   plays to the end, but how well the value tells a play's end (reading 1) is read over the plays
   that reach it, the search's own and the judgement's. If the two-turn screen at 3.09 with a least
   lead of 2 meets all three there, it is built.
-- **Building it.** A screened search alone stops its stage plays at the horizon and plays its
-  judgement to the end: for the rule's screen, 0.30 of the search's decisions here. The check
-  costs more, since it makes the search's plays beside the screens': here 414M decisions with three
-  screens, against the search's 189M. Of the 226M it adds, the screens' plays past their horizon
-  are 92M, which the stop saves (to 1.71 times the search's); their plays up to it, 33M, are what
-  the screens read; and the judgement of their answers, 101M, is the measurement, played to the
-  end.
-- **Not decided: what the search measures.** As a measure of what the network leaves, a screen that
-  finds more is the better instrument. Two turns on at 1.645 with a least lead of 2 finds 1.62 L at
-  0.36 of the decisions. Its L would not compare with the searches read so far, game-0104's
-  champions at 960 and 15,360 and seed B's. Those would be read again beside it.
+- **Built on 2026-12-14**: a search by the screen alone, `tools/network_search.py play --screen`
+  (with no numbers the screen agreed here; or `--screen TURNS BAR LEAST`, the least lead in
+  points), and `SCREEN=agreed` in `experiments/commands/from-nothing-search.sh`. Its stages are the
+  screen's, every play of theirs dropped at the horizon (`Pool::stop`) or ended before it; where it
+  leaves the first choice, its answer is judged beside it in the fresh worlds played to the end, as
+  the search's is; its plays keep their values as the check's do. On the same plays it takes the
+  answer, and finds the judged lead, that the screen beside a search takes and finds
+  (`screen_pick`, which read the screens here; `tests/test_network_search.py`, through the pool as
+  well). For the rule's screen that is 0.30 of the search's decisions here and 0.38 on seed B's
+  (66.9M against the search's own 176.7M, 1,732 decisions a searched decision against 4,576). The
+  check costs more, since it makes the search's plays beside the screens': here 414M decisions with
+  three screens, against the search's 189M. Of the 226M it adds, the screens' plays past their
+  horizon are 92M, which the stop saves (to 1.71 times the search's); their plays up to it, 33M,
+  are what the screens read; and the judgement of their answers, 101M, is the measurement, played
+  to the end.
+- **What the search measures** (agreed on 2026-12-14): the rule's screen, two turns on at 3.09 with
+  a least lead of 2, rather than a screen that finds more (two turns on at 1.645 with a least lead
+  of 2 finds 1.62 L at 0.36 of the decisions). Its L does not compare with a search's by results.
+  Of the searches read so far, the screen's reading is there for `game-0104`'s champion at 960 and
+  seed B's network at 16,000, from the check beside them (1.18 L and 1.37 L); `game-0104`'s
+  champion at 15,360 and gen 2's champion of quickdraw-plant were searched by results alone, and a
+  reading set beside them is made by the search with the screens beside it.

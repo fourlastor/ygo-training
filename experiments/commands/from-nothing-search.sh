@@ -19,7 +19,11 @@
 # makes beside it the screens of a value that many turns on (tools/network_search.py --horizons,
 # experiments/2026-12-12-value-screen.md), its own answers, results and judgement the same, and
 # the plays made for the screens alone stopped at the furthest horizon one reads them at; the
-# champion's search is made without them, once for both seeds.
+# champion's search is made without them, once for both seeds. With SCREEN, both searches are
+# made by a value's screen alone (tools/network_search.py --screen): "agreed" for the one agreed
+# on 2026-12-14 (the value two turns on, a bar of 3.09, a lead of 2 points or more), or its turns,
+# bar and least lead in points (as "2 3.09 2"); each written apart from the searches by results
+# (network-screened, champion-DECK-screened, the numbers named after where they are given).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -36,6 +40,7 @@ DECK=${DECK:-}
 GAMES=${GAMES:-}
 THREADS=${THREADS:-24}
 HORIZONS=${HORIZONS:-}
+SCREEN=${SCREEN:-}
 CHAMPIONS=${CHAMPIONS:-runs/cluster-champions}
 SUITES=${SUITES:-analysis/many-teachers/champions}
 HELD=${HELD:-runs/expanded-pool/batch-seven-mean/3840.pt}
@@ -83,6 +88,21 @@ suite=$SUITES/$DECK/suite.json
 [ -f "$suite" ] || { echo "No suite of the champion of $DECK: $suite" >&2; exit 1; }
 echo "$(date '+%H:%M') searching $DECK at $POINT updates of seed $SEED"
 
+# A search by a screen alone: its option, and what its outputs are named with.
+screened=()
+named=
+if [ -n "$SCREEN" ]; then
+  [ -z "$HORIZONS" ] || { echo "A search by a screen alone has no screens beside it" >&2; exit 2; }
+  if [ "$SCREEN" = agreed ]; then
+    screened=(--screen)
+    named=-screened
+  else
+    # shellcheck disable=SC2206 # the numbers, one word each
+    screened=(--screen $SCREEN)
+    named=-screened-${SCREEN// /-}
+  fi
+fi
+
 for part in $PARTS; do
   if [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; then
     echo "$(date '+%H:%M') stopped before the $part's search"
@@ -93,13 +113,13 @@ for part in $PARTS; do
   case $part in
     network)
       searched=$network
-      at=$SEARCH_OUT/network
+      at=$SEARCH_OUT/network$named
       # shellcheck disable=SC2206 # the turns, one word each
       [ -z "$HORIZONS" ] || beside=(--horizons $HORIZONS)
       ;;
     champion)
       searched=$CHAMPIONS/$DECK-clusters-mean/960.pt
-      at=$CHAMPION_OUT/champion-$DECK
+      at=$CHAMPION_OUT/champion-$DECK$named
       [ ! -f "$SUITES/$DECK/clusters-960.json" ] || measured=(--measured "$SUITES/$DECK/clusters-960.json")
       ;;
     *)
@@ -111,7 +131,7 @@ for part in $PARTS; do
   if [ ! -f "$at.json" ]; then
     nice -n 19 "$PYTHON" tools/network_search.py play "$at.json.part" --checkpoint "$searched" \
       --opponent "$HELD" --suite "$suite" --threads "$THREADS" ${GAMES:+--games "$GAMES"} \
-      "${beside[@]}" > "$at.log" 2>&1
+      "${beside[@]}" "${screened[@]}" > "$at.log" 2>&1
     mv "$at.json.part" "$at.json"
   fi
   "$PYTHON" tools/network_search.py report "$at.json" "${measured[@]}" > "$at.txt"

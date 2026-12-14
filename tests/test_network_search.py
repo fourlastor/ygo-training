@@ -107,43 +107,58 @@ BESIDE = ("screens", "fresh_plays", "played")
 
 def driven(generator: object, task: dict, played: dict) -> None:
     """A decision's search played to its end on known plays: `played[answer][world]` its result
-    and its values at the horizons (none where the play ended first)."""
+    and its values at the horizons (none where the play ended first), each come to at its 5th
+    decision of 9; a play the search drops at a horizon (`task["stop_at"]`) that comes to it
+    there, with no result (STOPPED)."""
     for plays in generator:
         for answer, world in plays:
             found, values = played[answer][world]
+            count = 9
+            stop = task.get("stop_at", {}).get((answer, world))
+            if stop is not None and values[stop] is not None:
+                found, count = tool.STOPPED, 5
             task["results"][answer][world] = found
             if "plays" in task:
                 reach = [None if value is None else 5 for value in values]
-                task["plays"][answer][world] = (values, reach, 9)
+                task["plays"][answer][world] = (values, reach, count)
 
 
-def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alone() -> None:
-    # Answers 0 (the first choice), 1 and 2; two worlds a stage, two judged; a screen at each
-    # of two horizons. The search plays 0 and 1 on (1 won a world 0 did not) and takes 1. The
-    # first horizon's screen does too, by its values. The second's plays 0, 2 and 1 on: where a
-    # play ended before the horizon its end counts (1's first two worlds, a win 1 and a loss -1),
-    # and it takes 2, which only it played on: judged beside the first choice with the search's.
-    played = {
+# Answers 0 (the first choice), 1 and 2 of a decision, in six worlds: each play's result and its
+# values at two horizons (none where it ended before one); two worlds a stage and two judged.
+PLAYED = {
+    answer: [(found, values or [None, None]) for found, values in worlds]
+    for answer, worlds in {
         0: [(0.0, [0.2, -0.5]), (0.0, [-0.4, -0.5]), (0.0, [0.0, -0.5]), (1.0, [0.0, -0.5]),
             (0.0, None), (1.0, None)],
         1: [(1.0, [0.5, None]), (0.0, [0.1, None]), (1.0, [0.8, -0.6]), (1.0, [0.8, -0.6]),
             (1.0, None), (1.0, None)],
         2: [(0.0, [-0.1, 0.3]), (0.0, [-0.5, 0.3]), (0.0, [-0.2, 0.4]), (0.0, [-0.2, 0.4]),
             (0.0, None), (1.0, None)],
+    }.items()
+}
+
+
+def searched_task() -> dict:
+    return {
+        "game": 0, "cut": 3, "kind": 1, "first": 0, "candidates": [0, 1, 2],
+        "chances": np.array([0.7, 0.2, 0.1]), "kinds": ["a", "b", "c"],
+        "view": {"turn": 2, "choices": [{}, {}, {}]},
     }
-    played = {
-        answer: [(found, values or [None, None]) for found, values in worlds]
-        for answer, worlds in played.items()
-    }
+
+
+def said(view: dict, answer: int) -> str:
+    return f"answer {answer}"
+
+
+def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alone() -> None:
+    # A screen at each of two horizons. The search plays 0 and 1 on (1 won a world 0 did not)
+    # and takes 1. The first horizon's screen does too, by its values. The second's plays 0, 2
+    # and 1 on: where a play ended before the horizon its end counts (1's first two worlds, a win
+    # 1 and a loss -1), and it takes 2, which only it played on: judged beside the first choice
+    # with the search's.
+    played = PLAYED
     args = argparse.Namespace(stages=[2, 4], judge=2, kept=2, z=1.645, horizons=[1, 2])
-
-    def task() -> dict:
-        return {
-            "game": 0, "cut": 3, "kind": 1, "first": 0, "candidates": [0, 1, 2],
-            "chances": np.array([0.7, 0.2, 0.1]), "kinds": ["a", "b", "c"],
-            "view": {"turn": 2, "choices": [{}, {}, {}]},
-        }
-
+    task = searched_task
     alone, beside = task(), task()
     driven(tool.searching(alone, args), alone, played)
     driven(tool.searching_screened(beside, args), beside, played)
@@ -165,10 +180,6 @@ def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alon
     # Kept as the search keeps a decision: its own results as alone, 2's later worlds the
     # second screen's alone; the plays and screens beside them.
     places = [{"game": {"index": 7, "opponent": "x"}}]
-
-    def said(view: dict, answer: int) -> str:
-        return f"answer {answer}"
-
     kept_alone = tool.told(alone, places, said)
     kept = tool.told(beside, places, said)
     assert kept["candidates"][2]["results"] == [0.0, 0.0, None, None]
@@ -223,6 +234,93 @@ def test_screens_beside_a_search_make_their_own_stages_and_leave_its_answer_alon
     judged = {**found, "judge": 2, "played": {"branches": 30}}
     assert tool.own_plays(judged) == 14
     assert "+3571.429 points for each 1,000 games played on" in "\n".join(tool.judged_lines(judged))
+
+
+def test_a_search_by_a_screen_alone_stops_its_stages_at_the_horizon_and_judges_to_the_end() -> None:
+    # The plays above, as a search by the screen of two turns on alone plays them: its stages
+    # are the second screen's, 0, 2 and 1 played on, each play dropped where it comes to the
+    # horizon (1's first two worlds ended first: a win and a loss), and it takes 2, its value's
+    # lead 0.85, 29 standard errors; judged beside the first choice in the fresh worlds played to
+    # the end.
+    played = {
+        answer: [(found, values[1:]) for found, values in worlds]
+        for answer, worlds in PLAYED.items()
+    }
+
+    def search(screen: list) -> dict:
+        args = argparse.Namespace(stages=[2, 4], judge=2, kept=2, z=1.645, screen=screen)
+        task = searched_task()
+        driven(tool.searching_by_screen(task, args), task, played)
+        return task
+
+    task = search([2, 1.645, 0])
+    assert (task["played"], task["worlds"], task["chosen"]) == ([0, 2, 1], 4, 2)
+    assert task["lead"] == pytest.approx(0.85)
+    assert task["stop_at"] == {
+        (answer, world): 0 for answer in (0, 1, 2) for world in range(4)
+    }
+    assert task["results"][1] == {0: 1.0, 1: 0.0, 2: tool.STOPPED, 3: tool.STOPPED}
+    assert task["judged"] == {"lead": 0.0, "error": 0.0, "worlds": 2}
+    assert task["fresh"] == {0: [0.0, 1.0], 2: [0.0, 1.0]}
+    assert task["screens"] == [
+        {"horizon": 2, "played": [0, 2, 1], "worlds": 4, "chosen": 2,
+         "lead": task["lead"], "judged": task["judged"]}
+    ]
+    # Kept as a search keeps a decision with screens beside it: a stopped play's result none,
+    # its values and the decisions it took to the horizon kept.
+    places = [{"game": {"index": 7, "opponent": "x"}}]
+    kept = tool.told(task, places, said)
+    assert [candidate["results"] for candidate in kept["candidates"]] == [
+        [None] * 4, [1.0, 0.0, None, None], [None] * 4
+    ]
+    assert kept["candidates"][2]["plays"][0] == [tool.STOPPED, 0.3, 5, 5]
+    assert kept["candidates"][1]["plays"][0] == [1.0, None, None, 9]
+    assert kept["fresh_plays"]["2"] == [[0.0, None, None, 9], [1.0, None, None, 9]]
+    # It takes what the same screen beside a search takes from the same plays, at the bar and
+    # the least lead it is given (`screen_pick`, which the screen agreed on was read by): over
+    # 42 points of chance 2 still, over 43 the first choice, which is not judged.
+    with_screens = searched_task()
+    screens = argparse.Namespace(stages=[2, 4], judge=2, kept=2, z=1.645, horizons=[1, 2])
+    driven(tool.searching_screened(with_screens, screens), with_screens, PLAYED)
+    beside = tool.told(with_screens, places, said)
+    for z, least in ((1.645, 0), (10.0, 0), (1.645, 42), (1.645, 43), (100.0, 0)):
+        alone = search([2, z, least])
+        lead = alone["judged"]["lead"] if alone["judged"] else 0.0
+        assert tool.screen_pick(beside, 1, z, least / 100) == (alone["chosen"], lead)
+        if alone["chosen"] == 0:
+            assert alone["judged"] is None and alone["judged_answers"] == []
+    assert search([2, 1.645, 43])["chosen"] == 0 and search([2, 100.0, 0])["chosen"] == 0
+    # Where it names no screen, the one agreed on 2026-12-14.
+    assert tool.screen_of(argparse.Namespace(screen=[])) == (2, 3.09, 0.02)
+    assert tool.screen_of(argparse.Namespace(screen=[1, 2.326, 1])) == (1, 2.326, 0.01)
+    assert tool.screen_of(argparse.Namespace()) is None
+    assert tool.horizons_of(argparse.Namespace(screen=[], horizons=None)) == [2]
+    # Read: its leads judged as the search's are, the stops and what its plays cost, nothing of
+    # the screens beside a search.
+    found = {
+        "checkpoint": "a.pt", "opponent": "b.pt", "case": "c", "candidates": 3,
+        "stages": [2, 4], "judge": 2, "z": 1.645, "horizons": [2],
+        "screen": {"turns": 2, "z": 1.645, "least": 0.0},
+        "games": [{"index": 7, "searched": 1.0, "plain": 0.0}],
+        "decisions": [kept],
+        "played": {"branches": 18, "decisions": 98},
+        "seconds": {"searched": 3600.0},
+    }
+    told = tool.report(found)
+    assert told.splitlines()[0] == (
+        "a.pt searched by its value alone, against b.pt held, 1 games of c: 3 answers, worlds "
+        "2/4 each played to the value 2 turns on, judged in 2 fresh, z 1.645, a lead of 0 "
+        "points or more"
+    )
+    assert "the answers taken lead the first choice by +0.00 ± " in told
+    # 12 stage plays, 10 stopped at 5 decisions and 2 ended at 9; 4 judged, at 9 each.
+    assert (
+        "  played to the value 2 turns on: 83% of its stages' 12 plays came to it, the rest "
+        "ended first; its plays 0.00M decisions, 104 a searched decision (its stages 68, its "
+        "judgement 36)"
+    ) in told.splitlines()
+    assert "screens by a value beside the search" not in told
+    assert "every other answer" not in told
 
 
 def test_the_report() -> None:
@@ -314,7 +412,9 @@ def test_the_report() -> None:
     ) in told
     assert "left 1 of 1; the first choice where it was kept 1 of 1;" in told
     assert "the search took it 1 of 1" in told
-    assert "10 games from their decisions, 500 decisions; 0 came to another" in told
+    assert (
+        "10 games from their decisions, 500 decisions (250 a searched decision); 0 came to another"
+    ) in told
     assert (
         "1 stopped by the engine, 1 of them where the world could not be dealt; 1.00 h searching"
     ) in told
@@ -673,3 +773,79 @@ def test_screens_beside_a_search_through_the_pool_leave_its_games_as_they_were(
                 assert (two, at_two) in ((full[2], full[4]), (None, None))
                 assert count in (at_one, at_two)
     assert stopped == stats["stopped"]
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_search_by_a_screen_alone_through_the_pool_takes_what_the_screen_beside_one_does(
+    monkeypatch,
+) -> None:
+    # A game's first searched decision is alike in a search with a screen beside it and in one
+    # made by that screen alone (`searching_by_screen`): the screen's stages from plays that come
+    # to the same values at its horizon, dropped there or played on, take the same answer
+    # (`screen_pick`), judged alike in the same fresh worlds played to the end. Every play of its
+    # stages is dropped at the horizon or ended before it; its judgement's are played to the end.
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool
+
+    monkeypatch.setattr(tool, "scores_of", row_scores)
+    monkeypatch.setattr(tool, "scores_and_values_of", row_values)
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+
+    def search(**given: object) -> tuple:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096,
+            copies=2, **given,
+        )
+        slots = tool.slots_for(len(games), 2, 2)
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=slots, groups=tool.GROUPS) as pool,
+        ):
+            return tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )
+
+    def firsts(decisions: list) -> dict:
+        found: dict = {}
+        for decision in decisions:
+            found.setdefault(decision["game"], decision)
+        return found
+
+    _, with_screen, _ = search(horizons=[1])
+    ends, alone, stats = search(screen=[1, -math.inf, 0])
+    assert len(ends) == len(games)
+    beside_first, alone_first = firsts(with_screen), firsts(alone)
+    assert beside_first.keys() == alone_first.keys()
+    left = 0
+    for game, decision in alone_first.items():
+        other = beside_first[game]
+        assert (decision["before"], decision["first"]) == (other["before"], other["first"])
+        assert decision["screens"][0]["played"] == other["screens"][0]["played"]
+        judged = decision["judged"]["lead"] if decision["judged"] else 0.0
+        assert (decision["chosen"], judged) == tool.screen_pick(other, 0, -math.inf, 0.0)
+        left += decision["chosen"] != decision["first"]
+        for candidate, alike in zip(decision["candidates"], other["candidates"], strict=True):
+            for play, full in zip(candidate["plays"], alike["plays"], strict=False):
+                if play is not None and full is not None:
+                    assert (play[1], play[2]) == (full[1], full[2])
+    assert left
+    for decision in alone:
+        for candidate in decision["candidates"]:
+            for play in candidate["plays"]:
+                if play is None:
+                    continue
+                result, value, reach, count = play
+                if result == tool.STOPPED:
+                    assert value is not None and count == reach
+                else:
+                    assert value is None
+        for fresh in decision["fresh_plays"].values():
+            assert all(play is None or play[0] != tool.STOPPED for play in fresh)
+    assert stats["stopped"] > 0
