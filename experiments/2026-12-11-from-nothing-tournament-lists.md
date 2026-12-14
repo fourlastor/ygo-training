@@ -16,7 +16,8 @@ and F, added the same day; seed A held, agreed the same day, until
 [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
 have read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had
 read; the lists neither side trained on read beside the others, agreed the same day; seed B's
-search read on 2026-12-14: F 81.8% against the champion's 72.3%)
+readings to 16,000 recorded, and its search read, on 2026-12-14: F 81.8% against the
+champion's 72.3%)
 
 **Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
 seed B's network search have read: whether the chain windows with nothing to answer make a
@@ -385,6 +386,78 @@ number.
   paired. This is the spread a change from nothing must exceed.
 - A point that loses to the one before by two standard errors (reading 2) is told, without
   a mark: the past selves are in training from 2,000 updates on.
+
+## Seed B to 16,000 updates (readings 1, 2, 4 and 5)
+
+Seed B's ring made 16,000 updates, 8.32 million duels, on the development machine, measured at
+each point and read on 2026-12-13 (`analysis/gen-3/from-nothing/seed-2016/report.txt`,
+`exploit/report.txt`). Seed A was not made (above): nothing here is paired with a second run,
+and the exploiters' anchors, to be made once on seed A's machine, were not made.
+
+**1. Where gen 1 and gen 2 are at home.** The network's share, %:
+
+| Point | Duels | The pilots | Batch seven | Gen 2's student | Gen 2's champions |
+| --- | --- | --- | --- | --- | --- |
+| 500 | 0.26M | 38.8 ± 1.3 | 21.6 ± 0.9 | 18.8 ± 0.9 | 18.2 ± 0.9 |
+| 1,000 | 0.52M | 45.5 ± 1.3 | 26.6 ± 1.0 | 24.1 ± 0.9 | 23.4 ± 0.9 |
+| 2,000 | 1.04M | 49.5 ± 1.3 | 31.6 ± 1.1 | 28.2 ± 1.0 | 27.8 ± 1.0 |
+| 4,000 | 2.08M | 53.5 ± 1.3 | 35.2 ± 1.2 | 32.2 ± 1.0 | 31.6 ± 1.1 |
+| 8,000 | 4.16M | 58.0 ± 1.3 | 40.4 ± 1.2 | 37.4 ± 1.2 | 36.5 ± 1.1 |
+| 16,000 | 8.32M | 60.8 ± 1.3 | 43.4 ± 1.2 | 41.1 ± 1.2 | 39.6 ± 1.1 |
+
+- **The pilots: reached and past at 4,000 updates**, between 1.04 and 2.08 million duels,
+  confirmed on the second deals (53.7 ± 1.4).
+- **Gen 1 and gen 2: no mark by 16,000.** Against batch seven the network gained 5.0, 5.0, 3.6,
+  5.2 and 3.0 points a doubling. At 16,000 it stands 46 ± 9 Elo under batch seven, 63 ± 8
+  under the student and 73 ± 8 under the champions.
+
+**2. Beside, without a mark.** The network's share, %:
+
+| Against | 500 | 4,000 | 16,000 |
+| --- | --- | --- | --- |
+| Batch seven, on the training lists | 29.3 | 50.1 | 61.3 ± 0.5 |
+| Batch seven, on the lists unseen | 26.8 | 45.9 | 56.4 ± 0.6 |
+| Gen 2's student, on the lists unseen | 24.4 | 43.9 | 53.6 ± 0.6 |
+| `fourteen-decks`, at its home | 17.1 | 32.4 | 39.6 ± 2.0 |
+| `fourteen-decks`, at the network's home | 34.9 | 55.4 | 67.0 ± 1.8 |
+| `fourteen-decks`, on the lists unseen | 45.8 | 66.1 | 73.3 ± 0.5 |
+
+- On lists neither side trained on, the network leads batch seven by 6.4 points, against 11.3
+  on its own training lists: some two fifths of that lead come from having trained on them.
+- Batch seven against `fourteen-decks` on the same deals: 48.8 ± 1.6 at its home, 57.7 ± 1.9
+  at the network's, 69.7 ± 0.5 on the lists unseen.
+- **The cards each side knows.** A deck's share rises 0.20 ± 0.03 points for each point more
+  of its copies unknown to `fourteen-decks` than to the network (batch seven's 0.24 ± 0.03).
+  At equal cards the network has 40.8 ± 2.0 at the home of `fourteen-decks`, 64.3 ± 1.8 at its
+  own and 66.6 ± 1.1 on the lists unseen, the two homes 52.6 ± 1.3; batch seven 48.8, 55.1 and
+  61.6, the homes 51.9 ± 1.3. The two homes weigh about alike, and at equal cards the network
+  plays `fourteen-decks` as batch seven does.
+- **The point before**: the network won 57.2%, 54.1%, 53.8%, 54.6% and 52.7% against the point
+  before it, from 1,000 to 16,000. No point lost to the one before.
+
+**4. Its drawn answers**, the networks against it drawing too and the pilots as they are,
+beside the first choice's shares:
+
+| Against | 4,000 | 16,000 |
+| --- | --- | --- |
+| The pilots | 52.1, against 53.5 | 60.3, against 60.8 |
+| Batch seven | 37.5, against 35.2 | 45.1, against 43.4 |
+| Gen 2's student | 35.0, against 32.2 | 43.1, against 41.1 |
+| Gen 2's champions | 32.6, against 31.6 | 41.0, against 39.6 |
+
+None falls on the other side of half. Drawing costs the network up to a point and a half
+against the pilots, who do not draw, and it gains 1 to 3 points against the networks, which
+draw too: drawing costs them more than it costs the network.
+
+**5. Its exploitability**, six exploiters from batch seven against the network held, their
+gains pooled:
+
+| | 4,000 | 16,000 |
+| --- | --- | --- |
+| Pooled gain | +5.5 ± 0.3 points (+52 ± 3 Elo) | +5.6 ± 0.3 points (+46 ± 3 Elo) |
+| The six pairings | +4.2 to +6.4 | +2.5 to +7.5 |
+
+Not falling from 4,000 to 16,000. Without the anchors, it is not told beside them.
 
 ## Seed B's search (reading 3, read on 2026-12-14)
 
