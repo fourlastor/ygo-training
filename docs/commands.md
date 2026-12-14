@@ -4148,7 +4148,9 @@ networks' first choice. In each game CHECKPOINT's seat lost, at each of the
 network search's decisions, every one of its six likeliest answers but the one
 it gave is played on in the game's own world: nothing dealt again (`ACTUAL` in
 `tools/network_search.py`), the engine's chance going on as it would, both
-networks then at their first choice. Each is one play. With `--last-turns K`,
+networks then at their first choice. Each is one play, its game played again
+from its deal to the decision, as the network search played its answers before
+it played them on in place (2026-12-12). With `--last-turns K`,
 only the decisions at most K turns before the game's last are. An answer that
 wins is a find: the game was winnable in hindsight. As a check, the answer
 given at each lost game's first such decision is played on the same way and

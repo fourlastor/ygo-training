@@ -66,21 +66,22 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 from network_search import (
     ACTUAL,
-    GAMES,
     ORDER,
     SEARCHED,
+    UNDEALT,
     bin_of,
     candidates,
     centre_and_error,
+    finished,
     first_choices,
     in_order,
     paired,
-    play_branches,
     result,
     scores_of,
     searchable,
     setup_of,
     suite_games,
+    world_seed,
 )
 
 # A game's result for the searched seat: lost, and won.
@@ -89,6 +90,99 @@ LOST, WON = 0.0, 1.0
 LEFT = ((0, 1), (2, 3), (4, 7), (8, None))
 # The draws of random signs that tell how many games chance alone makes of skill.
 DRAWS = 200
+# The pool's groups: the games, and what is played on from their decisions, each play a duel
+# played again from its deal (`play_branches`), as the network search played them before it
+# played a decision's answers on in place (2026-12-12) and as this tool was built and checked.
+GAMES, BRANCHES = 0, 1
+
+
+def play_branches(
+    pool: Any,
+    networks: tuple[Any, Any],
+    device: str,
+    games: list[dict[str, Any]],
+    plan: list[tuple[dict[str, Any], int, int | None]],
+    stats: Counter,
+) -> None:
+    """Each of `plan` (a searched decision, an answer, a world) played on from its decision: the
+    game played again to it by its own answers, the world dealt there (none at `ACTUAL`: the
+    game's own world, its chance going on as it would) and the answer given, then the searching
+    checkpoint's seat and the held one's at their first choices; its result for the searching
+    seat kept under the answer and the world."""
+    if not plan:
+        return
+    model, held = networks
+    branches = []
+    for task, answer, world in plan:
+        game = games[task["game"]]
+        branches.append(
+            {
+                "task": task,
+                "answer": answer,
+                "world": world,
+                "answers": game["answers"],
+                "cut": task["cut"],
+                "seat": int(game["game"]["learner_player"]),
+                "seed": None
+                if world is ACTUAL
+                else world_seed(int(game["game"]["seed"]), task["engine_answer"], world),
+                "step": 0,
+                "came": None,
+            }
+        )
+    first = pool.submit([games[task["game"]]["setup"] for task, _, _ in plan])
+    waiting = {first + offset: branch for offset, branch in enumerate(branches)}
+    stats["branches"] += len(branches)
+    pool.begin(BRANCHES, ())
+    round_ = finished(pool, BRANCHES)
+    while True:
+        for over in round_.finished:
+            branch = waiting.pop(int(over["duel"]))
+            value = result(over, branch["seat"]) if branch["came"] else None
+            stats["strayed"] += int(branch["came"] is False)
+            failure = over.get("failure")
+            stats["failed"] += int(failure is not None)
+            # A world the engine could not deal (`Episode::deal`): no result, as a world that
+            # failed, but counted apart.
+            stats["undealt"] += int(str(failure or "").startswith(UNDEALT))
+            branch["task"]["results"][branch["answer"]][branch["world"]] = value
+        # The games waiting in the other group count among those in flight.
+        if not waiting:
+            break
+        if not len(round_):
+            raise SystemExit(f"{len(waiting)} games played on neither ended nor asked")
+        chosen = np.zeros(len(round_), dtype=np.int64)
+        own, theirs = [], []
+        mask = round_.arrays["action_mask"]
+        for row, duel in enumerate(round_.duel.tolist()):
+            branch = waiting[duel]
+            step = branch["step"]
+            branch["step"] = step + 1
+            if step < branch["cut"]:
+                chosen[row] = branch["answers"][step]
+                stats["replayed"] += 1
+                continue
+            if step == branch["cut"]:
+                task = branch["task"]
+                branch["came"] = (
+                    int(round_.answer[row]) == task["engine_answer"]
+                    and int(round_.arrays["decision_kind"][row]) == task["kind"]
+                    and int(mask[row].sum()) == task["offered"]
+                )
+                if branch["came"]:
+                    if branch["seed"] is not None:
+                        pool.deal(duel, branch["seed"])
+                    chosen[row] = branch["answer"]
+                    continue
+            (own if int(round_.player[row]) == branch["seat"] else theirs).append(row)
+        stats["decisions"] += len(round_)
+        chosen[own] = first_choices(model, round_.arrays, own, device)
+        chosen[theirs] = first_choices(held, round_.arrays, theirs, device)
+        pool.begin(BRANCHES, chosen.astype(np.uint32))
+        round_ = finished(pool, BRANCHES)
+    taken = pool.failed()
+    stats["failures_told"] += len(taken)
+
 
 
 def plain_games(

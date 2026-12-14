@@ -66,7 +66,6 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from network_search import (
-    GAMES,
     SEARCHED,
     candidates,
     first_choices,
@@ -78,6 +77,9 @@ from network_search import (
 
 from ygo_training.edopro_review import alike
 
+# The pool's group the games are played in: the first of two, as the network search's pool had
+# them when the searches this tool reads were made, the same slots of a thread its games had.
+GAMES = 0
 # The chances the search's answer is told by, as the search's report tells them.
 BUCKETS = (0.01, 0.05, 0.2, 0.5)
 # How many of the views are packed again to check them against the record.
