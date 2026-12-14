@@ -102,4 +102,6 @@ Fixed before it runs:
 
 Whether gen 3's runs from nothing take both dials, one or neither, and whether the bonus needs a
 schedule; with [the dials from a second seed](2026-12-13-dials-second-seed.md), whether their gain
-at 4,000 updates was the recipe's or seed B's start's.
+at 4,000 updates was the recipe's or seed B's start's. That record, read on 2026-12-14, found it the
+recipe's: from seed 2012 both dials pay over plain at every point from 1,000 updates (+1.44 ± 0.32
+points at 4,000), so this run reads the recipe.

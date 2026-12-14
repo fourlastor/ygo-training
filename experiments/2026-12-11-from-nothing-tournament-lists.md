@@ -29,7 +29,8 @@ recipe as it stands. A long run of seed B's recipe and seed with both dials, to 
 and read against seed B there, takes its place on the CUDA machine
 ([its record](2026-12-13-both-dials-long-run.md)). Seed A's seed, 2012, serves as the dials'
 second seed, to 4,000 updates with and without them
-([its record](2026-12-13-dials-second-seed.md)). Seed B's readings here stand as they were fixed.
+([its record](2026-12-13-dials-second-seed.md); read on 2026-12-14, their gain is the recipe's).
+Seed B's readings here stand as they were fixed.
 
 The question:
 - How many duels does a network from nothing, trained by self-play on the lists of

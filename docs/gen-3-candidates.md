@@ -291,6 +291,11 @@ Most of the changes can be read at the pool's scale in one of two places.
      from seed A's start beside a control to 4,000
      ([a second seed](../experiments/2026-12-13-dials-second-seed.md)). The floor, the other
      form, has not been run from nothing.
+   - **Their gain is the recipe's (read on 2026-12-14).** From seed 2012's start both dials
+     pay over plain at every point from 1,000 updates (+1.44 ± 0.32 points at 4,000), about a
+     point under each dial's alone from seed B's start, and take the chain windows' collapse
+     away; two starts of the plain recipe stand 1.37 ± 0.30 points apart at 4,000
+     ([a second seed](../experiments/2026-12-13-dials-second-seed.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

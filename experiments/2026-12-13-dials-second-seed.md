@@ -1,12 +1,15 @@
 # The dials from a second seed: seed A's start, with and without them, to 4,000 updates
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-13, once [both dials of sureness](2026-12-12-sureness-dials-from-nothing.md)
 had paid at 4,000 updates from seed B's start, and agreed the same day beside
 [the long run of both dials](2026-12-13-both-dials-long-run.md), on the development machine.
 
-**Last updated:** 2026-12-13 (designed and agreed)
+**Last updated:** 2026-12-14 (both runs made to 4,000 updates and read: the dials pay from seed 2012
+too, at every point from 1,000 updates, +1.44 ± 0.32 points at 4,000, and take the chain windows'
+collapse away there as from seed B's start; plain from seed 2012 stands 1.37 ± 0.30 points over seed
+B at 4,000)
 
 The question: does what the dials paid at 4,000 updates hold from another network's start, or
 was it seed B's?
@@ -50,3 +53,76 @@ Fixed before it runs:
 
 With the long run's gate, whether the dials' gain at 4,000 updates is the recipe's. If it holds
 from seed 2012, the long run reads the recipe; if not, seed B's start.
+
+## Results (read on 2026-12-14)
+
+Both runs ran on the development machine as designed, one after the other, each from seed 2012's
+network to 4,000 updates of the learner (2.08 million duels), measured on the readings' suites and
+seed B's deals. The dials' arm is `both`, the entropy bonus at 0.03 and ACH's threshold at 5: it ran
+before the long run's gate at 4,000 had read. Readings 1 and 3 pair two runs pairing by pairing on
+the same deals, each suite alike (`analysis/gen-3/from-nothing/dials/second-seed-play.txt`, from
+`../second_seed_play.py`, which is `../paired_play.py`'s tables with plain-2012 as the control, and
+from `../paired_play.py`; the runs' results in `dials/{plain,both}/seed-2012/`). Reading 2 is on the
+lineage reading's 1,856 pilots' games of 67 decks played again, scored as the dials' were
+(`analysis/gen-3/from-nothing/sureness/second-seed.txt`, `scripts/read_second_seed.py`; the scores
+`dials-seed-2012-pilots.jsonl`), its errors from resampling the games, a step between two networks on
+the same draws; every verdict holds as well with the decks resampled but the one marked.
+
+1. **At play the dials pay from seed 2012 too, at every point from 1,000 updates.**
+
+   | Points of winning chance | 500 | 1,000 | 2,000 | 4,000 | 4,000, drawn |
+   | --- | --- | --- | --- | --- | --- |
+   | Both dials less plain, seed 2012 | +0.18 ± 0.28 | +2.05 ± 0.30 | +1.75 ± 0.31 | +1.44 ± 0.32 | −4.73 ± 0.41 |
+   | The entropy bonus less seed B | +1.75 ± 0.28 | +1.06 ± 0.31 | +1.23 ± 0.32 | +2.42 ± 0.32 | −3.04 ± 0.40 |
+   | ACH's threshold less seed B | −1.79 ± 0.29 | −0.93 ± 0.30 | +0.30 ± 0.31 | +2.36 ± 0.32 | −4.23 ± 0.41 |
+
+   - Not told apart at 500 updates, paying at 1,000, 2,000 and 4,000. At 4,000 no suite is under
+     plain, the champions' +0.45 ± 0.70 the least.
+   - Largest at 1,000 updates, the gain narrows to 4,000, where it is under each dial's alone from
+     seed B's start; from that start both dials' gains grew to 4,000.
+   - With the answers drawn the pair costs at 4,000, as each dial did: more than either alone from
+     seed B, less than the two added (7.27 points), the bar the long run's gate at 4,000 holds it to.
+   - The pair's reading from seed B's start, the long run's at 4,000 updates, is read at that gate.
+
+2. **The pair is less sure than plain at every kind of decision, in the entropy bonus's shape.**
+   - At the chain windows the other answers together are under one in a million at 0.3% of them
+     against plain's 21.8% (−21.5 ± 1.0); the first choice is at 99.9% or more at 12.4% against
+     51.9%, the others' median 10^-0.9 against 10^-3.1. From seed B's start the entropy arm had 0.5%,
+     15.1% and 10^-0.9, the ACH arm 5.8%, 39.4% and 10^-2.2.
+   - Elsewhere, the others under one in a million: at the Main Phase's commands 0.0% against 3.8%,
+     at the battle decisions with an attack offered 0.0% against 10.2%, at yes or no 4.3% against
+     27.4%, where either dial alone from seed B's start kept more (20.9%, 38.9%).
+   - Its mean chance of activating at the fixed chain windows is 26.4%, plain's 16.2% (+10.2 ± 0.5),
+     as the entropy arm's 28.2% against seed B's 16.6%; the pilots activate at 11.1% of them.
+
+3. **Two starts of one recipe stand as far apart at a point as the dials' gain.**
+   - Plain-2012 less seed B on the same deals: −0.29 ± 0.29, −0.61 ± 0.30, +0.51 ± 0.31 and
+     +1.37 ± 0.30 points at 500 to 4,000 updates; drawn at 4,000, +0.21 ± 0.39. From seed B's start
+     the lever's arm, a change not told apart at play, stood within 0.4 points of seed B at every point.
+   - At the fixed decisions plain-2012 is surer than seed B at the chain windows (21.8% against 17.2%
+     under one in a million, +4.7 ± 0.6), as sure at the battle decisions, a little less sure at the
+     Main Phase (3.8% against 4.5%, −0.7 ± 0.2; not with the decks resampled, ± 0.4) and far less at
+     yes or no (27.4% against 61.6%, −34.2 ± 1.4). The collapse at the chain windows is the recipe's:
+     it came from a second start too, a little deeper.
+
+## Conclusion
+
+- The dials' gain at 4,000 updates is the recipe's, not seed B's start's: from seed 2012 the pair pays
+  at every point from 1,000 updates (+1.44 ± 0.32 at 4,000) and takes the chain windows' collapse
+  away, as each dial did from seed B's start. By what this record decides, the long run reads the
+  recipe.
+- From seed 2012 the gain at 4,000 is about a point under each dial's alone from seed B, and it
+  narrows after 1,000 updates. That compares other arms from another start and is not read as a
+  difference. The control's sureness does not account for it: plain-2012's chain windows collapse more
+  than seed B's.
+- Two seeds of the plain recipe stand up to 1.4 points apart at a point. A difference of that size
+  between runs from different starts is within what a start moves; a lever is read from one start,
+  paired on the same deals, as here.
+- One run of each.
+
+## What follows
+
+- The long run is read against seed B from seed B's start; its gate at 4,000 updates puts the pair's
+  own reading from that start beside this one.
+- Were that gate to hold the pair, ACH's threshold alone is the arm this design names in its place
+  from seed 2012, a run of its own.
