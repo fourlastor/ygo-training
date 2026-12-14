@@ -25,6 +25,11 @@
 # With AHEAD=1, the default, a run works out its update's samples, and what any frozen
 # networks answer at them, while it waits its turn (`train --ring-ahead`).
 #
+# With NEW_PINS=1, a ring that goes on does so across a move of the pins (`train
+# --new-pins`), for a move whose duels are the old ones: a ring made at an older commit, on
+# another machine (the dials' ACH arm, from the CUDA machine to the development machine on
+# 2026-12-14). Each run keeps the move with it.
+#
 #   OF=4 RUN=runs/gen-3/ring UPDATES=320 bash experiments/commands/ring.sh \
 #     --device cuda --learner DECKS --duels 520 --eval-every 0 ...
 set -euo pipefail
@@ -38,6 +43,7 @@ RATE=${RATE:-1e-4}
 SEED=${SEED:-2012}
 TRAIN_SEED=${TRAIN_SEED:-$SEED}
 AHEAD=${AHEAD:-1}
+NEW_PINS=${NEW_PINS:-}
 STOP_FILE=${STOP_FILE:-}
 LOGS=${LOGS:-$RUN/logs}
 PYTHON=${PYTHON:-}
@@ -75,6 +81,7 @@ if [ -n "$any" ]; then
     "$learner/run.json")
   made=$((begun[OF - 1] - origin + 1))
   first=(--continue --ring-learner "$learner")
+  [ -z "$NEW_PINS" ] || first+=(--new-pins)
 elif [ -n "$START" ]; then
   first=(--resume "$START" --resume-learning-rate "$RATE")
 fi

@@ -19,7 +19,8 @@
 # (experiments/commands/ring.sh), the learner's checkpoint after every 500 updates kept, or,
 # with OF=1, one run alone. Asked to stop (STOP_FILE, a queue's pause), it stops at the end of
 # an update and goes on from there when started again; with HOURS, so too once HOURS have
-# passed, so that a queue's job is a part of the run whatever its pace.
+# passed, so that a queue's job is a part of the run whatever its pace. With NEW_PINS=1, a run
+# that goes on does so across a move of the pins (ring.sh).
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -252,6 +253,7 @@ if [[ " $PARTS " == *" run "* ]] && ! asked; then
     if ((done < LAST)); then
       first=()
       ((done == 0)) || first=(--continue)
+      ((done == 0)) || [ -z "${NEW_PINS:-}" ] || first+=(--new-pins)
       stop=()
       [ -z "$stopping" ] || stop=(--stop-file "$stopping")
       mkdir -p "$LOGS"

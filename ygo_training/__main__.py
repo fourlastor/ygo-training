@@ -662,6 +662,17 @@ def train(args: argparse.Namespace) -> None:
         start - schedule_origin, args.imitation_only_updates
     ):
         mutable.add("imitation_only_updates")
+    # A run's folder copied to another machine is named there by another path.
+    # The learner its past selves are taken from is the same where the path the
+    # run recorded leads, on this machine, to the folder named now, and the run
+    # keeps the path it recorded.
+    recorded = (described.get("past_selves") or {}).get("learner")
+    if (
+        recorded
+        and run_config["past_selves"]
+        and Path(recorded).resolve() == Path(run_config["past_selves"]["learner"]).resolve()
+    ):
+        run_config["past_selves"]["learner"] = recorded
     # A run goes on across a move of the pins only when told to, for a move
     # whose duels are the old ones; the moves are kept with the run.
     run_config["pin_moves"] = list(described.get("pin_moves", []))

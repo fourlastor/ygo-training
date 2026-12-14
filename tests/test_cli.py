@@ -716,6 +716,37 @@ def test_a_run_goes_on_across_a_move_of_the_pins_only_when_told(tmp_path, monkey
     assert json.loads(run.config_path.read_text())["pin_moves"] == described["pin_moves"]
 
 
+class _PastSelves(_Trainer):
+    """The stand-in trainer of a run with past selves."""
+
+    def begin_past_selves(self, origin, kept):
+        pass
+
+
+def test_a_run_copied_to_another_machine_goes_on_where_the_path_it_recorded_leads(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr("ygo_training.__main__.PpoTrainer", _PastSelves)
+    recipe = ["--duels", "8", "--self-play-duels", "8", "--workers", "2", "--pool-threads", "1"]
+    recipe += ["--past-self-duels", "8", "--past-self-every", "1", "--past-self-first", "1"]
+    recipe += ["--keep-checkpoints", "1"]
+    begun = tmp_path / "luna" / "run"
+    run = RunRepository(begun)
+    _train(tmp_path, run, *recipe, "--past-selves", str(begun), "--updates", "1")
+    # The folder where another machine keeps it: named by another path, the
+    # learner of its past selves too.
+    (tmp_path / "luna").rename(tmp_path / "dev")
+    moved = RunRepository(tmp_path / "dev" / "run")
+    again = [*recipe, "--past-selves", str(moved.run_dir), "--continue", "--updates", "1"]
+    with pytest.raises(ValueError, match="past_selves.learner"):
+        _train(tmp_path, moved, *again)
+    # Where the path the run recorded leads there, as a link leads the queue's
+    # checkout to the runs, it goes on, and keeps that path.
+    (tmp_path / "luna").symlink_to(tmp_path / "dev")
+    assert [row["version"] for row in _train(tmp_path, moved, *again)] == [0, 1]
+    assert json.loads(moved.config_path.read_text())["past_selves"]["learner"] == str(begun)
+
+
 def test_a_training_the_card_ran_out_of_memory_for_goes_on_from_its_latest_checkpoint(
     tmp_path, monkeypatch
 ):
