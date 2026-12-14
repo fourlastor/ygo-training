@@ -15,7 +15,8 @@ a larger entropy bonus, agreed the same day; L by the gap to the first choice to
 and F, added the same day; seed A held, agreed the same day, until
 [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
 have read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had
-read; the lists neither side trained on read beside the others, agreed the same day)
+read; the lists neither side trained on read beside the others, agreed the same day; seed B's
+search read on 2026-12-14: F 81.8% against the champion's 72.3%)
 
 **Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
 seed B's network search have read: whether the chain windows with nothing to answer make a
@@ -384,6 +385,37 @@ number.
   paired. This is the spread a change from nothing must exceed.
 - A point that loses to the one before by two standard errors (reading 2) is told, without
   a mark: the past selves are in training from 2,000 updates on.
+
+## Seed B's search (reading 3, read on 2026-12-14)
+
+Seed B's network at 16,000 updates and gen 2's champion of `quickdraw-plant`, the deck whose
+champion the network's rate against was nearest half (46.3%), each searched against batch seven
+held on the champion's 514 deals (`analysis/gen-3/from-nothing/seed-2016/search/16000/`, the
+champion's in `analysis/gen-3/from-nothing/search/`; L by the gap to the first choice in
+`score-cap-gaps.txt` beside the network's):
+
+| | Seed B at 16,000 | Gen 2's champion |
+| --- | --- | --- |
+| Won, plain and searched | 75.6%, 88.3% | 81.7%, 89.9% |
+| L, points a game | +12.78 ± 1.01 | +7.68 ± 0.74 |
+| F | 81.8% | 72.3% |
+| The first choice left | 969 of 38,618 decisions searched | 679 of 35,619 |
+| L where the answer taken lies more than 3 below the first choice in log chance | 80.0% | 69.7% |
+| The same, more than 10 | 39.0% | 34.1% |
+| L at the Main Phase's commands; at the chain windows | +9.54; +2.74 | +6.17; +1.32 |
+
+- **F is not under the champion's but some ten points over it.** By the reading as fixed, PPO
+  makes the sureness whatever the start, and a start from nothing does not escape it. One deck
+  tells of one deck.
+- The network leaves more than the champion, and more of it behind answers it gave under 5%. Of
+  its L at the Main Phase, +3.01 lies where its first choice was a Normal Summon (+1.90 for the
+  champion), and at the chain windows +1.80 where it was to pass (+0.79).
+- What follows as agreed, the floor and a larger entropy bonus as arms from nothing, was not
+  waited for: the [dials of sureness](2026-12-12-sureness-dials-from-nothing.md) ran from seed
+  B's start beside it, and [the long run of both dials](2026-12-13-both-dials-long-run.md) is
+  searched at 16,000 as seed B is here.
+- Beside the search, the screens by a value two and three turns on confirm
+  [the value screen's](2026-12-12-value-screen.md) rule (read there).
 
 ## What it costs
 

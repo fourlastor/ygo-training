@@ -7,8 +7,9 @@ were read from its run in place. Agreed and built the same day, as a check run b
 that changes none of its answers.
 
 **Last updated:** 2026-12-13 (read: a screen two turns on meets the rule at 0.30 of the search's
-decisions, and the screens find leads the search's test cannot tell; to be confirmed on seed B's
-network search)
+decisions, and the screens find leads the search's test cannot tell; confirmed on seed B's
+network search on 2026-12-14: the rule's screen meets all three there, 1.37 L at 0.38 of the
+decisions)
 
 The questions:
 - How well does a champion's value, read one, two or three turns after an answer, tell how the
@@ -250,9 +251,46 @@ A champion's value read two turns after an answer is good enough to choose by. I
 by plays to the end, finds the search's lead at less than a third of the search's decisions. Looser,
 it finds much more at about a third of them. The search's L is a floor.
 
+## The second search (read on 2026-12-14)
+
+Seed B's network at 16,000 updates of [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
+searched on `quickdraw-plant` against batch seven held (514 games,
+`analysis/gen-3/from-nothing/seed-2016/search/16000/network.txt`): L +12.78 ± 1.01 points a game,
+F 81.8%, its plays 176.7M decisions. The screens' plays stopped at three turns.
+
+**1. How the value tells the end**, over the search's plays and its judgement's that reach the
+horizon:
+
+| | 1 turn | 2 turns | 3 turns |
+| --- | --- | --- | --- |
+| Plays that come to the horizon | 91% | 88% | 70% |
+| Decisions to it, of a play's 120.4 | 14.7 | 26.6 | 48.2 |
+| r² of the results | 0.154 | 0.210 | 0.271 |
+| Correlation | 0.490 | 0.522 | 0.555 |
+| On the results' side, where an answer's end and the first choice's differ | 66.3% | 69.7% | 76.7% |
+
+The last row is over 112,230 worlds. This network's value tells the end less well than the
+champion's (r² 0.468 to 0.526), and reads its chances low against batch seven: 0.69 to 0.71 told
+where 0.76 to 0.79 were won, the champion's 0.44 told where 0.45 were.
+
+**2 and 3. The rule's screen**, two turns on at a bar of 3.09 with a least lead of 2 points:
+- Lh +17.48 ± 1.39 points a game, 1.37 L, +4.70 ± 1.17 over the search; five of its answers
+  not judged, counted as the first choice's;
+- F 82.4%, against the search's 81.8%;
+- its plays and judgement 66.9M decisions, 0.38 of the search's.
+
+**It meets all three.** Eight of the 27 do: the two-turn screens but those with no least lead at
+bars of 1.645 and 2.326 (0.60 and 0.54 of the decisions), and one turn on at 3.09 with a least lead
+of 2 (0.90 L, F 77.3%, 0.36), which fell short of nine tenths of L on the champion's search. Every
+three-turn screen costs over half the search's decisions (0.51 to 0.66): the plays are shorter
+here, 120.4 decisions against 141.2. At the search's own bar the screens again find far more:
+two turns on +21.38 ± 1.57 (1.67 L, +8.60 ± 1.34 over the search), three turns on +24.22 ± 1.47
+(1.90 L, +11.44 ± 1.06). Here too the search's L is a floor.
+
 ## What follows
 
-- **The second search.** Seed B's network search at 16,000 runs with the same check beside it
+- **The second search** (read on 2026-12-14, above: the rule's screen confirmed, so it is built).
+  Seed B's network search at 16,000 runs with the same check beside it
   (`HORIZONS="1 2 3"`, `experiments/commands/from-nothing-search.sh`). Its own readings are
   unchanged, as here. A play made for the screens alone goes only as far as the furthest horizon
   one reads it at (`Pool::stop`): the screens' stages, answers, judgements and values are those of
