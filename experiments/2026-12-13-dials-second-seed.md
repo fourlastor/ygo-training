@@ -6,7 +6,8 @@
 had paid at 4,000 updates from seed B's start, and agreed the same day beside
 [the long run of both dials](2026-12-13-both-dials-long-run.md), on the development machine.
 
-**Last updated:** 2026-12-14 (both runs made to 4,000 updates and read: the dials pay from seed 2012
+**Last updated:** 2026-12-14 (read beside reading 3: seed B's start slows after 1,000 updates where seed
+2012's does not, in the decks where the dials gained most; both runs made to 4,000 updates and read: the dials pay from seed 2012
 too, at every point from 1,000 updates, +1.44 ± 0.32 points at 4,000, and take the chain windows'
 collapse away there as from seed B's start; plain from seed 2012 stands 1.37 ± 0.30 points over seed
 B at 4,000)
@@ -104,6 +105,28 @@ the same draws; every verdict holds as well with the decks resampled but the one
      Main Phase (3.8% against 4.5%, −0.7 ± 0.2; not with the decks resampled, ± 0.4) and far less at
      yes or no (27.4% against 61.6%, −34.2 ± 1.4). The collapse at the chain windows is the recipe's:
      it came from a second start too, a little deeper.
+   - Read beside it on 2026-12-14, without a mark: the two runs' settings differ only in their seeds.
+     Seed B's start slows where seed 2012's does not. Against the readings' four fixed opponents on
+     the same deals, each run's own gain from a point to the next is +5.56, +4.39 and +3.83 points
+     for seed B over the doublings from 500 to 4,000 updates, and +5.03, +5.95 and +4.66 for
+     plain-2012, each ± 0.33 to 0.38. The lever's arm, from seed B's start, slows as seed B does (+4.74, +5.00,
+     +3.57). The entropy arm keeps +4.77, +4.71 and +4.91; the ACH arm gains the most, +6.67,
+     +5.40 and +6.09; the pair from seed 2012 gains +7.02, +5.29 and +4.40
+     (`analysis/gen-3/from-nothing/dials/own-steps.txt`, `../own_steps.py`).
+   - By the network's deck, plain-2012's edge over seed B at 4,000 lies in a few decks, X-Saber
+     +7.0 ± 1.4, Scrap +4.3 ± 1.5, Six Samurai +4.0 ± 1.3, Gladiator +3.2 ± 1.3, Zombie
+     +2.8 ± 1.2, and in none against it past twice the error. Those are the decks where the dials
+     gained most from seed B's start: by deck the edge correlates with the entropy arm's gain at
+     0.68 and the ACH arm's at 0.62, where the lever's arm, which plays as seed B does, correlates
+     with them at 0.52 and 0.51 through seed B's results that every one of them is read against
+     (`../by_deck.py`). It does not follow the cards the training lists hold: Scrap's are all
+     there (correlation 0.22 over the 17 decks). At the pilots' decisions the two runs' first
+     choices differ at 9.9% of the chain windows, each the pilots' answer at 85.9%, and at 0.3% of
+     yes or no, where seed B is far surer of the same answers
+     (`analysis/gen-3/from-nothing/sureness/second-seed-apart.txt`).
+   - The likeliest reading of one run of each start: seed B's start met something in those decks
+     after 1,000 updates that seed 2012's did not, and the dials took seed B's start past it. That
+     fits the dials' smaller gain from seed 2012.
 
 ## Conclusion
 
