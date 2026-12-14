@@ -8,7 +8,8 @@ had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA
 with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
-**Last updated:** 2026-12-14 (the gate at 4,000 updates read: the run goes on, the two dials not
+**Last updated:** 2026-12-14 (the gate at 8,000 updates read: the run goes on, not told apart from
+ACH's arm, both leads over seed B narrowed alike; the gate at 4,000 updates read: the run goes on, the two dials not
 compounding; a schedule for the bonus built, for an arm to follow; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
 control, on the development machine; the search at 16,000 made by the value's screen alone, beside
 seed B's network searched the same way, changed before it ran; 2026-12-13, designed and agreed, its
@@ -170,6 +171,61 @@ each arm of one dial in place of seed B; the drawn answers less the first choice
 The first question is the run's to 16,000 updates. At 8,000 the second gate reads its first choice
 against seed B. The exploiters at 4,000 are made with those at 16,000, after the run, and the
 sureness at 4,000 is scored with the points after it.
+
+## The gate at 8,000 updates (read on 2026-12-14)
+
+The run reached 8,000 updates of the learner (4.16 million duels) and was measured as at 4,000, and
+the ACH arm, gone on from its 4,000 updates on the development machine, the same way at 8,000. The
+gate is `tools/dials_gate.py --point 8000 --hold first-control` (`gate-8000.txt`). The pair less the
+ACH arm is `../paired_play.py` with that arm in seed B's place (`dials/long_run_play.py`); how a lead
+moved is each pairing's lead at 8,000 less its lead at 4,000, on the same deals; each run's own step
+from one point to the next is `../own_steps.py` (`dials/own-steps.txt`, the four fixed opponents'
+suites alike, the lists left out).
+
+1. **The gate does not hold: the run goes on to 16,000 updates.** At its first choice the pair is
+   1.58 ± 0.32 points over seed B, every suite over it, batch seven's +1.15 ± 0.72 the least and
+   the lists' +2.31 ± 0.53 the most.
+
+2. **Both leads over seed B narrowed alike from 4,000 updates; the pair and the ACH arm are still
+   not told apart.**
+
+   | Points of winning chance | 4,000 | 8,000 | 8,000 less 4,000, paired |
+   | --- | --- | --- | --- |
+   | Both dials less seed B | +2.66 ± 0.33 | +1.58 ± 0.32 | −1.07 ± 0.45 |
+   | The ACH arm less seed B | +2.36 ± 0.32 | +1.29 ± 0.32 | −1.07 ± 0.44 |
+   | Both dials less the ACH arm | +0.29 ± 0.31 | +0.29 ± 0.32 | +0.00 ± 0.45 |
+
+   - Each lead narrowed by 2.4 times its error, to be confirmed at 16,000. They narrowed by the
+     same 1.07 points and the pair against the ACH arm did not move: what narrowed them lies in
+     seed B, the control both share, or in what the two dials share, not in the pair alone.
+   - Seed B's own step from 4,000 to 8,000 was the larger: +4.96 ± 0.38 points against the four
+     fixed opponents, more than its step before and after it (+3.83 ± 0.36 from 2,000, +3.15 ± 0.35
+     to 16,000). The pair's was +3.78 ± 0.37, about its step before (+3.90); the ACH arm's
+     +3.61 ± 0.38, after +6.09 from 2,000. Against its own point before, not paired: the pair
+     54.0%, the ACH arm 54.2%, seed B 54.6%. A seed B low at 4,000 on these deals would account
+     for part of the narrowing; both dials learning against drawn selves that err more than seed
+     B's would account for it too (each run's drawn answers less its first choice at 4,000: the
+     pair −7.49, the ACH arm −5.49, seed B +1.18).
+   - Counted in seed B's training the leads hold better than in points, as seed B gains less with
+     each doubling. At 8,000 the pair is 0.45 of seed B's step from 8,000 to 16,000 over it
+     (+3.52 ± 0.30 on the same suites): it plays as seed B would at some 10,900 updates, 1.37
+     times its own. At 4,000 it was 0.51 of seed B's step to 8,000 (+5.20 ± 0.32): some 5,700
+     updates, 1.43 times. The ACH arm: 1.29 times at 8,000, 1.37 at 4,000.
+   - On the lists neither side trained on, measured for the ACH arm at each point, its lead over
+     seed B narrowed the same way: +1.03 ± 0.54 against batch seven and +0.60 ± 0.54 against gen
+     2's student at 8,000, from +2.29 ± 0.54 and +1.22 ± 0.53 at 4,000.
+   - Marks at 8,000: the pilots passed, as at 4,000; gen 1, gen 2's student and gen 2's champions
+     reached by none of the pair, the ACH arm and seed B. The pair's share against the pilots,
+     batch seven, the student, the champions and on the lists: 59.8%, 41.5%, 38.9%, 37.7%, 58.6%;
+     seed B's 58.0%, 40.4%, 37.4%, 36.5%, 56.3%.
+
+3. **The constant bonus does not hold the pair back at 8,000 updates.** The ACH arm went on as the
+   control for it. The pair's drawn answers, which its own duels and its past selves play in
+   training, err more than the ACH arm's; had learning against them cost the pair, its first choice
+   would have fallen behind the ACH arm's between 4,000 and 8,000. It kept pace.
+
+The first question is read at 16,000 updates, where seed B's step from 8,000 is measured
+(+3.15 ± 0.35 against the four fixed opponents) and the pair's and the ACH arm's are to come.
 
 ## What it decides
 
