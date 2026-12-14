@@ -296,6 +296,15 @@ Most of the changes can be read at the pool's scale in one of two places.
      point under each dial's alone from seed B's start, and take the chain windows' collapse
      away; two starts of the plain recipe stand 1.37 ± 0.30 points apart at 4,000
      ([a second seed](../experiments/2026-12-13-dials-second-seed.md)).
+   - **They do not compound (read on 2026-12-14).** At the long run's gate at 4,000 updates the
+     pair is +2.66 ± 0.33 points over seed B at its first choice, not told apart from either
+     dial alone, without ACH's slow start; drawn it costs 1.18 ± 0.56 points less than the two
+     dials alone added. The run goes on to 8,000
+     ([its record](../experiments/2026-12-13-both-dials-long-run.md)).
+   - **A schedule for the bonus (built on 2026-12-14).** `train --entropy-decay FINAL FROM TO`
+     holds the bonus to the learner's update FROM and lowers it on a straight line to FINAL at
+     TO; a run copied at a point takes it from there. An arm with it follows the long run and
+     ACH's to 16,000, designed from their curves.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

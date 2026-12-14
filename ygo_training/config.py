@@ -187,6 +187,11 @@ class TrainerConfig:
     # the library's pool.  `learner_deck` is the first of them.
     learner_decks: list[str] | None = None
     entropy_coefficient: float = 0.01
+    # The entropy bonus lowered over the run (`--entropy-decay`): FINAL, FROM and TO, the bonus
+    # `entropy_coefficient` to the learner's update FROM, FINAL from its update TO on, on a
+    # straight line between (`schedules.decayed_entropy_coefficient`). The learner's updates
+    # are counted as its checkpoints count them, a ring's every run's passes; none, constant.
+    entropy_decay: tuple[float, int, int] | None = None
     # ACH's threshold (`--logits-threshold`, `ppo.joint_ppo_loss_components`): a decision whose
     # answer already scores this far above the mean of its legal answers is not pushed higher
     # when it won, nor one as far below pushed lower when it lost. None holds none.
@@ -666,6 +671,16 @@ class TrainerConfig:
             raise ValueError("a card_table is read for card_descriptions or hide_identities")
         if self.entropy_coefficient < 0.0:
             raise ValueError("entropy_coefficient must be non-negative")
+        if self.entropy_decay is not None:
+            final, begin, end = self.entropy_decay
+            if final < 0.0:
+                raise ValueError("entropy_decay's final bonus must be non-negative")
+            if int(begin) != begin or int(end) != end or not 0 <= begin <= end:
+                raise ValueError(
+                    "entropy_decay runs from a learner's update to one not before it, "
+                    "both whole numbers from 0"
+                )
+            self.entropy_decay = (float(final), int(begin), int(end))
         if self.logits_threshold is not None and not self.logits_threshold > 0.0:
             raise ValueError("logits_threshold must be positive where given")
         if not 0.0 < self.clip_epsilon < 1.0:

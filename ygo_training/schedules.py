@@ -354,6 +354,34 @@ def decayed_teacher_imitation_weight(
     return initial_weight * max(0.0, 1.0 - update_index / decay_updates)
 
 
+def learner_update(step: int, *, of: int = 0, place: int = 0) -> int:
+    """The learner's updates made before the pass that makes a run's update ``step``
+    (its checkpoint's, counted from 1): the run's own, or in a ring of ``of`` runs its
+    ``place``'s, whose Nth pass is the learner's N x of + place (`ring.py`)."""
+    if step < 1:
+        raise ValueError("a run's update is counted from 1")
+    if of and not 0 <= place < of:
+        raise ValueError(f"a ring of {of} runs has no place {place}")
+    return (step - 1) * max(1, of) + (place if of else 0)
+
+
+def decayed_entropy_coefficient(
+    initial: float, decay: tuple[float, int, int] | None, update: int
+) -> float:
+    """The entropy bonus at the pass made after ``update`` of the learner's updates
+    (`train --entropy-decay FINAL FROM TO`): ``initial`` to the learner's update FROM, FINAL
+    from its update TO on, on a straight line between; FROM and TO the same, a step there.
+    No decay, ``initial`` throughout."""
+    if decay is None:
+        return initial
+    final, begin, end = decay
+    if update >= end:
+        return final
+    if update <= begin:
+        return initial
+    return initial + (final - initial) * (update - begin) / (end - begin)
+
+
 class TrainingSchedule:
     """Own rollout seed and teacher-schedule counters across updates."""
 

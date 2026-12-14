@@ -9,7 +9,7 @@ with both dials, to 16,000 updates, read against seed B there, the bonus constan
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
 **Last updated:** 2026-12-14 (the gate at 4,000 updates read: the run goes on, the two dials not
-compounding; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
+compounding; a schedule for the bonus built, for an arm to follow; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
 control, on the development machine; the search at 16,000 made by the value's screen alone, beside
 seed B's network searched the same way, changed before it ran; 2026-12-13, designed and agreed, its
 gates fixed: at 4,000 updates on the drawn answers, at 8,000 on the first choice)
@@ -35,8 +35,13 @@ The questions:
   where the bonus's does not, for a bonus bounds an answer by its gap and the threshold whatever
   the gap. Each was read alone, and each softens the same decisions by its own road: together they
   may do no better than one, or soften play past what either did. The gate reads that first.
-- **The bonus constant.** The trainer has no schedule for it. Whether and when to lower it in a
-  long run is read from this run's curve rather than chosen now.
+- **The bonus constant.** The trainer had no schedule for it. Whether and when to lower it in a
+  long run is read from this run's curve rather than chosen now. A schedule was built on
+  2026-12-14 for an arm to follow once this run and ACH's arm are read (`train --entropy-decay
+  FINAL FROM TO`: the bonus held to the learner's update FROM, lowered on a straight line to
+  FINAL at TO, then held, the updates counted as the learner's checkpoints count them). A run
+  that had none takes one beginning where it goes on from (`--continue`), so such an arm can
+  go on from this run's own runs copied at a point, beside this run's continuation.
 
 ## Design
 

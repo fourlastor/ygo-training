@@ -473,6 +473,19 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help="weight of the PPO entropy bonus (default: 0.01)",
     )
     parser.add_argument(
+        "--entropy-decay",
+        type=float,
+        nargs=3,
+        default=None,
+        metavar=("FINAL", "FROM", "TO"),
+        help=(
+            "the entropy bonus lowered over the run: --entropy-coefficient to the learner's "
+            "update FROM, FINAL from its update TO on, on a straight line between (FROM and TO "
+            "the same, a step there); the learner's updates counted as its checkpoints count "
+            "them, a ring's every run's passes"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold",
         type=float,
         default=None,

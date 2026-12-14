@@ -325,6 +325,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         imitation_value_detach=args.imitation_value_detach,
         target_kl=args.target_kl,
         entropy_coefficient=args.entropy_coefficient,
+        entropy_decay=None if args.entropy_decay is None else tuple(args.entropy_decay),
         logits_threshold=args.logits_threshold,
         clip_epsilon=args.clip,
         upgo=args.upgo,
@@ -517,6 +518,13 @@ def train(args: argparse.Namespace) -> None:
             "inference_graphs": trainer.calls.graphs,
         },
         "entropy_coefficient": config.entropy_coefficient,
+        # Kept with every run, none where the bonus stays: a run goes on with the decay it
+        # began with, or none (`RunRepository.initialize`).
+        "entropy_decay": (
+            None
+            if config.entropy_decay is None
+            else dict(zip(("final", "from", "to"), config.entropy_decay, strict=True))
+        ),
         "logits_threshold": config.logits_threshold,
         "clip_epsilon": config.clip_epsilon,
         "upgo": config.upgo,
@@ -685,6 +693,22 @@ def train(args: argparse.Namespace) -> None:
                 {"version": start, "from": before, "to": run_config["duel_revisions"]}
             )
             mutable |= {"duel_revisions", "pin_moves"}
+    # A run goes on with its bonus lowered from here, where it had none lowered: the decay
+    # leaves every update it has made as it was made when it begins at the learner's update
+    # the run goes on from or later. Where it was given is kept with the run.
+    if (
+        args.continue_run
+        and config.entropy_decay is not None
+        and not described.get("entropy_decay")
+    ):
+        made = start * max(1, config.ring_of)
+        if config.entropy_decay[1] < made:
+            raise ValueError(
+                f"--entropy-decay given to a run that goes on begins at the learner's update "
+                f"{made} or later, where it goes on from, not {config.entropy_decay[1]}"
+            )
+        run_config["entropy_decay_given"] = start
+        mutable |= {"entropy_decay"}
     repository.initialize(run_config, continue_run=args.continue_run, mutable_keys=mutable)
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))
     interrupted = False

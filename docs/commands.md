@@ -43,13 +43,26 @@ often the first choice is the pilot's for each deck
 | --- | --- |
 | learner | `blackwing` |
 | workers / duels per update | 16 / 512 |
-| PPO | 1 epoch (`--ppo-epochs`: one pass over an update's games), minibatch 256, learning rate 3e-4, entropy 0.01 |
+| PPO | 1 epoch (`--ppo-epochs`: one pass over an update's games), minibatch 256, learning rate 3e-4, entropy 0.01, constant (`--entropy-decay`, below) |
 | GAE lambda (`--duel-gae-lambda`) | 0.95 |
 | rollout temperature | 1 |
 | evaluation | the learner's screen (`eval_suites/ygo-policies-<learner>-screen.json`) every 5 updates |
 | board representation | `mean-pool` |
 | the model's calls in an update's games | on a card, through the pool: from CUDA graphs up to half the pool's duels, the duels in two groups (`--inference-graphs`, `--pool-groups`, `--pool-groups-over`; the section on calls from CUDA graphs and the duels in two groups); on a processor as they are |
 | seed | 2011 |
+
+`--entropy-decay FINAL FROM TO` lowers the entropy bonus over the run:
+`--entropy-coefficient` up to the learner's update `FROM`, `FINAL` from its
+update `TO` on, on a straight line between; `FROM` and `TO` the same make a
+step there. The learner's updates are counted as its checkpoints count them
+(from 0 for a run from nothing, on from the checkpoint a branch resumes): a
+run's own, and in a ring (`--ring-of`) every run's passes, run I's Nth the
+learner's N x OF + I. So a run from nothing
+with `--entropy-coefficient 0.03 --entropy-decay 0.01 4000 16000` holds 0.03
+to 4,000 updates and comes to seed B's 0.01 at 16,000, whatever its ring.
+Each update tells the bonus its pass was given (`entropy_coefficient`), and
+`run.json` keeps the decay (`entropy_decay`, none where the bonus stays). A
+decay that has not begun trains as the run without it, bit for bit.
 
 ### Who plays the learner's seat
 
@@ -521,6 +534,12 @@ recording is a folder, `records/champions/DECK/KIND/CHUNK.jsonl.gz` and
   which the section on moving the pin checks. `run.json` keeps each move
   in `pin_moves`: the version it went on from, and the revisions before
   and after.
+- `--entropy-decay`, with `--continue`, is taken by a run that had none
+  where it begins at the learner's update the run goes on from or later, so
+  that every update made is as the decay would have made it: a run copied
+  at a point goes on with its bonus lowered from there. `run.json` keeps
+  the version it was given at (`entropy_decay_given`), and the run goes on
+  with it, and not without it, from then on.
 - `--allow-overwrite` is required to replace existing versions.
 - `--stop-file PATH` ends the run once the update going on is made, its
   checkpoint and row written, when `PATH` is there; an update begun while
@@ -555,10 +574,11 @@ at other revisions a seed can be another duel; and where `YGO_EXTRA_DECKS`
 or `YGO_EXTRA_CARDS` name folders, a digest of each (`extra_decks`,
 `extra_cards`: its lists, rules, scripts and database, by name and
 content), since a list, a rule or a card changed there is another duel too.
-Two changes are taken: a
+Three changes are taken: a
 run that has made only imitation-only updates may be continued with a
-larger `--imitation-only-updates`, and goes on imitating; and one told
-`--new-pins` goes on at the pins it is made at. Only checkpoints of the
+larger `--imitation-only-updates`, and goes on imitating; one told
+`--new-pins` goes on at the pins it is made at; and one with no decay of
+its bonus takes one that begins where it goes on from or later. Only checkpoints of the
 current format load; see [architecture.md](architecture.md).
 
 ### Duels the engine stops

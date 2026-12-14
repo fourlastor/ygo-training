@@ -25,6 +25,7 @@ from .ppo import (
 )
 from .rewards import RewardModel
 from .rotation import in_turns
+from .schedules import decayed_entropy_coefficient, learner_update
 
 
 class PreparedSample(NamedTuple):
@@ -290,6 +291,9 @@ class PpoOptimizer:
         self.reward_model = reward_model
         self.device = device
         self._shuffle_update = 0
+        # The entropy bonus of the pass under way (`begin_update`): the run's, or where it
+        # decays (`TrainerConfig.entropy_decay`) what it has come to at the learner's update.
+        self._entropy_coefficient = float(config.entropy_coefficient)
         self._shuffle_sequence = 0
         # The model's input for decisions kept elsewhere (``pool.DuelPool``),
         # by their rows: what a step's ``row`` is read with.
@@ -396,6 +400,12 @@ class PpoOptimizer:
         """Reset deterministic minibatch shuffling for one global update."""
         self._shuffle_update = int(step)
         self._shuffle_sequence = 0
+        if self.config.entropy_decay is not None:
+            self._entropy_coefficient = decayed_entropy_coefficient(
+                self.config.entropy_coefficient,
+                self.config.entropy_decay,
+                learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
+            )
 
     def _carrying(self, steps: list[dict[str, Any]], starts: list[int], positions: int) -> set[int]:
         """Of the transactions that start at ``starts`` among ``steps``, those
@@ -443,6 +453,8 @@ class PpoOptimizer:
         if positions:
             value_carrying = self._carrying([sample.step for sample in samples], starts, positions)
         metrics["ppo_value_positions"] = float(positions)
+        if self.config.entropy_decay is not None:
+            metrics["entropy_coefficient"] = self._entropy_coefficient
         metrics["ppo_value_target"] = self.config.ppo_value_target
         metrics["ppo_value_targets"] = float(
             len(starts) if value_carrying is None else len(value_carrying)
@@ -1261,7 +1273,7 @@ class PpoOptimizer:
         )
         ppo_config = PpoConfig(
             clip_epsilon=self.config.clip_epsilon,
-            entropy_coefficient=self.config.entropy_coefficient,
+            entropy_coefficient=self._entropy_coefficient,
             rollout_temperature=self.config.rollout_temperature,
             logits_threshold=self.config.logits_threshold,
         )
