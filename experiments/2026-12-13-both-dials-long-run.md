@@ -8,7 +8,8 @@ had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA
 with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
-**Last updated:** 2026-12-14 (agreed: ACH's arm goes on to 16,000 updates beside the pair as its
+**Last updated:** 2026-12-14 (the gate at 4,000 updates read: the run goes on, the two dials not
+compounding; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
 control, on the development machine; the search at 16,000 made by the value's screen alone, beside
 seed B's network searched the same way, changed before it ran; 2026-12-13, designed and agreed, its
 gates fixed: at 4,000 updates on the drawn answers, at 8,000 on the first choice)
@@ -119,6 +120,51 @@ Fixed before it runs:
    knows (`experiments/commands/from-nothing-fourteen.sh`, RUN and OUT naming the run), beside
    seed B's on the same deals. A cheap reading of how far the run has come at this scale, a
    few minutes a point.
+
+## The gate at 4,000 updates (read on 2026-12-14)
+
+The run reached 4,000 updates of the learner (2.08 million duels) on the CUDA machine as designed
+and was measured on the readings' suites and seed B's deals. The gate is `tools/dials_gate.py
+--point 4000 --hold drawn`; its output, the run's results and report are in
+`analysis/gen-3/from-nothing/dials/both/seed-2016/` (`gate-4000.txt`). The tables pair two runs
+pairing by pairing on the same deals, each suite alike (`../paired_play.py`, and its tables with
+each arm of one dial in place of seed B; the drawn answers less the first choice from
+`../drawn_less_first.py`, `dials/drawn-less-first.txt`).
+
+1. **The gate does not hold: the run goes on to 8,000 updates.** With its answers drawn the pair
+   is 6.09 ± 0.40 points under seed B, against 3.04 and 4.23 for the arms of one dial: 1.18 ± 0.56
+   less than the two added (7.27), not more. Its first choice, read beside it, holds nothing.
+
+2. **At play the pair is over seed B at every point, and at 4,000 is either dial alone.**
+
+   | Points of winning chance | 500 | 1,000 | 2,000 | 4,000 | 4,000, drawn |
+   | --- | --- | --- | --- | --- | --- |
+   | Both dials less seed B | +1.07 ± 0.29 | +0.82 ± 0.31 | +2.68 ± 0.32 | +2.66 ± 0.33 | −6.09 ± 0.40 |
+   | Both dials less the entropy arm | −0.68 ± 0.27 | −0.24 ± 0.29 | +1.45 ± 0.31 | +0.23 ± 0.31 | −3.05 ± 0.39 |
+   | Both dials less the ACH arm | +2.86 ± 0.30 | +1.75 ± 0.31 | +2.37 ± 0.30 | +0.29 ± 0.31 | −1.86 ± 0.38 |
+
+   - Over seed B paying at each point; at 4,000 every suite over it, the pilots' +1.77 ± 0.78 the
+     least. From 2,000 to 4,000 its gain over seed B holds (+2.68, +2.66), where from seed 2012 the
+     pair's gain over plain narrowed.
+   - It does not start as slowly as ACH's arm: over that arm at 500 updates by 2.86 points, under
+     the entropy arm there by 0.68, over both at 2,000. At 4,000 the three runs are not told
+     apart, each 2.4 to 2.7 points over seed B: at the first choice the two dials do not add.
+   - Its marks: the pilots reached at 2,000 updates (between 0.52 and 1.04 million duels) and
+     passed at 4,000 (between 1.04 and 2.08 million), confirmed on the second deals, where seed B
+     reached and passed them at 4,000; gen 1 and gen 2 not reached. Against its own point before,
+     not paired: 56.9%, 56.2% and 53.0% at 1,000, 2,000 and 4,000, seed B's 57.2%, 54.1% and 53.8%.
+   - Drawing its answers it plays 7.49 ± 0.39 points under its own first choice, against 4.17 for
+     the entropy arm, 5.49 for ACH's, 6.08 for the pair from seed 2012, and seed B's +1.18: drawing
+     costs the pair more than any run before it.
+
+3. **The two dials do not compound at 4,000 updates** (the second question). Drawn, the pair costs
+   more than either dial alone and less than the two added: they soften some of the same
+   decisions. At the first choice at 4,000 it is under neither dial alone, and over neither. On the
+   way its start is near the entropy arm's, not ACH's slow one, and it is over both at 2,000.
+
+The first question is the run's to 16,000 updates. At 8,000 the second gate reads its first choice
+against seed B. The exploiters at 4,000 are made with those at 16,000, after the run, and the
+sureness at 4,000 is scored with the points after it.
 
 ## What it decides
 
