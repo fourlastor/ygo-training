@@ -8,8 +8,8 @@ had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA
 with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
-**Last updated:** 2026-12-14 (agreed: ACH's arm goes on to 16,000 updates as a control should the
-pair's gain over seed B keep shrinking; 2026-12-13, designed and agreed, its gates fixed: at 4,000
+**Last updated:** 2026-12-14 (agreed: ACH's arm goes on to 16,000 updates beside the pair as its
+control, on the development machine; 2026-12-13, designed and agreed, its gates fixed: at 4,000
 updates on the drawn answers, at 8,000 on the first choice)
 
 The questions:
@@ -65,13 +65,18 @@ The questions:
     ACH arm goes on in its place from its 4,000 updates to 16,000, read the same way: the
     threshold is the dial meant to hold over a long run, and a constant bonus the one expected to
     need lowering.
-  - **ACH's arm as a control (agreed on 2026-12-14).** Should the pair's gain over seed B keep
-    shrinking from one point to the next past 4,000 updates, the ACH arm goes on from its 4,000
-    updates to 16,000 beside the pair, whatever the gates, to tell whether the constant bonus holds
-    the pair back. From seed 2012 the pair's gain over plain narrowed from 1,000 to 4,000 updates
+  - **ACH's arm as a control (agreed on 2026-12-14).** The ACH arm goes on from its 4,000 updates
+    to 16,000 beside the pair, whatever the gates, read at 8,000 and 16,000 as the pair is: whether
+    the constant bonus holds the pair back. It was first to go on only should the pair's gain over
+    seed B keep shrinking past 4,000 updates; it was set going the same day without waiting for
+    that. From seed 2012 the pair's gain over plain narrowed from 1,000 to 4,000 updates
     (+2.05 ± 0.30 to +1.44 ± 0.32, not told apart), and ACH's arm gained the most of any run from
     seed B's start in each doubling to 4,000
-    ([the dials from a second seed](2026-12-13-dials-second-seed.md)).
+    ([the dials from a second seed](2026-12-13-dials-second-seed.md)). It is made on the
+    development machine, its four runs copied there from the CUDA machine byte for byte, with the
+    pins moved from the policies' f6c347c and the engine's 0b056d1 to 9dde4bd and 9d96da8
+    (`train --new-pins`, the move kept in its runs): the move changes only the worlds a search
+    deals, and the pair's runs play at the new pins from their first update.
   - The drawn bound is the sum because both dials take chance from the first choice. Less than
     their sum is the overlap of two dials that soften the same decisions, and whether that noise
     costs over a long run is what the run is for. More than their sum is a softness neither
