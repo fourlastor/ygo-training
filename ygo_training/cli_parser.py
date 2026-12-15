@@ -497,6 +497,19 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--logits-threshold-decay",
+        type=float,
+        nargs=3,
+        default=None,
+        metavar=("FINAL", "FROM", "TO"),
+        help=(
+            "ACH's threshold moved over the run as --entropy-decay lowers the bonus: "
+            "--logits-threshold to the learner's update FROM, FINAL from its update TO on, on "
+            "a straight line between (FROM and TO the same, a step there); a FINAL above it "
+            "holds fewer decisions back"
+        ),
+    )
+    parser.add_argument(
         "--clip",
         type=float,
         default=0.2,

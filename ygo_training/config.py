@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
@@ -196,6 +197,11 @@ class TrainerConfig:
     # answer already scores this far above the mean of its legal answers is not pushed higher
     # when it won, nor one as far below pushed lower when it lost. None holds none.
     logits_threshold: float | None = None
+    # ACH's threshold moved over the run (`--logits-threshold-decay`): FINAL, FROM and TO,
+    # `logits_threshold` to the learner's update FROM, FINAL from its update TO on, on a
+    # straight line between (`schedules.decayed_logits_threshold`), the learner's updates
+    # counted as for `entropy_decay`; none, constant.
+    logits_threshold_decay: tuple[float, int, int] | None = None
     # PPO's clip on the ratio of an answer's chances to the rollout's.
     clip_epsilon: float = 0.2
     # UPGO, as ygo-agent's trainer adds it (`--upgo`): each transaction's
@@ -684,6 +690,18 @@ class TrainerConfig:
             self.entropy_decay = (float(final), int(begin), int(end))
         if self.logits_threshold is not None and not self.logits_threshold > 0.0:
             raise ValueError("logits_threshold must be positive where given")
+        if self.logits_threshold_decay is not None:
+            final, begin, end = self.logits_threshold_decay
+            if self.logits_threshold is None:
+                raise ValueError("logits_threshold_decay moves a logits_threshold: give one")
+            if not 0.0 < final < math.inf:
+                raise ValueError("logits_threshold_decay's final threshold must be positive")
+            if int(begin) != begin or int(end) != end or not 0 <= begin <= end:
+                raise ValueError(
+                    "logits_threshold_decay runs from a learner's update to one not before "
+                    "it, both whole numbers from 0"
+                )
+            self.logits_threshold_decay = (float(final), int(begin), int(end))
         if not 0.0 < self.clip_epsilon < 1.0:
             raise ValueError("clip_epsilon must be between 0 and 1")
         if self.target_kl is not None and not self.target_kl > 0.0:

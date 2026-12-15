@@ -105,7 +105,9 @@ The questions:
     16,000 that it held at 4,000. A decay of a dial waits for this reading (agreed the same day): which
     dial would decay depends on it. Should the bonus alone pass the pair, what holds the
     pair's sharpening back is the threshold, and it is the threshold that a decay would lower,
-    not the bonus.
+    not the bonus. A schedule for the threshold was built on 2026-12-15 beside the bonus's,
+    so that either arm can follow the reading (`train --logits-threshold-decay FINAL FROM TO`,
+    as `--entropy-decay`; a FINAL above the threshold holds fewer decisions back).
   - The drawn bound is the sum because both dials take chance from the first choice. Less than
     their sum is the overlap of two dials that soften the same decisions, and whether that noise
     costs over a long run is what the run is for. More than their sum is a softness neither

@@ -382,6 +382,17 @@ def decayed_entropy_coefficient(
     return initial + (final - initial) * (update - begin) / (end - begin)
 
 
+def decayed_logits_threshold(
+    initial: float, decay: tuple[float, int, int] | None, update: int
+) -> float:
+    """ACH's threshold at the pass made after ``update`` of the learner's updates
+    (`train --logits-threshold-decay FINAL FROM TO`), moved as the bonus is lowered
+    (`decayed_entropy_coefficient`): ``initial`` to the learner's update FROM, FINAL from its
+    update TO on, on a straight line between. A FINAL above ``initial`` holds fewer decisions
+    back as the run goes on."""
+    return decayed_entropy_coefficient(initial, decay, update)
+
+
 class TrainingSchedule:
     """Own rollout seed and teacher-schedule counters across updates."""
 

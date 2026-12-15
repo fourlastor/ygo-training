@@ -327,6 +327,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         entropy_coefficient=args.entropy_coefficient,
         entropy_decay=None if args.entropy_decay is None else tuple(args.entropy_decay),
         logits_threshold=args.logits_threshold,
+        logits_threshold_decay=(
+            None if args.logits_threshold_decay is None else tuple(args.logits_threshold_decay)
+        ),
         clip_epsilon=args.clip,
         upgo=args.upgo,
         rollout_temperature=args.rollout_temperature,
@@ -526,6 +529,12 @@ def train(args: argparse.Namespace) -> None:
             else dict(zip(("final", "from", "to"), config.entropy_decay, strict=True))
         ),
         "logits_threshold": config.logits_threshold,
+        # As the bonus's decay: none where the threshold stays.
+        "logits_threshold_decay": (
+            None
+            if config.logits_threshold_decay is None
+            else dict(zip(("final", "from", "to"), config.logits_threshold_decay, strict=True))
+        ),
         "clip_epsilon": config.clip_epsilon,
         "upgo": config.upgo,
         "learner": learner,
@@ -693,22 +702,24 @@ def train(args: argparse.Namespace) -> None:
                 {"version": start, "from": before, "to": run_config["duel_revisions"]}
             )
             mutable |= {"duel_revisions", "pin_moves"}
-    # A run goes on with its bonus lowered from here, where it had none lowered: the decay
-    # leaves every update it has made as it was made when it begins at the learner's update
-    # the run goes on from or later. Where it was given is kept with the run.
-    if (
-        args.continue_run
-        and config.entropy_decay is not None
-        and not described.get("entropy_decay")
+    # A run goes on with its bonus lowered, or ACH's threshold moved, from here, where it had
+    # none: the decay leaves every update it has made as it was made when it begins at the
+    # learner's update the run goes on from or later. Where it was given is kept with the run.
+    for key, flag in (
+        ("entropy_decay", "--entropy-decay"),
+        ("logits_threshold_decay", "--logits-threshold-decay"),
     ):
+        decay = getattr(config, key)
+        if not args.continue_run or decay is None or described.get(key):
+            continue
         made = start * max(1, config.ring_of)
-        if config.entropy_decay[1] < made:
+        if decay[1] < made:
             raise ValueError(
-                f"--entropy-decay given to a run that goes on begins at the learner's update "
-                f"{made} or later, where it goes on from, not {config.entropy_decay[1]}"
+                f"{flag} given to a run that goes on begins at the learner's update "
+                f"{made} or later, where it goes on from, not {decay[1]}"
             )
-        run_config["entropy_decay_given"] = start
-        mutable |= {"entropy_decay"}
+        run_config[f"{key}_given"] = start
+        mutable |= {key}
     repository.initialize(run_config, continue_run=args.continue_run, mutable_keys=mutable)
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))
     interrupted = False

@@ -25,7 +25,7 @@ from .ppo import (
 )
 from .rewards import RewardModel
 from .rotation import in_turns
-from .schedules import decayed_entropy_coefficient, learner_update
+from .schedules import decayed_entropy_coefficient, decayed_logits_threshold, learner_update
 
 
 class PreparedSample(NamedTuple):
@@ -294,6 +294,9 @@ class PpoOptimizer:
         # The entropy bonus of the pass under way (`begin_update`): the run's, or where it
         # decays (`TrainerConfig.entropy_decay`) what it has come to at the learner's update.
         self._entropy_coefficient = float(config.entropy_coefficient)
+        # ACH's threshold of the pass under way, moved as the bonus is where it decays
+        # (`TrainerConfig.logits_threshold_decay`).
+        self._logits_threshold = config.logits_threshold
         self._shuffle_sequence = 0
         # The model's input for decisions kept elsewhere (``pool.DuelPool``),
         # by their rows: what a step's ``row`` is read with.
@@ -406,6 +409,13 @@ class PpoOptimizer:
                 self.config.entropy_decay,
                 learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
             )
+        if self.config.logits_threshold_decay is not None:
+            assert self.config.logits_threshold is not None
+            self._logits_threshold = decayed_logits_threshold(
+                self.config.logits_threshold,
+                self.config.logits_threshold_decay,
+                learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
+            )
 
     def _carrying(self, steps: list[dict[str, Any]], starts: list[int], positions: int) -> set[int]:
         """Of the transactions that start at ``starts`` among ``steps``, those
@@ -455,6 +465,8 @@ class PpoOptimizer:
         metrics["ppo_value_positions"] = float(positions)
         if self.config.entropy_decay is not None:
             metrics["entropy_coefficient"] = self._entropy_coefficient
+        if self.config.logits_threshold_decay is not None:
+            metrics["logits_threshold"] = self._logits_threshold
         metrics["ppo_value_target"] = self.config.ppo_value_target
         metrics["ppo_value_targets"] = float(
             len(starts) if value_carrying is None else len(value_carrying)
@@ -1275,7 +1287,7 @@ class PpoOptimizer:
             clip_epsilon=self.config.clip_epsilon,
             entropy_coefficient=self._entropy_coefficient,
             rollout_temperature=self.config.rollout_temperature,
-            logits_threshold=self.config.logits_threshold,
+            logits_threshold=self._logits_threshold,
         )
         group_ids, root_positions, root_indices = self._joint_groups(chunk, indices)
         value_roots = None

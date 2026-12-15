@@ -317,6 +317,10 @@ Most of the changes can be read at the pool's scale in one of two places.
      holds the bonus to the learner's update FROM and lowers it on a straight line to FINAL at
      TO; a run copied at a point takes it from there. An arm with it follows the long run and
      ACH's to 16,000, designed from their curves.
+   - **A schedule for the threshold (built on 2026-12-15).** `train --logits-threshold-decay
+     FINAL FROM TO` moves ACH's threshold the same way, a FINAL above it holding fewer
+     decisions back. The entropy arm's reading at 16,000 tells which dial an arm decays: the
+     threshold should the bonus alone pass the pair.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

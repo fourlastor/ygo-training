@@ -64,6 +64,14 @@ Each update tells the bonus its pass was given (`entropy_coefficient`), and
 `run.json` keeps the decay (`entropy_decay`, none where the bonus stays). A
 decay that has not begun trains as the run without it, bit for bit.
 
+`--logits-threshold-decay FINAL FROM TO` moves ACH's threshold
+(`--logits-threshold`, which it needs) the same way: the threshold up to the
+learner's update `FROM`, `FINAL` from its update `TO` on, on a straight line
+between, the learner's updates counted as for the bonus. A `FINAL` above the
+threshold holds fewer decisions back as the run goes on, one below more. Each
+update tells the threshold its pass was given (`logits_threshold`), and
+`run.json` keeps the decay (`logits_threshold_decay`).
+
 ### Who plays the learner's seat
 
 - `--imitation-only-updates N`: for the run's first `N` updates the pilot of
@@ -539,7 +547,8 @@ recording is a folder, `records/champions/DECK/KIND/CHUNK.jsonl.gz` and
   that every update made is as the decay would have made it: a run copied
   at a point goes on with its bonus lowered from there. `run.json` keeps
   the version it was given at (`entropy_decay_given`), and the run goes on
-  with it, and not without it, from then on.
+  with it, and not without it, from then on. `--logits-threshold-decay` is
+  taken the same way (`logits_threshold_decay_given`).
 - `--allow-overwrite` is required to replace existing versions.
 - `--stop-file PATH` ends the run once the update going on is made, its
   checkpoint and row written, when `PATH` is there; an update begun while
