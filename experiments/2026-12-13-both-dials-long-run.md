@@ -10,7 +10,8 @@ readings were agreed the same day, with gates at 4,000 and 8,000 updates before 
 
 **Last updated:** 2026-12-15 (read at play at 16,000 updates: the pair's lead over seed B held from
 8,000 and the ACH arm's did not, the pair now over the ACH arm; in sureness: the pair far less sure
-than seed B at every kind of decision, the ACH arm nearer it; 2026-12-14, the gate at 8,000
+than seed B at every kind of decision, the ACH arm nearer it; agreed: the entropy arm goes on to
+16,000 updates as a second control; 2026-12-14, the gate at 8,000
 updates read: the run goes on, not told apart from
 ACH's arm, both leads over seed B narrowed alike; the gate at 4,000 updates read: the run goes on, the two dials not
 compounding; a schedule for the bonus built, for an arm to follow; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
@@ -23,6 +24,8 @@ The questions:
   what the dials paid at 4,000 updates hold, grow or turn at play?
 - Do the two dials together compound: with its answers drawn, does the pair cost more at 4,000
   updates than the two alone added, and at its first choice is it under either dial alone?
+- Which dial carries the pair's gain over a long run (added on 2026-12-15, once the threshold
+  alone had faded by 16,000 updates): does the bonus alone hold it as the pair does?
 
 ## Why
 
@@ -88,6 +91,18 @@ The questions:
     pins moved from the policies' f6c347c and the engine's 0b056d1 to 9dde4bd and 9d96da8
     (`train --new-pins`, the move kept in its runs): the move changes only the worlds a search
     deals, and the pair's runs play at the new pins from their first update.
+  - **The entropy arm as a second control (agreed on 2026-12-15).** Read at 16,000 updates,
+    the pair is over the ACH arm, which differs from it by the bonus alone; past 4,000, where
+    the pair and the entropy arm were not told apart, no arm differs from it by the threshold
+    alone. A policy has to sharpen at some point and both dials work against that: where they
+    come to cost more than they pay is not known, within 16,000 updates, past them or never. The
+    entropy arm goes on from its 4,000 updates to 16,000 on the development machine as the ACH
+    arm did (its four runs copied byte for byte, the pins moved with `--new-pins`), read at
+    8,000 and 16,000 as the pair and the ACH arm are: at play, drawn at 16,000, in sureness, on
+    the lists neither side trained on and against `fourteen-decks`. Whether the bonus alone
+    keeps pace with the pair, falls back as the threshold alone did, or passes it with nothing
+    capping its sharpening, where the pair's threshold held twice the share of its decisions at
+    16,000 that it held at 4,000.
   - The drawn bound is the sum because both dials take chance from the first choice. Less than
     their sum is the overlap of two dials that soften the same decisions, and whether that noise
     costs over a long run is what the run is for. More than their sum is a softness neither

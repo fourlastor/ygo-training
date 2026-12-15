@@ -187,6 +187,13 @@ Most of the changes can be read at the pool's scale in one of two places.
        and +2.42 ± 0.32 at 4,000, about half a doubling. Drawn, it plays 3.04 ± 0.40 worse.
        One run. Kept, beside the threshold, for the long run in seed A's place (agreed on
        2026-12-13), the bonus constant in it.
+     - **Read over a long run on 2026-12-15: with the threshold, it holds.** Both dials from
+       seed B's start to 16,000 updates ([the long run](../experiments/2026-12-13-both-dials-long-run.md)):
+       over seed B at every point, +2.66 ± 0.33 at 4,000, +1.58 ± 0.32 at 8,000 and
+       +1.29 ± 0.32 at 16,000, its own step from 8,000 as seed B's, some 1.3 times seed B's
+       training; far less sure than seed B at every kind of decision throughout, and over the
+       threshold alone at 16,000 (+1.03 ± 0.32). The bonus alone is read past 4,000 next
+       (agreed on 2026-12-15): its arm goes on to 16,000 beside the pair.
    - **A bounded score** (proposed on 2026-12-12). Each answer's score passed through
      `C tanh(s / C)` before the places with no answer are masked (`ygo_training/model.py`,
      the head's scores), so that no two scores lie more than 2C apart: at C = 5 no answer
@@ -224,6 +231,11 @@ Most of the changes can be read at the pool's scale in one of two places.
        4.7% to 17.2%, with its gains in the same decks as the bonus's. Its threshold, on a
        score less its decision's mean, also holds decisions of many answers well short of sure.
        Drawn, it plays 4.23 ± 0.41 worse. One run. Kept with the bonus for the long run.
+     - **Read over a long run on 2026-12-15: alone, it fades.** Gone on to 16,000 updates
+       beside the pair as its control ([the long run](../experiments/2026-12-13-both-dials-long-run.md)):
+       +1.29 ± 0.32 over seed B at 8,000 and +0.26 ± 0.33 at 16,000, not told apart, its own
+       step from 8,000 the smallest (+2.39 against seed B's +3.15), as it drew nearer seed B's
+       sureness at yes or no and in battle.
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
