@@ -102,7 +102,10 @@ The questions:
     the lists neither side trained on and against `fourteen-decks`. Whether the bonus alone
     keeps pace with the pair, falls back as the threshold alone did, or passes it with nothing
     capping its sharpening, where the pair's threshold held twice the share of its decisions at
-    16,000 that it held at 4,000.
+    16,000 that it held at 4,000. A decay of a dial waits for this reading (agreed the same day): which
+    dial would decay depends on it. Should the bonus alone pass the pair, what holds the
+    pair's sharpening back is the threshold, and it is the threshold that a decay would lower,
+    not the bonus.
   - The drawn bound is the sum because both dials take chance from the first choice. Less than
     their sum is the overlap of two dials that soften the same decisions, and whether that noise
     costs over a long run is what the run is for. More than their sum is a softness neither
