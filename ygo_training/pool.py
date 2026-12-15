@@ -624,10 +624,10 @@ def _held_answers(
     """The answers of the held seats at the decisions of ``rows`` of a round,
     in their order, not waited for: ``held``'s first choices, and where a
     duel's game names a past self (``past_self``, `past_selves.PastSelves`)
-    the answers that past self draws. ``games`` and ``keys`` are each decision's
-    game and its duel; ``counts`` keeps each duel's count of a past self's
-    decisions, by which its draw there is seeded (`held_draw_seed`), as a
-    measure's held seat draws."""
+    the answers that past self draws, or at a temperature of 0 its first
+    choices. ``games`` and ``keys`` are each decision's game and its duel;
+    ``counts`` keeps each duel's count of a past self's decisions, by which its
+    draw there is seeded (`held_draw_seed`), as a measure's held seat draws."""
     import torch
 
     places = np.flatnonzero(rows)
@@ -641,6 +641,8 @@ def _held_answers(
         asked[places[at]] = True
         if self_ is None:
             made = _first_choices(held, arrays, asked, device)
+        elif past_selves.temperature == 0.0:
+            made = _first_choices(past_selves.network(int(self_)), arrays, asked, device)
         else:
             seeds = []
             for place in places[at].tolist():

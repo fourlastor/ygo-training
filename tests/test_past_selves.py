@@ -197,6 +197,17 @@ def test_a_run_of_past_selves_is_told_its_settings():
             opponent_checkpoint="held.pt",
             **shared,
         )
+    # At 0 a past self plays its first choice; under it, nothing.
+    TrainerConfig(past_selves="learner", past_self_duels=8, past_self_temperature=0.0, **shared)
+    with pytest.raises(ValueError, match="past_self_temperature"):
+        TrainerConfig(
+            past_selves="learner", past_self_duels=8, past_self_temperature=-0.5, **shared
+        )
+    assert selves().temperature == 1.0
+    settings = {"of": 4, "every": 2000, "first": 2000, "duels": 104, "uniform": 0.1}
+    assert PastSelves(Path("learner"), temperature=0.0, **settings).temperature == 0.0
+    with pytest.raises(ValueError, match="drawn at"):
+        PastSelves(Path("learner"), temperature=-0.5, **settings)
 
 
 def test_loading_a_past_self_draws_nothing_the_run_would_have_drawn(tmp_path):
@@ -287,6 +298,23 @@ def test_the_held_seats_answers_are_each_their_networks_in_the_rows_order(monkey
         "held", None, {"row": np.arange(6)}, np.array([True, False] * 3), [{}] * 6, keys, {}, "cpu"
     )
     assert alone.tolist() == [1, 21, 41] and asked == [("held", [0, 2, 4], None)]
+    # At a temperature of 0 each past self answers at its first choice, in its own call, and
+    # draws nothing: no duel's count of its draws moves.
+    asked.clear()
+    counts = {100: 3}
+    first = pools._held_answers(
+        "held",
+        Held({2: 2, 4: 4}, temperature=0.0),
+        {"row": np.arange(6)},
+        rows,
+        games_by_row,
+        keys,
+        counts,
+        "cpu",
+    )
+    assert first.tolist() == [1, 11, 31, 41, 51]
+    assert asked == [("held", [1], None), (2, [3, 5], None), (4, [0, 4], None)]
+    assert counts == {100: 3}
 
 
 class Held:
@@ -443,6 +471,9 @@ def test_past_selves_draw_the_same_duels_in_flight_and_played_to_their_end(netwo
     drawn_at_one = alone(Held({2: held, 4: held}))
     alike = sum(a == b for a, b in zip(near, first, strict=True))
     assert alike > sum(a == b for a, b in zip(drawn_at_one, first, strict=True))
+    # At a temperature of 0 a past self is the same network held at its first choice, duel for
+    # duel.
+    assert alone(Held({2: held, 4: held}, temperature=0.0)) == first
 
 
 @pytest.mark.integration

@@ -333,8 +333,9 @@ class TrainerConfig:
     # the learner's checkpoints kept every `past_self_every` of its updates
     # from `past_self_first`, drawn as the learner still loses to it (a share
     # `past_self_uniform` of the rollouts alike), sits in the other seat,
-    # drawing its answers at `past_self_temperature`, and only the learner's
-    # own seat is learned from.  Agreed on 2026-12-11 for the run from nothing.
+    # drawing its answers at `past_self_temperature` (0: at its first choice),
+    # and only the learner's own seat is learned from.  Agreed on 2026-12-11
+    # for the run from nothing.
     past_selves: str | None = None
     past_self_duels: int = 104
     past_self_every: int = 2000
@@ -810,8 +811,8 @@ class TrainerConfig:
                 raise ValueError("past_self_first is a multiple of past_self_every")
             if not 0.0 <= self.past_self_uniform <= 1.0:
                 raise ValueError("past_self_uniform is a share, from 0 to 1")
-            if self.past_self_temperature <= 0.0:
-                raise ValueError("past_self_temperature must be positive")
+            if self.past_self_temperature < 0.0:
+                raise ValueError("past_self_temperature is 0 (the first choice) or more")
         if self.ring_of:
             if self.ring_of < 2:
                 raise ValueError("a ring is of two runs at least (ring_of 0: a run alone)")

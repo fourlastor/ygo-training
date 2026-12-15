@@ -787,7 +787,7 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         "--past-self-temperature",
         type=float,
         default=1.0,
-        help="the temperature a past self draws its answers at",
+        help="the temperature a past self draws its answers at; 0, its first choice",
     )
     _learner_seat_argument(parser)
     parser.add_argument(

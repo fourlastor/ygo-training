@@ -26,7 +26,11 @@ experiments/2026-12-11-from-nothing-tournament-lists.md).
   by its game's seed and its count of the held seat's decisions
   (`pool.held_draw_seed`), as a measure's held seat does, so that a duel is
   the same however it is batched. Its first choice would be a fixed player,
-  which the learner could learn to beat by rote.
+  which the learner could learn to beat by rote. At a ``temperature`` of 0 it
+  plays its first choice all the same, as persons and every reading's
+  opponents meet the network: a past self drawing its answers errs more than
+  at its first choice, and the more so as a run keeps its policy less sure
+  (agreed on 2026-12-15, experiments/2026-12-15-past-selves-first-choice.md).
 
 What it keeps, the learner's recent share against each snapshot, is saved
 in each checkpoint's metadata (``past_selves``) and taken up again from the
@@ -77,7 +81,7 @@ class PastSelves:
             raise ValueError(f"past selves from {first}: not a multiple of {every}")
         if not 0.0 <= uniform <= 1.0:
             raise ValueError(f"a share of {uniform} drawn alike")
-        if temperature <= 0.0:
+        if temperature < 0.0:
             raise ValueError(f"past selves drawn at {temperature}")
         self.learner = Path(learner)
         self.of = of

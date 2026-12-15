@@ -8,6 +8,8 @@
 #   entropy  the entropy bonus at ENTROPY, 0.03, rather than 0.01 (`train --entropy-coefficient`)
 #   ach      ACH's threshold at THRESHOLD, 5 (`train --logits-threshold`)
 #   both     the two together (experiments/2026-12-13-both-dials-long-run.md, to 16,000 updates)
+#   both-first  the two together, the past selves at their first choice rather than drawing
+#            (`train --past-self-temperature 0`; experiments/2026-12-15-past-selves-first-choice.md)
 #   plain    neither: seed B's recipe from the network of SEED, the control of another seed's
 #            arms (experiments/2026-12-13-dials-second-seed.md, SEED=2012)
 #
@@ -51,9 +53,9 @@ here=$(dirname "${BASH_SOURCE[0]}")
 read -ra arms <<< "$ARMS"
 for name in "${arms[@]}"; do
   case $name in
-    entropy | ach | both | plain) ;;
+    entropy | ach | both | both-first | plain) ;;
     *)
-      echo "An arm is entropy, ach, both or plain, not $name" >&2
+      echo "An arm is entropy, ach, both, both-first or plain, not $name" >&2
       exit 1
       ;;
   esac
@@ -67,6 +69,9 @@ arm() {
     entropy) network="--entropy-coefficient $ENTROPY" ;;
     ach) network="--logits-threshold $THRESHOLD" ;;
     both) network="--entropy-coefficient $ENTROPY --logits-threshold $THRESHOLD" ;;
+    both-first)
+      network="--entropy-coefficient $ENTROPY --logits-threshold $THRESHOLD --past-self-temperature 0"
+      ;;
     plain) network= ;;
   esac
   env PARTS="$parts" SEED="$SEED" LAST="$LAST" POINTS="$POINTS" NETWORK="$network" PLAY= \
