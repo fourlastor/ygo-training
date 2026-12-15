@@ -362,6 +362,54 @@ decisions it held in training, over the last hundred updates before each point o
 The first question's other half: over 16,000 updates the pair stays less sure than seed B at every
 kind of decision.
 
+## At 16,000 updates, the search, the exploiters and beyond the readings' suites (read on 2026-12-15)
+
+Readings 4, 5 and 6 and the lists neither side trained on, each beside seed B on the same deals or
+pairings (`analysis/gen-3/from-nothing/dials/`: `compare-search-16000.txt`, `exploit-compare.txt`,
+`unseen-pair.txt`, `unseen-pair-less-ach.txt`, `fourteen-pair.txt`, `fourteen-ach.txt`, each by the
+script of its name).
+
+1. **The search finds as much in the pair as in seed B, in answers the pair gives more chance.**
+   By the value's screen alone on `quickdraw-plant`'s 514 deals against batch seven held, game by
+   game on the same deals:
+
+   | | Seed B at 16,000 | The pair at 16,000 | The pair less seed B |
+   | --- | --- | --- | --- |
+   | Won, plain and searched | 75.4%, 89.9% | 75.0%, 88.9% | −0.39 ± 1.90, −0.97 ± 1.50 |
+   | L, points a game | +13.35 ± 1.05 | +13.14 ± 1.06 | −0.21 ± 1.31 |
+   | F | 81% | 55% | |
+   | L in answers it gave under one in a million | +3.16 (260 decisions) | +0.14 (6) | −3.02 ± 0.41 |
+   | The same, from 0.01 to 0.2 | +2.89 (255) | +7.55 (598) | |
+   | L where its first choice was at 0.999 or more | +4.66 (394) | +1.33 (68) | |
+
+   The leads are the same moves in both, Pass to Activate at the chain windows the largest (+2.92
+   and +2.81 points a game; Enemy Controller, Book of Moon and Compulsory Evacuation Device in both),
+   then the Main Phase's summons. The pair's first choice is no nearer the search's answers on
+   this deck than seed B's; what the dials took away is the depth at which those answers lay.
+2. **As exploitable as seed B.** Six exploiters from batch seven against each network held, pooled:
+   the pair +6.14 points at 4,000 against seed B's +5.54 (+0.60 ± 0.41), +5.86 at 16,000 against
+   +5.64 (+0.23 ± 0.43), not told apart at either point, and neither falling from 4,000 to 16,000
+   (the pair +5.6 ± 0.3 at 2,000). The pairings at 16,000: the pair +2.9 to +8.1, seed B +2.5 to
+   +7.5. A network softer at every kind of decision is no easier to exploit.
+3. **On the lists neither side trained on, the pair's lead faded to nothing by 16,000.** Pairing by
+   pairing on the same deals, against batch seven and gen 2's student pooled, without a mark:
+   +2.88 ± 0.35 points at 500 updates, +0.68 ± 0.37 at 1,000, +2.38 ± 0.38 at 2,000,
+   +2.15 ± 0.38 at 4,000, +0.83 ± 0.39 at 8,000 and +0.35 ± 0.37 at 16,000 (+0.17 ± 0.52 against
+   batch seven, +0.53 ± 0.54 against the student). On the readings' suites at 16,000 it is
+   +1.29 ± 0.32; the two are not told apart from each other (+0.94 ± 0.49, not paired). The ACH
+   arm fell under seed B there, and the pair is over it at 16,000 (+1.57 ± 0.37), where at 4,000
+   and 8,000 the two were alike (+0.40, +0.01).
+4. **Against `fourteen-decks`, without a mark, the same.** The pair less seed B at 16,000:
+   +0.31 ± 1.05 on five of `fourteen-decks`' decks, +0.50 ± 0.95 on five of the network's lists,
+   +0.83 ± 0.49 on the lists unseen; over seed B by 0.7 to 3.7 points from 500 to 2,000 updates,
+   by −0.3 to +2.6 at 4,000 and +0.3 to +1.2 at 8,000. The ACH arm within a point of seed B at every point measured (−0.34, −0.88,
+   −0.69 at 16,000).
+
+So at 16,000 the pair's gain is about a point where it was measured with a mark and under a point
+beyond, not told apart from nothing there. The dials leave the search as much to find and
+the exploiters as much to take, and move what the search finds from answers the network ruled out
+to answers it draws.
+
 ## What it decides
 
 Whether gen 3's runs from nothing take both dials, one or neither, and whether the bonus needs a
