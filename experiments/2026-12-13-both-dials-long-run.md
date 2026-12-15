@@ -9,7 +9,8 @@ with both dials, to 16,000 updates, read against seed B there, the bonus constan
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
 **Last updated:** 2026-12-15 (read at play at 16,000 updates: the pair's lead over seed B held from
-8,000 and the ACH arm's did not, the pair now over the ACH arm; 2026-12-14, the gate at 8,000
+8,000 and the ACH arm's did not, the pair now over the ACH arm; in sureness: the pair far less sure
+than seed B at every kind of decision, the ACH arm nearer it; 2026-12-14, the gate at 8,000
 updates read: the run goes on, not told apart from
 ACH's arm, both leads over seed B narrowed alike; the gate at 4,000 updates read: the run goes on, the two dials not
 compounding; a schedule for the bonus built, for an arm to follow; agreed: ACH's arm goes on to 16,000 updates beside the pair as its
@@ -292,6 +293,56 @@ The first question at play: over 16,000 updates what the dials paid at 4,000 nar
 then held with both dials, where with ACH's threshold alone it went on narrowing to nothing. The
 constant bonus does not hold the pair back by 16,000: its step from 8,000 is seed B's, and its lead
 over the ACH arm grew from +0.29 to +1.03.
+
+## At 16,000 updates, sureness (read on 2026-12-15)
+
+On the lineage reading's fixed decisions as the dials' were read: the pilots' games played again,
+each decision scored by seed B at 8,000 and 16,000 updates, the pair at 4,000, 8,000 and 16,000 and
+the ACH arm at 8,000 and 16,000 (`analysis/gen-3/from-nothing/sureness/scripts/score_points.py`, into
+`long-run-seed-2016-pilots.jsonl`), joined with seed B's and the ACH arm's scores at 4,000; 1,856
+games of 67 decks, every decision the same in the five files. Read by `scripts/read_long_run.py`
+(`read_dials.py` at these points, the pair in the entropy arm's place; `sureness/long-run.txt`), each
+step from seed B with its error over the games resampled. The threshold's held share is the share of
+decisions it held in training, over the last hundred updates before each point of the ring's last run
+(`r3`), whose checkpoints are the points'.
+
+1. **The pair stays far less sure than seed B at every kind of decision, at the chain windows ever
+   further from it.** The others together under one in a million:
+
+   | % of the decisions of the kind | 4,000 | 8,000 | 16,000 | 16,000, less seed B |
+   | --- | --- | --- | --- | --- |
+   | Chain windows: seed B | 17.2 | 25.0 | 29.2 | |
+   | the pair | 0.1 | 0.4 | 1.0 | −28.2 ± 1.1 |
+   | the ACH arm | 5.8 | 6.1 | 10.1 | −19.1 ± 0.9 |
+   | Yes or no: seed B | 61.6 | 63.0 | 54.1 | |
+   | the pair | 10.2 | 18.7 | 12.9 | −41.2 ± 1.5 |
+   | the ACH arm | 38.9 | 45.5 | 49.1 | −5.0 ± 1.7 |
+
+   At the Main Phase's commands and the battle decisions with an attack offered neither dial
+   collapses any (0.1% or less), where seed B does at 4.1% and 10.0% at 16,000.
+
+2. **The ACH arm drew nearer seed B where its lead at play faded.** Its first choice at 99.9% or
+   more: at yes or no 85.4% at 16,000 against seed B's 79.7%, surer than seed B (+5.6 ± 1.2), from
+   91.4% against 94.6% at 4,000; at the battle decisions with an attack offered 2.4%, 12.8% and 14.1%
+   at the three points (seed B 38.6%, 42.7%, 38.7%); at the chain windows 39.4%, 40.3% and 45.5%
+   (seed B 52.2%, 62.0%, 65.2%). The pair's at 16,000: 63.1% at yes or no, 7.1% in battle, 21.9% at
+   the chain windows. The two readings are side by side, not cause and effect.
+
+3. **The threshold held as much of the ACH arm's decisions throughout, and more of the pair's as it
+   trained.** The ACH arm's held share was 21.4%, 20.1% and 21.4% of all decisions at the three
+   points (28.8%, 25.9%, 28.6% of the chain windows' first decisions; about 40% at yes or no); the
+   pair's 4.6%, 7.2% and 9.2% (5.6%, 9.0%, 12.8% at the chain windows): with the bonus the network
+   presses on the threshold more with each doubling, while staying less sure than the ACH arm.
+
+4. **Activating at the chain windows, the pair most.** Its mean chance of activating at the fixed
+   chain windows 26.7%, 23.5% and 23.4% at the three points; seed B's 16.6%, 13.6%, 12.0%; the ACH
+   arm's 15.6%, 15.2%, 13.6% (the pilots activate at 11.1%, batch seven 14.6%). At the opponent's
+   attack the pair stands nearer the pilots than seed B with Waboku (−21.5 ± 3.6 points of distance),
+   Book of Moon, Call of the Haunted and the control Swift Scarecrow; the ACH arm further than seed B
+   with Waboku, Book of Moon and Mirror Force.
+
+The first question's other half: over 16,000 updates the pair stays less sure than seed B at every
+kind of decision.
 
 ## What it decides
 
