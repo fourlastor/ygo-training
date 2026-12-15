@@ -29,6 +29,8 @@ and the deal's share (DIR/report.txt).
 from __future__ import annotations
 
 import argparse
+import ctypes
+import gc
 import itertools
 import json
 import math
@@ -263,6 +265,81 @@ class Store:
         _write_json(self.index_path, self.index)
 
 
+def _trim() -> None:
+    """glibc's malloc gives back to the system the memory it holds free, where it is glibc's."""
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
+
+
+def _rollout(
+    pool: Any,
+    model: Any,
+    sampled_games: Any,
+    args: argparse.Namespace,
+    lists: list[str],
+    chunk: int,
+) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], int, int]:
+    """The positions kept of one rollout's duels: their positions' and cards' arrays, then how
+    many of its duels gave the seat kept no decision and how many were cut. Everything else of
+    its duels is let go when it returns."""
+    rollout = (ROLLOUT_BASE + chunk) * STRIDE
+    generator = np.random.default_rng([TAG, chunk])
+    games, kept = _games(lists, rollout, args.chunk, generator)
+    trajectories, _ = sampled_games(
+        pool,
+        model,
+        args.device,
+        learner=lists[0],
+        games=games,
+        limit=LIMIT,
+        rollout_seed=rollout,
+        temperature=1.0,
+        whole=True,
+        whole_deck=WHOLE_DECK,
+    )
+    rows: list[int] = []
+    noted: dict[str, list[float]] = {
+        "duel": [], "seat": [], "first": [], "decision": [], "result": [], "head": []
+    }  # fmt: skip
+    without = cut = 0
+    for place, trajectory in enumerate(trajectories):
+        seat = int(kept[place])
+        steps = [step for step in trajectory["steps"] if int(step["player"]) == seat]
+        cut += not trajectory.get("terminal")
+        if not steps:
+            without += 1
+            continue
+        drawn = np.random.default_rng([TAG, chunk, place]).permutation(len(steps) - 1)
+        chosen = [0, *sorted(int(index) + 1 for index in drawn[: args.kept - 1])]
+        result = _result(trajectory, seat)
+        for index in chosen:
+            rows.append(int(steps[index]["row"]))
+            noted["duel"].append(chunk * args.chunk + place)
+            noted["seat"].append(seat)
+            noted["first"].append(index == 0)
+            noted["decision"].append(index)
+            noted["result"].append(result)
+            noted["head"].append(float(steps[index]["value"]))
+    parts_positions: list[dict[str, np.ndarray]] = []
+    parts_cards: list[dict[str, np.ndarray]] = []
+    for start in range(0, len(rows), args.batch):
+        part = rows[start : start + args.batch]
+        positions, cards = _arrays(pool.batch(part), pool.batch(part, whole=True))
+        parts_positions.append(positions)
+        parts_cards.append(cards)
+    pool.forget()
+    positions = {
+        name: np.concatenate([part[name] for part in parts_positions])
+        for name in parts_positions[0]
+    }
+    for name, values in noted.items():
+        positions[name] = np.asarray(values, dtype=POSITION_FIELDS[name][0])
+    cards = {name: np.concatenate([part[name] for part in parts_cards]) for name in parts_cards[0]}
+    return positions, cards, without, cut
+
+
 def play(args: argparse.Namespace) -> None:
     import torch
 
@@ -295,71 +372,23 @@ def play(args: argparse.Namespace) -> None:
     with DuelPool(ROOT, threads=args.threads, slots=slots, groups=args.groups) as pool:
         for chunk in range(store.index["chunks"], total // args.chunk):
             started = time.perf_counter()
-            rollout = (ROLLOUT_BASE + chunk) * STRIDE
-            generator = np.random.default_rng([TAG, chunk])
-            games, kept = _games(lists, rollout, args.chunk, generator)
-            trajectories, _ = sampled_games(
-                pool,
-                model,
-                args.device,
-                learner=lists[0],
-                games=games,
-                limit=LIMIT,
-                rollout_seed=rollout,
-                temperature=1.0,
-                whole=True,
-                whole_deck=WHOLE_DECK,
+            positions, cards, without, cut = _rollout(
+                pool, model, sampled_games, args, lists, chunk
             )
-            rows: list[int] = []
-            noted: dict[str, list[float]] = {
-                "duel": [], "seat": [], "first": [], "decision": [], "result": [], "head": []
-            }  # fmt: skip
-            without = cut = 0
-            for place, trajectory in enumerate(trajectories):
-                seat = int(kept[place])
-                steps = [step for step in trajectory["steps"] if int(step["player"]) == seat]
-                cut += not trajectory.get("terminal")
-                if not steps:
-                    without += 1
-                    continue
-                drawn = np.random.default_rng([TAG, chunk, place]).permutation(len(steps) - 1)
-                chosen = [0, *sorted(int(index) + 1 for index in drawn[: args.kept - 1])]
-                result = _result(trajectory, seat)
-                for index in chosen:
-                    rows.append(int(steps[index]["row"]))
-                    noted["duel"].append(chunk * args.chunk + place)
-                    noted["seat"].append(seat)
-                    noted["first"].append(index == 0)
-                    noted["decision"].append(index)
-                    noted["result"].append(result)
-                    noted["head"].append(float(steps[index]["value"]))
-            parts_positions: list[dict[str, np.ndarray]] = []
-            parts_cards: list[dict[str, np.ndarray]] = []
-            for start in range(0, len(rows), args.batch):
-                part = rows[start : start + args.batch]
-                positions, cards = _arrays(pool.batch(part), pool.batch(part, whole=True))
-                parts_positions.append(positions)
-                parts_cards.append(cards)
-            pool.forget()
-            positions = {
-                name: np.concatenate([part[name] for part in parts_positions])
-                for name in parts_positions[0]
-            }
-            for name, values in noted.items():
-                positions[name] = np.asarray(values, dtype=POSITION_FIELDS[name][0])
-            cards = {
-                name: np.concatenate([part[name] for part in parts_cards])
-                for name in parts_cards[0]
-            }
             seconds = time.perf_counter() - started
             store.append(positions, cards, {"without": without, "cut": cut, "seconds": seconds})
             print(
                 f"{time.strftime('%H:%M:%S')} rollout {chunk + 1} of {total // args.chunk}: "
-                f"{len(rows)} positions, {len(cards['seat_card'])} and "
+                f"{len(positions['duel'])} positions, {len(cards['seat_card'])} and "
                 f"{len(cards['whole_card'])} cards, {cut} cut, {without} without a decision; "
                 f"{seconds:.1f} s",
                 flush=True,
             )
+            # What is left of a rollout is let go, and the memory malloc keeps of it given back,
+            # before the next is played: its duels are not kept alive beside the next one's.
+            del positions, cards
+            gc.collect()
+            _trim()
 
 
 def deals(args: argparse.Namespace) -> None:
