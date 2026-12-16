@@ -3318,7 +3318,8 @@ half there (`deck.txt`, from the point's measures; `DECK` names one), then
 of that deck (`PARTS`, `network` and `champion`), each playing the deck
 against batch seven held, one game against each deck the champion met. A
 search already made is not made again, and a champion's is made once for
-both seeds.
+both seeds. Beside each search, its games' searched and plain duels are
+recorded (`AT.records.jsonl`).
 
 ### A rented machine
 
@@ -4151,7 +4152,16 @@ matchup.
     --suite analysis/many-teachers/champions/DECK/suite.json [--compare OTHER]
 .venv/bin/python tools/network_search.py report OUT.json --measured MEASURE.json
 .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
+.venv/bin/python tools/network_search.py story OUT.json --game INDEX --to DIRECTORY
 ```
+
+Beside `OUT.json` (or where `--records` says) a search keeps each game's two
+duels, a line a game in the suite's order: its searched duel, played again
+from its deal and its answers once searched and kept where it comes to the
+digest the search came to, and its plain one, as the policies' bench keeps a
+search's row (`search` and `baseline`). Two searches of one suite and case
+keep the same deals on the same lines. `story` tells both duels of a game
+with nothing hidden (`policy-bench replay`) beside its searched decisions.
 
 A duel can be played on from one of its decisions in another world: what the
 seat whose decision waits cannot see is dealt again, as the policies' staged

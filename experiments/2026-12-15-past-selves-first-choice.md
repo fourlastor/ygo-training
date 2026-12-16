@@ -7,8 +7,9 @@
 other than the first choice, so the answers they draw err more than seed B's, and every duel of
 training draws them.
 
-**Last updated:** 2026-12-16 (read at 4,000 updates; the error of one run against one, agreed from
-its first 2,000 updates); 2026-12-16 (changed before it ran: the entropy bonus alone, read against
+**Last updated:** 2026-12-16 (read by a search as well, at 2,000 and 8,000 updates, its duels
+recorded); 2026-12-16 (read at 4,000 updates; the error of one run against one, agreed from its
+first 2,000 updates); 2026-12-16 (changed before it ran: the entropy bonus alone, read against
 the entropy arm, on the development machine); 2026-12-15 (designed and built before it runs)
 
 The question: does a run of the entropy bonus gain when the past selves it meets in training play
@@ -58,6 +59,30 @@ their first choice rather than drawing their answers? As designed, a run of both
   only, and at the first choice: drawn, the two runs of one recipe stood +1.55 ± 0.36 apart at
   2,000, so a drawn reading stays beside, without a verdict. `analysis/gen-3/from-nothing/paired_play.py`
   reads so from that day.
+
+## Changed on 2026-12-16, at 4,000 updates: read by a search as well
+
+- **The number may not answer alone.** Two arms not told apart at play may still play apart: one
+  may avoid plays that a search finds costly where the other makes them, or both make the same.
+  Agreed on 2026-12-16: both arms searched by the agreed screen (`tools/network_search.py
+  --screen`: the value two turns on, a bar of 3.09 standard errors, a lead of two points or more),
+  each playing quickdraw-plant against batch seven held on its champion's deals, as the long
+  run's networks were (`experiments/commands/from-nothing-search.sh`, `SCREEN=agreed
+  PARTS=network DECK=quickdraw-plant`): at 2,000 updates, two runs of one recipe, what the search
+  tells apart where nothing differs; at 8,000, the effect.
+- **Read so.** The search's gain game by game and its leads by kind and card
+  (`analysis/gen-3/from-nothing/dials/compare_search.py`), the arm less the entropy arm on the
+  same deals at 8,000, beside the same at 2,000; and, counted a game the same way, the decisions
+  where the search left the first choice for an answer leading it by ten points or more in fresh
+  worlds. The gain is expected alike in both, as the long run's pair's and seed B's were
+  (−0.21 ± 1.31 points at 16,000).
+- **The searched duels recorded**, from 2026-12-16: beside each search, each game's searched duel
+  and its plain one, as the policies' bench keeps a search's row (`tools/network_search.py`,
+  RECORDS; `story` tells a game's two duels with nothing hidden, beside its searched decisions),
+  so that the two arms' play on the same deals is read beyond the points the search finds: what
+  the large leads are, and whether the arm's plain duels make them where the entropy arm's do.
+- **It decides nothing alone.** It says whether a reading at play not told apart hides plays of
+  another kind, which the rate at play does not show.
 
 ## Why
 

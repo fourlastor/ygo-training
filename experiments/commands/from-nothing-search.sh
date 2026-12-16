@@ -24,6 +24,8 @@
 # on 2026-12-14 (the value two turns on, a bar of 3.09, a lead of 2 points or more), or its turns,
 # bar and least lead in points (as "2 3.09 2"); each written apart from the searches by results
 # (network-screened, champion-DECK-screened, the numbers named after where they are given).
+# Beside each search, its games' searched and plain duels recorded (AT.records.jsonl), which
+# `tools/network_search.py story AT.json --game INDEX --to DIRECTORY` tells.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -131,7 +133,7 @@ for part in $PARTS; do
   if [ ! -f "$at.json" ]; then
     nice -n 19 "$PYTHON" tools/network_search.py play "$at.json.part" --checkpoint "$searched" \
       --opponent "$HELD" --suite "$suite" --threads "$THREADS" ${GAMES:+--games "$GAMES"} \
-      "${beside[@]}" "${screened[@]}" > "$at.log" 2>&1
+      --records "$at.records.jsonl" "${beside[@]}" "${screened[@]}" > "$at.log" 2>&1
     mv "$at.json.part" "$at.json"
   fi
   "$PYTHON" tools/network_search.py report "$at.json" "${measured[@]}" > "$at.txt"

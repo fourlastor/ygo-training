@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import json
 import math
 import sys
 from pathlib import Path
@@ -549,6 +550,79 @@ def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision()
     )
 
 
+def test_a_searchs_records_are_written_where_asked_or_beside_it(tmp_path) -> None:
+    # Its records a game a line, apart from its output, which keeps none of them.
+    rows = [{"index": 3}, {"index": 1}]
+    output, records = tmp_path / "a" / "out.json.part", tmp_path / "b" / "out.records.jsonl"
+    tool.write_found(output, {"games": [], "records": rows}, records)
+    assert json.loads(output.read_text()) == {"games": []}
+    assert [json.loads(line) for line in records.read_text().splitlines()] == rows
+    tool.write_found(tmp_path / "out.json", {"games": [], "records": rows})
+    assert tool.records_path(tmp_path / "out.json") == tmp_path / "out.records.jsonl"
+    assert (tmp_path / "out.records.jsonl").read_text().count("\n") == 2
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_searched_game_is_played_again_from_its_answers_and_kept_with_the_plain_one() -> None:
+    # Each searched game is played again from its deal and its answers, both seats', to the
+    # digest the search came to (`game_records`), where the search left its first choice too; its
+    # record plays again as the engine's own, and beside the plain game's is kept as the policies'
+    # bench keeps a search's row. A searched decision's answer is the one at its place among them.
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 52_000)
+    ]
+    with DuelPool(ROOT, threads=2, slots=4) as pool:
+        plain = evaluate_games(
+            pool, model, "cpu", learner="blackwing",
+            assignments=[{**game, "keep_record": True} for game in games], limit=4096, held=held,
+        )  # fmt: skip
+    args = argparse.Namespace(
+        candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096
+    )
+    with Environment(ROOT) as environment:
+        with DuelPool(ROOT, threads=2, slots=64, groups=2) as pool:
+            ends, decisions, _ = tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )  # fmt: skip
+        rows = tool.game_records(environment, ends, plain, "blackwing")
+        assert [row["index"] for row in rows] == [int(game["index"]) for game in games]
+        for row, end in zip(rows, ends, strict=True):
+            for which in ("search", "baseline"):
+                duel = row[which]
+                assert duel["record"] is not None
+                assert duel["record"]["players"][row["seat"]] == "Learner (blackwing)"
+                again = {
+                    "seed": row["seed"],
+                    "decks": end["setup"]["decks"],
+                    "seats": [{"control": "record", "alone": True}] * 2,
+                    "record": duel["record"],
+                }
+                with environment.start(again) as episode:
+                    while (over := episode.advance()["over"]) is None:
+                        pass
+                assert over["digest"] == duel["digest"] and over["winner"] == duel["winner"]
+                assert over["turns"] == duel["turns"] and over["departures"] == 0
+            assert row["search"]["answers"] == end["answers"]
+        # Answers that do not take a game to its end, or past it, play none again.
+        end = ends[0]
+        assert tool.recorded_game(environment, end["setup"], end["answers"][:-1]) is None
+        assert tool.recorded_game(environment, end["setup"], [*end["answers"], 0]) is None
+    # The search left its first choice: some searched games parted from their plain ones.
+    assert any(row["search"]["digest"] != row["baseline"]["digest"] for row in rows)
+    by_index = {row["index"]: row for row in rows}
+    for decision in decisions:
+        answers = by_index[decision["game"]]["search"]["answers"]
+        assert answers[decision["before"]] == decision["chosen"]
+
+
 def row_scores(network: object, arrays: dict, rows: object, device: str) -> np.ndarray:
     """Scores of a decision's answers from its own row alone: a hash of its fixed-width numbers,
     its kind and its answer. A network's scores round by what else is in their batch, and two
@@ -642,13 +716,18 @@ def test_games_shared_out_among_processes_are_put_together_as_one_process_plays_
                 describer(environment), pool.choice_names,
             )
         seconds = {"plain": 1.0, "searched": 2.0, "spent": {"network_seconds": 1.0}}
-        return {"games": ends, "decisions": decisions, "played": dict(stats), "seconds": seconds}
+        records = [{"index": end["index"], "answers": end["answers"]} for end in ends]
+        return {
+            "games": ends, "decisions": decisions, "played": dict(stats), "seconds": seconds,
+            "records": records,
+        }  # fmt: skip
 
     alone = search(games)
     shared = tool.together([search(games[shard::2]) for shard in range(2)], games)
     assert len({decision["game"] for decision in alone["decisions"]}) > 1
     assert shared["games"] == alone["games"]
     assert shared["decisions"] == alone["decisions"]
+    assert shared["records"] == alone["records"]
     assert shared["played"] == alone["played"]
     assert shared["seconds"]["by_shard"] == [2.0, 2.0]
     assert shared["seconds"]["spent"] == {"network_seconds": 2.0}

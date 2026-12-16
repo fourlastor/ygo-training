@@ -5,8 +5,10 @@
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
         [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \\
         [--screen [TURNS BAR LEAST]] [--copies 8] \\
-        [--threads 24] [--slots 256] [--shards 3] [--device cuda]
+        [--threads 24] [--slots 256] [--shards 3] [--device cuda] [--records RECORDS.jsonl]
     .venv/bin/python tools/network_search.py report OUT.json [--measured MEASURE.json]
+    .venv/bin/python tools/network_search.py story OUT.json --game INDEX --to DIRECTORY \
+        [--records RECORDS.jsonl]
     .venv/bin/python tools/network_search.py decide SHORT.json LONG.json
 
 `play` takes, of the suite's case (its primary unless CASE names another, one played against
@@ -59,6 +61,15 @@ answer leaves the first choice where it leads it by BAR standard errors and by L
 chance or more (the most leading of those over the bar), and is judged beside it in JUDGE fresh
 worlds played to the end, as the search's is. Its plays keep what HORIZONS keeps of them for its
 one horizon, and the game goes on with its answer.
+
+RECORDS (beside OUT.json, OUT.records.jsonl, where not given) keeps each game's two duels, a game
+a line in the suite's order, as the policies' bench keeps a search's row: the searched duel
+(`search`), played again once searched from its deal and its answers, both seats', and kept
+where it comes to the digest the search came to, and the plain one (`baseline`), with their
+winners, turns and digests and the searched duel's answers. Two searches of one suite and case
+keep the same deals on the same lines. `policy-bench replay --input RECORDS --duel LINE --which
+search|baseline` tells one, nothing hidden; `story` tells both duels of a game and its searched
+decisions.
 
 The searched games are played at once, each in COPIES duels alike, and each searches its own
 decisions one after another, a stage's plays shared out among its duels: a duel saves the decision
@@ -958,6 +969,12 @@ def search_games(
                 "searched": result(game["over"], seat),
                 "searched_turns": int(game["over"]["turns"]),
                 "decisions_searched": game["searched"],
+                # What plays the game again (`recorded_game`): its deal and every answer of
+                # both seats in order, and the digest and the winner it comes to.
+                "setup": game["setup"],
+                "answers": game["answers"],
+                "digest": str(game["over"]["digest"]),
+                "winner": game["over"]["winner"],
             }
         )
     # In the order of the games' answers, game by game at each.
@@ -1074,19 +1091,21 @@ def shard_of(args: argparse.Namespace) -> str:
 
 
 def together(outputs: list[dict[str, Any]], games: list[dict[str, Any]]) -> dict[str, Any]:
-    """The outputs of the processes `games` were shared out among, as one process's: its games
-    and decisions in its order, what was played summed, and the time each spent searching."""
+    """The outputs of the processes `games` were shared out among, as one process's: its games,
+    decisions and records in its order, what was played summed, and the time each spent
+    searching."""
     order = {int(game["index"]): place for place, game in enumerate(games)}
     played: Counter = Counter()
     spent: Counter = Counter()
     for found in outputs:
         played.update(found["played"])
         spent.update(found["seconds"]["spent"])
-    return {
+    merged = {
         **outputs[0],
         "seconds": {
             "plain": max(found["seconds"]["plain"] for found in outputs),
             "searched": max(found["seconds"]["searched"] for found in outputs),
+            "recorded": max(found["seconds"].get("recorded", 0.0) for found in outputs),
             "spent": dict(spent),
             "by_shard": [found["seconds"]["searched"] for found in outputs],
         },
@@ -1099,6 +1118,12 @@ def together(outputs: list[dict[str, Any]], games: list[dict[str, Any]]) -> dict
             key=lambda decision: (decision["before"], order[decision["game"]]),
         ),
     }
+    if "records" in outputs[0]:
+        merged["records"] = sorted(
+            (row for found in outputs for row in found["records"]),
+            key=lambda row: order[int(row["index"])],
+        )
+    return merged
 
 
 def play_shards(args: argparse.Namespace) -> None:
@@ -1141,7 +1166,7 @@ def play_shards(args: argparse.Namespace) -> None:
                 process.join()
     outputs = [json.loads(path.read_text(encoding="utf8")) for path, _ in shards]
     found = together(outputs, games)
-    args.output.write_text(json.dumps(found) + "\n", encoding="utf8")
+    write_found(args.output, found, getattr(args, "records", None))
     shutil.rmtree(kept)
     print(report(found), flush=True)
 
@@ -1168,10 +1193,12 @@ def play(args: argparse.Namespace) -> None:
     print(f"{shard_of(args)}{len(games)} games of {name}", flush=True)
     started = time.perf_counter()
     with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:
+        # Each kept with its record (`game_records`).
         plain = evaluate_games(
-            pool, model, device, learner=learner, assignments=games, limit=args.limit, held=held,
-            chain_withhold=withheld_moments(args),
-        )
+            pool, model, device, learner=learner,
+            assignments=[{**game, "keep_record": True} for game in games], limit=args.limit,
+            held=held, chain_withhold=withheld_moments(args),
+        )  # fmt: skip
         # A plain game the engine stopped counts in no pair, as a searched one.
         stopped = {int(failed["index"]) for failed in pool.failed() if "index" in failed}
     seconds = {"plain": time.perf_counter() - started}
@@ -1193,13 +1220,22 @@ def play(args: argparse.Namespace) -> None:
                 describe,
                 pool.choice_names,
             )
-    seconds["searched"] = time.perf_counter() - started
+        seconds["searched"] = time.perf_counter() - started
+        started = time.perf_counter()
+        records = game_records(environment, ends, plain, learner)
+    seconds["recorded"] = time.perf_counter() - started
     seconds["spent"] = {**SPENT, "decisions": stats["decisions"]}
+    # A searched game whose answers did not play it again to the digest the search came to.
+    stats["unrecorded"] = sum(row["search"]["record"] is None for row in records)
     outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
     screen = screen_of(args)
     by_index = {int(game["index"]): game for game in plain}
     for end in ends:
         game = by_index[end["index"]]
+        # What plays it again is in the records.
+        for key in ("setup", "answers", "winner"):
+            del end[key]
+        end["plain_digest"] = str(game["digest"])
         end["plain"] = (
             None
             if end["index"] in stopped
@@ -1234,13 +1270,233 @@ def play(args: argparse.Namespace) -> None:
         "played": dict(stats),
         "games": ends,
         "decisions": decisions,
+        "records": records,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(found) + "\n", encoding="utf8")
     if shard is None:
+        write_found(args.output, found, getattr(args, "records", None))
         print(report(found), flush=True)
     else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(found) + "\n", encoding="utf8")
         print(f"{shard_of(args)}searched in {seconds['searched'] / 3600:.2f} h", flush=True)
+
+
+# The records.
+
+
+def records_path(output: Path) -> Path:
+    """Where a search's records are written: beside its output, OUTPUT.records.jsonl."""
+    return output.with_suffix(".records.jsonl")
+
+
+def recorded_game(
+    environment: Any, setup: dict[str, Any], answers: list[int]
+) -> dict[str, Any] | None:
+    """A game's duel played again from its deal, given its answers in order, its record kept: its
+    end (`Over` in crates/ygo-env, with its record), or None where the answers do not take it to
+    its end, too few or too many, or one of them is refused."""
+    from ygo_training.environment import DuelError
+
+    given = 0
+    try:
+        with environment.start({**setup, "keep_record": True}) as episode:
+            while True:
+                event = episode.advance()
+                if event["decision"] is not None:
+                    if given == len(answers):
+                        return None
+                    episode.choose(int(answers[given]))
+                    given += 1
+                if event["over"] is not None:
+                    return event["over"] if given == len(answers) else None
+    except DuelError:
+        return None
+
+
+def plain_winner(game: dict[str, Any]) -> int | None:
+    """The seat that won a plain game (`evaluate_games`), 2 for a draw, None where the limit or
+    the engine stopped it."""
+    if not game["terminal"]:
+        return None
+    seat = int(game["learner_player"])
+    return {"win": seat, "loss": 1 - seat, "draw": 2}[str(game["outcome"])]
+
+
+def game_records(
+    environment: Any, ends: list[dict[str, Any]], plain: list[dict[str, Any]], learner: str
+) -> list[dict[str, Any]]:
+    """Each game's two duels as the policies' bench keeps a search's row, its record told with
+    `policy-bench replay --which search` or `--which baseline` (`story`): the searched duel
+    played again from its answers (`recorded_game`), its record kept where it comes to the digest
+    the search came to (None otherwise), and the plain duel as it was played. Beside each, its
+    winner, turns and digest, and the searched duel's answers, both seats', in order: a searched
+    decision's place among them is its `before`. The players are named by their decks."""
+    by_index = {int(game["index"]): game for game in plain}
+    rows = []
+    for end in ends:
+        seat = int(end["learner_player"])
+        opponent = str(end["opponent"])
+        names = [f"Learner ({learner})", f"Held ({opponent})"][:: 1 if seat == 0 else -1]
+        over = recorded_game(environment, end["setup"], end["answers"])
+        if over is not None and str(over["digest"]) != end["digest"]:
+            over = None
+        game = by_index[int(end["index"])]
+        rows.append(
+            {
+                "index": int(end["index"]),
+                # The learner's deck: its pilot, should the bench be asked alongside (--recheck).
+                "a": learner,
+                "b": opponent,
+                "seat": seat,
+                "seed": int(end["setup"]["seed"]),
+                "search": {
+                    "record": None if over is None else {**over["record"], "players": names},
+                    "winner": end["winner"],
+                    "turns": int(end["searched_turns"]),
+                    "digest": end["digest"],
+                    "answers": [int(answer) for answer in end["answers"]],
+                },
+                "baseline": {
+                    "record": None
+                    if game.get("record") is None
+                    else {**game["record"], "players": names},
+                    "winner": plain_winner(game),
+                    "turns": int(game["turns"]),
+                    "digest": str(game["digest"]),
+                },
+            }
+        )
+    return rows
+
+
+def write_found(output: Path, found: dict[str, Any], records: Path | None = None) -> None:
+    """A search's records, a game a line in its order, in RECORDS (beside the output where not
+    given, `records_path`); then its output, which is there only once they are."""
+    rows = found.pop("records")
+    records = records_path(output) if records is None else records
+    for path in (output, records):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    records.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf8")
+    output.write_text(json.dumps(found) + "\n", encoding="utf8")
+
+
+def story(args: argparse.Namespace) -> None:
+    """Game GAME of a search told in DIRECTORY: its searched and its plain duel by the policies'
+    bench, nothing hidden (game-GAME-search.story.txt, game-GAME-baseline.story.txt), and the
+    search's decisions of that game (game-GAME-decisions.txt)."""
+    import subprocess
+
+    from ygo_training.edopro_review import BENCH, POLICIES_DIRECTORY
+
+    found = json.loads(args.output.read_text(encoding="utf8"))
+    records = args.records or records_path(args.output)
+    rows = [
+        json.loads(line) for line in records.read_text(encoding="utf8").splitlines() if line.strip()
+    ]
+    place = next((place for place, row in enumerate(rows) if int(row["index"]) == args.game), None)
+    if place is None:
+        raise SystemExit(f"no game {args.game} in {records}")
+    bench = ROOT / BENCH
+    if not bench.is_file():
+        raise SystemExit(f"the policies' bench is not built: {bench}")
+    args.to.mkdir(parents=True, exist_ok=True)
+    stem = args.to / f"game-{args.game:04d}"
+    written = []
+    for which in ("search", "baseline"):
+        if rows[place][which]["record"] is None:
+            print(f"the {which} duel of game {args.game} has no record", file=sys.stderr)
+            continue
+        told_to = Path(f"{stem}-{which}.story.txt").resolve()
+        subprocess.run(
+            [str(bench), "replay", "--input", str(records.resolve()), "--duel", str(place),
+             "--which", which, "--output", str(told_to)],
+            cwd=ROOT / POLICIES_DIRECTORY,
+            check=True,
+        )  # fmt: skip
+        written.append(told_to)
+    row = rows[place]
+    lines = [
+        (
+            f"Game {args.game} of {args.output}: the learner's seat {row['seat']}, "
+            f"{row['a']} against {row['b']}; searched {result_said(row['search'], row['seat'])}, "
+            f"plain {result_said(row['baseline'], row['seat'])}."
+        ),
+        "Each searched decision: its place among the game's answers, both seats', and its turn;",
+        "each answer the search played with its chance and its lead over the first choice, in",
+        "points, over the worlds both were played in (in a search by a screen alone, by the",
+        "value they came to at its horizon); where the first choice was left, the lead of the",
+        "answer taken judged in fresh worlds, played to the end.",
+        "",
+    ]
+    for decision in sorted(
+        (decision for decision in found["decisions"] if int(decision["game"]) == args.game),
+        key=lambda decision: int(decision["before"]),
+    ):
+        lines += decision_said(decision, by_screen=found.get("screen") is not None)
+    told_to = Path(f"{stem}-decisions.txt")
+    told_to.write_text("\n".join(lines) + "\n", encoding="utf8")
+    written.append(told_to)
+    print("\n".join(str(path) for path in written))
+
+
+def result_said(duel: dict[str, Any], seat: int) -> str:
+    """How a recorded duel ended for the learner's seat, in words."""
+    winner = duel["winner"]
+    ended = (
+        "stopped"
+        if winner is None
+        else "drawn"
+        if int(winner) == 2
+        else "won"
+        if int(winner) == seat
+        else "lost"
+    )
+    return f"{ended} in {duel['turns']} turns"
+
+
+def decision_said(decision: dict[str, Any], by_screen: bool = False) -> list[str]:
+    """A searched decision in words (`story`): each answer played with its chance and its lead
+    over the first choice over the worlds both were played in, by their results, or in a search
+    by a screen alone by the value they came to at its horizon (`screen_values`), a value's lead
+    twice its chance's."""
+    by_answer = {int(candidate["answer"]): candidate for candidate in decision["candidates"]}
+    first = by_answer[int(decision["first"])]
+
+    def lead_of(candidate: dict[str, Any]) -> tuple[float, float, int]:
+        if not by_screen:
+            return paired(candidate["results"], first["results"])
+        gap, error, worlds = paired(
+            screen_values(decision, int(candidate["answer"]), 0),
+            screen_values(decision, int(first["answer"]), 0),
+        )
+        return gap / 2, error / 2, worlds
+    lines = [
+        (
+            f"answer {decision['before']}, turn {decision['turn']}, {decision['kind']} "
+            f"({decision['answers']} answers):"
+        )
+    ]
+    for candidate in decision["candidates"]:
+        lead, error, worlds = lead_of(candidate)
+        mark = (
+            "first"
+            if candidate is first
+            else "TAKEN"
+            if int(candidate["answer"]) == int(decision["chosen"])
+            else ""
+        )
+        gap = "" if candidate is first or not worlds else f"{100 * lead:+6.1f} ± {100 * error:4.1f}"
+        lines.append(
+            f"  {mark:5s} {100 * candidate['chance']:5.1f}%  {gap:15s} {candidate['said']}"
+        )
+    judged = decision.get("judged")
+    if judged:
+        lines.append(
+            f"  judged in {judged['worlds']} fresh worlds: {100 * judged['lead']:+.1f} "
+            f"± {100 * judged['error']:.1f}"
+        )
+    lines.append("")
+    return lines
 
 
 # The report.
@@ -1755,6 +2011,11 @@ def report(found: dict[str, Any], measured: dict[str, Any] | None = None) -> str
         f"decision, {played.get('failed', 0)} stopped by the engine, "
         f"{played.get('undealt', 0)} of them where the world could not be dealt; "
         f"{found['seconds'].get('searched', 0) / 3600:.2f} h searching"
+        + (
+            ""
+            if "unrecorded" not in played
+            else f"; {played['unrecorded']} searched games not played again to their digest"
+        )
     )
     if "spent" in found["seconds"]:
         # Each process's time where the games were shared out among several.
@@ -1808,6 +2069,13 @@ def main() -> None:
     playing.add_argument("--shards", type=int, default=3,
                          help="the processes the games are shared out among, each with its share of the threads")
     playing.add_argument("--device", default="cuda")
+    playing.add_argument("--records", type=Path,
+                         help="where each game's records are written (OUTPUT.records.jsonl)")
+    telling = commands.add_parser("story")
+    telling.add_argument("output", type=Path)
+    telling.add_argument("--game", type=int, required=True)
+    telling.add_argument("--to", type=Path, required=True)
+    telling.add_argument("--records", type=Path, help="the search's records (OUT.records.jsonl)")
     reading = commands.add_parser("report")
     reading.add_argument("output", type=Path)
     reading.add_argument("--measured", type=Path)
@@ -1831,6 +2099,8 @@ def main() -> None:
             if turns < 1 or turns != (args.screen or [turns])[0]:
                 raise SystemExit("a screen reads its value a whole number of turns on, one or more")
         play(args)
+    elif args.command == "story":
+        story(args)
     elif args.command == "decide":
         print(
             decide(
