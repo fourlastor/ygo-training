@@ -1718,7 +1718,8 @@ class PpoOptimizer:
         if self.card_head_optimizer is not None:
             self.card_head_optimizer.zero_grad()
         loss.backward()
-        norm = clip_grad_norm_(self.model, 1.0)
+        # Clipped to the run's norm (`TrainerConfig.max_grad_norm`), none at 0.
+        norm = clip_grad_norm_(self.model, self.config.max_grad_norm or math.inf)
         self.optimizer.step()
         # The head's own parameters, where a minibatch taught it.
         if self.card_head_optimizer is not None and self.card_head is not None:

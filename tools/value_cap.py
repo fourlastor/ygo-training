@@ -545,6 +545,7 @@ def network(checkpoint: Path, shape: str, seed: int) -> Any:
 
     from ygo_training.card_table import CardTable
     from ygo_training.checkpoints import (
+        saved_answer_reading,
         saved_card_options,
         saved_identity_codes,
         saved_network_widths,
@@ -567,6 +568,7 @@ def network(checkpoint: Path, shape: str, seed: int) -> Any:
         descriptions=False,
         hide_identities=0.0,
         identity_codes=saved_identity_codes(inspected["model"]),
+        **saved_answer_reading(described),
     )
 
     class Block(nn.Module):

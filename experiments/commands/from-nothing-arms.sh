@@ -8,6 +8,14 @@
 #   rows       7M, a card's identity a row of its own (`train --card-rows cards`)
 #   16m-rows   16M, a row of its own
 #
+# and the screens of the network's reading and its optimizer
+# (experiments/2026-12-16-answers-adamw-clip-screens.md), each 7M of two halves:
+#
+#   answers    an answer's members read in levels and its effect as one of sixteen
+#              (`train --member-values levels --effect-index kinds`, format 18)
+#   adamw      AdamW of a decay of 0.01 (`train --weight-decay 0.01`)
+#   clip-NORM  each step's gradient clipped to NORM, 0 none (`train --max-grad-norm NORM`)
+#
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun
 # STAGGER seconds after the one before it, so that their first updates, which ready each
@@ -25,8 +33,9 @@
 #
 #   ARMS="16m rows" PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=rows ENTROPY=0.03 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
+#   ARMS=answers ENTROPY=0.03 LAST=4000 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
 set -euo pipefail
-ARMS=${ARMS:?ARMS names the arms, of 16m, rows and 16m-rows}
+ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw and clip-NORM}
 PARTS=${PARTS:-run measure exploit report}
 SEED=${SEED:-2016}
 LAST=${LAST:-16000}
@@ -44,9 +53,16 @@ here=$(dirname "${BASH_SOURCE[0]}")
 arms=()
 for arm in $ARMS; do
   case $arm in
-    16m | rows | 16m-rows) arms+=("$arm") ;;
+    16m | rows | 16m-rows | answers | adamw) arms+=("$arm") ;;
+    clip-*)
+      if ! [[ ${arm#clip-} =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+        echo "A clip's arm names its norm, clip-0.25 or clip-0 for none, not $arm" >&2
+        exit 1
+      fi
+      arms+=("$arm")
+      ;;
     *)
-      echo "An arm is 16m, rows or 16m-rows, not $arm" >&2
+      echo "An arm is 16m, rows, 16m-rows, answers, adamw or clip-NORM, not $arm" >&2
       exit 1
       ;;
   esac
@@ -59,6 +75,9 @@ network() {
     16m) options="--embedding-dim 192 --hidden-dim 384" ;;
     rows) options="--card-rows cards" ;;
     16m-rows) options="--embedding-dim 192 --hidden-dim 384 --card-rows cards" ;;
+    answers) options="--member-values levels --effect-index kinds" ;;
+    adamw) options="--weight-decay 0.01" ;;
+    clip-*) options="--max-grad-norm ${1#clip-}" ;;
   esac
   echo "$options${ENTROPY:+ --entropy-coefficient $ENTROPY}"
 }

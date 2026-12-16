@@ -621,8 +621,14 @@ weights and in eight champions' updates (260,018 decisions of their learners).
     - Under Adam the threshold itself mostly washes out while the clip always acts. What
       it does is give every step's gradient the same weight in Adam's averages, whatever
       its size, and cap a rare spike.
-    - An arm with the clip off, or far above the norms seen. Read on the step fork's
-      design, and as a student taught from the record.
+    - From nothing it barely acts (read on 2026-12-16). In the entropy arm's run the mean of
+      an update's norms was 0.81 over its first 500 updates, 18 of them over 1, and 0.69 to
+      0.47 after, one update of the next 15,500 over 1. A run keeps no single step's norm.
+      The clip off would so read as the recipe; what gen 2 trained under, a clip acting at
+      every step, is read from nothing by a norm under the steps'.
+    - Built on 2026-12-16 (`train --max-grad-norm`, 0 for none) and read as a screen of 4,000
+      updates from nothing on gen 3's recipe, against the entropy arm, its norm agreed before
+      it runs ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)).
 17. **AdamW.**
     - Plain Adam with no weight decay since the first training (2026-07-20). AdamW was
       never tried.
@@ -632,7 +638,12 @@ weights and in eight champions' updates (260,018 decisions of their learners).
     - The identity tables kept to their rows answer the same under it. Only the rows no
       card reads would be written otherwise, unless the whole tables kept beside decay
       too.
-    - Read on the step fork's design, and as a student taught from the record.
+    - Built on 2026-12-16 (`train --weight-decay`: AdamW, the layers' matrices and the tables
+      decaying, the biases not) and read as a screen of 4,000 updates from nothing on gen 3's
+      recipe, at a decay of 0.01, against the entropy arm
+      ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)). At the
+      recipe's rate a weight no gradient moves keeps 58% of itself by 4,000 updates and 10% by
+      16,000.
 18. **What the network reads of an answer's members and effects.**
     - A member's value is the engine's number for a card of a selection: its level in a
       sum, its worth as a tribute, the counters a split removes from it. The input gives
@@ -654,6 +665,12 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       sixteen, as the phase and a card's location have.
     - Changes of the network alone, the input's arrays as they are: a new format, read as
       a student taught from the record.
+    - Built on 2026-12-16 (`train --member-values levels --effect-index kinds`, checkpoint
+      format 18; the effect's table of 8 a kind, read beside the kind of answer, its columns
+      beginning at 0) and read both together as a screen of 4,000 updates from nothing on gen
+      3's recipe, against the entropy arm, first of the three
+      ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)). A defect's
+      fix: gen 3 takes it unless it costs.
 19. **Answers the input cannot tell apart.**
     - An answer's description is all that tells some answers apart: an option's string,
       or the race, attribute or number an answer announces. The input gives it only as

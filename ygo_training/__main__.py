@@ -17,11 +17,13 @@ import torch
 
 from . import managed
 from .checkpoints import (
+    ANSWER_READING,
     card_options,
     discard,
     finish,
     folded_pairing,
     load,
+    saved_answer_reading,
     saved_card_options,
     saved_card_rows,
     saved_network_widths,
@@ -296,6 +298,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
             else args.learning_rate
         ),
         identity_learning_rate_scale=args.identity_learning_rate_scale,
+        weight_decay=args.weight_decay,
+        max_grad_norm=args.max_grad_norm,
         distill_reference=str(args.distill_reference) if args.distill_reference else None,
         distill_weight=args.distill_weight,
         distill_decks=_deck_list(args.distill_decks),
@@ -345,6 +349,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         hidden_dim=args.hidden_dim,
         card_rows=args.card_rows,
         identity_codes=getattr(args, "identity_codes", None),
+        member_values=args.member_values,
+        effect_index=args.effect_index,
         leave_out=args.leave_out,
         card_table=None if args.card_table is None else str(args.card_table),
         card_descriptions=args.card_descriptions,
@@ -596,6 +602,8 @@ def train(args: argparse.Namespace) -> None:
         "embedding_dim": config.embedding_dim,
         "hidden_dim": config.hidden_dim,
         "card_rows": config.card_rows,
+        "member_values": config.member_values,
+        "effect_index": config.effect_index,
         "leave_out": list(config.leave_out),
         # What the model is told of a card beside its input (format 16).
         "card_table": None
@@ -642,6 +650,12 @@ def train(args: argparse.Namespace) -> None:
     }
     if config.identity_learning_rate_scale != 1.0:
         run_config["identity_learning_rate_scale"] = config.identity_learning_rate_scale
+    # The optimizer's decay and the gradient's clip, where they are not every
+    # run's before them (Adam, a norm of 1).
+    if config.weight_decay:
+        run_config["weight_decay"] = config.weight_decay
+    if config.max_grad_norm != 1.0:
+        run_config["max_grad_norm"] = config.max_grad_norm
     if config.whole_card_tables:
         run_config["whole_card_tables"] = True
     if config.compile:
@@ -891,6 +905,11 @@ def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     built: dict[str, Any] = saved_network_widths(metadata)
     if saved_card_rows(metadata) == "cards":
         built.update({"card_rows": "cards", "identity_codes": str(checkpoints[0])})
+    # And one that reads an answer's members or effect as no network did before
+    # format 18 (`checkpoints.saved_answer_reading`).
+    reading = saved_answer_reading(metadata)
+    if reading != ANSWER_READING:
+        built.update(reading)
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(

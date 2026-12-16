@@ -63,7 +63,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from ygo_training.checkpoints import (
+    ANSWER_READING,
     load,
+    saved_answer_reading,
     saved_card_options,
     saved_card_rows,
     saved_network_widths,
@@ -284,6 +286,9 @@ def main() -> None:
     built: dict = saved_network_widths(metadata)
     if saved_card_rows(metadata) == "cards":
         built.update(card_rows="cards", identity_codes=str(args.checkpoint))
+    # And its answers read as the checkpoint's were (from format 18).
+    if saved_answer_reading(metadata) != ANSWER_READING:
+        built.update(saved_answer_reading(metadata))
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(

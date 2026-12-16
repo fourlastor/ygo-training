@@ -1,0 +1,94 @@
+# Three screens from nothing: an answer's members and effects, AdamW, the clip
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-16, and agreed the same day, from the gen-3 list
+([`docs/gen-3-candidates.md`](../docs/gen-3-candidates.md), items 16 to 18): three changes of the
+network and its optimizer, each read as a screen of 4,000 updates from nothing on gen 3's recipe
+against the entropy arm, the answers' reading first.
+
+**Last updated:** 2026-12-16 (designed and built before it runs)
+
+The questions: does a run from nothing gain, by 4,000 updates, when the network reads an answer's
+members and the effect it names as the input gives an answer's own (18), when its optimizer is
+AdamW (17), or when the clip of its gradient acts at every step (16)?
+
+## Why
+
+- **The answers' reading looks like a defect** (item 18). A member's value, the engine's number
+  for a card of a selection (its level in a sum, its worth as a tribute, the counters a split
+  takes from it), is read divided by 65,535, where an answer's own card reads its value capped at
+  16 and divided by 16: a level 4 reads 0.25 on the answer's card and 0.00006 on a member. In
+  trained networks the weights that read it grew past those of any of a card's features and a
+  level-4 member still adds some 0.001 to its member's encoding. The effect an answer names, an
+  index among its card's strings, is read as a quantity, capped at 15 and divided by 15, though
+  the second effect is not between the first and the third.
+- **AdamW was never tried** (item 17). Its decay pulls every weight toward zero at each step,
+  read or not: the rows of a card between the duels it is seen in, and those of the database's
+  cards outside the pool, never trained, from their random start toward zero. At the recipe's
+  learning rate of 1e-4 and PyTorch's decay of 0.01 a step keeps 1 − 1e-6 of a weight; the entropy
+  arm's runs make 120 to 146 steps an update, some 540,000 by 4,000 updates and 2.27 million by
+  16,000, so a weight no gradient moves keeps 58% of itself by 4,000 and 10% by 16,000.
+- **From nothing the clip barely acts** (item 16). Every step's gradient is clipped to a norm of
+  1, never tested; the list read it acting at nearly every step, from the update's mean of its
+  steps' norms before the clip, 1.19 to 1.27 for champions and 1.4 to 2.2 for the record's
+  students. The entropy arm's own runs stand under it: 0.81 over its first 500 updates, 18 of them
+  over 1, then 0.69 to 1,000, 0.58 to 2,000, 0.51 to 4,000, 0.48 to 8,000 and 0.47 to 16,000, one
+  update of those 15,500 over 1 (1.26). A run keeps no single step's norm, and some steps of an
+  update pass 1 where its mean does not; the clip off would still read as the entropy arm save
+  for a rare step. What gen 2 trained under, a clip acting at every step, is read from nothing by
+  a norm under the steps'. Under Adam a clip that always acts gives every step's gradient the
+  same weight in Adam's averages, whatever its size, and caps a spike.
+
+## Protocol
+
+- **Three arms** of `experiments/commands/from-nothing-arms.sh`, with `ENTROPY=0.03`: gen 3's
+  recipe from nothing (the entropy bonus at 0.03 alone,
+  [the long run](2026-12-13-both-dials-long-run.md)), each changed in one thing.
+  - `answers`: a member's value read as an answer's own, each of its halves capped at 16 and
+    divided by 16 (`train --member-values levels`), and the effect an answer names, in the answers
+    and in the history, read as one of sixteen, each a row of a table of 8 of its own
+    (`train --effect-index kinds`): checkpoint format 18, the input the same.
+  - `adamw`: AdamW of a decay of 0.01 (`train --weight-decay 0.01`) on every weight of two
+    dimensions or more, the layers' matrices, the LSTM's and every table; the biases not.
+  - `clip-NORM`: each step's gradient clipped to NORM (`train --max-grad-norm NORM`). Its norm
+    is agreed before it runs: under the steps' norms, so that it acts at every step as gen 2's
+    did, or 0, none.
+  - Built on 2026-12-16 (`tests/test_answer_reading.py`, `tests/test_optimizer_settings.py`; a
+    ring hands on AdamW's moments to the bit, `tests/test_ring.py`).
+- **From seed B's network**, seed 2016 (`train --init-seed`), a ring of four, to 4,000 updates of
+  the learner each, one run an arm, on the development machine after the rows arm, the answers
+  first. `adamw` and the clip's arm begin as the entropy arm does, every weight the same. So does
+  `answers`: its effects' table is drawn after every other weight and the columns of the answers'
+  first layer and the history's that read it begin at 0, so that it first answers as the entropy
+  arm's network to the rounding of a wider layer's sums (some 6e-9 of a logit on the tests'
+  decisions); a member of a value reads otherwise from its first decision.
+- **Measured as the entropy arm** at 500, 1,000, 2,000 and 4,000 updates on the readings' suites
+  and seed B's deals, its answers drawn at 4,000.
+- **Read against the entropy arm**, pairing by pairing on the same deals, each suite alike
+  (`analysis/gen-3/from-nothing/arms_play.py ARM`): paying or costing at twice the error, from two
+  to three to be confirmed. From one start a change not told apart at play stayed within 0.4
+  points of its control at every point (the pass lever's arm, the past selves' arm to 2,000
+  updates); two starts, seeds A and B, stood up to 1.4 points apart by 4,000.
+
+## Readings, fixed before it runs
+
+1. **At play**, at its first choice: each arm less the entropy arm at 4,000 updates, the effect;
+   at 500 to 2,000, its course.
+2. **Drawn**, at 4,000: each arm less the entropy arm.
+3. **What the optimizer did**, for `adamw` and the clip's arm: the update's gradient norm before
+   the clip (`gradient_norm`) beside the entropy arm's, and for `adamw` the norm of its weights at
+   4,000 beside the entropy arm's, from the checkpoints.
+
+## What it decides
+
+- **`answers`**, a defect's fix: gen 3 takes it unless it costs at 4,000 by twice the error. If
+  it costs, members and effects are read apart.
+- **`adamw`**: over the entropy arm at 4,000 by twice the error, it goes on to 16,000 against the
+  entropy arm's points and is confirmed by a second seed before gen 3 takes it; otherwise Adam
+  stays. Its pull compounds with the steps, which a longer run reads should a later question call
+  for it.
+- **The clip's arm**: over the entropy arm by twice the error, the same as `adamw`; under it, the
+  clip stays at 1 from nothing, and the champions' and students' recipes, under which the clip
+  acts at every step, are a question of their own; not told apart, the clip's norm is no lever
+  and stays at 1.

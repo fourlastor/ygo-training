@@ -117,6 +117,12 @@ def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: i
     docstring says."""
     if embedding_dim < narrow.embedding_dim or hidden_dim < narrow.hidden_dim:
         raise ValueError("A network is widened, not narrowed")
+    if checkpoints.answer_reading(narrow) != checkpoints.ANSWER_READING:
+        # Its answers' and history's first layers are laid out otherwise.
+        raise ValueError(
+            "A network that reads an answer's members or effect as format 18 lets it is not "
+            "widened here"
+        )
     cards = None
     if narrow.reads_descriptions or narrow.hides_identities:
         cards = CardTable.of_state(narrow.state_dict())

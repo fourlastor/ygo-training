@@ -15,6 +15,12 @@ from ygo_training.ring import CARDS, Ring, RingStopped
 
 RUNS = 3
 PASSES = 3
+# The optimizers a ring hands on: Adam, and AdamW, whose decay keeps no state
+# of its own (`ygo_training.ppo_trainer.optimizer_of`).
+OPTIMIZERS = {
+    "adam": lambda weights: torch.optim.Adam(weights, lr=0.1),
+    "adamw": lambda weights: torch.optim.AdamW(weights, lr=0.1, weight_decay=0.5),
+}
 
 
 class Net(torch.nn.Module):
@@ -53,14 +59,14 @@ def _step(model: Net, optimizer: torch.optim.Optimizer, replica: int, made: int)
 
 
 def _ring(
-    directory: Path, state: dict[str, torch.Tensor]
+    directory: Path, state: dict[str, torch.Tensor], made_as: str = "adam"
 ) -> dict[int, tuple[Net, torch.optim.Optimizer]]:
     left: dict[int, tuple[Net, torch.optim.Optimizer]] = {}
 
     def run(replica: int) -> None:
         model = Net()
         model.load_state_dict(state)
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
+        optimizer = OPTIMIZERS[made_as](model.parameters())
         ring = Ring(directory, replica, RUNS, wait=30)
         for made in range(PASSES):
             told = ring.before(model, optimizer)
@@ -78,25 +84,28 @@ def _ring(
     return left
 
 
-def _alone(state: dict[str, torch.Tensor]) -> tuple[Net, torch.optim.Optimizer]:
+def _alone(
+    state: dict[str, torch.Tensor], made_as: str = "adam"
+) -> tuple[Net, torch.optim.Optimizer]:
     model = Net()
     model.load_state_dict(state)
-    optimizer = torch.optim.Adam(model.parameters(), lr=0.1)
+    optimizer = OPTIMIZERS[made_as](model.parameters())
     for made in range(PASSES):
         for replica in range(RUNS):
             _step(model, optimizer, replica, made)
     return model, optimizer
 
 
-def test_runs_that_take_turns_make_one_optimizer_s_steps(tmp_path):
+@pytest.mark.parametrize("made_as", OPTIMIZERS)
+def test_runs_that_take_turns_make_one_optimizer_s_steps(tmp_path, made_as):
     """Three runs of three passes each from a network no step has moved: the
     last run's weights, moments and counts of steps after them are those of
-    one Adam that made the nine steps in the runs' order, to the bit, a
-    weight moved by some of the passes alone and one moved by none among
-    them."""
+    one Adam, or one AdamW, that made the nine steps in the runs' order, to
+    the bit, a weight moved by some of the passes alone and one moved by none
+    among them."""
     state = _start()
-    learner, learned = _ring(tmp_path, state)[RUNS - 1]
-    alone, optimizer = _alone(state)
+    learner, learned = _ring(tmp_path, state, made_as)[RUNS - 1]
+    alone, optimizer = _alone(state, made_as)
     for ours, theirs in zip(learner.parameters(), alone.parameters(), strict=True):
         assert torch.equal(ours, theirs)
         if theirs in optimizer.state:

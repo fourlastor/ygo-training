@@ -46,7 +46,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from model_input_vectors import digest
 
-from ygo_training.checkpoints import load_inference_model, value_fingerprint
+from ygo_training.checkpoints import (
+    ANSWER_READING,
+    answer_reading,
+    load_inference_model,
+    value_fingerprint,
+)
 from ygo_training.environment import Environment
 from ygo_training.model import MONSTER_ZONE, SPELL_TRAP_ZONE
 
@@ -140,6 +145,13 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
         raise ValueError(
             f"{checkpoint} reads a card's identity as a row of its own (`train --card-rows "
             "cards`), which a forward pass written elsewhere does not: it is not exported"
+        )
+    if answer_reading(model) != ANSWER_READING:
+        # Nor an answer's members or effect as no network did before format 18.
+        raise ValueError(
+            f"{checkpoint} reads an answer's members or effect as {answer_reading(model)} "
+            "(`train --member-values`, `--effect-index`), which a forward pass written elsewhere "
+            "does not: it is not exported"
         )
 
 

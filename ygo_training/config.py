@@ -30,6 +30,11 @@ GOLDEN_TRAINING_PROTOCOL = TrainingProtocolDefaults()
 BOARD_REPRESENTATIONS = ("mean-pool", "individual-tokens")
 # How a network reads a card's identity (`TrainerConfig.card_rows`).
 CARD_ROWS = ("halves", "cards")
+# How a network reads the value of each member of an answer
+# (`TrainerConfig.member_values`), and the effect an answer names
+# (`TrainerConfig.effect_index`).
+MEMBER_VALUES = ("whole", "levels")
+EFFECT_INDEXES = ("number", "kinds")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -150,6 +155,15 @@ class TrainerConfig:
     # only in the updates whose games show its card
     # (experiments/2026-11-03-card-identities.md).
     identity_learning_rate_scale: float = 1.0
+    # The decay of AdamW (docs/gen-3-candidates.md, 17): where it is over 0
+    # the optimizer is AdamW, every weight of two dimensions or more (the
+    # layers' matrices and the tables) pulled toward 0 at each step by
+    # `learning_rate` times it, whatever its gradient; the biases are not.
+    # At 0, Adam as every run before it.
+    weight_decay: float = 0.0
+    # The norm every step's gradient of the network is clipped to (docs/gen-
+    # 3-candidates.md, 16); at 0, none is, the norm still read.
+    max_grad_norm: float = 1.0
     # A frozen network whose answers the old decks keep: at each decision of a
     # seat of one of `distill_decks` in a duel between two of them, the
     # divergence of the model's answers from the reference's is added to
@@ -264,6 +278,16 @@ class TrainerConfig:
     # reads (`card_rows.database_codes`).
     card_rows: str = "halves"
     identity_codes: str | None = None
+    # What the network reads of an answer's members and of the effect it
+    # names (`PolicyValueNet.member_values`, `PolicyValueNet.effect_index`,
+    # docs/gen-3-candidates.md, 18): a member's value as the engine gives it
+    # divided by 65,535 (`whole`), or each of its halves capped at 16 and
+    # divided by 16 (`levels`), as the input gives the answer's own; the
+    # effect as the input's number (`number`), or as one of sixteen, each a
+    # row of a table of its own in the answers and the history (`kinds`).
+    # Either other than the first is a network of checkpoint format 18.
+    member_values: str = "whole"
+    effect_index: str = "number"
     # Parts of LEAVE_OUT the model does not read: each is given nothing where
     # it was, and the network keeps every weight it has, so that models that
     # read less begin as the same network under the same seed.  A checkpoint
@@ -665,6 +689,18 @@ class TrainerConfig:
             raise ValueError(f"card_rows is one of {', '.join(CARD_ROWS)}, not {self.card_rows!r}")
         if self.identity_codes is not None and self.card_rows != "cards":
             raise ValueError("identity_codes names the cards of a network of a row for each card")
+        if self.member_values not in MEMBER_VALUES:
+            raise ValueError(
+                f"member_values is one of {', '.join(MEMBER_VALUES)}, not {self.member_values!r}"
+            )
+        if self.effect_index not in EFFECT_INDEXES:
+            raise ValueError(
+                f"effect_index is one of {', '.join(EFFECT_INDEXES)}, not {self.effect_index!r}"
+            )
+        if not (math.isfinite(self.weight_decay) and self.weight_decay >= 0.0):
+            raise ValueError("weight_decay is 0 or more")
+        if not (math.isfinite(self.max_grad_norm) and self.max_grad_norm >= 0.0):
+            raise ValueError("max_grad_norm is 0, for none, or more")
         if any(part not in LEAVE_OUT for part in self.leave_out) or len(set(self.leave_out)) != len(
             self.leave_out
         ):

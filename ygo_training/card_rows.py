@@ -35,6 +35,7 @@ step of a 16m and of a 37m student, on the same minibatches, spent 2.6 and
 
 from __future__ import annotations
 
+import math
 import sqlite3
 from collections.abc import Iterable
 from contextlib import closing
@@ -255,7 +256,9 @@ def clip_grad_norm_(network: nn.Module, max_norm: float) -> Tensor:
         if weight.grad is not None
     ]
     total = torch.nn.utils.get_total_norm(grads, 2.0)
-    torch.nn.utils.clip_grads_with_norm_(weights, max_norm, total)
+    # A norm of no bound clips nothing: the norm is read all the same.
+    if math.isfinite(max_norm):
+        torch.nn.utils.clip_grads_with_norm_(weights, max_norm, total)
     return total
 
 

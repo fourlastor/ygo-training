@@ -2581,6 +2581,40 @@ refuses a network built otherwise, and `evaluate-suite`, a held opponent, a
 past self and a run that goes on (`--continue`, `--resume`) build theirs
 with the checkpoint's cards. `tools/export_checkpoint.py` refuses it.
 
+`train --member-values levels` reads the value of each member of an answer
+(the engine's number for a card of a selection: its level in a sum, its
+worth as a tribute, the counters a split takes from it) as the input gives
+an answer's own, each of its halves capped at 16 and divided by 16, rather
+than divided by 65,535, where a level 4 reads 0.00006. `train --effect-index
+kinds` reads the effect an answer names, in the answers and in the history,
+as one of sixteen, each a row of a table of its own beside the kind of
+answer, rather than as the input's number, its index capped at 15 and
+divided by 15. The input is the same (docs/gen-3-candidates.md, 18;
+[the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)).
+Under one seed a network that reads members in levels has every weight of
+one that does not; one that reads kinds draws its table after every other
+weight, and the columns of the answers' first layer and of the history's
+that read it begin at 0, so that it begins answering as the other does, to
+the rounding of a wider layer's sums. Either is checkpoint format 18,
+of halves or of rows, its reading in its description (`member_values`,
+`effect_index`): `checkpoints.load` refuses a network that reads otherwise,
+everything that builds a network from a checkpoint builds it reading as it
+says, and `tools/export_checkpoint.py` and `tools/widen_checkpoint.py`
+refuse it.
+
+`train --weight-decay DECAY`, over 0, makes the learner's optimizer AdamW
+(docs/gen-3-candidates.md, 17): every step pulls each weight of two
+dimensions or more, the layers' matrices, the LSTM's and every table,
+toward 0 by the learning rate times DECAY, whether its gradient moved it or
+not; the biases and other weights of one dimension are not
+(`ppo_trainer.optimizer_of`). A ring hands on its moments as it hands on
+Adam's. A run of it goes on with the decay its checkpoint's optimizer was
+given, and only as AdamW. `train --max-grad-norm NORM` clips each step's
+gradient of the network to NORM, 1 unless said, as every run before it
+since the first training; at 0 none is, its norm read all the same, which
+the update's `gradient_norm` reports (docs/gen-3-candidates.md, 16). The
+run's description keeps either where it is not the default.
+
 ## `edopro`
 
 ```sh

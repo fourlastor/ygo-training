@@ -11,10 +11,11 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 from .card_rows import HALVES, CardRows, kept_of_whole, kept_table, whole_tables
 from .card_table import CODES, ROWS, TABLE, CardTable
-from .config import BOARD_REPRESENTATIONS, LEAVE_OUT, left_out
+from .config import BOARD_REPRESENTATIONS, EFFECT_INDEXES, LEAVE_OUT, MEMBER_VALUES, left_out
 from .schema import (
     ACTION_KIND_VOCAB,
     ACTION_SCALAR_COUNT,
+    ACTION_SCALARS,
     CARD_COMPONENT_VOCAB,
     CARD_STATUS_COUNT,
     CATEGORY_COUNT,
@@ -22,6 +23,7 @@ from .schema import (
     DECISION_KIND_VOCAB,
     HINT_VOCAB,
     HISTORY_SCALAR_COUNT,
+    HISTORY_SCALARS,
     LOCATION_VOCAB,
     NUMERIC_COUNT,
     PHASE_VOCAB,
@@ -33,11 +35,55 @@ from .schema import (
 MONSTER_ZONE = 3
 SPELL_TRAP_ZONE = 4
 
+# The effect an answer names, as the input gives it: its index among its
+# card's strings, capped at 15 and divided by 15 (`input/src/pack.rs`), in
+# the answers' scalars and the history's. A network that reads it as one of
+# `EFFECT_KINDS` (`PolicyValueNet.effect_index`) looks each up in a table of
+# its own, `EFFECT_WIDTH` wide.
+ACTION_EFFECT = ACTION_SCALARS.index("effect_index")
+HISTORY_EFFECT = HISTORY_SCALARS.index("effect_index")
+EFFECT_KINDS = 16
+EFFECT_WIDTH = 8
+# What a member's value is capped at and divided by where a network reads
+# it as the input gives an answer's own (`PolicyValueNet.member_values`).
+MEMBER_LEVELS = 16
+
 # A table's gradient on a card is summed one of two ways (PyTorch's
 # `embedding_dense_backward`, measured on 2026-11-26): for this many rows looked
 # up or fewer, by a kernel that adds them a chunk at a time as they come; for
 # more, by sorting them and adding each row's in the order they were looked up.
 SORTED_PAST = 3072
+
+
+def _with_columns(layer: nn.Linear, at: int, count: int) -> nn.Linear:
+    """``layer`` reading ``count`` more inputs from its input ``at``: their
+    weights 0, every other weight its own. Nothing is drawn."""
+    wide = nn.utils.skip_init(nn.Linear, layer.in_features + count, layer.out_features)
+    with torch.no_grad():
+        weight = layer.weight
+        wide.weight.copy_(
+            torch.cat((weight[:, :at], weight.new_zeros(len(weight), count), weight[:, at:]), 1)
+        )
+        wide.bias.copy_(layer.bias)
+    return wide
+
+
+def _lstm_with_columns(lstm: nn.LSTM, at: int, count: int) -> nn.LSTM:
+    """``lstm`` reading ``count`` more inputs from its input ``at``, as
+    `_with_columns` makes a layer."""
+    if lstm.num_layers != 1 or lstm.bidirectional or lstm.proj_size:
+        raise ValueError("An LSTM of one layer, one way and no projection is widened here")
+    wide = nn.LSTM(
+        lstm.input_size + count, lstm.hidden_size, batch_first=lstm.batch_first, device="meta"
+    ).to_empty(device=lstm.weight_ih_l0.device)
+    with torch.no_grad():
+        for name, value in lstm.named_parameters():
+            if name.startswith("weight_ih"):
+                value = torch.cat(
+                    (value[:, :at], value.new_zeros(len(value), count), value[:, at:]), 1
+                )
+            getattr(wide, name).copy_(value)
+    return wide
 
 
 class _LookedUp(torch.autograd.Function):
@@ -229,6 +275,13 @@ class PolicyValueNet(nn.Module):
     for each of those codes (`CardRowEmbedding`), made of the two halves the
     network draws first: under one seed it begins as the network of halves,
     every other weight the same.
+
+    From format 18 (docs/gen-3-candidates.md, 18) it may read an answer's
+    members and effect otherwise than every network before it: with
+    ``member_values`` ``levels`` each member's value as the input gives the
+    answer's own (`_member_values`); with ``effect_index`` ``kinds`` the effect
+    an answer names, in the answers and in the history, as one of sixteen,
+    each a row of a table of its own (`effect_kinds`). The input is the same.
     """
 
     def __init__(
@@ -242,10 +295,22 @@ class PolicyValueNet(nn.Module):
         descriptions: bool = False,
         hide_identities: float = 0.0,
         identity_codes: Tensor | None = None,
+        member_values: str = "whole",
+        effect_index: str = "number",
     ):
         super().__init__()
         if board_representation not in BOARD_REPRESENTATIONS:
             raise ValueError(f"Unknown board representation {board_representation!r}")
+        if member_values not in MEMBER_VALUES:
+            raise ValueError(
+                f"A member's value is read as one of {MEMBER_VALUES}, not {member_values!r}"
+            )
+        if effect_index not in EFFECT_INDEXES:
+            raise ValueError(
+                f"An answer's effect is read as one of {EFFECT_INDEXES}, not {effect_index!r}"
+            )
+        self.member_values = member_values
+        self.effect_index = effect_index
         if any(part not in LEAVE_OUT for part in leave_out):
             raise ValueError(f"A model leaves out only {', '.join(LEAVE_OUT)}, not {leave_out!r}")
         self.board_representation = board_representation
@@ -363,10 +428,41 @@ class PolicyValueNet(nn.Module):
             )
             # What a hidden card's identity is read as.
             self.hidden_identity = nn.Parameter(torch.zeros(embedding_dim))
+        # The effect an answer names, as one of sixteen: its table drawn after
+        # every other weight, and read by the answers' first layer and the
+        # history's beside the kind of answer, by columns that begin at 0.
+        # Under one seed the network begins as the one that reads the effect
+        # as a number, every other weight the same, and answers as it does to
+        # the rounding of a wider layer's sums.
+        if effect_index == "kinds":
+            self.effect_embedding = nn.Embedding(EFFECT_KINDS, EFFECT_WIDTH)
+            self.action[0] = _with_columns(self.action[0], card + 24, EFFECT_WIDTH)
+            self.history = _lstm_with_columns(self.history, embedding_dim + 16 + 24, EFFECT_WIDTH)
 
     @property
     def hides_identities(self) -> bool:
         return self.hide_identities > 0.0
+
+    @staticmethod
+    def effect_kinds(effect: Tensor) -> Tensor:
+        """The effect an answer names, as the input gives it, as one of
+        `EFFECT_KINDS`: the index it was before it was divided by 15."""
+        return (effect * (EFFECT_KINDS - 1)).round().to(torch.int64).clamp(0, EFFECT_KINDS - 1)
+
+    def _member_values(self, member_value: Tensor, dtype: torch.dtype) -> tuple[Tensor, Tensor]:
+        """A member's value, the engine's number of a card of a selection (its
+        level in a sum, its worth as a tribute, the counters a split takes
+        from it), as the network reads its low and high halves: divided by
+        65,535 (`whole`), where a level 4 reads 0.00006; or as the input
+        gives the answer's own value, capped at 16 and divided by 16
+        (`levels`), where it reads 0.25."""
+        low, high = member_value & 0xFFFF, (member_value >> 16) & 0xFFFF
+        if self.member_values == "levels":
+            return (
+                low.clamp_max(MEMBER_LEVELS).to(dtype) / float(MEMBER_LEVELS),
+                high.clamp_max(MEMBER_LEVELS).to(dtype) / float(MEMBER_LEVELS),
+            )
+        return low.to(dtype) / 65535.0, high.to(dtype) / 65535.0
 
     @property
     def card_rows(self) -> str:
@@ -540,17 +636,17 @@ class PolicyValueNet(nn.Module):
 
     def _history_steps(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
         """What the history's LSTM reads at each of a row's steps."""
-        location, kind = self._rows(
-            [
-                (self.location_embedding, tensor["history_location"]),
-                (self.action_kind_embedding, tensor["history_kind"]),
-            ]
-        )
+        looked = [
+            (self.location_embedding, tensor["history_location"]),
+            (self.action_kind_embedding, tensor["history_kind"]),
+        ]
+        if self.effect_index == "kinds":
+            effect = self.effect_kinds(tensor["history_scalars"][..., HISTORY_EFFECT])
+            looked.append((self.effect_embedding, effect))
         return torch.cat(
             (
                 self._identity(tensor["history_card"], described),
-                location,
-                kind,
+                *self._rows(looked),
                 tensor["history_scalars"],
             ),
             dim=-1,
@@ -660,25 +756,31 @@ class PolicyValueNet(nn.Module):
         described = self._descriptions()
         state, board_tokens, board_mask = self.encode_state(tensor, described)
         scalars = tensor["action_scalars"]
-        member_value = tensor["action_member_value"]
+        low, high = self._member_values(tensor["action_member_value"], state.dtype)
         members = self.action_member_encoder(
             torch.cat(
                 (
                     self._placed_cards(tensor, "action_member_", described),
-                    ((member_value & 0xFFFF).to(state.dtype) / 65535.0).unsqueeze(-1),
-                    (((member_value >> 16) & 0xFFFF).to(state.dtype) / 65535.0).unsqueeze(-1),
+                    low.unsqueeze(-1),
+                    high.unsqueeze(-1),
                     tensor["action_member_order"].unsqueeze(-1),
                 ),
                 dim=-1,
             )
         )
         member_mask = tensor["action_member_mask"]
+        effect = (
+            [self.effect_embedding(self.effect_kinds(scalars[..., ACTION_EFFECT]))]
+            if self.effect_index == "kinds"
+            else []
+        )
         action = self.action(
             torch.cat(
                 (
                     # An answer without a card has none to encode.
                     self._placed_cards(tensor, "action_", described) * scalars[..., :1],
                     self.action_kind_embedding(tensor["action_kind"]),
+                    *effect,
                     scalars,
                     self._masked_mean(members, member_mask),
                     member_mask.sum(-1, keepdim=True).to(state.dtype) / 64.0,

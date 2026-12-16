@@ -71,22 +71,55 @@ CARD_HEAD_LEARNING_RATE = 3e-4
 
 
 def parameter_groups(
-    model: torch.nn.Module, learning_rate: float, identity_scale: float
+    model: torch.nn.Module,
+    learning_rate: float,
+    identity_scale: float,
+    weight_decay: float = 0.0,
 ) -> list[dict[str, Any]]:
     """The model's weights as the optimizer takes them: one group, or the
     cards' identity tables in a second at ``identity_scale`` times the rate,
-    which a resumed rate keeps (`lr_scale`)."""
+    which a resumed rate keeps (`lr_scale`). With ``weight_decay`` each is
+    two: its weights of two dimensions or more, the layers' matrices and the
+    tables, which decay (`decays`), and the others, the biases, which do
+    not."""
     if identity_scale == 1.0:
-        return [{"params": list(model.parameters())}]
-    named = list(model.named_parameters())
-    identity = [value for name, value in named if name.startswith("card_identity.")]
-    if not identity:
-        raise ValueError("the model has no card identity tables to set apart")
-    rest = [value for name, value in named if not name.startswith("card_identity.")]
+        groups = [{"params": list(model.parameters())}]
+    else:
+        named = list(model.named_parameters())
+        identity = [value for name, value in named if name.startswith("card_identity.")]
+        if not identity:
+            raise ValueError("the model has no card identity tables to set apart")
+        rest = [value for name, value in named if not name.startswith("card_identity.")]
+        groups = [
+            {"params": rest, "lr_scale": 1.0},
+            {"params": identity, "lr": learning_rate * identity_scale, "lr_scale": identity_scale},
+        ]
+    if weight_decay == 0.0:
+        return groups
     return [
-        {"params": rest, "lr_scale": 1.0},
-        {"params": identity, "lr": learning_rate * identity_scale, "lr_scale": identity_scale},
+        {
+            **group,
+            "params": params,
+            "weight_decay": weight_decay if decays else 0.0,
+            "decays": decays,
+        }
+        for group in groups
+        for decays in (True, False)
+        for params in [[value for value in group["params"] if (value.ndim >= 2) == decays]]
+        if params
     ]
+
+
+def optimizer_of(model: torch.nn.Module, config: TrainerConfig) -> torch.optim.Optimizer:
+    """The learner's optimizer: Adam, or with a decay (`TrainerConfig.
+    weight_decay`) AdamW, its decay on the weights `parameter_groups` sets
+    apart for it."""
+    groups = parameter_groups(
+        model, config.learning_rate, config.identity_learning_rate_scale, config.weight_decay
+    )
+    if config.weight_decay > 0.0:
+        return torch.optim.AdamW(groups, lr=config.learning_rate, weight_decay=config.weight_decay)
+    return torch.optim.Adam(groups, lr=config.learning_rate)
 
 
 def configure_reproducible_torch(requested_device: str) -> None:
@@ -135,6 +168,8 @@ class PpoTrainer(Trainer):
             descriptions=config.card_descriptions,
             hide_identities=config.hide_identities,
             identity_codes=self._identity_codes(),
+            member_values=config.member_values,
+            effect_index=config.effect_index,
         ).to(self.device)
         if config.init_seed is not None:
             # What follows draws from the run's own seed, as it would.
@@ -307,10 +342,7 @@ class PpoTrainer(Trainer):
                 teachers=self.distill_teachers,
                 teacher_decks=config.distill_teacher_decks,
             )
-        self.optimizer = torch.optim.Adam(
-            parameter_groups(self.model, config.learning_rate, config.identity_learning_rate_scale),
-            lr=config.learning_rate,
-        )
+        self.optimizer = optimizer_of(self.model, config)
         # Its moments of tables kept to rows written and read whole.
         whole_optimizer(self.optimizer, self.model)
         self.reward_model = OutcomeRewardModel()

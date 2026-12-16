@@ -29,10 +29,19 @@ from .schema import model_policy_input_schema, schema_digest
 # network that reads a card's identity as a row of its own (`model.
 # CardRowEmbedding`, its codes in its state), told more of a card or not: no
 # revision before it reads such a network, whose input is format 15's.
+# Format 18 (2026-12-16) is a network that reads an answer's members and the
+# effect it names otherwise than every network before it (`ANSWER_READING`,
+# docs/gen-3-candidates.md, 18), of halves or of rows: no revision before it
+# reads such a network, whose input is format 15's.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
-LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT)
+ANSWERS_FORMAT = 18
+LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT, ANSWERS_FORMAT)
+# How a network reads an answer's members and effect (`PolicyValueNet.
+# member_values` and `effect_index`), as every network read them before
+# format 18.
+ANSWER_READING = {"member_values": "whole", "effect_index": "number"}
 # Where a network of a row for each card keeps its codes in its state.
 IDENTITY_CODES = "card_identity.codes"
 # A checkpoint's files are named as they will be with this after it, until
@@ -91,6 +100,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if answer_reading(model) != ANSWER_READING:
+        return ANSWERS_FORMAT
     if getattr(model, "card_rows", "halves") != "halves":
         return ROWS_FORMAT
     told = getattr(model, "reads_descriptions", False) or getattr(model, "hides_identities", False)
@@ -101,6 +112,18 @@ def saved_card_rows(metadata: dict[str, Any]) -> str:
     """How a checkpoint's model reads a card's identity (`PolicyValueNet.
     card_rows`): as its description says, which says it only of rows."""
     return str(metadata.get("card_rows", "halves"))
+
+
+def answer_reading(model: torch.nn.Module) -> dict[str, str]:
+    """How a model reads an answer's members and the effect it names."""
+    return {name: str(getattr(model, name, value)) for name, value in ANSWER_READING.items()}
+
+
+def saved_answer_reading(metadata: dict[str, Any]) -> dict[str, str]:
+    """How a checkpoint's model reads an answer's members and effect: as its
+    description says, which says it only where it is other than
+    `ANSWER_READING`."""
+    return {name: str(metadata.get(name, value)) for name, value in ANSWER_READING.items()}
 
 
 def saved_identity_codes(state: dict[str, Any]) -> torch.Tensor | None:
@@ -261,6 +284,17 @@ def write(
         raise ValueError(
             f"Checkpoint metadata says a card's identity is read as {saved_card_rows(metadata)}, "
             f"the model reads it as {rows}"
+        )
+    # And one that reads an answer's members or effect as no network did before
+    # format 18; one that reads them as before, as before.
+    reading = answer_reading(model)
+    for name, value in reading.items():
+        if value != ANSWER_READING[name]:
+            metadata.setdefault(name, value)
+    if saved_answer_reading(metadata) != reading:
+        raise ValueError(
+            f"Checkpoint metadata says the network reads an answer as "
+            f"{saved_answer_reading(metadata)}, the model as {reading}"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -448,6 +482,13 @@ def load(
                 f"The checkpoint's network reads a card's identity as {saved_rows}, this one as "
                 f"{model.card_rows}: build it as the checkpoint says (`checkpoints.saved_card_rows`)"
             )
+        saved_reading = saved_answer_reading(saved_metadata)
+        if saved_reading != answer_reading(model):
+            raise ValueError(
+                f"The checkpoint's network reads an answer as {saved_reading}, this one as "
+                f"{answer_reading(model)}: build it as the checkpoint says "
+                "(`checkpoints.saved_answer_reading`)"
+            )
         saved_codes = saved_identity_codes(payload["model"])
         if saved_codes is not None and not torch.equal(
             saved_codes, model.card_identity.codes.detach().to("cpu")
@@ -506,6 +547,7 @@ def load_inference_model(
         descriptions=cards["card_descriptions"],
         hide_identities=cards["hide_identities"],
         identity_codes=saved_identity_codes(inspected["model"]),
+        **saved_answer_reading(described),
     ).to(device)
     payload = load(path, model, map_location=device, pairings=pairings)
     model.eval()

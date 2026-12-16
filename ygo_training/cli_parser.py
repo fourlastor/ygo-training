@@ -10,11 +10,13 @@ from typing import Any
 from .config import (
     BOARD_REPRESENTATIONS,
     CARD_ROWS,
+    EFFECT_INDEXES,
     GOLDEN_TRAINING_PROTOCOL,
     GROUPS_OVER,
     IN_FLIGHT_MINIBATCH,
     IN_FLIGHT_UPDATES,
     LEAVE_OUT,
+    MEMBER_VALUES,
     OVERLAPS,
     PPO_VALUE_TARGETS,
     ROLLOUT_ESTIMATES,
@@ -179,6 +181,27 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--member-values",
+        choices=MEMBER_VALUES,
+        default="whole",
+        help=(
+            "how the network reads the value of each member of an answer (a card's level in a "
+            "sum, its worth as a tribute, the counters a split takes from it): divided by 65,535, "
+            "or each half capped at 16 and divided by 16, as the input gives the answer's own "
+            "(format 18); a checkpoint keeps it (default: whole)"
+        ),
+    )
+    parser.add_argument(
+        "--effect-index",
+        choices=EFFECT_INDEXES,
+        default="number",
+        help=(
+            "how the network reads the effect an answer names, in the answers and the history: "
+            "as the input's number, or as one of sixteen, each a row of a table of its own "
+            "(format 18); a checkpoint keeps it (default: number)"
+        ),
+    )
+    parser.add_argument(
         "--leave-out",
         type=_parts_left_out,
         default=(),
@@ -326,6 +349,22 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         type=float,
         default=1.0,
         help="the cards' identity tables learn at this many times the learning rate",
+    )
+    parser.add_argument(
+        "--weight-decay",
+        type=float,
+        default=0.0,
+        help=(
+            "over 0, the optimizer is AdamW of this decay: each step pulls every weight of two "
+            "dimensions or more toward 0 by the learning rate times it; the biases are not "
+            "(default: 0, Adam)"
+        ),
+    )
+    parser.add_argument(
+        "--max-grad-norm",
+        type=float,
+        default=1.0,
+        help="the norm each step's gradient of the network is clipped to; 0 clips none (default: 1)",
     )
     parser.add_argument(
         "--distill-reference",
