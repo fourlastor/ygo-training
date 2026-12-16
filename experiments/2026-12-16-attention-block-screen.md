@@ -1,17 +1,31 @@
 # The attention block's shape, screened offline on the value's duels
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-16, once [the value's cap, offline](2026-12-15-value-cap-offline.md) was read,
 and agreed the same day with a summary token among the variants: before the cards of a network
 attend to each other in a run, which shape of the block reads a value best, on the same duels and
 by the same readings.
 
-**Last updated:** 2026-12-16 (designed and built before anything is fitted)
+**Last updated:** 2026-12-16 (read at 80,000 and 300,000 duels, closed); 2026-12-16 (designed
+and built before anything is fitted)
 
 The question: which shape of the cards' attention reads a value best, its depth, its width, how the
 attended cards are summed up for the state and which cards attend, before a network that reads its
 board so is trained from nothing.
+
+## Conclusion
+
+The block as fitted stands: no variant is over it at 300,000 duels. One layer, four layers, 192
+wide and a summary token in place of the mean are not told apart from it at either size; the
+field's cards alone attending are under it at both, and not over one mean. A network trained from
+nothing with its cards attending takes the block as fitted: every card of the seat's view, two
+layers of four heads 96 wide with LayerNorm and residual connections, the state reading their mean.
+What attention adds is not the field's cards reading each other alone: the hands, the Graveyards
+and the Extra Deck read beside them are part of it. Depth and width do not stand for this value
+past the block's size, one layer reading as much as two; the larger shapes moved up from 80,000
+duels to 300,000 (192 wide from −0.0050 to +0.0025 of r², the summary token from −0.0047 to
++0.0029), as a larger block does with more data, within the fits' spread.
 
 ## Why
 
@@ -88,6 +102,31 @@ On the 20,000 duels read (`tools/value_cap.py report`, its section of the attent
   of it.
 - **One layer, four layers, 192 wide:** where depth and width stand for this value; whether the
   block is near its size.
+
+## Readings
+
+Of r² over every decision kept on the 20,000 duels read, each variant less (c) of seed 1, its error
+the paired bootstrap's and (c)'s own spread together.
+
+| Variant | 80,000 duels | 300,000 duels |
+| --- | --- | --- |
+| (c)'s spread: seed 1 less seed 2 | +0.0033 | −0.0041 |
+| one layer | −0.0031 ± 0.0035, not told apart | −0.0002 ± 0.0042, not told apart |
+| four layers | −0.0043 ± 0.0036, not told apart | +0.0005 ± 0.0042, not told apart |
+| 192 wide | −0.0050 ± 0.0036, not told apart | +0.0025 ± 0.0042, not told apart |
+| a summary token | −0.0047 ± 0.0035, not told apart | +0.0029 ± 0.0042, not told apart |
+| the field alone | −0.0143 ± 0.0037, under | −0.0113 ± 0.0043, under, to be confirmed |
+
+- **Beside them, not marked.** At a seat's first decision the same, every variant within its
+  error of (c) but the field alone (−0.0144 ± 0.0040 at 80,000, −0.0132 ± 0.0046 at 300,000).
+  r² at 300,000: (c) 0.371 and 0.375 of its two fits, one layer 0.371, four layers 0.372, 192 wide
+  0.374, the summary token 0.374, the field 0.360, one mean 0.361; the log loss on the duels read
+  0.4723 and 0.4697, 0.4721, 0.4717, 0.4701, 0.4700, 0.4794 and 0.4787.
+- **Against one mean** at 300,000, every variant but the field is over it (+0.0095 to +0.0126 ±
+  0.0014), the field not told apart (−0.0016 ± 0.0012).
+- **Where it was made.** On the development machine, from the queue, the 80,000 size first, then
+  the 300,000 (`experiments/commands/value-cap.sh`, `screen-SIZE`), its section of the report
+  `tools/value_cap.py report` writes.
 
 ## Cost
 

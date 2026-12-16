@@ -66,10 +66,13 @@ Most of the changes can be read at the pool's scale in one of two places.
      every card of the seat's view attending to every other over two layers of four heads,
      with LayerNorm and residual connections, the state reading their mean, is over one mean
      at every size (+0.0122 ± 0.0016 of r² at 80,000 duels, +0.0097 ± 0.0015 at 300,000) and
-     over one mean as wide. The block's shape is screened on the same duels next: depth,
-     width, a summary token in place of the mean, the field's cards alone
-     ([its record](../experiments/2026-12-16-attention-block-screen.md)); then a network so
-     read trained from nothing, under gen 3's recipe.
+     over one mean as wide. The block's shape, screened on the same duels
+     ([its record](../experiments/2026-12-16-attention-block-screen.md), read on
+     2026-12-16), stands as fitted: one layer, four layers, 192 wide and a learned summary
+     token in place of the mean are not told apart from it at 80,000 or 300,000 duels; the
+     field's cards alone attending are under it, so the hands, the Graveyards and the Extra
+     Deck read beside the field are part of what it adds. Next, a network so read trained
+     from nothing, under gen 3's recipe.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
@@ -703,8 +706,10 @@ weights and in eight champions' updates (260,018 decisions of their learners).
     - Bound to 1, whose attention is depth where the relations between cards are, and to
       thinking inside the network (14).
     - The value's cap (2026-12-16): two attention layers with LayerNorm and residual
-      connections read more than one mean; one, two and four layers are screened for the
-      value in [the attention block's shape](../experiments/2026-12-16-attention-block-screen.md).
+      connections read more than one mean. Screened for the value in
+      [the attention block's shape](../experiments/2026-12-16-attention-block-screen.md), one,
+      two and four layers are not told apart, nor 96 wide from 192: depth and width do not
+      stand for this value past the block's size.
     - A change of the network: read as a student taught from the record.
 21. **The board read by groups.**
     - The state reads one mean over every card the seat sees, up to 160. It cannot say
