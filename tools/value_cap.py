@@ -1,5 +1,6 @@
 """The value's cap, offline: the game, the data or the network's reading of cards
-(experiments/2026-12-15-value-cap-offline.md).
+(experiments/2026-12-15-value-cap-offline.md), and on its duels the attention block's shape
+screened (experiments/2026-12-16-attention-block-screen.md).
 
     YGO_EXTRA_DECKS=LISTS .venv/bin/python tools/value_cap.py play CHECKPOINT --lists LISTS --output DIR
     YGO_EXTRA_DECKS=LISTS .venv/bin/python tools/value_cap.py deals CHECKPOINT --lists LISTS --output DIR
@@ -20,7 +21,8 @@ against itself, the answers drawn afresh each time: the results, for the deal's 
 
 ``fit``: a value alone from nothing on DIR's duels, of the view and shape asked, taught on the
 first ``--duels`` duels, stopped on the stopping duels, its estimates of the read duels written
-(DIR/fits/VIEW-SHAPE-DUELS-sSEED).
+(DIR/fits/VIEW-SHAPE-DUELS-sSEED). The shapes: (a) `mean`, (b) `groups`, (c) `attention`, (a) as
+wide `wide`, and (c)'s variants of the screen (ATTENTION).
 
 ``report``: the readings fixed in the record, of every fit made, beside the checkpoint's own value
 and the deal's share (DIR/report.txt).
@@ -60,10 +62,31 @@ LIMIT = 4_096
 # Zone, Spell & Trap Zone, Graveyard, banished, Extra Deck, overlay.
 GROUP_LOCATIONS = (1, 2, 3, 4, 5, 6, 7, 8)
 VIEWS = ("seat", "whole")
-SHAPES = ("mean", "groups", "attention", "wide")
+# (c) and its variants, the attention block's shape screened (experiments/2026-12-16-attention-
+# block-screen.md): its layers, its width (each card brought to it, four heads, a feedforward
+# twice as wide), how the attended cards are summed up for the state (their mean, or a learned
+# summary token reading them) and which cards attend (every card of the view, or the cards in
+# the Monster and Spell & Trap Zones alone, every card's plain mean beside them).
+ATTENTION = {
+    "attention": (2, 96, "mean", "every"),
+    "attention-1": (1, 96, "mean", "every"),
+    "attention-4": (4, 96, "mean", "every"),
+    "attention-192": (2, 192, "mean", "every"),
+    "attention-token": (2, 96, "token", "every"),
+    "attention-field": (2, 96, "mean", "field"),
+}
+SHAPES = (
+    "mean",
+    "groups",
+    "attention",
+    "wide",
+    *(shape for shape in ATTENTION if shape != "attention"),
+)
 # (a) with its state's and value's layers this wide: as many parameters as (b) and (c) have
 # beside the card identities, the control of their size.
 WIDE = 286
+# The places of the field (ygo-model-input's `view::location`), as `individual-tokens` reads them.
+FIELD_LOCATIONS = (3, 4)
 STAGES = ((1, 2), (3, 4), (5, 6), (7, 10), (11, 10_000))
 
 CARD_FIELDS = {
@@ -564,6 +587,30 @@ def network(checkpoint: Path, shape: str, seed: int) -> Any:
             )
             return x + self.forward_layers(self.second(x))
 
+    class Pool(nn.Module):
+        """A learned summary token reading the attended cards in place of their mean:
+        `s + attention(s, cards)`, then `x + feedforward(LayerNorm(x))`, a LayerNorm after."""
+
+        def __init__(self, width: int, heads: int, inner: int):
+            super().__init__()
+            self.summary = nn.Parameter(torch.randn(1, 1, width) * 0.02)
+            self.attention = nn.MultiheadAttention(width, heads, batch_first=True)
+            self.second = nn.LayerNorm(width)
+            self.forward_layers = nn.Sequential(
+                nn.Linear(width, inner), nn.ReLU(), nn.Linear(inner, width)
+            )
+            self.last = nn.LayerNorm(width)
+
+        def forward(self, cards: torch.Tensor, padding: torch.Tensor) -> torch.Tensor:
+            summary = self.summary.expand(cards.shape[0], -1, -1)
+            x = (
+                summary
+                + self.attention(
+                    summary, cards, cards, key_padding_mask=padding, need_weights=False
+                )[0]
+            )
+            return self.last(x + self.forward_layers(self.second(x))).squeeze(1)
+
     class ValueFit(nn.Module):
         def __init__(self) -> None:
             super().__init__()
@@ -576,11 +623,16 @@ def network(checkpoint: Path, shape: str, seed: int) -> Any:
             elif shape == "groups":
                 self.down = nn.Sequential(nn.Linear(card, 32), nn.ReLU())
                 board = 2 * 2 * len(GROUP_LOCATIONS) * 32
-            elif shape == "attention":
-                self.down = nn.Linear(card, 96)
-                self.blocks = nn.ModuleList([Block(96, 4, 192) for _ in range(2)])
-                self.last = nn.LayerNorm(96)
-                board = 96
+            elif shape in ATTENTION:
+                layers, width, pool, cards_read = ATTENTION[shape]
+                self.down = nn.Linear(card, width)
+                self.blocks = nn.ModuleList([Block(width, 4, 2 * width) for _ in range(layers)])
+                self.last = nn.LayerNorm(width)
+                board = width
+                if pool == "token":
+                    self.pool = Pool(width, 4, 2 * width)
+                if cards_read == "field":
+                    board += card
             else:
                 raise SystemExit(f"A shape is one of {SHAPES}")
             rest = 12 + 8 + 8 + SCALAR_COUNT + CONTEXT_COUNT * 48 + hidden
@@ -608,12 +660,29 @@ def network(checkpoint: Path, shape: str, seed: int) -> Any:
                 # The vectors are at least 0, so an empty group's max is 0.
                 maxes = (down.unsqueeze(2) * member.unsqueeze(-1)).amax(1)
                 return torch.cat((means, maxes), dim=-1).flatten(1)
+            _, _, pool, cards_read = ATTENTION[shape]
+            attending = present
+            if cards_read == "field":
+                location = tensor["state_location"]
+                attending = present & (
+                    (location == FIELD_LOCATIONS[0]) | (location == FIELD_LOCATIONS[1])
+                )
+            # A row with no card to attend reads its first place, so that no attention is over
+            # nothing, and what it reads is dropped by the mask after.
+            empty = ~attending.any(1)
+            padding = ~attending
+            padding[:, 0] &= ~empty
             down = self.down(tokens)
-            padding = ~present
-            padding[:, 0] = False
             for block in self.blocks:
                 down = block(down, padding)
-            return trunk._masked_mean(self.last(down), present)
+            down = self.last(down)
+            if pool == "token":
+                read = self.pool(down, padding) * (~empty).unsqueeze(-1).to(down.dtype)
+            else:
+                read = trunk._masked_mean(down, attending)
+            if cards_read == "field":
+                read = torch.cat((read, trunk._masked_mean(tokens, present)), dim=-1)
+            return read
 
         def forward(self, tensor: dict) -> torch.Tensor:
             described = trunk._descriptions()
@@ -942,13 +1011,15 @@ def report(args: argparse.Namespace) -> None:
         lines.append(f"The fits' spread: {pair[0]} less {pair[1]} {one[0, 0] - two[0, 0]:+.4f}")
         lines.append("")
 
-    def compared(label: str, first: str, second: str) -> None:
+    def compared(label: str, first: str, second: str, own: float | None = None) -> None:
+        """``first`` less ``second``, its error the paired bootstrap's and a fits' spread
+        together: ``own`` where given, else (a)'s."""
         for subset in ("every decision", "first decision"):
             if first not in estimates or second not in estimates:
                 return
             gaps = readings[subset][first][:, 0] - readings[subset][second][:, 0]
             se = float(np.std(gaps[1:]))
-            error = math.sqrt(se**2 + (spread or 0.0) ** 2)
+            error = math.sqrt(se**2 + ((spread or 0.0) if own is None else own) ** 2)
             mark = _mark(float(gaps[0]), error) if subset == "every decision" else ""
             lines.append(
                 f"  {label:44s} {subset:15s} {gaps[0]:+.4f} ± {se:.4f} (with the spread "
@@ -977,6 +1048,50 @@ def report(args: argparse.Namespace) -> None:
                         first_seed[(view, shape, size)],
                         first_seed[(view, other, size)],
                     )
+    # The attention block's shape screened (experiments/2026-12-16-attention-block-screen.md):
+    # each variant less (c) as first fitted, its error with (c)'s own two fits' spread at the
+    # size where both are made, else (a)'s; and each less (a), told beside.
+    variants = [shape for shape in ATTENTION if shape != "attention"]
+    if any(key[1] in variants for key in first_seed):
+        lines += ["", "The attention's shape, r² less (c)'s, its error with (c)'s own spread"]
+        for view in VIEWS:
+            for size in sizes:
+                if (view, "attention", size) not in first_seed:
+                    continue
+                pair = sorted(
+                    (
+                        name
+                        for name, fit_ in fits.items()
+                        if (fit_["view"], fit_["shape"], fit_["duels"]) == (view, "attention", size)
+                    ),
+                    key=lambda name: fits[name]["seed"],
+                )
+                own = None
+                if len(pair) >= 2:
+                    one, two = (
+                        readings["every decision"][pair[0]],
+                        readings["every decision"][pair[1]],
+                    )
+                    own = float(abs(one[0, 0] - two[0, 0]))
+                    lines.append(
+                        f"  (c)'s spread, {view} {size}: {pair[0]} less {pair[1]} "
+                        f"{one[0, 0] - two[0, 0]:+.4f}"
+                    )
+                for shape in variants:
+                    if (view, shape, size) in first_seed:
+                        compared(
+                            f"{view} {size}: {shape} less attention",
+                            first_seed[(view, shape, size)],
+                            first_seed[(view, "attention", size)],
+                            own,
+                        )
+                for shape in variants:
+                    if (view, shape, size) in first_seed and (view, "mean", size) in first_seed:
+                        compared(
+                            f"{view} {size}: {shape} less mean",
+                            first_seed[(view, shape, size)],
+                            first_seed[(view, "mean", size)],
+                        )
     lines += ["", "The data, r² less the smaller size's"]
     for view in VIEWS:
         for shape in SHAPES:
