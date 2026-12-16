@@ -17,7 +17,6 @@ class PpoConfig:
     clip_epsilon: float = 0.2
     entropy_coefficient: float = 0.01
     value_coefficient: float = 0.5
-    max_gradient_norm: float = 1.0
     rollout_temperature: float = 1.0
     # ACH's threshold (`joint_ppo_loss_components`): None holds no decision.
     logits_threshold: float | None = None
