@@ -1,6 +1,6 @@
 # Both dials over a long run: the entropy bonus and ACH's threshold together, to 16,000 updates
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-13, once [both dials of sureness](2026-12-12-sureness-dials-from-nothing.md)
 had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA machine
@@ -8,7 +8,10 @@ had paid at 4,000 updates, and agreed the same day in seed A's place on the CUDA
 with both dials, to 16,000 updates, read against seed B there, the bonus constant. Its design and
 readings were agreed the same day, with gates at 4,000 and 8,000 updates before the run goes on.
 
-**Last updated:** 2026-12-15 (read at play at 16,000 updates: the pair's lead over seed B held from
+**Last updated:** 2026-12-16 (the entropy arm read at 16,000 updates: the bonus alone carries the pair's
+gain, not told apart from the pair at play from 4,000 on and as far from seed B in sureness, 2.08
+points better drawn; the threshold adds nothing beside it; a decay, should one be tried, of the
+bonus); 2026-12-15 (read at play at 16,000 updates: the pair's lead over seed B held from
 8,000 and the ACH arm's did not, the pair now over the ACH arm; in sureness: the pair far less sure
 than seed B at every kind of decision, the ACH arm nearer it; agreed: the entropy arm goes on to
 16,000 updates as a second control; 2026-12-14, the gate at 8,000
@@ -412,11 +415,77 @@ beyond, not told apart from nothing there. The dials leave the search as much to
 the exploiters as much to take, and move what the search finds from answers the network ruled out
 to answers it draws.
 
+## The entropy arm at 16,000 updates (read on 2026-12-16)
+
+The entropy arm went on from its 4,000 updates to 16,000 on the development machine, its four runs
+copied byte for byte and its pins moved (`--new-pins`), and was measured at 8,000 and 16,000 as the
+pair and the ACH arm were, its answers drawn at 16,000, on the lists neither side trained on and
+against `fourteen-decks`. Read by `dials/entropy_long_run.py` (`dials/entropy-long-run-16000.txt`:
+the pair less the entropy arm and the entropy arm less the ACH arm at play and drawn, how each lead
+moved, each network's drawn answers less its first choice, the unseen lists, `fourteen-decks`),
+`../paired_play.py dials/entropy/seed-2016` (the arm less seed B) and `../own_steps.py`; sureness by
+`sureness/scripts/score_points.py` at 8,000 and 16,000 (`long-run-entropy-seed-2016-pilots.jsonl`)
+and `read_long_run_entropy.py`, `read_long_run.py` with the entropy arm in the ACH arm's column
+(`sureness/long-run-entropy.txt`), the same 1,856 games.
+
+1. **The bonus alone keeps pace with the pair: from 4,000 updates on the two are not told apart at
+   play.**
+
+   | Points of winning chance | 4,000 | 8,000 | 16,000 | 16,000 less 4,000, paired |
+   | --- | --- | --- | --- | --- |
+   | The entropy arm less seed B | +2.42 ± 0.32 | +1.76 ± 0.32 | +1.41 ± 0.33 | −1.01 ± 0.45 |
+   | Both dials less the entropy arm | +0.23 ± 0.31 | −0.18 ± 0.32 | −0.12 ± 0.32 | −0.36 ± 0.43 |
+   | The entropy arm less the ACH arm | +0.06 ± 0.31 | +0.47 ± 0.31 | +1.16 ± 0.33 | +1.10 ± 0.44 |
+
+   - The entropy arm pays at every point (+1.75 ± 0.28 at 500 updates, +1.06 and +1.23 at 1,000 and
+     2,000); at 16,000 the pilots +1.88 ± 0.73, batch seven +0.87 ± 0.80, the student +1.19 ± 0.77,
+     the champions +2.03 ± 0.79, the lists +1.10 ± 0.53. Its lead narrowed from 4,000 as the pair's
+     did (2.2 times the error, to be confirmed), by 0.66 ± 0.43 to 8,000 and 0.35 ± 0.43 from there.
+   - Its own step against the four fixed opponents: +4.35 ± 0.38 from 4,000 to 8,000 and +2.94 ±
+     0.37 from 8,000 to 16,000 (seed B +4.96 and +3.15, the pair +3.78 and +3.05, the ACH arm +3.61
+     and +2.39). Against its own point before, not paired: 54.4% at 8,000, 52.0% at 16,000.
+   - Over the ACH arm at 16,000 by 3.5 times the error, as the pair is: the threshold alone is the
+     dial that faded.
+2. **Drawn, the bonus alone plays better than the pair.** With its answers drawn at 16,000 the
+   entropy arm is 3.71 ± 0.40 points under seed B (3.04 at 4,000), the pair 2.08 ± 0.38 under the
+   entropy arm (3.05 at 4,000) and the entropy arm 2.36 ± 0.40 over the ACH arm. Each network's drawn
+   answers less its first choice: the entropy arm −4.04 ± 0.40 at 16,000 (−4.17 at 4,000), the pair
+   −5.93, the ACH arm −5.23, seed B +1.17.
+3. **In sureness the bonus alone is as far from seed B as the pair.** The others together under one
+   in a million at 16,000: at the chain windows 1.4% of them (0.5% and 0.8% at 4,000 and 8,000),
+   the pair 1.0%, seed B 29.2%; at yes or no 19.4%, the pair 12.9%, seed B 54.1%; at the Main
+   Phase's commands and the battle decisions with an attack offered 0.1% and 0.8%, against seed B's
+   4.1% and 10.0%. Its first choice at 99.9% or more: at the chain windows 23.1% (the pair 21.9%,
+   seed B 65.2%), in battle 15.5% (7.1%, 38.7%), at yes or no 57.8% (63.1%, 79.7%). Its mean chance
+   of activating at the chain windows 22.5% (the pair 23.4%, seed B 12.0%, the pilots 11.1%); at the
+   opponent's attack nearer the pilots than seed B with Waboku (−13.1 ± 2.9 points of distance),
+   Call of the Haunted, Book of Moon and the control Swift Scarecrow, further with the control
+   Battle Fader (+14.1 ± 4.9) and Mystical Space Typhoon (+6.7 ± 1.1), which the pilots never
+   activate there. Without the threshold nothing in it sharpened past the pair.
+4. **On the lists neither side trained on, its lead faded as the pair's did.** Against batch seven
+   and gen 2's student pooled, the entropy arm less seed B: +1.29 ± 0.34 at 500 updates, +2.14 ±
+   0.37 at 4,000, +0.97 ± 0.38 at 8,000 and −0.02 ± 0.38 at 16,000; the pair less the entropy arm
+   +0.37 ± 0.37 at 16,000, the entropy arm less the ACH arm +1.20 ± 0.38.
+5. **Against `fourteen-decks`, the same.** The entropy arm less seed B at 16,000: +2.16 ± 0.94 on
+   five of `fourteen-decks`' decks (25 pairings, to be confirmed), −0.03 ± 0.97 on five of the
+   network's lists, +0.85 ± 0.47 on the lists unseen; the pair less the entropy arm −1.84 ± 1.03,
+   +0.53 ± 0.93 and −0.02 ± 0.47.
+
+The third question: the bonus carries the pair's gain over a long run. It keeps pace with the pair at
+play, neither falling back as the threshold alone did nor passing it, it is as unsure, and drawn it
+plays better. Beside the bonus the threshold adds nothing at the first choice and costs drawn.
+
 ## What it decides
 
 Whether gen 3's runs from nothing take both dials, one or neither, and whether the bonus needs a
-schedule; with [the dials from a second seed](2026-12-13-dials-second-seed.md), whether their gain
-at 4,000 updates was the recipe's or seed B's start's. That record, read on 2026-12-14, found it the
+schedule. Read on 2026-12-16: one, the bonus at 0.03, which carries the pair's gain at play over the
+16,000 updates and plays better drawn; the threshold adds nothing beside it. Within 16,000 updates
+nothing calls for a schedule: the bonus's lead held from 8,000, its own step from there seed B's
+(+2.94 against +3.15). A decay, should one be tried for runs longer than this one, is of the bonus
+(`train --entropy-decay`), the threshold no part of the recipe.
+
+With [the dials from a second seed](2026-12-13-dials-second-seed.md), whether the dials' gain at
+4,000 updates was the recipe's or seed B's start's. That record, read on 2026-12-14, found it the
 recipe's: from seed 2012 both dials pay over plain at every point from 1,000 updates (+1.44 ± 0.32
 points at 4,000), so this run reads the recipe.
 

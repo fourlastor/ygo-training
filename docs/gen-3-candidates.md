@@ -61,6 +61,15 @@ Most of the changes can be read at the pool's scale in one of two places.
      So what the tokens gave at fourteen decks says little of attention as such. The
      board read by groups (21) is its control: what attention adds over a board that is
      not blurred.
+   - **Read offline for the value (2026-12-16).** The fair test's first half, for a value
+     alone fitted on one policy's duels ([the value's cap](../experiments/2026-12-15-value-cap-offline.md)):
+     every card of the seat's view attending to every other over two layers of four heads,
+     with LayerNorm and residual connections, the state reading their mean, is over one mean
+     at every size (+0.0122 ± 0.0016 of r² at 80,000 duels, +0.0097 ± 0.0015 at 300,000) and
+     over one mean as wide. The block's shape is screened on the same duels next: depth,
+     width, a summary token in place of the mean, the field's cards alone
+     ([its record](../experiments/2026-12-16-attention-block-screen.md)); then a network so
+     read trained from nothing, under gen 3's recipe.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
@@ -194,6 +203,13 @@ Most of the changes can be read at the pool's scale in one of two places.
        training; far less sure than seed B at every kind of decision throughout, and over the
        threshold alone at 16,000 (+1.03 ± 0.32). The bonus alone is read past 4,000 next
        (agreed on 2026-12-15): its arm goes on to 16,000 beside the pair.
+     - **Read alone over the long run on 2026-12-16: it carries the pair's gain.** The bonus
+       alone from seed B's start to 16,000 updates ([the long run](../experiments/2026-12-13-both-dials-long-run.md)):
+       +1.41 ± 0.33 over seed B at 16,000 (+2.42 at 4,000, +1.76 at 8,000), the pair not told
+       apart from it at any point from 4,000 (−0.12 ± 0.32 at 16,000), as unsure as the pair,
+       and drawn 2.08 ± 0.38 points better than it. On the lists neither side trained on its
+       lead faded by 16,000 as the pair's did. Gen 3's runs from nothing take the bonus at 0.03
+       alone; within 16,000 updates nothing calls for its schedule.
    - **A bounded score** (proposed on 2026-12-12). Each answer's score passed through
      `C tanh(s / C)` before the places with no answer are masked (`ygo_training/model.py`,
      the head's scores), so that no two scores lie more than 2C apart: at C = 5 no answer
@@ -236,6 +252,9 @@ Most of the changes can be read at the pool's scale in one of two places.
        +1.29 ± 0.32 over seed B at 8,000 and +0.26 ± 0.33 at 16,000, not told apart, its own
        step from 8,000 the smallest (+2.39 against seed B's +3.15), as it drew nearer seed B's
        sureness at yes or no and in battle.
+     - **Beside the bonus it adds nothing (read on 2026-12-16).** The pair and the bonus alone
+       are not told apart at play from 4,000 updates to 16,000, and drawn the pair plays 2.08 ±
+       0.38 points worse. No part of gen 3's recipe.
    - **A value for every answer, learned from the search's results.**
      - A consultation on training methods beyond PPO (2026-12-04,
        `reports/2026-12-04 methods beyond PPO (Fable panel).md`) found two ways to move an
@@ -321,6 +340,9 @@ Most of the changes can be read at the pool's scale in one of two places.
      FINAL FROM TO` moves ACH's threshold the same way, a FINAL above it holding fewer
      decisions back. The entropy arm's reading at 16,000 tells which dial an arm decays: the
      threshold should the bonus alone pass the pair.
+   - **The bonus alone, read on 2026-12-16.** It kept pace with the pair and did not pass it,
+     and the threshold adds nothing beside it: a decay, should one be tried for runs longer
+     than 16,000 updates, is of the bonus; the threshold's schedule stays, unused.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
@@ -659,6 +681,9 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       does.
     - Bound to 1, whose attention is depth where the relations between cards are, and to
       thinking inside the network (14).
+    - The value's cap (2026-12-16): two attention layers with LayerNorm and residual
+      connections read more than one mean; one, two and four layers are screened for the
+      value in [the attention block's shape](../experiments/2026-12-16-attention-block-screen.md).
     - A change of the network: read as a student taught from the record.
 21. **The board read by groups.**
     - The state reads one mean over every card the seat sees, up to 160. It cannot say
@@ -669,6 +694,10 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       state and nothing else, no change of the input.
     - The control for 1: what attention adds over a board that is not blurred. Read as a
       student taught from the record.
+    - **Read offline for the value (2026-12-16): it learns sooner, not more.** +0.0206 ±
+      0.0023 of r² over one mean at 20,000 duels, not told apart from it at 80,000 and 300,000
+      (−0.0009 ± 0.0014), where attention stays over it
+      ([the value's cap](../experiments/2026-12-15-value-cap-offline.md)).
 
 ## From a person's games
 
@@ -1181,6 +1210,9 @@ recipe settles (agreed on 2026-12-12). It was read from nothing before the searc
   - λ 0.8, clip 0.4, 3e-4 and three passes in the fresh agent's runs
     ([2026-12-01](../experiments/2026-12-01-fresh-agent.md)).
 - **A critic that sees the hidden cards:** +0.1 ± 0.2
-  ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)).
+  ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)). Offline
+  ([the value's cap](../experiments/2026-12-15-value-cap-offline.md), 2026-12-16), the hidden
+  cards add nothing to one mean on little data, where that critic stood, and 0.044 of r² to
+  two layers of attention at 300,000 duels: its reading was its shape's and its data's.
 - **The search as a teacher:** not one, by its gate
   ([2026-11-30](../experiments/2026-11-30-search-teacher-gate.md)).
