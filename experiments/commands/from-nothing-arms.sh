@@ -18,14 +18,22 @@
 # pairings and their suites are seed B's; the anchors are not made here. Every other setting
 # is given to from-nothing.sh as it is given here (THREADS, AT_ONCE, HOURS, STOP_FILE...).
 #
+# ENTROPY, where set, is every arm's entropy bonus (`train --entropy-coefficient`): the recipe
+# gen 3 takes from 2026-12-16 (experiments/2026-12-13-both-dials-long-run.md), whose 7M of two
+# halves is the entropy arm of experiments/commands/from-nothing-dials.sh. Its arms' folders are
+# then ARMS_RUNS and ARMS_OUT with -entropy-ENTROPY, apart from seed B's recipe's.
+#
 #   ARMS="16m rows" PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
+#   ARMS=rows ENTROPY=0.03 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
 set -euo pipefail
 ARMS=${ARMS:?ARMS names the arms, of 16m, rows and 16m-rows}
 PARTS=${PARTS:-run measure exploit report}
 SEED=${SEED:-2016}
 LAST=${LAST:-16000}
-ARMS_RUNS=${ARMS_RUNS:-runs/gen-3/from-nothing/arms}
-ARMS_OUT=${ARMS_OUT:-analysis/gen-3/from-nothing/arms}
+ENTROPY=${ENTROPY:-}
+recipe=${ENTROPY:+-entropy-$ENTROPY}
+ARMS_RUNS=${ARMS_RUNS:-runs/gen-3/from-nothing/arms$recipe}
+ARMS_OUT=${ARMS_OUT:-analysis/gen-3/from-nothing/arms$recipe}
 DEVICE=${DEVICE:-cuda}
 STOP_FILE=${STOP_FILE:-}
 STAGGER=${STAGGER:-180}
@@ -44,13 +52,15 @@ for arm in $ARMS; do
   esac
 done
 
-# network ARM: the options of `train` that make its network.
+# network ARM: the options of `train` that make its network, and the recipe's bonus.
 network() {
+  local options
   case $1 in
-    16m) echo "--embedding-dim 192 --hidden-dim 384" ;;
-    rows) echo "--card-rows cards" ;;
-    16m-rows) echo "--embedding-dim 192 --hidden-dim 384 --card-rows cards" ;;
+    16m) options="--embedding-dim 192 --hidden-dim 384" ;;
+    rows) options="--card-rows cards" ;;
+    16m-rows) options="--embedding-dim 192 --hidden-dim 384 --card-rows cards" ;;
   esac
+  echo "$options${ENTROPY:+ --entropy-coefficient $ENTROPY}"
 }
 
 # arm ARM PART MPS: from-nothing.sh's PART of ARM, its ring through an MPS server of its own

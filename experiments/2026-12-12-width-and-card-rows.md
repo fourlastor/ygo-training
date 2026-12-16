@@ -7,8 +7,10 @@ network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-15 (held again until the recipe from nothing is settled; 2026-12-12,
-designed and built before any arm runs, its arms held the same day)
+**Last updated:** 2026-12-16 (`rows` released, on the recipe gen 3 takes, the entropy bonus at
+0.03, against the entropy arm; the 16M cells still held); 2026-12-15 (held again until the recipe
+from nothing is settled); 2026-12-12 (designed and built before any arm runs, its arms held the
+same day)
 
 **Held (agreed on 2026-12-12):** no arm begins until
 [the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's network
@@ -16,6 +18,26 @@ search have read, as seed A of the run from nothing waits for them. **Held again
 2026-12-15):** no arm begins until the recipe from nothing is settled, its dials of sureness
 first ([the long run](2026-12-13-both-dials-long-run.md)), so that a change of the network is
 read on the recipe it would join rather than on seed B's.
+
+**Released for `rows` (agreed on 2026-12-16):** the long run settled the dials, gen 3's runs from
+nothing taking the entropy bonus at 0.03 alone ([the long run](2026-12-13-both-dials-long-run.md)).
+`rows` runs on that recipe, and its first cell, 7M of two halves on it, is the entropy arm of
+[the dials](2026-12-12-sureness-dials-from-nothing.md), from seed B's network and seeds, already
+made to 16,000 updates and measured at every point. On the development machine, after
+[the past selves' arm](2026-12-15-past-selves-first-choice.md), at its points of 500 to 16,000
+updates (`experiments/commands/from-nothing-arms.sh` with `ENTROPY=0.03`, its folders
+`arms-entropy-0.03`). The 16M cells stay held: two to three days each of that card, and the
+attention block's shape ([its screen](2026-12-16-attention-block-screen.md)) changes what a
+wider network would widen.
+
+- **Read alone, before the 16M cells:** `rows` less the entropy arm at every point, its answers
+  at their first choice, paired on the same deals, each suite alike, by the usual marks; the
+  verdict at 16,000; its answers drawn at 4,000, 8,000 and 16,000 beside.
+- **One run against one.** The spread of seeds (reading 2) rested on seed A, which was not made.
+  Until a second seed, an effect is read with its games' error, and the past selves' arm gives
+  a floor of how runs vary: to 2,000 updates it is the entropy arm's recipe from the same seed,
+  run on another card. An effect told apart is confirmed by a second seed (seed 2020) before
+  gen 3's recipe takes it, as designed.
 
 The questions:
 - Does a network from nothing gain more for its duels at 16M than at 7M?

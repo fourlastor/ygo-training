@@ -86,6 +86,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      the trunk widened with the identity held.
    - **From nothing** (agreed on 2026-12-12): 16M against 7M, each with two halves and with
      a row each (15), the two widened together, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
+     Its 16M cells still held on 2026-12-16: their cost, and the attention block's shape,
+     which changes what a wider network would widen.
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -571,6 +573,8 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       the database's cards since 2026-12-07, so the list is at hand. Built on 2026-12-12
       (`train --card-rows cards`, checkpoint format 17) and read from nothing at 7M and
       16M, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
+      Its 7M cell released on 2026-12-16, on gen 3's recipe (the entropy bonus at 0.03),
+      against the entropy arm; the 16M cells still held.
     - A start carries over: each card's row begins as its two halves side by side, so the
       network plays as its start does when it begins, and only the sharing differs.
     - A change of the network, not of the input. Read from nothing, as gen 3 starts (27).
