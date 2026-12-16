@@ -153,6 +153,13 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
             "(`train --member-values`, `--effect-index`), which a forward pass written elsewhere "
             "does not: it is not exported"
         )
+    if model.board_representation == "attended-mean":
+        # Nor a state whose cards have read each other first (format 19).
+        raise ValueError(
+            f"{checkpoint} reads the state's cards once each has read the others "
+            "(`train --board-representation attended-mean`), which a forward pass written "
+            "elsewhere does not: it is not exported"
+        )
 
 
 def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:

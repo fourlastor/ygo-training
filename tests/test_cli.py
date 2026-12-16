@@ -341,12 +341,19 @@ def test_a_run_that_goes_on_keeps_what_it_began_with():
     assert (args.inference_graphs, args.pool_groups) == (0, 2)
 
 
-def test_cli_exposes_both_board_representations():
-    for representation in ("mean-pool", "individual-tokens"):
+def test_cli_exposes_every_board_representation():
+    for representation in ("mean-pool", "individual-tokens", "attended-mean"):
         args = parser().parse_args(["train", "--board-representation", representation])
         assert args.board_representation == representation
     with pytest.raises(SystemExit):
         parser().parse_args(["train", "--board-representation", "legacy-mean-pool"])
+
+
+def test_a_measure_reads_the_board_as_its_checkpoint_where_it_names_none():
+    measured = ["evaluate-suite", "model.pt", "--suite", "suite.json"]
+    assert parser().parse_args(measured).board_representation is None
+    named = parser().parse_args([*measured, "--board-representation", "attended-mean"])
+    assert named.board_representation == "attended-mean"
 
 
 @pytest.mark.parametrize(

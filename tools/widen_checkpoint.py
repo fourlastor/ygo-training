@@ -123,6 +123,10 @@ def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: i
             "A network that reads an answer's members or effect as format 18 lets it is not "
             "widened here"
         )
+    if narrow.board_representation == "attended-mean":
+        # Its cards' block has a width of its own, and the state's first layer
+        # reads it where the narrower network reads the cards' mean.
+        raise ValueError("A network whose state's cards read each other first is not widened here")
     cards = None
     if narrow.reads_descriptions or narrow.hides_identities:
         cards = CardTable.of_state(narrow.state_dict())

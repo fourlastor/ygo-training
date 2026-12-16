@@ -1,0 +1,103 @@
+# The state's cards attending to each other, from nothing
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-16, once [the attention block's shape](2026-12-16-attention-block-screen.md)
+was read, and agreed the same day: the block as fitted there, built into the network, trained from
+nothing on gen 3's recipe to 16,000 updates of the learner and read against the entropy arm, the
+state reading the attended cards' mean (the summary token not told apart from it).
+
+**Last updated:** 2026-12-16 (designed and built before it runs)
+
+The question: does a network trained from nothing play better when its state reads the cards of
+the seat's view once each has read the others, as a value read more of a duel's result so offline?
+
+## Why
+
+- **A value read more so, offline.** On seed B's duels, a value alone fitted on the seat's view
+  read more of a result when every card of the view attended to every other over two layers of
+  four heads, with LayerNorm and residual connections, the state reading their mean: over one
+  mean by +0.0122 ± 0.0016 of r² at 80,000 duels and +0.0097 ± 0.0015 at 300,000
+  ([the value's cap](2026-12-15-value-cap-offline.md)). No shape screened was over that block at
+  300,000; the field's cards alone attending were under it
+  ([the screen](2026-12-16-attention-block-screen.md)).
+- **A better value need not play better.** In PPO the value is the baseline of the advantages,
+  and the policy reads the same state: what the offline fit says is that the block reads more of
+  the board. Whether play gains is the question of a run, which reads the block in the network
+  that plays, learning from its own duels.
+- **The fair test's first half** (docs/gen-3-candidates.md, 1): the cards the seat sees attending
+  to each other over two layers or more, with several heads, LayerNorm and residual connections,
+  the state reading them pooled. Its second half, the answers attending to those cards and to
+  each other, waits for this reading.
+
+## Protocol
+
+- **`attention`**, an arm of `experiments/commands/from-nothing-arms.sh` with `ENTROPY=0.03`:
+  gen 3's recipe from nothing, the entropy bonus at 0.03 alone
+  ([the long run](2026-12-13-both-dials-long-run.md)), its network's state reading the attended
+  cards (`train --board-representation attended-mean`, checkpoint format 19). Every other setting
+  is the entropy arm's ([the dials](2026-12-12-sureness-dials-from-nothing.md)).
+- **The block** (`model.AttendedCards`): each card of the state, as the plain mean read it,
+  brought to 96 numbers; two layers of four heads, each `x + attention(LayerNorm(x))` then
+  `x + feedforward(LayerNorm(x))`, 96 to 192 to 96; a LayerNorm; the mean of the cards there are.
+  The state's first layer reads it in place of the plain mean of the cards. The answers read the
+  state as before, and no card apart. The input is the same.
+- **Its size.** The block holds 166,368 parameters; the state's first layer reads 96 numbers in
+  place of 172, 14,592 weights fewer. The network is 7,395,531 parameters against 7,243,755,
+  1,104,075 against 952,299 beside the card identities' tables.
+- **From seed B's network**, seed 2016 (`train --init-seed`), a ring of four, to 16,000 updates
+  of the learner, on the CUDA machine. Every other weight is drawn as the entropy arm's network
+  draws it, then the block, then the columns of the state's first layer that read it
+  (`tests/test_attended_cards.py`). It does not answer as the entropy arm's network at first:
+  its state reads another vector from its first decision.
+- **Measured as the entropy arm** at 500, 1,000, 2,000, 4,000, 8,000 and 16,000 updates on the
+  readings' suites and seed B's deals, its answers drawn at 4,000, 8,000 and 16,000.
+- **One run against one.** From one start, as `attention` shares seed B's but for the block and
+  the columns that read it, a change not told apart at play stayed within 0.4 points of its
+  control at every point (the pass lever's arm). Seeds A and B stood −0.29 ± 0.29 to
+  +1.37 ± 0.30 points apart from 500 to 4,000 updates; past 4,000 the spread of seeds is not
+  known.
+
+## Readings, fixed before it runs
+
+1. **At play**, at its first choice: `attention` less the entropy arm at 16,000 updates, pairing
+   by pairing on the same deals, each suite alike, by the usual marks: over or under beyond twice
+   the error, confirmed beyond three times, to be confirmed between
+   (`analysis/gen-3/from-nothing/arms_play.py attention`); at 500 to 8,000, its course.
+2. **Drawn**, at 4,000, 8,000 and 16,000: `attention` less the entropy arm.
+3. **The value in training**: the share of the duels' results the value explains in an update's
+   games (`duel_outcome_explained_variance`, the four runs' metrics together), beside the entropy
+   arm's over the same updates, by spans of 500 to 16,000. The offline fit predicts it higher.
+4. **Beside, without a verdict**: against batch seven, gen 2's student and champions, and the
+   pilots; the marks it reaches and when.
+5. **What it costs**: its learner updates an hour, and the block's own cost on one card, both
+   networks on gen 3's recipe, read before it runs.
+
+## What it decides
+
+- **Over the entropy arm at 16,000** by twice the error: gen 3's network reads its state so,
+  confirmed by a second seed (seed 2020) before gen 3's recipe takes it, as a change of the
+  network from nothing is; the fair test's second half, the answers attending to the attended
+  cards, is built on it.
+- **Not told apart**: what the value read offline does not reach play by 16,000 updates. The
+  plain mean stays in gen 3's recipe, the simpler; the block stays built, the base of the fair
+  test's second half, which is designed and agreed on its own.
+- **Under it**: the plain mean stays, and the second half is designed without the block.
+
+## Cost
+
+The entropy arm's ring made its 4,000 updates a run in 20.3 hours on the CUDA machine (18.2
+seconds an update), its measures after; the block's share of an update is read before it runs.
+
+## Built
+
+- `model.AttendedCards` and `model._AttendingLayer`: the attention worked out by its sums, as
+  `nn.MultiheadAttention`'s and begun as it begins its weights, the same with a gradient and
+  without, deterministic on a card; a state of no card, as a row a call is filled out with,
+  reads 0.
+- Checkpoint format 19 (`checkpoints.ATTENDED_FORMAT`), the metadata's `board_representation`:
+  `checkpoints.load` refuses a network that reads its board otherwise; a held opponent, a past
+  self and a run that goes on build theirs from it, and `evaluate-suite` reads the board as the
+  first checkpoint's network does where `--board-representation` is not given.
+  `tools/export_checkpoint.py` and `tools/widen_checkpoint.py` refuse it.
+- `experiments/commands/from-nothing-arms.sh`: the arm `attention`.

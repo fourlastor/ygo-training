@@ -48,6 +48,15 @@ EFFECT_WIDTH = 8
 # it as the input gives an answer's own (`PolicyValueNet.member_values`).
 MEMBER_LEVELS = 16
 
+# The cards of the seat's view read by each other before the state reads them
+# (`PolicyValueNet.board_representation` ``attended-mean``, format 19): the
+# block that read a value best of those screened offline on seed B's duels
+# (experiments/2026-12-16-attention-block-screen.md), each card brought to
+# `ATTENDED_WIDTH` numbers, `ATTENDED_LAYERS` layers of `ATTENDED_HEADS` heads.
+ATTENDED_WIDTH = 96
+ATTENDED_LAYERS = 2
+ATTENDED_HEADS = 4
+
 # A table's gradient on a card is summed one of two ways (PyTorch's
 # `embedding_dense_backward`, measured on 2026-11-26): for this many rows looked
 # up or fewer, by a kernel that adds them a chunk at a time as they come; for
@@ -66,6 +75,22 @@ def _with_columns(layer: nn.Linear, at: int, count: int) -> nn.Linear:
         )
         wide.bias.copy_(layer.bias)
     return wide
+
+
+def _with_columns_replaced(layer: nn.Linear, at: int, count: int, by: int) -> nn.Linear:
+    """``layer`` reading ``by`` inputs from its input ``at`` in place of the
+    ``count`` it read there: their weights drawn as a layer as wide draws its
+    own (within the inverse square root of its inputs, `nn.Linear`'s), every
+    other weight its own."""
+    inputs = layer.in_features - count + by
+    replaced = nn.utils.skip_init(nn.Linear, inputs, layer.out_features)
+    with torch.no_grad():
+        weight = layer.weight
+        bound = inputs**-0.5
+        drawn = weight.new_empty(len(weight), by).uniform_(-bound, bound)
+        replaced.weight.copy_(torch.cat((weight[:, :at], drawn, weight[:, at + count :]), 1))
+        replaced.bias.copy_(layer.bias)
+    return replaced
 
 
 def _lstm_with_columns(lstm: nn.LSTM, at: int, count: int) -> nn.LSTM:
@@ -255,6 +280,77 @@ class CardRowEmbedding(nn.Module):
         return self.table(torch.where(codes[place] == card, place, codes.shape[0]))
 
 
+class _AttendingLayer(nn.Module):
+    """A layer of cards that read each other: ``x + attention(LayerNorm(x))``,
+    then ``x + feedforward(LayerNorm(x))``, the feedforward twice as wide.
+    The attention is `nn.MultiheadAttention`'s, its weights begun as it begins
+    them, and worked out here by its sums, as `PolicyValueNet._attend_board`
+    is: the same with a gradient and without, and the same at every call
+    where the trainer asks a card for deterministic algorithms."""
+
+    def __init__(self, width: int, heads: int):
+        super().__init__()
+        if width % heads:
+            raise ValueError(f"A width of {width} is not shared among {heads} heads")
+        self.heads = heads
+        self.first = nn.LayerNorm(width)
+        # Every head's queries, keys and values at once, and what the heads
+        # read brought back: `nn.MultiheadAttention`'s in_proj and out_proj.
+        self.attend_in = nn.Linear(width, 3 * width)
+        self.attend_out = nn.Linear(width, width)
+        nn.init.xavier_uniform_(self.attend_in.weight)
+        nn.init.zeros_(self.attend_in.bias)
+        nn.init.zeros_(self.attend_out.bias)
+        self.second = nn.LayerNorm(width)
+        self.forward_layers = nn.Sequential(
+            nn.Linear(width, 2 * width), nn.ReLU(), nn.Linear(2 * width, width)
+        )
+
+    def forward(self, x: Tensor, attending: Tensor) -> Tensor:
+        batch, cards, width = x.shape
+        shape = (batch, cards, 3, self.heads, width // self.heads)
+        queries, keys, values = self.attend_in(self.first(x)).view(shape).permute(2, 0, 3, 1, 4)
+        scores = queries @ keys.transpose(-1, -2) * (width // self.heads) ** -0.5
+        scores = scores.masked_fill(~attending[:, None, None, :], float("-inf"))
+        read = (scores.softmax(-1) @ values).transpose(1, 2).reshape(batch, cards, width)
+        x = x + self.attend_out(read)
+        return x + self.forward_layers(self.second(x))
+
+
+class AttendedCards(nn.Module):
+    """The cards of a state read by each other, then their mean: each card
+    brought to ``width`` numbers, ``layers`` layers of cards that read each
+    other (`_AttendingLayer`), a LayerNorm after them, and the mean of the
+    cards there are. A card reads every card of the state, hands, Graveyards
+    and Extra Deck as well as the field."""
+
+    def __init__(
+        self,
+        card: int,
+        width: int = ATTENDED_WIDTH,
+        layers: int = ATTENDED_LAYERS,
+        heads: int = ATTENDED_HEADS,
+    ):
+        super().__init__()
+        self.width = width
+        self.down = nn.Linear(card, width)
+        self.layers = nn.ModuleList(_AttendingLayer(width, heads) for _ in range(layers))
+        self.last = nn.LayerNorm(width)
+
+    def forward(self, cards: Tensor, present: Tensor) -> Tensor:
+        if cards.shape[1] == 0:
+            return cards.new_zeros(cards.shape[0], self.width)
+        # A state of no card, as a row a batch is filled out with, reads its
+        # first place, so that no attention is over nothing; what it reads
+        # is dropped by the mean after.
+        attending = present.clone()
+        attending[:, 0] |= ~present.any(1)
+        x = self.down(cards)
+        for layer in self.layers:
+            x = layer(x, attending)
+        return PolicyValueNet._masked_mean(self.last(x), present)
+
+
 class PolicyValueNet(nn.Module):
     """Scores only the answers a decision offers.
 
@@ -282,6 +378,13 @@ class PolicyValueNet(nn.Module):
     answer's own (`_member_values`); with ``effect_index`` ``kinds`` the effect
     an answer names, in the answers and in the history, as one of sixteen,
     each a row of a table of its own (`effect_kinds`). The input is the same.
+
+    From format 19 (docs/gen-3-candidates.md, 1) its state may read the cards
+    of the seat's view once each has read the others: with
+    ``board_representation`` ``attended-mean`` the state reads their mean
+    through `AttendedCards` in place of the plain mean of the cards. Under one
+    seed it begins as the network that reads the plain mean, every other
+    weight the same.
     """
 
     def __init__(
@@ -438,6 +541,13 @@ class PolicyValueNet(nn.Module):
             self.effect_embedding = nn.Embedding(EFFECT_KINDS, EFFECT_WIDTH)
             self.action[0] = _with_columns(self.action[0], card + 24, EFFECT_WIDTH)
             self.history = _lstm_with_columns(self.history, embedding_dim + 16 + 24, EFFECT_WIDTH)
+        # The cards of the state read by each other before the state reads
+        # their mean: the block drawn after every other weight, then the
+        # columns of the state's first layer that read what it gives, in
+        # place of those that read the plain mean.
+        if board_representation == "attended-mean":
+            self.attended_cards = AttendedCards(card)
+            self.state[0] = _with_columns_replaced(self.state[0], 0, card, ATTENDED_WIDTH)
 
     @property
     def hides_identities(self) -> bool:
@@ -678,7 +788,7 @@ class PolicyValueNet(nn.Module):
         state = self.state(
             torch.cat(
                 (
-                    self._masked_mean(board_tokens, present),
+                    self._board(board_tokens, present),
                     self.phase_embedding(tensor["phase"]),
                     self.decision_kind_embedding(tensor["decision_kind"]),
                     self.hint_embedding(tensor["decision_hint"]),
@@ -692,6 +802,14 @@ class PolicyValueNet(nn.Module):
         location = tensor["state_location"]
         on_field = present & ((location == MONSTER_ZONE) | (location == SPELL_TRAP_ZONE))
         return state, board_tokens, on_field
+
+    def _board(self, board_tokens: Tensor, present: Tensor) -> Tensor:
+        """The state's cards as the state reads them: their mean, or with
+        ``attended-mean`` the mean of the cards once each has read the
+        others (`AttendedCards`)."""
+        if self.board_representation == "attended-mean":
+            return self.attended_cards(board_tokens, present)
+        return self._masked_mean(board_tokens, present)
 
     def _attend_board(self, action: Tensor, board_tokens: Tensor, board_mask: Tensor) -> Tensor:
         query = self.board_query(action)

@@ -27,7 +27,7 @@ class TrainingProtocolDefaults:
 
 
 GOLDEN_TRAINING_PROTOCOL = TrainingProtocolDefaults()
-BOARD_REPRESENTATIONS = ("mean-pool", "individual-tokens")
+BOARD_REPRESENTATIONS = ("mean-pool", "individual-tokens", "attended-mean")
 # How a network reads a card's identity (`TrainerConfig.card_rows`).
 CARD_ROWS = ("halves", "cards")
 # How a network reads the value of each member of an answer
@@ -681,7 +681,7 @@ class TrainerConfig:
         if not 0.0 <= self.duel_gae_lambda <= 1.0:
             raise ValueError("duel_gae_lambda must be between 0 and 1")
         if self.board_representation not in BOARD_REPRESENTATIONS:
-            raise ValueError("board_representation must be mean-pool or individual-tokens")
+            raise ValueError(f"board_representation is one of {', '.join(BOARD_REPRESENTATIONS)}")
         # A card's identity is two halves of embedding_dim (`CardIdentityEmbedding`).
         if self.embedding_dim < 2 or self.hidden_dim < 1:
             raise ValueError("embedding_dim is 2 at least and hidden_dim 1 at least")

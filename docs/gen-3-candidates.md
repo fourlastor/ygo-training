@@ -71,8 +71,11 @@ Most of the changes can be read at the pool's scale in one of two places.
      2026-12-16), stands as fitted: one layer, four layers, 192 wide and a learned summary
      token in place of the mean are not told apart from it at 80,000 or 300,000 duels; the
      field's cards alone attending are under it, so the hands, the Graveyards and the Extra
-     Deck read beside the field are part of what it adds. Next, a network so read trained
-     from nothing, under gen 3's recipe.
+     Deck read beside the field are part of what it adds. Built into the network on
+     2026-12-16 (`train --board-representation attended-mean`, format 19) and read from
+     nothing on gen 3's recipe to 16,000 updates against the entropy arm
+     ([its record](../experiments/2026-12-16-attention-from-nothing.md)); the answers
+     attending to the attended cards, the fair test's second half, waits for it.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.

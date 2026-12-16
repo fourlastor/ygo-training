@@ -32,6 +32,7 @@ def _runtime_arguments(
     parser: argparse.ArgumentParser,
     *,
     workers_default: int = 4,
+    board_default: str | None = "mean-pool",
 ) -> None:
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--device", default="cpu")
@@ -85,8 +86,17 @@ def _runtime_arguments(
     parser.add_argument(
         "--board-representation",
         choices=BOARD_REPRESENTATIONS,
-        default="mean-pool",
-        help="how the cards on the field reach each action: pooled, or one token each",
+        default=board_default,
+        help="how the network reads the state's cards: their mean (mean-pool); their mean, "
+        "and each answer attending to the cards on the field (individual-tokens); or the mean "
+        "of the cards once each has read the others, two layers of four heads (attended-mean, "
+        "format 19)"
+        + (
+            ""
+            if board_default is not None
+            else "; where it is not given, as the first checkpoint's network reads it, "
+            "mean-pool with --pilot"
+        ),
     )
 
 
@@ -954,7 +964,7 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         "evaluate-suite",
         help="run a held-out evaluation suite for checkpoints, or for the decks' pilots",
     )
-    _runtime_arguments(parser)
+    _runtime_arguments(parser, board_default=None)
     parser.add_argument("checkpoints", type=Path, nargs="*")
     parser.add_argument(
         "--pilot",

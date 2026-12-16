@@ -45,13 +45,13 @@ def test_transactions_are_the_only_gae_unit():
         TrainerConfig(gae_unit="causal-transaction")
 
 
-def test_both_board_representations_are_explicit():
-    assert BOARD_REPRESENTATIONS == ("mean-pool", "individual-tokens")
+def test_every_board_representation_is_explicit():
+    assert BOARD_REPRESENTATIONS == ("mean-pool", "individual-tokens", "attended-mean")
     assert TrainerConfig().board_representation == "mean-pool"
-    assert (
-        TrainerConfig(board_representation="individual-tokens").board_representation
-        == "individual-tokens"
-    )
+    for representation in BOARD_REPRESENTATIONS:
+        assert TrainerConfig(board_representation=representation).board_representation == (
+            representation
+        )
 
 
 def test_duel_count_must_cover_every_worker():

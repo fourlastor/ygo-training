@@ -17,6 +17,11 @@
 #   clip-NORM  each step's gradient clipped to NORM, 0 none (`train --max-grad-norm NORM`); built,
 #              not run
 #
+# and the state's cards attending to each other (experiments/2026-12-16-attention-from-nothing.md):
+#
+#   attention  the mean of the cards of the seat's view once each has read the others, two layers
+#              of four heads 96 wide (`train --board-representation attended-mean`, format 19)
+#
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun
 # STAGGER seconds after the one before it, so that their first updates, which ready each
@@ -35,8 +40,9 @@
 #   ARMS="16m rows" PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=rows ENTROPY=0.03 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=answers ENTROPY=0.03 LAST=4000 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
+#   ARMS=attention ENTROPY=0.03 PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 set -euo pipefail
-ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw and clip-NORM}
+ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw, clip-NORM and attention}
 PARTS=${PARTS:-run measure exploit report}
 SEED=${SEED:-2016}
 LAST=${LAST:-16000}
@@ -54,7 +60,7 @@ here=$(dirname "${BASH_SOURCE[0]}")
 arms=()
 for arm in $ARMS; do
   case $arm in
-    16m | rows | 16m-rows | answers | adamw) arms+=("$arm") ;;
+    16m | rows | 16m-rows | answers | adamw | attention) arms+=("$arm") ;;
     clip-*)
       if ! [[ ${arm#clip-} =~ ^[0-9]+([.][0-9]+)?$ ]]; then
         echo "A clip's arm names its norm, clip-0.25 or clip-0 for none, not $arm" >&2
@@ -63,7 +69,7 @@ for arm in $ARMS; do
       arms+=("$arm")
       ;;
     *)
-      echo "An arm is 16m, rows, 16m-rows, answers, adamw or clip-NORM, not $arm" >&2
+      echo "An arm is 16m, rows, 16m-rows, answers, adamw, clip-NORM or attention, not $arm" >&2
       exit 1
       ;;
   esac
@@ -79,6 +85,7 @@ network() {
     answers) options="--member-values levels --effect-index kinds" ;;
     adamw) options="--weight-decay 0.01" ;;
     clip-*) options="--max-grad-norm ${1#clip-}" ;;
+    attention) options="--board-representation attended-mean" ;;
   esac
   echo "$options${ENTROPY:+ --entropy-coefficient $ENTROPY}"
 }

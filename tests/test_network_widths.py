@@ -64,10 +64,10 @@ def test_a_measure_builds_its_network_as_wide_as_the_checkpoint(tmp_path):
     model = PolicyValueNet(**WIDE)
     path = tmp_path / "model-00001.pt"
     save(path, model, torch.optim.Adam(model.parameters()), 1, {})
-    assert _told_as([path]) == WIDE
+    assert _told_as([path]) == {**WIDE, "board_representation": "mean-pool"}
     plain = tmp_path / "model-00002.pt"
     save(plain, PolicyValueNet(), torch.optim.Adam(PolicyValueNet().parameters()), 2, {})
-    assert _told_as([plain]) == WIDTHS
+    assert _told_as([plain]) == {**WIDTHS, "board_representation": "mean-pool"}
 
 
 def test_training_is_told_its_widths():

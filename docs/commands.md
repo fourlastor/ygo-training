@@ -2615,6 +2615,26 @@ since the first training; at 0 none is, its norm read all the same, which
 the update's `gradient_norm` reports (docs/gen-3-candidates.md, 16). The
 run's description keeps either where it is not the default.
 
+`train --board-representation attended-mean` reads the cards of the seat's
+view once each has read the others (`model.AttendedCards`;
+docs/gen-3-candidates.md, 1): each card brought to 96 numbers, two layers of
+four heads, each `x + attention(LayerNorm(x))` then `x + feedforward(LayerNorm(x))`,
+a LayerNorm after them, and the state reads their mean in place of the
+plain mean of the cards. It is the block that read a value best of those
+screened offline ([the screen](../experiments/2026-12-16-attention-block-screen.md));
+the answers read the state as before, and no card of the field is read by
+them apart. The attention is worked out by its sums, as
+`nn.MultiheadAttention`'s, the same with a gradient and without, and
+deterministic on a card; a state of no card, as a row a call is filled out
+with, reads 0. Under one seed the network draws every other weight as the
+one of the plain mean, then the block, then the columns of the state's
+first layer that read it, in place of those that read the mean. It is
+checkpoint format 19, whatever else it reads: `checkpoints.load` refuses a
+network that reads its board otherwise, `evaluate-suite` builds its network
+reading the board as the first checkpoint's does where `--board-representation`
+is not given, and `tools/export_checkpoint.py` and `tools/widen_checkpoint.py`
+refuse it.
+
 ## `edopro`
 
 ```sh

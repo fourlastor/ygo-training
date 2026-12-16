@@ -894,15 +894,16 @@ def _with_failed_duels(record: dict[str, Any], failed: list[dict[str, Any]]) -> 
 
 def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     """The trainer's model built as the checkpoints' were, for them to load
-    into it: as wide as the first one's, and told of a card what it was (from
-    format 16), its table the one that checkpoint carries.  Checkpoints
-    measured together are built the same: `checkpoints.load` refuses one
-    that is not."""
+    into it: as wide as the first one's, reading its board as it does, and
+    told of a card what it was (from format 16), its table the one that
+    checkpoint carries.  Checkpoints measured together are built the same:
+    `checkpoints.load` refuses one that is not."""
     if not checkpoints or not checkpoints[0].is_file():
         return {}
     payload = torch.load(checkpoints[0], map_location="cpu", weights_only=False)
     metadata = payload.get("metadata", {})
     built: dict[str, Any] = saved_network_widths(metadata)
+    built["board_representation"] = str(metadata.get("board_representation", "mean-pool"))
     if saved_card_rows(metadata) == "cards":
         built.update({"card_rows": "cards", "identity_codes": str(checkpoints[0])})
     # And one that reads an answer's members or effect as no network did before
@@ -937,6 +938,13 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
         if not learner_list.is_file():
             raise FileNotFoundError(f"No deck list at {learner_list}")
     played_list = None if learner_list is None else str(learner_list)
+    told = _told_as(args.checkpoints)
+    # The board read as the first checkpoint's network reads it, where the
+    # measure names none; one it names that is not is refused by
+    # `checkpoints.load`, as is a later checkpoint that reads it otherwise.
+    board = told.pop("board_representation", "mean-pool")
+    if args.board_representation is not None:
+        board = args.board_representation
     config = TrainerConfig(
         workers=args.workers,
         duels=args.workers,
@@ -948,7 +956,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
         device=args.device,
         learner_deck=str(first_case["learner"]),
         opponent_decks=_deck_list(str(first_case["opponent"])),
-        board_representation=args.board_representation,
+        board_representation=board,
         opponent_checkpoint=(
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
         ),
@@ -957,7 +965,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
         learner_seat=args.learner_seat,
         chain_pass=args.chain_pass,
         chain_order=args.chain_order,
-        **_told_as(args.checkpoints),
+        **told,
     )
     if args.opponent_checkpoint is None and any(
         against_checkpoint(case) for case in suite["cases"]

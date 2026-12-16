@@ -32,12 +32,17 @@ from .schema import model_policy_input_schema, schema_digest
 # Format 18 (2026-12-16) is a network that reads an answer's members and the
 # effect it names otherwise than every network before it (`ANSWER_READING`,
 # docs/gen-3-candidates.md, 18), of halves or of rows: no revision before it
+# reads such a network, whose input is format 15's. Format 19 (2026-12-16) is
+# a network whose state reads the cards of the seat's view once each has read
+# the others (`board_representation` ``attended-mean``, `model.AttendedCards`,
+# docs/gen-3-candidates.md, 1), whatever else it reads: no revision before it
 # reads such a network, whose input is format 15's.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
 ANSWERS_FORMAT = 18
-LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT, ANSWERS_FORMAT)
+ATTENDED_FORMAT = 19
+LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT, ANSWERS_FORMAT, ATTENDED_FORMAT)
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
 # format 18.
@@ -100,6 +105,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "board_representation", "mean-pool") == "attended-mean":
+        return ATTENDED_FORMAT
     if answer_reading(model) != ANSWER_READING:
         return ANSWERS_FORMAT
     if getattr(model, "card_rows", "halves") != "halves":
