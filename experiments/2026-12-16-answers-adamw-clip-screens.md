@@ -8,8 +8,10 @@ network and its optimizer, each read as a screen of 4,000 updates from nothing o
 against the entropy arm, the answers' reading first. The clip's was not run (decided the same day,
 before it ran).
 
-**Last updated:** 2026-12-16 (changed before it ran: the clip's arm not run); 2026-12-16 (designed
-and built before it runs)
+**Last updated:** 2026-12-16 (before it ran: the error of one run against one, agreed once
+[the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000 updates, an arm
+paying or costing only past some 1.5 points); 2026-12-16 (changed before it ran: the clip's arm not
+run); 2026-12-16 (designed and built before it runs)
 
 The questions: does a run from nothing gain, by 4,000 updates, when the network reads an answer's
 members and the effect it names as the input gives an answer's own (18), or when its optimizer is
@@ -82,9 +84,14 @@ AdamW (17)? As designed, also when the clip of its gradient acts at every step (
   and seed B's deals, its answers drawn at 4,000.
 - **Read against the entropy arm**, pairing by pairing on the same deals, each suite alike
   (`analysis/gen-3/from-nothing/arms_play.py ARM`): paying or costing at twice the error, from two
-  to three to be confirmed. From one start a change not told apart at play stayed within 0.4
-  points of its control at every point (the pass lever's arm, the past selves' arm to 2,000
-  updates); two starts, seeds A and B, stood up to 1.4 points apart by 4,000.
+  to three times to be confirmed. The error is that of one run against one, its games' and the
+  spread of runs together (agreed on 2026-12-16, once
+  [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000 updates): two
+  runs of one recipe from one start, apart only by the cards they ran on, stood −0.72 ± 0.28 to
+  +0.84 ± 0.31 points apart from 500 to 2,000 updates, as far as seeds A and B (up to
+  +1.37 ± 0.30 by 4,000), so that one run less one carries some 0.74 points of error, each suite
+  alike, and an arm pays or costs only past some 1.5 points. Its drawn answers are read beside,
+  without a verdict.
 
 ## Readings, fixed before it runs
 
@@ -97,9 +104,10 @@ AdamW (17)? As designed, also when the clip of its gradient acts at every step (
 
 ## What it decides
 
-- **`answers`**, a defect's fix: gen 3 takes it unless it costs at 4,000 by twice the error. If
-  it costs, members and effects are read apart.
-- **`adamw`**: over the entropy arm at 4,000 by twice the error, it goes on to 16,000 against the
+- **`answers`**, a defect's fix: gen 3 takes it unless it costs at 4,000 by twice the error of
+  one run against one, some 1.5 points. If it costs, members and effects are read apart.
+- **`adamw`**: over the entropy arm at 4,000 by twice the error of one run against one, some 1.5
+  points, it goes on to 16,000 against the
   entropy arm's points and is confirmed by a second seed before gen 3 takes it; otherwise Adam
   stays. Its pull compounds with the steps, which a longer run reads should a later question call
   for it.

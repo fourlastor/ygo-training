@@ -7,7 +7,9 @@ network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-16 (`rows` released, on the recipe gen 3 takes, the entropy bonus at
+**Last updated:** 2026-12-16 (before `rows` ran: read alone with the error of one run against
+one, agreed once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000
+updates); 2026-12-16 (`rows` released, on the recipe gen 3 takes, the entropy bonus at
 0.03, against the entropy arm; the 16M cells still held); 2026-12-15 (held again until the recipe
 from nothing is settled); 2026-12-12 (designed and built before any arm runs, its arms held the
 same day)
@@ -31,16 +33,20 @@ attention block's shape ([its screen](2026-12-16-attention-block-screen.md)) cha
 wider network would widen.
 
 - **Read alone, before the 16M cells:** `rows` less the entropy arm at every point, its answers
-  at their first choice, paired on the same deals, each suite alike, by the usual marks; the
-  verdict at 16,000; its answers drawn at 4,000, 8,000 and 16,000 beside.
+  at their first choice, paired on the same deals, each suite alike, by the usual marks with the
+  error of one run against one (below); the verdict at 16,000; its answers drawn at 4,000, 8,000
+  and 16,000 beside, without a verdict.
 - **One run against one.** The spread of seeds (reading 2) is known to 4,000 updates: seed A's
   first 4,000 on seed B's recipe, the plain arm of [a second seed](2026-12-13-dials-second-seed.md),
   stand −0.29 ± 0.29, −0.61 ± 0.30, +0.51 ± 0.31 and +1.37 ± 0.30 points from seed B at 500 to
-  4,000 updates; past 4,000, nothing. From one start, as `rows` shares seed B's, a change not told
-  apart at play stayed within 0.4 points of seed B at every point (the pass lever's arm), and the
-  past selves' arm to 2,000 updates tells two runs of one recipe and start on two cards. An effect
-  told apart is confirmed by a second seed (seed 2020) before gen 3's recipe takes it, as
-  designed.
+  4,000 updates; past 4,000, nothing. One start does not narrow it: two runs of one recipe from
+  seed B's network and seeds, apart only by the cards they ran on
+  ([the past selves' arm](2026-12-15-past-selves-first-choice.md) to 2,000 updates), stood
+  −0.72 ± 0.28, −0.02 ± 0.30 and +0.84 ± 0.31 points apart at 500 to 2,000. Over the seven, one
+  run less one carries some 0.74 points of error each suite alike, its games' with the spread of
+  runs, and `rows` read alone pays or costs only beyond twice that, some 1.5 points (agreed on
+  2026-12-16). An effect told apart is confirmed by a second seed (seed 2020) before gen 3's
+  recipe takes it, as designed.
 
 The questions:
 - Does a network from nothing gain more for its duels at 16M than at 7M?

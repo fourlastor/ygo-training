@@ -7,7 +7,9 @@ was read, and agreed the same day: the block as fitted there, built into the net
 nothing on gen 3's recipe to 16,000 updates of the learner and read against the entropy arm, the
 state reading the attended cards' mean (the summary token not told apart from it).
 
-**Last updated:** 2026-12-16 (designed and built before it runs)
+**Last updated:** 2026-12-16 (before it runs: its cost read on one card; the error of one run
+against one, agreed once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read
+at 4,000 updates); 2026-12-16 (designed and built before it runs)
 
 The question: does a network trained from nothing play better when its state reads the cards of
 the seat's view once each has read the others, as a value read more of a duel's result so offline?
@@ -52,19 +54,23 @@ the seat's view once each has read the others, as a value read more of a duel's 
   its state reads another vector from its first decision.
 - **Measured as the entropy arm** at 500, 1,000, 2,000, 4,000, 8,000 and 16,000 updates on the
   readings' suites and seed B's deals, its answers drawn at 4,000, 8,000 and 16,000.
-- **One run against one.** From one start, as `attention` shares seed B's but for the block and
-  the columns that read it, a change not told apart at play stayed within 0.4 points of its
-  control at every point (the pass lever's arm). Seeds A and B stood −0.29 ± 0.29 to
-  +1.37 ± 0.30 points apart from 500 to 4,000 updates; past 4,000 the spread of seeds is not
-  known.
+- **One run against one.** Its error is its games' and the spread of runs together (agreed on
+  2026-12-16, once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at
+  4,000 updates). Sharing seed B's start does not narrow it: two runs of one recipe from one
+  start, apart only by the cards they ran on, stood −0.72 ± 0.28 to +0.84 ± 0.31 points apart
+  from 500 to 2,000 updates, as far as seeds A and B (−0.29 ± 0.29 to +1.37 ± 0.30 from 500 to
+  4,000), so that one run less one carries some 0.74 points of error each suite alike, twice that
+  some 1.5 points. Past 4,000 updates the spread of runs is not known.
 
 ## Readings, fixed before it runs
 
 1. **At play**, at its first choice: `attention` less the entropy arm at 16,000 updates, pairing
-   by pairing on the same deals, each suite alike, by the usual marks: over or under beyond twice
-   the error, confirmed beyond three times, to be confirmed between
-   (`analysis/gen-3/from-nothing/arms_play.py attention`); at 500 to 8,000, its course.
-2. **Drawn**, at 4,000, 8,000 and 16,000: `attention` less the entropy arm.
+   by pairing on the same deals, each suite alike, by the usual marks with the error of one run
+   against one: over or under beyond twice it, some 1.5 points, confirmed beyond three times, to
+   be confirmed between (`analysis/gen-3/from-nothing/arms_play.py attention`); at 500 to 8,000,
+   its course.
+2. **Drawn**, at 4,000, 8,000 and 16,000: `attention` less the entropy arm, beside, without a
+   verdict.
 3. **The value in training**: the share of the duels' results the value explains in an update's
    games (`duel_outcome_explained_variance`, the four runs' metrics together), beside the entropy
    arm's over the same updates, by spans of 500 to 16,000. The offline fit predicts it higher.
@@ -75,9 +81,9 @@ the seat's view once each has read the others, as a value read more of a duel's 
 
 ## What it decides
 
-- **Over the entropy arm at 16,000** by twice the error: gen 3's network reads its state so,
-  confirmed by a second seed (seed 2020) before gen 3's recipe takes it, as a change of the
-  network from nothing is; the fair test's second half, the answers attending to the attended
+- **Over the entropy arm at 16,000** by twice the error of one run against one, some 1.5 points:
+  gen 3's network reads its state so, confirmed by a second seed (seed 2020) before gen 3's
+  recipe takes it, as a change of the network from nothing is; the fair test's second half, the answers attending to the attended
   cards, is built on it.
 - **Not told apart**: what the value read offline does not reach play by 16,000 updates. The
   plain mean stays in gen 3's recipe, the simpler; the block stays built, the base of the fair

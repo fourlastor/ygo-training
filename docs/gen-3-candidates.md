@@ -23,6 +23,13 @@ Most of the changes can be read at the pool's scale in one of two places.
   - Each arm is read against one control, paired by opponent on the same deals.
   - It tells apart some 0.4 points.
 
+A run from nothing on gen 3's recipe, read against the entropy arm one run against one, tells
+apart some 1.5 points each suite alike. Two runs of one recipe from one start, apart only by the
+cards they ran on, stood as far apart as seeds A and B, and its error carries that spread beside
+its games' (agreed on 2026-12-16,
+[past selves at their first choice](../experiments/2026-12-15-past-selves-first-choice.md)). A
+smaller effect needs runs of more seeds.
+
 ## The student
 
 1. **Cards that attend to each other.**
