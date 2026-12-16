@@ -14,7 +14,8 @@
 #   answers    an answer's members read in levels and its effect as one of sixteen
 #              (`train --member-values levels --effect-index kinds`, format 18)
 #   adamw      AdamW of a decay of 0.01 (`train --weight-decay 0.01`)
-#   clip-NORM  each step's gradient clipped to NORM, 0 none (`train --max-grad-norm NORM`)
+#   clip-NORM  each step's gradient clipped to NORM, 0 none (`train --max-grad-norm NORM`); built,
+#              not run
 #
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun

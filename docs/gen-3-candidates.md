@@ -629,9 +629,12 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       0.47 after, one update of the next 15,500 over 1. A run keeps no single step's norm.
       The clip off would so read as the recipe; what gen 2 trained under, a clip acting at
       every step, is read from nothing by a norm under the steps'.
-    - Built on 2026-12-16 (`train --max-grad-norm`, 0 for none) and read as a screen of 4,000
-      updates from nothing on gen 3's recipe, against the entropy arm, its norm agreed before
-      it runs ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)).
+    - Built on 2026-12-16 (`train --max-grad-norm`, 0 for none) and not run from nothing
+      (decided the same day, [the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)):
+      under Adam a clip acting at every step changes only how much one step's gradient counts
+      against another's, likely little. Read where it acts at every step, as a student taught
+      from the record when gen 3's distillation is designed; from nothing, should a change of
+      the network raise the norms past 1.
 17. **AdamW.**
     - Plain Adam with no weight decay since the first training (2026-07-20). AdamW was
       never tried.

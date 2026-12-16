@@ -1,17 +1,32 @@
-# Three screens from nothing: an answer's members and effects, AdamW, the clip
+# Screens from nothing: an answer's members and effects, AdamW, the clip
 
 **Status:** FUTURE
 
 **Proposed:** 2026-12-16, and agreed the same day, from the gen-3 list
 ([`docs/gen-3-candidates.md`](../docs/gen-3-candidates.md), items 16 to 18): three changes of the
 network and its optimizer, each read as a screen of 4,000 updates from nothing on gen 3's recipe
-against the entropy arm, the answers' reading first.
+against the entropy arm, the answers' reading first. The clip's was not run (decided the same day,
+before it ran).
 
-**Last updated:** 2026-12-16 (designed and built before it runs)
+**Last updated:** 2026-12-16 (changed before it ran: the clip's arm not run); 2026-12-16 (designed
+and built before it runs)
 
 The questions: does a run from nothing gain, by 4,000 updates, when the network reads an answer's
-members and the effect it names as the input gives an answer's own (18), when its optimizer is
-AdamW (17), or when the clip of its gradient acts at every step (16)?
+members and the effect it names as the input gives an answer's own (18), or when its optimizer is
+AdamW (17)? As designed, also when the clip of its gradient acts at every step (16).
+
+## Changed on 2026-12-16, before it ran
+
+- **The clip's arm is not run.** From nothing the clip at 1 barely acts (below), so the clip off
+  would read as the entropy arm. Under Adam a gradient scaled alike at every step gives the same
+  step, so a clip under the steps' norms, acting at every step, changes only how much one step's
+  gradient counts against another's: an effect likely small, which gen 3 would take only on a clear
+  gain, and whose null would decide nothing.
+- **Where its question stands.** It is live where the clip acts at nearly every step, the
+  champions' and students' runs (norms of 1.2 to 2.2), where item 16 first placed it: a student
+  taught from the record, read when gen 3's distillation is designed. From nothing it becomes live
+  should a change of the network raise the norms past 1, which every run's `gradient_norm` shows.
+  `train --max-grad-norm` stays built, and the arms script's `clip-NORM` with it.
 
 ## Why
 
@@ -42,23 +57,23 @@ AdamW (17), or when the clip of its gradient acts at every step (16)?
 
 ## Protocol
 
-- **Three arms** of `experiments/commands/from-nothing-arms.sh`, with `ENTROPY=0.03`: gen 3's
+- **Two arms** of `experiments/commands/from-nothing-arms.sh`, with `ENTROPY=0.03`: gen 3's
   recipe from nothing (the entropy bonus at 0.03 alone,
-  [the long run](2026-12-13-both-dials-long-run.md)), each changed in one thing.
+  [the long run](2026-12-13-both-dials-long-run.md)), each changed in one thing; as designed, a
+  third, the clip's.
   - `answers`: a member's value read as an answer's own, each of its halves capped at 16 and
     divided by 16 (`train --member-values levels`), and the effect an answer names, in the answers
     and in the history, read as one of sixteen, each a row of a table of 8 of its own
     (`train --effect-index kinds`): checkpoint format 18, the input the same.
   - `adamw`: AdamW of a decay of 0.01 (`train --weight-decay 0.01`) on every weight of two
     dimensions or more, the layers' matrices, the LSTM's and every table; the biases not.
-  - `clip-NORM`: each step's gradient clipped to NORM (`train --max-grad-norm NORM`). Its norm
-    is agreed before it runs: under the steps' norms, so that it acts at every step as gen 2's
-    did, or 0, none.
+  - As designed, `clip-NORM`: each step's gradient clipped to NORM (`train --max-grad-norm NORM`),
+    under the steps' norms so that it acts at every step as gen 2's did. Not run.
   - Built on 2026-12-16 (`tests/test_answer_reading.py`, `tests/test_optimizer_settings.py`; a
     ring hands on AdamW's moments to the bit, `tests/test_ring.py`).
 - **From seed B's network**, seed 2016 (`train --init-seed`), a ring of four, to 4,000 updates of
   the learner each, one run an arm, on the development machine after the rows arm, the answers
-  first. `adamw` and the clip's arm begin as the entropy arm does, every weight the same. So does
+  first. `adamw` begins as the entropy arm does, every weight the same. So does
   `answers`: its effects' table is drawn after every other weight and the columns of the answers'
   first layer and the history's that read it begin at 0, so that it first answers as the entropy
   arm's network to the rounding of a wider layer's sums (some 6e-9 of a logit on the tests'
@@ -76,9 +91,9 @@ AdamW (17), or when the clip of its gradient acts at every step (16)?
 1. **At play**, at its first choice: each arm less the entropy arm at 4,000 updates, the effect;
    at 500 to 2,000, its course.
 2. **Drawn**, at 4,000: each arm less the entropy arm.
-3. **What the optimizer did**, for `adamw` and the clip's arm: the update's gradient norm before
-   the clip (`gradient_norm`) beside the entropy arm's, and for `adamw` the norm of its weights at
-   4,000 beside the entropy arm's, from the checkpoints.
+3. **What the optimizer did**, for `adamw`: the update's gradient norm before the clip
+   (`gradient_norm`) beside the entropy arm's, and the norm of its weights at 4,000 beside the
+   entropy arm's, from the checkpoints.
 
 ## What it decides
 
@@ -88,7 +103,4 @@ AdamW (17), or when the clip of its gradient acts at every step (16)?
   entropy arm's points and is confirmed by a second seed before gen 3 takes it; otherwise Adam
   stays. Its pull compounds with the steps, which a longer run reads should a later question call
   for it.
-- **The clip's arm**: over the entropy arm by twice the error, the same as `adamw`; under it, the
-  clip stays at 1 from nothing, and the champions' and students' recipes, under which the clip
-  acts at every step, are a question of their own; not told apart, the clip's norm is no lever
-  and stays at 1.
+- **The clip**, not run: it stays at 1, its question read where it acts at every step.
