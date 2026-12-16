@@ -33,11 +33,14 @@ wider network would widen.
 - **Read alone, before the 16M cells:** `rows` less the entropy arm at every point, its answers
   at their first choice, paired on the same deals, each suite alike, by the usual marks; the
   verdict at 16,000; its answers drawn at 4,000, 8,000 and 16,000 beside.
-- **One run against one.** The spread of seeds (reading 2) rested on seed A, which was not made.
-  Until a second seed, an effect is read with its games' error, and the past selves' arm gives
-  a floor of how runs vary: to 2,000 updates it is the entropy arm's recipe from the same seed,
-  run on another card. An effect told apart is confirmed by a second seed (seed 2020) before
-  gen 3's recipe takes it, as designed.
+- **One run against one.** The spread of seeds (reading 2) is known to 4,000 updates: seed A's
+  first 4,000 on seed B's recipe, the plain arm of [a second seed](2026-12-13-dials-second-seed.md),
+  stand −0.29 ± 0.29, −0.61 ± 0.30, +0.51 ± 0.31 and +1.37 ± 0.30 points from seed B at 500 to
+  4,000 updates; past 4,000, nothing. From one start, as `rows` shares seed B's, a change not told
+  apart at play stayed within 0.4 points of seed B at every point (the pass lever's arm), and the
+  past selves' arm to 2,000 updates tells two runs of one recipe and start on two cards. An effect
+  told apart is confirmed by a second seed (seed 2020) before gen 3's recipe takes it, as
+  designed.
 
 The questions:
 - Does a network from nothing gain more for its duels at 16M than at 7M?
