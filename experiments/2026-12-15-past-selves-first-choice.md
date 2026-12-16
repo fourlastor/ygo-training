@@ -7,7 +7,7 @@
 other than the first choice, so the answers they draw err more than seed B's, and every duel of
 training draws them.
 
-**Last updated:** 2026-12-16 (read by a search as well, at 2,000 and 8,000 updates, its duels
+**Last updated:** 2026-12-16 (read at 8,000 updates: not told apart at play); 2026-12-16 (read by a search as well, at 2,000 and 8,000 updates, its duels
 recorded); 2026-12-16 (read at 4,000 updates; the error of one run against one, agreed from its
 first 2,000 updates); 2026-12-16 (changed before it ran: the entropy bonus alone, read against
 the entropy arm, on the development machine); 2026-12-15 (designed and built before it runs)
@@ -173,3 +173,35 @@ of winning chance (`analysis/gen-3/from-nothing/dials/first_choice_play.py`):
    entropy arm's 53.8% ± 0.1 against its own drawing. At their first choice past selves are
    harder to beat, as expected: the learner, drawing, loses more duels than it wins against
    itself of 2,000 updates before at its first choice.
+
+## Read at 8,000 updates
+
+At its first choice, the arm less the entropy arm, as at 4,000:
+
+| Updates | Pilots | Batch seven | Student | Champions | Lists | Each suite alike |
+|---|---|---|---|---|---|---|
+| 8,000 | +0.54 ± 0.74 | +0.54 ± 0.72 | +0.41 ± 0.75 | +0.65 ± 0.77 | +1.05 ± 0.51 | +0.64 ± 0.31 |
+
+1. **At play, not told apart at 8,000**: +0.64 points, ± 0.75 with the spread of runs, every
+   suite within its games' error of it. Its course: −0.72, −0.02 and +0.84 where the two were one
+   recipe, then +0.48 and +0.64, the effect no larger than two runs of one recipe differ by.
+2. **Its own step** from 4,000 to 8,000 against the four fixed opponents, each suite alike:
+   +4.24 ± 0.37 points, the entropy arm's +4.35 ± 0.38
+   (`analysis/gen-3/from-nothing/own_steps.py`). Past selves at their first choice neither slowed
+   nor sped it.
+3. **Drawn**: +1.44 ± 0.38, beside, as far apart as the two runs of one recipe stood drawn at
+   2,000 (+1.55 ± 0.36). Each arm's drawn answers less its own first choice: the arm
+   −3.39 ± 0.40 points at 8,000 (−5.23 ± 0.39 at 4,000), the entropy arm −4.29 ± 0.39
+   (−4.17 ± 0.40): the arm's drawn answers err as the entropy arm's do
+   (`analysis/gen-3/from-nothing/dials/drawn_less_first.py`).
+4. **Against its past selves**, from 4,000 updates to 8,000, its past selves the snapshots of
+   2,000, 4,000 and 6,000: the arm's learner won 48.9% of some 416,000 duels against them at
+   their first choice, the entropy arm's 55.2% against its own drawing; against each snapshot
+   some six points apart (53.8%, 46.9% and 44.9% against 60.4%, 53.5% and 50.6%). Against the
+   snapshot of 2,000, met from 2,000 updates on, the two stood 6.6 points apart from 2,000 to
+   4,000 and 6.6 from 4,000 to 8,000: the arm's learner came to beat it no more than the entropy
+   arm's beat its drawing twin, nothing of a fixed player beaten by rote.
+
+**Not told apart at play**: past selves drawing cost nothing a run of 8,000 updates shows, and the
+recipe keeps them drawing. The search's reading at 2,000 and 8,000, and the two arms' recorded
+duels on the same deals, are read before the record closes.
