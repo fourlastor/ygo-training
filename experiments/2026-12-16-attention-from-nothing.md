@@ -86,8 +86,16 @@ the seat's view once each has read the others, as a value read more of a duel's 
 
 ## Cost
 
-The entropy arm's ring made its 4,000 updates a run in 20.3 hours on the CUDA machine (18.2
-seconds an update), its measures after; the block's share of an update is read before it runs.
+The entropy arm's ring made its 4,000 updates a run in 20.3 hours (18.2 seconds an update), its
+first 1,000 on the CUDA machine and the other 3,000 on the development machine's card, its
+measures after. The block's share was read on the development machine's card before the arm
+runs: each network 30 updates a run of its ring from nothing on this recipe, the first five of
+each run dropped. The arm took 26.8 seconds an update a run against the plain network's 25.3,
+1.06 times. In a ring of four an update waits on the learner's four passes in turn, and the
+arm's pass took 6.6 seconds against 5.8 over games 6% shorter (79,700 decisions an update
+against 84,900): a decision costs the arm 1.13 times the plain network's time, 1.20 times in
+the pass and 1.42 times in play. At the same length of games the arm takes some 1.1 times the
+entropy arm's 20.3 hours.
 
 ## Built
 
@@ -101,3 +109,6 @@ seconds an update), its measures after; the block's share of an update is read b
   first checkpoint's network does where `--board-representation` is not given.
   `tools/export_checkpoint.py` and `tools/widen_checkpoint.py` refuse it.
 - `experiments/commands/from-nothing-arms.sh`: the arm `attention`.
+- Tried on the development machine's card before it runs, with the cost above: the arm's
+  checkpoint is format 19 and reads its board attended, and `evaluate-suite`, naming no board,
+  measured it in four games against batch seven and four against itself as a held opponent.
