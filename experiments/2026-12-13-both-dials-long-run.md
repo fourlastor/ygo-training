@@ -479,10 +479,12 @@ plays better. Beside the bonus the threshold adds nothing at the first choice an
 
 Whether gen 3's runs from nothing take both dials, one or neither, and whether the bonus needs a
 schedule. Read on 2026-12-16: one, the bonus at 0.03, which carries the pair's gain at play over the
-16,000 updates and plays better drawn; the threshold adds nothing beside it. Within 16,000 updates
-nothing calls for a schedule: the bonus's lead held from 8,000, its own step from there seed B's
-(+2.94 against +3.15). A decay, should one be tried for runs longer than this one, is of the bonus
-(`train --entropy-decay`), the threshold no part of the recipe.
+16,000 updates and plays better drawn; the threshold adds nothing beside it. Whether the bonus needs
+a schedule is not settled by it: within 16,000 updates the turn a schedule would answer does not
+show, the bonus's own step from 8,000 not told apart from seed B's (+2.94 against +3.15) and its
+lead not told apart from its lead at 8,000 (−0.35 ± 0.43). An arm with a decay, should one be run,
+decays the bonus (`train --entropy-decay`) and goes on from the entropy arm; the threshold's
+schedule is not needed.
 
 With [the dials from a second seed](2026-12-13-dials-second-seed.md), whether the dials' gain at
 4,000 updates was the recipe's or seed B's start's. That record, read on 2026-12-14, found it the

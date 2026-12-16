@@ -209,7 +209,7 @@ Most of the changes can be read at the pool's scale in one of two places.
        apart from it at any point from 4,000 (−0.12 ± 0.32 at 16,000), as unsure as the pair,
        and drawn 2.08 ± 0.38 points better than it. On the lists neither side trained on its
        lead faded by 16,000 as the pair's did. Gen 3's runs from nothing take the bonus at 0.03
-       alone; within 16,000 updates nothing calls for its schedule.
+       alone; within 16,000 updates the turn its schedule would answer does not show.
    - **A bounded score** (proposed on 2026-12-12). Each answer's score passed through
      `C tanh(s / C)` before the places with no answer are masked (`ygo_training/model.py`,
      the head's scores), so that no two scores lie more than 2C apart: at C = 5 no answer
@@ -341,8 +341,8 @@ Most of the changes can be read at the pool's scale in one of two places.
      decisions back. The entropy arm's reading at 16,000 tells which dial an arm decays: the
      threshold should the bonus alone pass the pair.
    - **The bonus alone, read on 2026-12-16.** It kept pace with the pair and did not pass it,
-     and the threshold adds nothing beside it: a decay, should one be tried for runs longer
-     than 16,000 updates, is of the bonus; the threshold's schedule stays, unused.
+     and the threshold adds nothing beside it: an arm with a decay, should one be run, decays
+     the bonus; the threshold's schedule stays, unused.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
