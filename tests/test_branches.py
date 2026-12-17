@@ -233,6 +233,24 @@ def test_a_gap_is_read_moving_for_each_unit_of_its_push_beyond_the_pairs_not_bra
     assert math.isclose(found["branch_moved_up"], 0.2, rel_tol=1e-5)
     assert math.isclose(found["branch_moved_down"], -0.1, rel_tol=1e-5)
     assert found["branch_moved_pairs"] == 3.0 and found["branch_still_pairs"] == 2.0
+    # The one held at the floor, given no push, moved 0.3.
+    assert found["branch_unpushed_pairs"] == 1.0
+    assert math.isclose(found["branch_moved_unpushed"], 0.3, rel_tol=1e-5)
+
+
+def test_a_slope_within_the_pairs_pushed_is_not_swayed_by_their_baseline():
+    # Pushed up 0.2 and 0.6, down 0.4 and 0.8, none at the floor; two not branched.
+    pushes = [0.2, 0.6, -0.4, -0.8, math.nan, math.nan]
+    before = torch.tensor([-1.0, -2.0, -1.0, -2.0, -1.0, -3.0])
+    # Every branched gap moves 0.3 for each unit of its push, from a baseline 0.1 under the
+    # others' move of 0.05: through nought from the others' move, up reads less, down more.
+    branched = torch.tensor([0.2, 0.6, -0.4, -0.8])
+    after = before + torch.cat([0.05 - 0.1 + 0.3 * branched, torch.tensor([0.05, 0.05])])
+    found = branches.moved(before, after, pushes)
+    assert math.isclose(found["branch_moved_up_slope"], 0.3, rel_tol=1e-5)
+    assert math.isclose(found["branch_moved_down_slope"], 0.3, rel_tol=1e-5)
+    assert found["branch_moved_up_per_push"] < 0.3 < found["branch_moved_down_per_push"]
+    assert found["branch_unpushed_pairs"] == 0.0 and found["branch_moved_unpushed"] == 0.0
 
 
 def test_the_answers_branched_are_the_first_choice_and_others_drawn_the_same_each_time():
@@ -312,6 +330,9 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did():
         assert metrics["branch_up"] + metrics["branch_down"] <= metrics["branch_answers"]
         assert math.isfinite(metrics["branch_moved_up_per_push"])
         assert math.isfinite(metrics["branch_moved_down_per_push"])
+        assert math.isfinite(metrics["branch_moved_up_slope"])
+        assert math.isfinite(metrics["branch_moved_down_slope"])
+        assert math.isfinite(metrics["branch_moved_unpushed"])
 
 
 @pytest.mark.integration

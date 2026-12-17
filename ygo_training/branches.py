@@ -293,7 +293,11 @@ def moved(before: Any, after: Any, pushes: list[float]) -> dict[str, float]:
     push, the mean change; at the others, the mean change and its mean size. And for those
     pushed up and those pushed down, how far a gap moved for each unit of its push beyond the
     others' mean change (the least squares slope through nought), which a push's size does not
-    sway as a mean change does."""
+    sway as a mean change does; and within each, the slope with an intercept of its own, which
+    a baseline of the branched pairs apart from the others' does not sway either (the others
+    are read against the network's first choice now, the greatest of its scores, the branched
+    against the first choice of the play). And the mean change of the branched pairs given no
+    push, held at the floor or with no lead."""
     import torch
 
     push = torch.tensor(pushes, dtype=torch.float32)
@@ -312,9 +316,19 @@ def moved(before: Any, after: Any, pushes: list[float]) -> dict[str, float]:
         size = float((push[at] * push[at]).sum())
         return float(((change[at] - drift) * push[at]).sum()) / size if size else 0.0
 
+    def slope(at: Any) -> float:
+        centred = push[at] - push[at].mean() if bool(at.any()) else push[at]
+        size = float((centred * centred).sum())
+        return float((centred * change[at]).sum()) / size if size else 0.0
+
+    unpushed = branched & ~toward
     return {
         "branch_moved_up_per_push": per_push(up),
         "branch_moved_down_per_push": per_push(down),
+        "branch_moved_up_slope": slope(up),
+        "branch_moved_down_slope": slope(down),
+        "branch_unpushed_pairs": float(int(unpushed.sum())),
+        "branch_moved_unpushed": mean(change[unpushed]),
         "branch_moved_pairs": float(int(branched.sum())),
         "branch_moved_up": mean(change[up]),
         "branch_moved_down": mean(change[down]),
