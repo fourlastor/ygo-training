@@ -211,8 +211,28 @@ def test_the_term_pushes_each_answer_by_its_lead_clipped_and_held_at_the_floor()
     assert torch.allclose(moved[3] - moved[0], torch.tensor(0.0))
     assert told["branch_decisions"] == 2.0 and told["branch_answers"] == 3.0
     assert int(told["branch_up"]) == 1 and int(told["branch_floored"]) == 1
+    # Pushed down: the -1 alone, the answer held at the floor not among them.
+    assert int(told["branch_down"]) == 1
+    assert math.isclose(float(told["branch_push_up"]), 0.5, rel_tol=1e-6)
+    assert math.isclose(float(told["branch_push_down"]), 1.0, rel_tol=1e-6)
     # No value read for the first choice: nothing.
     assert branches.branch_term(logits, [_step([0, 1], [None, 0.5], 0)], 1.0) is None
+
+
+def test_a_gap_is_read_moving_for_each_unit_of_its_push_beyond_the_pairs_not_branched():
+    # Three pairs branched (pushed up 0.5, down 1, and down at the floor) and two not.
+    pushes = [0.5, -1.0, -0.5, math.nan, math.nan]
+    before = torch.tensor([-1.0, -2.0, -6.0, -1.0, -3.0])
+    # The pairs not branched move 0.1; a branched one 0.2 for each unit of its push beyond it.
+    after = before + torch.tensor([0.1 + 0.2 * 0.5, 0.1 - 0.2 * 1.0, 0.3, 0.1, 0.1])
+    found = branches.moved(before, after, pushes)
+    assert math.isclose(found["branch_moved_up_per_push"], 0.2, rel_tol=1e-5)
+    assert math.isclose(found["branch_moved_down_per_push"], 0.2, rel_tol=1e-5)
+    assert math.isclose(found["branch_still_moved"], 0.1, rel_tol=1e-5)
+    # Their mean changes, swayed by the pushes' sizes and the others' move: 0.2 up, -0.1 down.
+    assert math.isclose(found["branch_moved_up"], 0.2, rel_tol=1e-5)
+    assert math.isclose(found["branch_moved_down"], -0.1, rel_tol=1e-5)
+    assert found["branch_moved_pairs"] == 3.0 and found["branch_still_pairs"] == 2.0
 
 
 def test_the_answers_branched_are_the_first_choice_and_others_drawn_the_same_each_time():
@@ -283,6 +303,15 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did():
         assert -1.0 <= metrics["branch_gradient_cosine"] <= 1.0
         assert metrics["branch_moved_pairs"] > 0
         assert 0.0 <= metrics["below_floor"] <= 1.0
+        # The pushes' sizes, up and down, are the sizes of them all.
+        assert math.isclose(
+            metrics["branch_push_up"] + metrics["branch_push_down"],
+            metrics["branch_push"],
+            rel_tol=1e-5,
+        )
+        assert metrics["branch_up"] + metrics["branch_down"] <= metrics["branch_answers"]
+        assert math.isfinite(metrics["branch_moved_up_per_push"])
+        assert math.isfinite(metrics["branch_moved_down_per_push"])
 
 
 @pytest.mark.integration

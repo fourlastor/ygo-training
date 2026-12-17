@@ -90,8 +90,11 @@ BRANCH_SUMS = (
     "policy_ppo",
     "branch_answers",
     "branch_up",
+    "branch_down",
     "branch_floored",
     "branch_push",
+    "branch_push_up",
+    "branch_push_down",
 )
 
 
@@ -1837,7 +1840,15 @@ class PpoOptimizer:
     ) -> dict[str, float]:
         """What the branched decisions' term did over an update (`branches`)."""
         found: dict[str, float] = {"branch_trained": float(decisions)}
-        for name in ("branch_answers", "branch_up", "branch_floored", "branch_push"):
+        for name in (
+            "branch_answers",
+            "branch_up",
+            "branch_down",
+            "branch_floored",
+            "branch_push",
+            "branch_push_up",
+            "branch_push_down",
+        ):
             found[name] = float(sum(sums.get(name, [])))
         steps = max(1, len(sums.get("branch_term", [])))
         found["branch_term"] = float(sum(sums.get("branch_term", []))) / steps

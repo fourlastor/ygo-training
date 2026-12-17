@@ -124,8 +124,9 @@ def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
     """The term of a minibatch's branched decisions, summed: for each, minus every answer's
     score less the mean of its legal answers' scores times its lead clipped at `POINTS` and
     over it, an answer `FLOOR` or more under the first choice not pushed lower; and how many
-    decisions, answers, answers pushed up and answers held at the floor there were, and the
-    pushes' sizes summed. None where no decision of ``steps`` was branched."""
+    decisions, answers, answers pushed up, answers pushed down and answers held at the floor
+    there were, and the pushes' sizes summed: all of them, those up and those down. None where
+    no decision of ``steps`` was branched."""
     import torch
 
     rows: list[int] = []
@@ -170,8 +171,11 @@ def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
             "branch_decisions": float(decisions),
             "branch_answers": float(len(rows)),
             "branch_up": (push > 0).sum(),
+            "branch_down": (push < 0).sum(),
             "branch_floored": held.sum(),
             "branch_push": push.abs().sum(),
+            "branch_push_up": push.clamp_min(0).sum(),
+            "branch_push_down": (-push).clamp_min(0).sum(),
         },
     )
 
@@ -286,7 +290,10 @@ def gaps(
 def moved(before: Any, after: Any, pushes: list[float]) -> dict[str, float]:
     """How an update moved the gaps of the pairs read (`pairs_of`): at the branched decisions,
     each pushed up, each pushed down and not held at the floor, and each moved towards its
-    push, the mean change; at the others, the mean change and its mean size."""
+    push, the mean change; at the others, the mean change and its mean size. And for those
+    pushed up and those pushed down, how far a gap moved for each unit of its push beyond the
+    others' mean change (the least squares slope through nought), which a push's size does not
+    sway as a mean change does."""
     import torch
 
     push = torch.tensor(pushes, dtype=torch.float32)
@@ -299,7 +306,15 @@ def moved(before: Any, after: Any, pushes: list[float]) -> dict[str, float]:
     def mean(values: Any) -> float:
         return float(values.mean()) if values.numel() else 0.0
 
+    drift = mean(change[~branched])
+
+    def per_push(at: Any) -> float:
+        size = float((push[at] * push[at]).sum())
+        return float(((change[at] - drift) * push[at]).sum()) / size if size else 0.0
+
     return {
+        "branch_moved_up_per_push": per_push(up),
+        "branch_moved_down_per_push": per_push(down),
         "branch_moved_pairs": float(int(branched.sum())),
         "branch_moved_up": mean(change[up]),
         "branch_moved_down": mean(change[down]),
