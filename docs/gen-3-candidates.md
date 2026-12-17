@@ -151,6 +151,9 @@ smaller effect needs runs of more seeds.
      updates against the entropy arm, taken unless it costs at play or in speed (1% or more of a
      decision's time, it must pay)
      ([its record](../experiments/2026-12-17-kept-cards-and-belief-head.md)).
+   - **Built on 2026-12-18**: the policies' `Projection::observation_kept`, `train --seat-view
+     kept` (format 20), held over 400 duels by a second account of the rules; readings 1 and 2
+     before the arm.
 
 ## The champions
 

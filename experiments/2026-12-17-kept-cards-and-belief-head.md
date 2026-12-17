@@ -198,4 +198,69 @@ built:
 
 ## Built
 
-Nothing yet.
+- **The kept view** (2026-12-17), in the policies' projection at b7acba6, pinned here
+  (`Projection::observation_kept`), from the seat's redacted messages alone:
+  - A card the seat can follow keeps its identity, as before, and the kept view shows it where
+    the seat's view hid it: face-down on the field, with its printed data, not its current ATK and
+    DEF.
+  - A shuffle of the other player's hand keeps the identities known in it (`Side::kept`), shown
+    on the hand's unknown cards in order. A card shown entering the hand is known as before. One
+    that leaves it shown, or is told where it lies (confirmed, chained, its data sent), takes its
+    own identity off them; one that leaves it unseen drops them all, as does a hand whose size
+    changes unseen; and they are dropped where they outnumber the hand's unknown cards.
+  - Face-down cards shuffled among their zones (`ShuffleSetCard`) are lost to it
+    (`Card::lost`) until one is told again. The seat's view follows them through the shuffle by
+    the engine's message, which tells where each went and which no person is told: one so
+    followed and then returned to the other player's hand shows its identity there. Left as it
+    was, the view every pilot and network before plays with.
+- **The seat** (`crates/ygo-env`): a caller's seat whose setup says `kept` is shown the kept view
+  (`Table::kept`), its decision built from it: a card the engine's question names without its
+  code takes the kept one, as the seat's view gives one it holds. A pilot asked alongside it for a
+  label reads the same view; neither arm reads labels. A seat of any other control that keeps is
+  refused.
+- **The trainer**: `train --seat-view kept`, checkpoint format 20, its metadata's `seat_view`.
+  The learner's seat keeps, so do its past selves', and a held network's where its checkpoint
+  says it was trained on it; every network before and the pilots are shown what they were. A
+  measure seats a checkpoint as it says; the exporter refuses one (`tests/test_kept_view.py`).
+  The arm: `ARMS=kept ENTROPY=0.03 LAST=4000` (`experiments/commands/from-nothing-arms.sh`).
+- **The checks**:
+  - The projection's own tests of each rule, in the policies.
+  - A second account of the rules (`crates/ygo-env/src/kept_check.rs`), written apart from the
+    projection and kept from each seat's redacted messages alone, over 400 of the pool's duels
+    (seeds from 12,017, the decks drawn from the pool, both seats kept and each answered by its
+    pilot): at all 65,075 decisions, the kept view the seat's view but for the other player's
+    hidden cards; every identity it shows the card's in the duel with nothing hidden (a zone's
+    slot by slot, the hand's as a part of its cards); the field slot by slot and the hand whole
+    the account's, but at 114 decisions where a card of the seat's own had gone to the other
+    player's hand, which the account cannot tell from theirs, and there the hand as a part.
+  - In those duels the kept view shows more than the seat's at 7,008 decisions (10.8%): at
+    5,403 in the hand, at 1,688 on the field. Pilots' duels, not reading 1.
+  - No answer picked a card of the other player's hand the seat's view did not name, at any of
+    the 65,075: the kept hand is shown at every decision.
+  - Everything else the same at the new pin: the bench's digests (`tests/test_environment.py`),
+    the environment's tests and the trainer's, the policies' own.
+- **Reading 1's count**: `evaluate-suite --count-kept`, at each of the network's decisions what
+  its kept view would name beyond what it is shown, by group and by span of turns
+  (`KeptCount`, `SeatSetup::count_kept`), summed in each case's summary; the network plays as it
+  was trained, the count shows it nothing, and the checks hold it to their own at every decision.
+  Told by `tools/kept_cards.py`.
+- **Reading 2's measure**: `tools/kept_speed.py`, the blocks as fixed above, each in a process of
+  its own on one build of the environment, the duels' digests compared between the builds.
+
+## Read
+
+- **Reading 1** (2026-12-18): the entropy arm's network at 16,000 updates (the development
+  machine's ring, `dials/entropy/seed-2016/r3`, model 3,999) against batch seven held, both at their
+  first choice, on the readings' pairings (seed 2012, 4,624 games). Of its 348,974 decisions, the
+  kept view names a card its own view does not at 14.9% ± 0.7% (the error from the spread of the
+  suite's 17 cases):
+  - at 11.8% ± 0.7% one of the other player's hand, at 3.4% ± 0.3% one of their face-down
+    monsters, at none their face-down Spells and Traps; 0.141 hand cards and 0.038 monsters a
+    decision;
+  - by turns: 0.1% in the first, 7.0% in the second, 14.5% in the third and fourth, 18.0% in the
+    fifth and sixth, 17.1% from the seventh to the tenth, 16.6% from the eleventh.
+
+  Some two thirds of the learning review's upper bound in the hand (18.0%) and half of it on the
+  field (7.0%), a bound read on other networks and duels. No face-down Spell or Trap is ever told
+  apart: a card is Set from a hand whose places the seat no longer knows, and leaves it unseen.
+  The kept view tells more of the other player's hand at about one decision in eight.

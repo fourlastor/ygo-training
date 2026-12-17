@@ -11,7 +11,14 @@ from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 from .card_rows import HALVES, CardRows, kept_of_whole, kept_table, whole_tables
 from .card_table import CODES, ROWS, TABLE, CardTable
-from .config import BOARD_REPRESENTATIONS, EFFECT_INDEXES, LEAVE_OUT, MEMBER_VALUES, left_out
+from .config import (
+    BOARD_REPRESENTATIONS,
+    EFFECT_INDEXES,
+    LEAVE_OUT,
+    MEMBER_VALUES,
+    SEAT_VIEWS,
+    left_out,
+)
 from .schema import (
     ACTION_KIND_VOCAB,
     ACTION_SCALAR_COUNT,
@@ -400,6 +407,7 @@ class PolicyValueNet(nn.Module):
         identity_codes: Tensor | None = None,
         member_values: str = "whole",
         effect_index: str = "number",
+        seat_view: str = "shown",
     ):
         super().__init__()
         if board_representation not in BOARD_REPRESENTATIONS:
@@ -414,6 +422,13 @@ class PolicyValueNet(nn.Module):
             )
         self.member_values = member_values
         self.effect_index = effect_index
+        if seat_view not in SEAT_VIEWS:
+            raise ValueError(f"A seat is shown one of {SEAT_VIEWS}, not {seat_view!r}")
+        # What the seat the network plays is shown of the other player's
+        # cards: what a pilot is shown, or what the seat keeps of them
+        # (`TrainerConfig.seat_view`). Nothing of the network depends on it;
+        # it is the view the network was trained on, and plays with.
+        self.seat_view = seat_view
         if any(part not in LEAVE_OUT for part in leave_out):
             raise ValueError(f"A model leaves out only {', '.join(LEAVE_OUT)}, not {leave_out!r}")
         self.board_representation = board_representation

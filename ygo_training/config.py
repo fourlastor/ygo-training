@@ -35,6 +35,9 @@ CARD_ROWS = ("halves", "cards")
 # (`TrainerConfig.effect_index`).
 MEMBER_VALUES = ("whole", "levels")
 EFFECT_INDEXES = ("number", "kinds")
+# What a network's seat is shown of the other player's cards
+# (`TrainerConfig.seat_view`).
+SEAT_VIEWS = ("shown", "kept")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -288,6 +291,18 @@ class TrainerConfig:
     # Either other than the first is a network of checkpoint format 18.
     member_values: str = "whole"
     effect_index: str = "number"
+    # What the network's seat is shown of the other player's cards
+    # (`PolicyValueNet.seat_view`, experiments/2026-12-17-kept-cards-and-belief-head.md):
+    # what a pilot is shown (`shown`), or from format 20 what the seat keeps
+    # of them, the cards it was shown and can still tell apart (`kept`,
+    # `SeatSetup::kept` in crates/ygo-env). The input's arrays are the same.
+    seat_view: str = "shown"
+    # A measure's count (`evaluate-suite --count-kept`): at each of the
+    # learner's decisions, what its kept view would name of the other
+    # player's cards beyond what it is shown (`SeatSetup::count_kept` in
+    # crates/ygo-env), summed in each case's summary. It shows the network
+    # nothing.
+    count_kept: bool = False
     # Parts of LEAVE_OUT the model does not read: each is given nothing where
     # it was, and the network keeps every weight it has, so that models that
     # read less begin as the same network under the same seed.  A checkpoint
@@ -694,6 +709,8 @@ class TrainerConfig:
             raise ValueError("embedding_dim is 2 at least and hidden_dim 1 at least")
         if self.card_rows not in CARD_ROWS:
             raise ValueError(f"card_rows is one of {', '.join(CARD_ROWS)}, not {self.card_rows!r}")
+        if self.seat_view not in SEAT_VIEWS:
+            raise ValueError(f"seat_view is one of {', '.join(SEAT_VIEWS)}, not {self.seat_view!r}")
         if self.identity_codes is not None and self.card_rows != "cards":
             raise ValueError("identity_codes names the cards of a network of a row for each card")
         if self.member_values not in MEMBER_VALUES:

@@ -36,13 +36,25 @@ from .schema import model_policy_input_schema, schema_digest
 # a network whose state reads the cards of the seat's view once each has read
 # the others (`board_representation` ``attended-mean``, `model.AttendedCards`,
 # docs/gen-3-candidates.md, 1), whatever else it reads: no revision before it
-# reads such a network, whose input is format 15's.
+# reads such a network, whose input is format 15's. Format 20 (2026-12-17) is
+# a network trained on what its seat keeps of the other player's cards
+# (`seat_view` ``kept``, experiments/2026-12-17-kept-cards-and-belief-head.md),
+# whatever else it reads: its input's arrays are format 15's, filled from that
+# view, and no revision before it seats such a network as it was trained.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
 ANSWERS_FORMAT = 18
 ATTENDED_FORMAT = 19
-LOADED_FORMATS = (FORMAT_VERSION, CARDS_FORMAT, ROWS_FORMAT, ANSWERS_FORMAT, ATTENDED_FORMAT)
+KEPT_FORMAT = 20
+LOADED_FORMATS = (
+    FORMAT_VERSION,
+    CARDS_FORMAT,
+    ROWS_FORMAT,
+    ANSWERS_FORMAT,
+    ATTENDED_FORMAT,
+    KEPT_FORMAT,
+)
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
 # format 18.
@@ -105,6 +117,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "seat_view", "shown") == "kept":
+        return KEPT_FORMAT
     if getattr(model, "board_representation", "mean-pool") == "attended-mean":
         return ATTENDED_FORMAT
     if answer_reading(model) != ANSWER_READING:
@@ -113,6 +127,13 @@ def format_of(model: torch.nn.Module) -> int:
         return ROWS_FORMAT
     told = getattr(model, "reads_descriptions", False) or getattr(model, "hides_identities", False)
     return CARDS_FORMAT if told else FORMAT_VERSION
+
+
+def saved_seat_view(metadata: dict[str, Any]) -> str:
+    """What a checkpoint's network was trained to be shown of the other
+    player's cards (`PolicyValueNet.seat_view`): as its description says,
+    which says it only of what the seat keeps."""
+    return str(metadata.get("seat_view", "shown"))
 
 
 def saved_card_rows(metadata: dict[str, Any]) -> str:
@@ -302,6 +323,15 @@ def write(
         raise ValueError(
             f"Checkpoint metadata says the network reads an answer as "
             f"{saved_answer_reading(metadata)}, the model as {reading}"
+        )
+    # And one trained on what its seat keeps; one shown what a pilot is, as before.
+    view = str(getattr(model, "seat_view", "shown"))
+    if view != "shown":
+        metadata.setdefault("seat_view", view)
+    if saved_seat_view(metadata) != view:
+        raise ValueError(
+            f"Checkpoint metadata says the network's seat is shown {saved_seat_view(metadata)!r}, "
+            f"the model's {view!r}"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -496,6 +526,12 @@ def load(
                 f"{answer_reading(model)}: build it as the checkpoint says "
                 "(`checkpoints.saved_answer_reading`)"
             )
+        if saved_seat_view(saved_metadata) != model.seat_view:
+            raise ValueError(
+                f"The checkpoint's network was trained on its seat shown "
+                f"{saved_seat_view(saved_metadata)!r}, this one is shown {model.seat_view!r}: "
+                "build it as the checkpoint says (`checkpoints.saved_seat_view`)"
+            )
         saved_codes = saved_identity_codes(payload["model"])
         if saved_codes is not None and not torch.equal(
             saved_codes, model.card_identity.codes.detach().to("cpu")
@@ -555,6 +591,7 @@ def load_inference_model(
         hide_identities=cards["hide_identities"],
         identity_codes=saved_identity_codes(inspected["model"]),
         **saved_answer_reading(described),
+        seat_view=saved_seat_view(described),
     ).to(device)
     payload = load(path, model, map_location=device, pairings=pairings)
     model.eval()

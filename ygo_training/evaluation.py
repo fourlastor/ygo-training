@@ -63,6 +63,15 @@ def summarize_results(results: list[dict[str, Any]], *, outcomes: bool = False) 
         # answered by a lever its seat turns on, or shown to it and of those,
         # answered otherwise than the lever would have.
         summary["levers"] = dict(sorted(levers.items()))
+    counted = [game["kept"] for game in results if "kept" in game]
+    if counted:
+        # What the learner's kept view named beyond what it was shown
+        # (`evaluate-suite --count-kept`): each count's spans of turns,
+        # summed over the case's games.
+        summary["kept"] = {
+            name: [sum(spans) for spans in zip(*(count[name] for count in counted), strict=True)]
+            for name in counted[0]
+        }
     if outcomes:
         summary["outcomes"] = [str(game["outcome"]) for game in results]
     return summary

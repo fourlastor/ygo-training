@@ -20,6 +20,7 @@ from .config import (
     OVERLAPS,
     PPO_VALUE_TARGETS,
     ROLLOUT_ESTIMATES,
+    SEAT_VIEWS,
     SELF_PLAY_PAIRS,
     TEACHER_TARGETS,
     left_out,
@@ -188,6 +189,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "how the network reads a card's identity: two halves whose rows cards share by the "
             "bits of their codes, or a row of its own for each card of the databases the run "
             "reads, kept in its checkpoints (format 17); a checkpoint keeps it (default: halves)"
+        ),
+    )
+    parser.add_argument(
+        "--seat-view",
+        choices=SEAT_VIEWS,
+        default="shown",
+        help=(
+            "what the network's seat is shown of the other player's cards: what a pilot is shown, "
+            "or what the seat keeps of them, the cards it was shown and can still tell apart "
+            "(format 20, experiments/2026-12-17-kept-cards-and-belief-head.md); a checkpoint keeps "
+            "it (default: shown)"
         ),
     )
     parser.add_argument(
@@ -996,6 +1008,15 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         ),
     )
     parser.add_argument("--suite", type=Path, required=True)
+    parser.add_argument(
+        "--count-kept",
+        action="store_true",
+        help=(
+            "count, at each of the network's decisions, the other player's cards its seat's kept "
+            "view would name beyond what it is shown, summed in each case's summary (`kept`); it "
+            "shows the network nothing (experiments/2026-12-17-kept-cards-and-belief-head.md)"
+        ),
+    )
     parser.add_argument(
         "--learner-list",
         type=Path,

@@ -24,12 +24,40 @@ pub struct Table {
     db: Arc<dyn CardDatabase>,
     projection: Projection,
     selection_hint: u64,
+    /// Shown what the seat keeps of the other player's cards rather than
+    /// what it is shown now ([`Projection::observation_kept`]).
+    kept: bool,
+    /// The messages fed, as the seat is given them: a test's account.
+    #[cfg(test)]
+    pub(crate) tap: Option<Vec<Message>>,
 }
 
 impl Table {
     /// The view of `seat` (0 goes first).
     pub fn new(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
-        Table { db, projection: Projection::new(Some(seat)), selection_hint: 0 }
+        Table {
+            db,
+            projection: Projection::new(Some(seat)),
+            selection_hint: 0,
+            kept: false,
+            #[cfg(test)]
+            tap: None,
+        }
+    }
+
+    /// The view of `seat` with the other player's cards it was shown and
+    /// can still tell apart ([`Projection::observation_kept`]): a network's
+    /// trained on it, never a pilot's that plays.
+    pub fn kept(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
+        Table { kept: true, ..Table::new(db, seat) }
+    }
+
+    fn seen(&self, me: u8) -> Observation {
+        if self.kept {
+            self.projection.observation_kept(me, &*self.db)
+        } else {
+            self.projection.observation(me, &*self.db)
+        }
     }
 
     /// Feed one engine message (id first), every message of the duel in
@@ -40,6 +68,10 @@ impl Table {
         let failed = |e: wire::ProtocolError| e.to_string();
         let Some(visible) = redact::redact(message, self.projection.seat).map_err(failed)? else { return Ok(None) };
         let parsed = message::parse(&visible).map_err(failed)?;
+        #[cfg(test)]
+        if let Some(tap) = &mut self.tap {
+            tap.push(parsed.clone());
+        }
         for follower in followers.iter_mut() {
             follower.apply(&parsed, &self.projection);
         }
@@ -54,7 +86,7 @@ impl Table {
         if parsed.responder() != Some(me) {
             return Ok(None);
         }
-        let observation = self.projection.observation(me, &*self.db);
+        let observation = self.seen(me);
         let hint = std::mem::take(&mut self.selection_hint);
         let Some(prompt) = decision::prompt(&parsed, &observation, hint, &*self.db).map_err(failed)? else { return Ok(None) };
         Asked::new(observation, prompt).map(Some)
@@ -66,6 +98,10 @@ impl Table {
     /// (`ygo_policies_ocgcore::Seat::feed_update_pair`).
     pub fn update(&mut self, mut update: Message, followers: &mut [Follower]) -> Result<()> {
         redact::filter_update(&mut update, self.projection.seat).map_err(|e| e.to_string())?;
+        #[cfg(test)]
+        if let Some(tap) = &mut self.tap {
+            tap.push(update.clone());
+        }
         for follower in followers.iter_mut() {
             follower.apply(&update, &self.projection);
         }
@@ -73,10 +109,51 @@ impl Table {
         Ok(())
     }
 
-    /// What the seat sees of the duel now, as a pilot would be shown it.
+    /// What the seat sees of the duel now: as a pilot would be shown it, or
+    /// what it keeps where the table is a kept one ([`Table::kept`]).
     pub fn observation(&self) -> Observation {
-        self.projection.observation(self.projection.seat.unwrap_or(0), &*self.db)
+        self.seen(self.projection.seat.unwrap_or(0))
     }
+
+    /// The other player's cards the seat's kept view names and its own view
+    /// does not, now ([`Beyond`]): what the kept view would tell it, whichever
+    /// it is shown.
+    pub fn beyond(&self) -> Beyond {
+        let me = self.projection.seat.unwrap_or(0);
+        let shown = self.projection.observation(me, &*self.db);
+        let kept = self.projection.observation_kept(me, &*self.db);
+        let mut beyond = Beyond::default();
+        // The two list the same cards in the same order, only some codes
+        // apart (`kept_check`).
+        for (seen, kept) in shown.cards.iter().zip(&kept.cards) {
+            debug_assert_eq!(seen.at, kept.at);
+            if seen.at.controller == me || seen.code.is_some() || kept.code.is_none() {
+                continue;
+            }
+            match kept.at.location {
+                Location::Hand => beyond.hand += 1,
+                Location::MonsterZone => beyond.monsters += 1,
+                Location::SpellTrapZone => beyond.spells += 1,
+                _ => {}
+            }
+        }
+        beyond
+    }
+
+    #[cfg(test)]
+    pub(crate) fn projection(&self) -> &Projection {
+        &self.projection
+    }
+}
+
+/// The other player's cards a seat's kept view names and its own view does
+/// not ([`Table::beyond`]): in their hand, face-down among their monsters,
+/// face-down among their Spells and Traps.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Beyond {
+    pub hand: u32,
+    pub monsters: u32,
+    pub spells: u32,
 }
 
 /// One player's seat with nothing hidden but the Decks' order: a projection

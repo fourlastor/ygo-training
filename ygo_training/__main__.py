@@ -27,6 +27,7 @@ from .checkpoints import (
     saved_card_options,
     saved_card_rows,
     saved_network_widths,
+    saved_seat_view,
 )
 from .cli_parser import build_parser
 from .config import (
@@ -353,6 +354,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         identity_codes=getattr(args, "identity_codes", None),
         member_values=args.member_values,
         effect_index=args.effect_index,
+        seat_view=args.seat_view,
         leave_out=args.leave_out,
         card_table=None if args.card_table is None else str(args.card_table),
         card_descriptions=args.card_descriptions,
@@ -606,6 +608,7 @@ def train(args: argparse.Namespace) -> None:
         "card_rows": config.card_rows,
         "member_values": config.member_values,
         "effect_index": config.effect_index,
+        "seat_view": config.seat_view,
         "leave_out": list(config.leave_out),
         # What the model is told of a card beside its input (format 16).
         "card_table": None
@@ -918,6 +921,10 @@ def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     reading = saved_answer_reading(metadata)
     if reading != ANSWER_READING:
         built.update(reading)
+    # And one trained on what its seat keeps of the other player's cards
+    # plays with it (format 20).
+    if saved_seat_view(metadata) != "shown":
+        built["seat_view"] = saved_seat_view(metadata)
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(
@@ -972,6 +979,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
         learner_seat=args.learner_seat,
         chain_pass=args.chain_pass,
         chain_order=args.chain_order,
+        count_kept=args.count_kept,
         **told,
     )
     if args.opponent_checkpoint is None and any(

@@ -84,6 +84,17 @@ Current representation invariants:
   `crates/ygo-env/src/seat.rs`, `DuelPool.batch(whole=True)`). The
   policy's input is the same with it or without
   (`tests/test_pool.py`), and nothing that plays holds the critic.
+  A network may be shown more of the other player's cards than a pilot
+  is, by the decision of 2026-12-17: what its seat keeps of them, the
+  cards it was shown and can still tell apart, as the policies'
+  projection keeps them from the seat's redacted messages alone
+  (`Projection::observation_kept`; a setup's `kept`, the `Table::kept`
+  of `crates/ygo-env/src/seat.rs`). A network is shown it only where its
+  checkpoint says it was trained on it (`train --seat-view kept`,
+  format 20); every other seat, a pilot's among them, is shown what it
+  was. Nothing the seat was not shown enters it, and a second account of
+  the same rules holds the two together
+  (`crates/ygo-env/src/kept_check.rs`).
 - The environment plays the duel `policy-bench` plays. Two pilots seated in it
   reproduce the bench's digest of every question and answer; keep that test.
   A list brought in from outside the pool (`YGO_EXTRA_DECKS`) may carry a

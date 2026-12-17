@@ -443,6 +443,13 @@ def _levers(seat: dict[str, Any]) -> dict[str, Any]:
     return {name: True for name in ("chain_pass", "chain_order") if seat.get(name)}
 
 
+def _view(network: Any) -> dict[str, Any]:
+    """What a held network's seat is shown of the other player's cards, as
+    it was trained (`PolicyValueNet.seat_view`): what the seat keeps of them
+    (`SeatSetup::kept`), or by default what a pilot is shown."""
+    return {"kept": True} if getattr(network, "seat_view", "shown") == "kept" else {}
+
+
 def _held_rows(games: list[dict[str, Any]], places: list[int], players: list[int]) -> np.ndarray:
     """Which decisions of a round are a held checkpoint's to answer: those of
     the seat that is not the learner's, in the duels it sits in."""
@@ -701,9 +708,12 @@ def _setups(
     whole: bool = False,
     whole_deck: int = 0,
     follow: bool = False,
+    held: Any = None,
 ) -> list[dict[str, Any]]:
     """The duels of ``games``: ``seat`` for the learner and, for the other,
-    a pilot, or a seat that is asked where the game has a network there.  The
+    a pilot, or a seat that is asked where the game has a network there: a
+    past self's seat shown what the learner's is, a held network's
+    (``held``) what it was trained on.  The
     learner plays ``learner`` in a game that names no deck for it.  With
     ``whole`` the pool keeps beside each of the network's decisions the same
     decision with nothing hidden (``DuelPool.batch(whole=True)``), and the
@@ -723,8 +733,12 @@ def _setups(
         elif game.get("past_self") is not None:
             # A past self is the learner's network as it was, made with the
             # learner's chain levers: the windows they answer were never its
-            # to answer, and are not in its seat either.
-            seats[1 - player] = {**seats[1 - player], **_levers(seat)}
+            # to answer, and are not in its seat either. It is shown what
+            # the learner's seat is.
+            shown = {"kept": True} if seat.get("kept") else {}
+            seats[1 - player] = {**seats[1 - player], **_levers(seat), **shown}
+        elif str(game.get("other", "pilot")) == "checkpoint":
+            seats[1 - player] = {**seats[1 - player], **_view(held)}
         seats[player] = seat
         setups.append(
             {
@@ -866,6 +880,7 @@ def sampled_games(
             whole=whole,
             whole_deck=whole_deck,
             follow=follow,
+            held=held,
         ),
         keep=True,
         about=[{**game, "rollout_seed": rollout_seed} for game in games],
@@ -1264,7 +1279,7 @@ class Stream:
         for block in range(first, index + ahead + 1):
             games, rollout_seed = blocks(block)
             start = self.pool.submit(
-                _setups(self.learner, games, self.seat, self.limit),
+                _setups(self.learner, games, self.seat, self.limit, held=self.opponent),
                 keep=True,
                 about=[
                     {**game, "rollout_seed": rollout_seed, "begun_in": self.update}
@@ -1893,6 +1908,8 @@ def evaluate_games(
     chain_pass: bool = False,
     chain_order: bool = False,
     chain_withhold: int = 0,
+    kept: bool = False,
+    count_kept: bool = False,
     grouped: bool = False,
     groups_over: int = 0,
     graphs: Any = None,
@@ -1960,6 +1977,15 @@ def evaluate_games(
             # The chain windows of the moments named, withheld from the learner's seat
             # (`SeatSetup::chain_withhold` in crates/ygo-env): a rule of ours, read at play.
             seats[seat]["chain_withhold"] = int(chain_withhold)
+        if kept and not pilot:
+            # A network trained on what its seat keeps of the other player's
+            # cards plays with it (`SeatSetup::kept`).
+            seats[seat]["kept"] = True
+        if count_kept and not pilot:
+            # What its kept view would name beyond what it is shown: a count.
+            seats[seat]["count_kept"] = True
+        if str(assignment.get("other", "pilot")) == "checkpoint":
+            seats[1 - seat].update(_view(held))
         own = str(assignment.get("learner", learner))
         setup = {
             "seed": int(assignment["seed"]),
@@ -2118,6 +2144,8 @@ def evaluate_games(
             results[-1]["barred"] = game["barred"]
         if assignment.get("keep_record"):
             results[-1]["record"] = over.get("record")
+        if (over.get("kept") or [None, None])[seat] is not None:
+            results[-1]["kept"] = over["kept"][seat]
     return sorted(results, key=lambda result: int(result["index"]))
 
 

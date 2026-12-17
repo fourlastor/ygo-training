@@ -139,6 +139,8 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             chain_pass: false,
             chain_order: false,
             chain_withhold: 0,
+            kept: false,
+            count_kept: false,
         };
         let setup = Setup {
             seed: 11_000 + game as u64,

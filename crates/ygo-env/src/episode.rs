@@ -37,7 +37,7 @@ use crate::features::{self, Features};
 
 use crate::follow::{Follower, Label};
 use crate::pack::{self, Batch, Packed};
-use crate::seat::{Asked, Sight, Table, NO_LEGAL_ANSWER};
+use crate::seat::{Asked, Beyond, Sight, Table, NO_LEGAL_ANSWER};
 use crate::trail::{standing, Trail};
 use crate::view::{self, View};
 use crate::Result;
@@ -143,6 +143,18 @@ pub struct SeatSetup {
     /// EDOPro's, read in experiments (2026-12-12); 0 withholds none.
     #[serde(default)]
     pub chain_withhold: u32,
+    /// For a caller's seat: shown what it keeps of the other player's cards,
+    /// those it was shown and can still tell apart, as a network trained on
+    /// it is ([`Table::kept`], experiments/2026-12-17-kept-cards-and-belief-head.md).
+    /// The pilot asked alongside it for a label is shown the same.
+    #[serde(default)]
+    pub kept: bool,
+    /// For a caller's seat: at each decision it is shown, count what its kept
+    /// view names of the other player's cards beyond what it is shown
+    /// ([`KeptCount`], `Over::kept`): a reading's count, which shows the
+    /// seat nothing.
+    #[serde(default)]
+    pub count_kept: bool,
 }
 
 /// What is kept from a network: the zone a card goes to, a decision with a
@@ -221,6 +233,48 @@ pub struct Over {
     pub failure: Option<String>,
     /// Each seat's chain windows that a lever answered, or would have.
     pub levers: [Levers; 2],
+    /// What each seat's kept view named beyond its own view, where its setup
+    /// asked ([`SeatSetup::count_kept`]).
+    pub kept: [Option<KeptCount>; 2],
+}
+
+/// The first turn of each span of turns a [`KeptCount`] is told by: the
+/// first, the second, the third and fourth, the fifth and sixth, the seventh
+/// to the tenth, the eleventh on.
+pub const KEPT_TURNS: [u32; 6] = [1, 2, 3, 5, 7, 11];
+
+/// What a seat's kept view named of the other player's cards beyond what
+/// the seat is shown ([`Beyond`]), at the decisions it was shown, each by
+/// the span of turns of [`KEPT_TURNS`] it was shown in.
+#[derive(Serialize, Clone, Debug, Default, PartialEq, Eq)]
+pub struct KeptCount {
+    /// The decisions shown.
+    pub decisions: [u32; 6],
+    /// Of them, those at which the kept view named one card or more beyond
+    /// the seat's own; those at which it named one in the hand, among the
+    /// face-down monsters, among the face-down Spells and Traps.
+    pub more: [u32; 6],
+    pub hand: [u32; 6],
+    pub monsters: [u32; 6],
+    pub spells: [u32; 6],
+    /// The cards it named there, decision by decision.
+    pub hand_cards: [u32; 6],
+    pub monster_cards: [u32; 6],
+    pub spell_cards: [u32; 6],
+}
+
+impl KeptCount {
+    fn add(&mut self, turn: u32, beyond: Beyond) {
+        let span = KEPT_TURNS.iter().rposition(|first| turn >= *first).unwrap_or(0);
+        self.decisions[span] += 1;
+        self.more[span] += u32::from(beyond.hand + beyond.monsters + beyond.spells > 0);
+        self.hand[span] += u32::from(beyond.hand > 0);
+        self.monsters[span] += u32::from(beyond.monsters > 0);
+        self.spells[span] += u32::from(beyond.spells > 0);
+        self.hand_cards[span] += beyond.hand;
+        self.monster_cards[span] += beyond.monsters;
+        self.spell_cards[span] += beyond.spells;
+    }
 }
 
 /// A chain lever: one of EDOPro's ([`lever`]), or the withholding of a
@@ -539,8 +593,11 @@ impl Environment {
             } else {
                 None
             };
+            if seat.kept && (seat.control != Control::Caller || seat.handover) {
+                return Err(format!("seat {player} keeps what it saw, and only a caller's seat does"));
+            }
             let start = duel.start_message(player as u8);
-            let mut table = Table::new(self.db.clone(), player as u8);
+            let mut table = if seat.kept { Table::kept(self.db.clone(), player as u8) } else { Table::new(self.db.clone(), player as u8) };
             table.feed(&start, &mut [])?;
             let sight = if setup.whole && (seat.control == Control::Caller || seat.handover) {
                 let mut sight = Sight::new(self.db.clone(), player as u8);
@@ -563,6 +620,7 @@ impl Environment {
                 chain_order: seat.chain_order,
                 chain_withhold: seat.chain_withhold,
                 levers: Levers::default(),
+                count_kept: seat.count_kept.then(KeptCount::default),
             });
         }
         let seats: [Seat; 2] = seats.try_into().map_err(|_| "a duel has two seats".to_owned())?;
@@ -617,6 +675,8 @@ struct Seat {
     chain_order: bool,
     chain_withhold: u32,
     levers: Levers,
+    /// What its kept view named beyond its own, where its setup asks.
+    count_kept: Option<KeptCount>,
 }
 
 /// The field as it was last refreshed, a location at a time: the bytes of its
@@ -688,6 +748,7 @@ impl Seat {
             chain_order: self.chain_order,
             chain_withhold: self.chain_withhold,
             levers: self.levers,
+            count_kept: self.count_kept.clone(),
         })
     }
 }
@@ -1045,6 +1106,7 @@ impl Episode<'_> {
                 record: self.keep_record.then(|| self.kept.to_json()),
                 failure: None,
                 levers: [self.seats[0].levers, self.seats[1].levers],
+                kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
             });
             return Ok(());
         }
@@ -1173,6 +1235,9 @@ impl Episode<'_> {
                         pass.filter(|_| standing.real).map(|pass| (Lever::Withhold, pass))
                     });
                 if standing.real && levered.is_none() {
+                    if let Some(count) = &mut seat.count_kept {
+                        count.add(pending.asked.observation.turn, seat.table.beyond());
+                    }
                     pending.lever = lever;
                     let mut shown = view::view(&pending.asked.observation, decision, &standing.open);
                     seat.trail.stamp(&mut shown, &pending.asked.observation, pending.step, self.decisions);
@@ -1250,6 +1315,7 @@ impl Episode<'_> {
             record: Some(self.kept.to_json()),
             failure: Some(failure),
             levers: [self.seats[0].levers, self.seats[1].levers],
+            kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
         });
     }
 
@@ -1439,6 +1505,10 @@ fn report(
 }
 
 #[cfg(test)]
+#[path = "kept_check.rs"]
+mod kept_check;
+
+#[cfg(test)]
 mod tests {
     use super::{lever, moment, withheld, Lever, Refreshes};
     use ygo_policies::model::{CardRef, Choice, ChoiceKind, Decision, DecisionKind, Hint, Location, Member};
@@ -1619,7 +1689,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0 };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],

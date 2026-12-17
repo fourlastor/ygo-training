@@ -170,6 +170,7 @@ class PpoTrainer(Trainer):
             identity_codes=self._identity_codes(),
             member_values=config.member_values,
             effect_index=config.effect_index,
+            seat_view=config.seat_view,
         ).to(self.device)
         if config.init_seed is not None:
             # What follows draws from the run's own seed, as it would.
@@ -807,8 +808,10 @@ class PpoTrainer(Trainer):
 
     def _learner_seat(self) -> dict[str, Any]:
         """The learner's seat's settings beyond the network that answers it:
-        the chain levers the run turns on."""
-        return {name: True for name in ("chain_pass", "chain_order") if getattr(self.config, name)}
+        the chain levers the run turns on, and what the seat keeps of the
+        other player's cards where the network is trained on it."""
+        seat = {name: True for name in ("chain_pass", "chain_order") if getattr(self.config, name)}
+        return {**seat, **({"kept": True} if self.config.seat_view == "kept" else {})}
 
     def _streamed_games(
         self, blocks: Any, index: int, labels: bool
@@ -1072,6 +1075,8 @@ class PpoTrainer(Trainer):
                     learner_list=learner_list,
                     chain_pass=self.config.chain_pass,
                     chain_order=self.config.chain_order,
+                    kept=self.config.seat_view == "kept",
+                    count_kept=self.config.count_kept,
                     # By the pool's groups and from graphs where the run names
                     # them, as the teachers' games are; every duel together
                     # and every call as it is otherwise.
