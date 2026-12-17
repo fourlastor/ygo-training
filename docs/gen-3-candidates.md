@@ -588,6 +588,12 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       16M, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
       Its 7M cell released on 2026-12-16, on gen 3's recipe (the entropy bonus at 0.03),
       against the entropy arm; the 16M cells still held.
+    - Taken unless it costs (agreed on 2026-12-17, with the 7M cell within a point of the
+      entropy arm to 8,000): not told apart at 16,000, gen 3 takes a row each, a third of
+      the network's weights and an identity of each card's own; the two halves stay only
+      where it plays worse by twice the error of one run against one or more (between twice
+      and three times, confirmed by a second seed). The exporter refuses format 17 as built,
+      and is extended when gen 3 takes it.
     - A start carries over: each card's row begins as its two halves side by side, so the
       network plays as its start does when it begins, and only the sharing differs.
     - A change of the network, not of the input. Read from nothing, as gen 3 starts (27).

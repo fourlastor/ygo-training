@@ -7,7 +7,9 @@ network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-16 (before `rows` ran: read alone with the error of one run against
+**Last updated:** 2026-12-17 (`rows` at 8,000: not told apart; agreed, a row each is gen 3's
+where it is not told apart at 16,000, the halves kept only where it costs); 2026-12-16 (before
+`rows` ran: read alone with the error of one run against
 one, agreed once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000
 updates); 2026-12-16 (`rows` released, on the recipe gen 3 takes, the entropy bonus at
 0.03, against the entropy arm; the 16M cells still held); 2026-12-15 (held again until the recipe
@@ -131,8 +133,14 @@ its error by the slope. Its exploiters are made as seed B's, at its confirmed ma
    16,000.
 5. **What each costs**: an arm's learner updates an hour, alone and with another arm's
    ring beside it on the card (its runs' metrics), and the card's memory.
-- *Not told apart*, gen 3 keeps 7M and the two halves, as gen 1 and 2 made them; a row
-  each and 16M stay options.
+- *Not told apart*, gen 3 keeps 7M, and takes a row each (agreed on 2026-12-17, when `rows`
+  stood within a point of the entropy arm to 8,000): a network a third the size (2.37M weights
+  against 7.24M), each card an identity of its own rather than halves shared by the bits of
+  other passcodes. The two halves stay only where `rows` costs at 16,000, under the entropy arm
+  by twice the error of one run against one or more (between twice and three times, confirmed
+  by a second seed). A gain told apart is confirmed by a second seed before it is claimed, not
+  before gen 3 takes the row. 16M stays an option. Taken, a row each is exported as the halves
+  are (`tools/export_checkpoint.py` refuses format 17 as built).
 - *16M told apart*: per duel. Its hours are read beside it (5), and the decision weighs
   them.
 
