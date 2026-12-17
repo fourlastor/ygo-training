@@ -1,13 +1,15 @@
 # Past selves at their first choice
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-15, and agreed the same day, from a review of
 [the long run of both dials](2026-12-13-both-dials-long-run.md): the dials keep chance on answers
 other than the first choice, so the answers they draw err more than seed B's, and every duel of
 training draws them.
 
-**Last updated:** 2026-12-16 (read at 8,000 updates: not told apart at play); 2026-12-16 (read by a search as well, at 2,000 and 8,000 updates, its duels
+**Last updated:** 2026-12-17 (read by the search: not told apart there either, three quarters of
+either's large mistakes the other's; COMPLETED); 2026-12-16 (read at 8,000 updates: not told apart
+at play); 2026-12-16 (read by a search as well, at 2,000 and 8,000 updates, its duels
 recorded); 2026-12-16 (read at 4,000 updates; the error of one run against one, agreed from its
 first 2,000 updates); 2026-12-16 (changed before it ran: the entropy bonus alone, read against
 the entropy arm, on the development machine); 2026-12-15 (designed and built before it runs)
@@ -203,5 +205,78 @@ At its first choice, the arm less the entropy arm, as at 4,000:
    arm's beat its drawing twin, nothing of a fixed player beaten by rote.
 
 **Not told apart at play**: past selves drawing cost nothing a run of 8,000 updates shows, and the
-recipe keeps them drawing. The search's reading at 2,000 and 8,000, and the two arms' recorded
-duels on the same deals, are read before the record closes.
+recipe keeps them drawing.
+
+## Read by a search at 2,000 and 8,000 updates (read on 2026-12-17)
+
+Both arms searched by the agreed screen on `quickdraw-plant`'s 514 deals against batch seven held,
+every searched game played again from its answers to its digest
+(`analysis/gen-3/from-nothing/dials/`: `compare-search-first-2000.txt`,
+`compare-search-first-8000.txt`, `cross-mistakes-first-2000.txt`, `cross-mistakes-first-8000.txt`,
+`cross-mistakes-first-8000-others.txt`, each by the script of its name).
+
+1. **The search finds as much in both, of the same kinds.** Game by game on the same deals, each
+   arm's figure, then the arm less the entropy arm:
+
+   | | At 2,000 (one recipe) | At 8,000 |
+   | --- | --- | --- |
+   | Won, plain | 64.0%, 65.6%: +1.56 ± 2.02 | 71.6%, 73.0%: +1.36 ± 2.07 |
+   | Won, searched | 85.2%, 82.7%: −2.53 ± 1.68 | 86.6%, 89.5%: +2.92 ± 1.44 |
+   | L, points a game | +20.14, +19.30: −0.84 ± 1.80 | +16.31, +15.26: −1.05 ± 1.28 |
+   | Leads judged ten points or more, a game | 0.840, 0.780: −0.060 ± 0.067 | 0.691, 0.636: −0.054 ± 0.050 |
+   | L at the chain windows, Pass to Activate | +4.75, +3.57: −1.18 ± 0.76 | +4.55, +2.99: −1.56 ± 0.64 |
+
+   The leads are the same moves in both, Pass to Activate at the chain windows the largest (Enemy
+   Controller, Book of Moon, Solemn Warning, Compulsory Evacuation Device), then the Main Phase's
+   summons; in both L fell some four points from 2,000 to 8,000. The arm leaves a point and a half
+   less to the search at the chain windows at 8,000, and a point at 2,000, where the recipes did
+   not yet differ.
+2. **Three quarters of either's large mistakes are the other's.** Each search's decisions were
+   played again from their deal by the searched duel's answers (each network's first choice there
+   the search's at every position but one of some 35,000 at 8,000), and another network asked its
+   first choice there (`cross_mistakes.py`, made for this reading). Where the search left a first
+   choice by ten points or more in fresh worlds, the network asked plays:
+
+   | The mistakes of | Asked | The same answer | The search's | Another |
+   | --- | --- | --- | --- | --- |
+   | the entropy arm at 2,000 (432) | the arm | 77.8% ± 2.0 | 10.0% | 12.3% |
+   | the arm at 2,000 (401) | the entropy arm | 77.8% ± 2.1 | 8.2% | 14.0% |
+   | the entropy arm at 8,000 (355) | the arm | 75.2% ± 2.3 | 10.7% | 14.1% |
+   | | seed B at 8,000 | 75.2% ± 2.3 | 9.3% | 15.5% |
+   | | batch seven | 64.5% ± 2.5 | 18.6% | 16.9% |
+   | | gen 2's champion of the deck | 58.9% ± 2.6 | 22.8% | 18.3% |
+   | the arm at 8,000 (327) | the entropy arm | 71.9% ± 2.5 | 14.1% | 14.1% |
+   | | seed B at 8,000 | 72.2% ± 2.5 | 12.2% | 15.6% |
+   | | batch seven | 65.4% ± 2.6 | 19.3% | 15.3% |
+   | | gen 2's champion of the deck | 61.2% ± 2.7 | 22.6% | 16.2% |
+
+   At the chain windows more are shared: 86% to 93% among gen 3's networks, 75% to 81% by batch
+   seven and the champion. The two arms' first choices agree at 87% of every searched decision at
+   8,000 (88.5% and 89.8% at 2,000), and their plain duels of a deal part early, at the median
+   by the 25th answer of the duel, some 6% into it (one deal of 514 played alike to the end); yet
+   the plays they get wrong are mostly the same, as many as either shares with seed B, which ran
+   without the bonus.
+3. **The sure mistakes, beside.** At 8,000 the search left by ten points or more 37 decisions of
+   the entropy arm whose first choice it held at 0.999 or more (0.072 a game, 28 of them at chain
+   windows, Pass where Book of Moon or Enemy Controller led) and 19 of the arm (0.037 a game;
+   −0.035 ± 0.013); at 2,000 18 and 18. Put to the other network, the arm plays the entropy arm's
+   answer at 36 of its 37 such positions, the entropy arm the arm's at all 19: the two do not
+   tell those plays apart where both meet them, they meet them in their own duels at different
+   rates. Read after the numbers were seen, on one run each; two runs of one recipe at 2,000
+   already stood apart in how often they were that sure (16.6% and 12.6% of searched decisions)
+   and in the rate of such mistakes among them (2.9 and 4.2 in a thousand). It stays beside.
+
+## Conclusion
+
+Not told apart. At play at 8,000 updates the arm is +0.64 points over the entropy arm, within
+what two runs of one recipe differ by; its own step from 4,000 to 8,000 is the entropy arm's; and
+past selves at their first choice, harder to beat by some six points, were not learned by rote.
+The search finds as much in both, of the same kinds, and three quarters of either's large
+mistakes are the other's, as many as seed B shares with either: meeting its past selves at their
+first choice did not change which plays the network gets wrong. The recipe keeps past selves
+drawing, and a larger share of duels against an opponent at its first choice is not read.
+
+Beside it, what the reading shows of the lineage: the large mistakes are mostly the same in every
+network from nothing, and most of them are made by batch seven and by gen 2's champion of the deck
+as well, the chain windows' the most (Pass where an interrupt leads). A recipe changed this little
+leaves them as they were.
