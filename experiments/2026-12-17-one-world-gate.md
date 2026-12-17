@@ -1,13 +1,14 @@
 # One world, one transaction: a gate for every answer's value
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-17, from a consultation held outside the repository on an update to take the
 place of the search's labels: at a decision, each answer offered played on in a copy of the duel,
 the value read there taken as that answer's advantage, every answer's at once in place of the one
 drawn. Agreed the same day with this gate, its readings fixed before it was built.
 
-**Last updated:** 2026-12-17 (designed and built; readings fixed before it ran)
+**Last updated:** 2026-12-17 (read: it stops there; COMPLETED); 2026-12-17 (designed and built;
+readings fixed before it ran)
 
 The question: does the value of each answer, played on in the duel's own world to the seat's next
 transaction and read there, rank the answers usefully enough that an update from it would carry
@@ -82,3 +83,50 @@ share of hits H, and on the decisions kept the share of false alarms F.
 Told beside, without a mark: the other three points; the decisions by kind and by the first
 choice's sureness (0.999 or more); each search; the one world's lead in points against the judged
 lead; how far each point is played on, and how often a chain is open at the transaction's point.
+
+## Read on 2026-12-17
+
+On the development machine's processor, the four searches at once
+(`analysis/gen-3/from-nothing/dials/one-world-gate/`, `report.txt`): 45,578 pairs in some 19
+minutes, none failed, the first choice asked again at the decision the search's at 45,577 of them.
+
+**It stops there.** At the first decision of the seat's next transaction the search's answer is
+read above the first choice at 46.1% ± 1.3 of the 1,515 large mistakes, under a coin's half; an
+answer the screen read 10 points or more behind is read above it at 14.9% ± 0.2 of the 39,371
+decisions kept (H − F +31.3 ± 1.3 points). There the one world's lead of the search's answer is
+−0.03 ± 0.28 points a large mistake, against +23.3 judged in fresh worlds. The update is not built.
+
+Told beside, without a mark:
+
+- **Each search alike**, 44.6% to 47.9%; the leads judged 20 points or more alike, 47.4% ± 2.0 of
+  652.
+- **By kind at the transaction's point.** The Main Phase's commands 42.3% ± 1.5 (1,074), the chain
+  windows 53.0% ± 2.5 (389), the Battle Phase's 77.3% ± 6.3 (44); where the first choice was at
+  0.999 or more, 40.2% ± 5.1 (92).
+- **The other points.**
+  - At the seat's next decision 47.3%, its false alarms 31.7%, twice the transaction's: a value
+    read within a transaction, where the head is not taught, errs both ways.
+  - With no chain open 48.4%; a chain was open at 17.0% of the transaction's points.
+  - A turn on 71.2% ± 1.2, false alarms 15.1% ± 0.2. The one world's lead there keeps 0.40 of the
+    judged lead (+9.35 ± 0.51 points), and follows the judged leads of the 6,207 decisions left at
+    a correlation of 0.21. Each kind is at 67% to 73% there, the first choice at 0.999 or more at
+    65.8% ± 4.9.
+  - The decisions left were chosen by the screen's value two turns on over the search's worlds,
+    so the value a turn on reading them as the search does is in part the screen's own choice.
+- **How far each point is played on.** The transaction's point a median of 2 decisions (a mean of
+  2.8), a turn on a median of 12 (14.6); the duel ended before every point was read in 4.3% of the
+  branches.
+
+## Conclusion
+
+Stops there. The value where an answer's transaction is over does not see what the search finds:
+no better than a coin at the large mistakes, a lead of nothing in points, the Main Phase's
+commands under a coin. It sees what loses (false alarms at 15%). Between the transaction's end and
+a turn on, the value comes to read the search's answers as the search does (0.71 of the large
+mistakes, 0.40 of the lead): about a turn is what the head needs played out before it judges an
+answer. An update from every answer's value played a turn on would be another design, some five
+times the plays of one by the transaction (a median of 12 decisions an answer against 2), its gate
+on decisions a search found by its results rather than by the head; whether to design it is not
+decided. For the same reason a screen of the search read where the candidate's transaction ends
+would likely not screen: the lead it would read there is nothing on average, in any number of
+worlds.
