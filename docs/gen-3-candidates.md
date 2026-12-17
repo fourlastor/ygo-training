@@ -121,8 +121,8 @@ smaller effect needs runs of more seeds.
      - A critic that sees the hidden cards: +0.1 ± 0.2 ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)).
    - **Read** as a student taught from the record. Its targets come from the duel, as the
      sighted critic's view does (`whole`).
-   - **Proposed from nothing on 2026-12-17** with 4, not agreed: a head of the other player's
-     hidden cards beside the policy, by group, 16,000 updates against the entropy arm
+   - **Agreed from nothing on 2026-12-17** with 4: a head of the other player's hidden cards
+     beside the policy, by group, 16,000 updates against the entropy arm
      ([its record](../experiments/2026-12-17-kept-cards-and-belief-head.md)).
    - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
      seat's view alone. The names a seat gives, from its guesses of the other player's
@@ -146,9 +146,10 @@ smaller effect needs runs of more seeds.
      holds the same cards, only their order is lost, and that is what the projection
      forgets. A card shuffled into the Deck is one of its cards, a chance: the belief
      head's to guess (3).
-   - **Proposed from nothing on 2026-12-17** with 3, not agreed: the cards kept by those rules
-     shown to a network trained on them, the pilots and every network before as they are, a
-     screen of 4,000 updates against the entropy arm, taken unless it costs
+   - **Agreed from nothing on 2026-12-17** with 3: the cards kept by those rules shown to a
+     network trained on them, the pilots and every network before as they are, a screen of 4,000
+     updates against the entropy arm, taken unless it costs at play or in speed (1% or more of a
+     decision's time, it must pay)
      ([its record](../experiments/2026-12-17-kept-cards-and-belief-head.md)).
 
 ## The champions

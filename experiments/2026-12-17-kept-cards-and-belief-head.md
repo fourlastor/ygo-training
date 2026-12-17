@@ -2,11 +2,13 @@
 
 **Status:** FUTURE
 
-**Proposed:** 2026-12-17, not agreed: gen 3's items 4 and 3
-([gen 3's candidates](../docs/gen-3-candidates.md)), each read from nothing on gen 3's recipe
-against the entropy arm, before gen 3's long run fixes its network and its input.
+**Proposed:** 2026-12-17: gen 3's items 4 and 3 ([gen 3's candidates](../docs/gen-3-candidates.md)),
+each read from nothing on gen 3's recipe against the entropy arm, before gen 3's long run fixes its
+network and its input. Agreed the same day: both arms as proposed, the kept view's cost in speed
+counted as a cost beside its cost at play (read before its arm), and the two invariants below.
 
-**Last updated:** 2026-12-17 (proposed)
+**Last updated:** 2026-12-17 (proposed); 2026-12-17 (agreed, the kept view's cost in speed
+counted)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -22,6 +24,11 @@ The questions:
   27.9% from the eleventh ([the review of the learning](2026-11-10-learning-review.md)). That
   count is an upper bound: every card seen counted, whether or not a person could still tell
   which it was. What showing them is worth was never measured.
+  - Against: the kept cards may tell little. Beside the hand, a card of the other player's is
+    shown other than face-up by a few Spells and Traps made to, rarely played. A card shown in the
+    hand, searched or drawn by an effect that shows it, is lost once a card leaves the hand
+    unseen, most often Set. And most cards of a hand cannot answer the seat's plays: the hand
+    traps can, and Quick-Play Spells in their owner's own turn. Reading 1 counts what is kept.
 - **Where it is lost**, in the policies' projection (`crates/ygo-policies-ocgcore/src/projection.rs`
   at 9dde4bd):
   - The projection keeps a card's identity once the seat was shown it, wherever the seat can
@@ -132,21 +139,31 @@ agreed with that run's design.
    updates against batch seven held, on the readings' deals, the share of the seat's decisions at
    which it is shown a kept identity, by group (the hand, face-down monsters, face-down Spells and
    Traps) and by turn, beside the learning review's upper bound of 23.2%.
-2. **`kept` at play**: at its first choice, less the entropy arm at 500 to 4,000 updates, pairing
+2. **The kept view's cost in speed**, before its arm: the pool playing the same duels with the kept
+   view's bookkeeping and without (the policies' pin with it and the pin before it), the network
+   reading the view as now in both, so that the duels are the same: the entropy arm's network at
+   4,000 updates against itself, 2,000 duels a block on the readings' deals, four blocks of each
+   alternated on one machine's cores. The time a decision takes to play, and the share the kept
+   view adds to it, its error from the blocks' spread; more blocks where the error leaves 1% open.
+   No array of the input changes, so the learner's work is the same.
+3. **`kept` at play**: at its first choice, less the entropy arm at 500 to 4,000 updates, pairing
    by pairing on the same deals, each suite alike, with the error of one run against one (some
    0.75 points), the verdict at 4,000. Beside it, at 4,000: at the decisions where a kept identity
    is shown, how often the arm's first choice changes when it is hidden.
-3. **`belief` at play**: the same at 500 to 16,000 updates, the verdict at 16,000; its drawn
+4. **`belief` at play**: the same at 500 to 16,000 updates, the verdict at 16,000; its drawn
    answers at 4,000, 8,000 and 16,000 beside, without a verdict.
-4. **The head's own numbers**, beside, without a verdict: its cross-entropy for each hidden card
+5. **The head's own numbers**, beside, without a verdict: its cross-entropy for each hidden card
    on held duels, against each card's share of the copies in the run's lists, by group and by
    turn; and its gradient's norm against the policy loss's, each update.
 
 ## What it decides
 
-- **`kept`**, a defect's fix, is taken unless it costs. Under the entropy arm at 4,000 by twice the
-  error or more (between twice and three times, confirmed by a second run), the view stays as it
-  is; otherwise gen 3's seat keeps what it has seen.
+- **`kept`**, a defect's fix, is taken unless it costs, at play or in speed (agreed on
+  2026-12-17). At play: under the entropy arm at 4,000 by twice the error or more (between twice
+  and three times, confirmed by a second run), the view stays as it is. In speed: adding 1% or
+  more to the time a decision takes to play (reading 2), it must pay as a change does, over the
+  entropy arm at 4,000 by twice the error, then on to 16,000 and a second seed before gen 3 takes
+  it, as AdamW's screen. Costing at neither, gen 3's seat keeps what it has seen.
 - **`belief`** must pay. Over the entropy arm at 16,000 by twice the error, some 1.5 points
   (between twice and three times, confirmed by a second seed, seed 2020), gen 3's network trains
   with the head. Not told apart, or under, it does not. The head stays built for its uses at play
@@ -155,7 +172,8 @@ agreed with that run's design.
 
 ## The invariants it changes
 
-Agreed with this record, before anything is built:
+Agreed with this record on 2026-12-17, before anything is built; `AGENTS.md` says so as each is
+built:
 
 - **The network's input** (`AGENTS.md`): built only from what a pilot is given, and the identity of
   a card the seat cannot see never enters it. The kept view gives a network more than a pilot is
@@ -171,7 +189,8 @@ Agreed with this record, before anything is built:
 - **Building**: the kept view and its checks in the policies, a commit there pinned here, the
   pool's duels the same; the head, its targets from the pool and its checks here. The arms wait
   for their checks.
-- **`kept`**: as the entropy arm, some five hours of the CUDA machine's card for 4,000 updates, or
+- **`kept`**: its cost in speed, an hour or two of one machine's cores before it runs; as the
+  entropy arm, some five hours of the CUDA machine's card for 4,000 updates, or
   a night of the development machine's; its measures some hours more.
 - **`belief`**: as the entropy arm's 16,000 updates, some 20 hours of the CUDA machine's card, more
   by the head's targets and loss, read on the card before it runs; its measures some hours more.
