@@ -1491,9 +1491,10 @@ def decision_said(decision: dict[str, Any], by_screen: bool = False) -> list[str
         )
     judged = decision.get("judged")
     if judged:
+        # A lead judged in fewer than two worlds that could be dealt has no error.
+        error = "" if judged["error"] is None else f" ± {100 * judged['error']:.1f}"
         lines.append(
-            f"  judged in {judged['worlds']} fresh worlds: {100 * judged['lead']:+.1f} "
-            f"± {100 * judged['error']:.1f}"
+            f"  judged in {judged['worlds']} fresh worlds: {100 * judged['lead']:+.1f}{error}"
         )
     lines.append("")
     return lines

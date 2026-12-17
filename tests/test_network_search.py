@@ -474,6 +474,30 @@ def test_the_rules_of_the_record() -> None:
     assert "not decided" in tool.decide(searched([[0.015]] * 8, chance=0.3), steady)
 
 
+def test_a_searched_decision_in_words() -> None:
+    decision = {
+        "before": 7,
+        "turn": 3,
+        "kind": "Chain",
+        "answers": 2,
+        "first": 1,
+        "chosen": 0,
+        "candidates": [
+            {"answer": 1, "chance": 0.999, "said": "Chain: Pass", "results": [0.0, 1.0, 0.0]},
+            {"answer": 0, "chance": 0.001, "said": "Chain: Activate X", "results": [1.0, 1.0, None]},
+        ],
+        "judged": {"lead": 0.5, "error": 0.5, "worlds": 2},
+    }
+    lines = tool.decision_said(decision)
+    assert lines[0] == "answer 7, turn 3, Chain (2 answers):"
+    assert lines[1].split() == ["first", "99.9%", "Chain:", "Pass"]
+    assert lines[2].split()[:4] == ["TAKEN", "0.1%", "+50.0", "±"]
+    assert lines[3] == "  judged in 2 fresh worlds: +50.0 ± 50.0"
+    # A lead judged in fewer than two worlds that could be dealt has no error.
+    decision["judged"] = {"lead": 1.0, "error": None, "worlds": 1}
+    assert tool.decision_said(decision)[3] == "  judged in 1 fresh worlds: +100.0"
+
+
 @pytest.mark.integration
 @needs_the_environment
 def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision() -> None:
