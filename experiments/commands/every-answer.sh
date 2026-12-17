@@ -60,9 +60,11 @@ here=$(dirname "${BASH_SOURCE[0]}")
 version=$((FROM / OF - 1))
 
 # ring RUN OUT SHARE LAST PARTS: from-nothing.sh's PARTS of the ring of RUN, its decisions
-# branched at SHARE where one is given.
+# branched at SHARE where one is given. No exploiter is made here: EXPLOIT_AT, by default the
+# ring's LAST (a dose's is no point of POINTS, which from-nothing.sh refuses), is SAMPLED.
 ring() {
   env PARTS="$5" SEED="$SEED" OF="$OF" LAST="$4" POINTS="$POINTS" SAMPLED="$SAMPLED" \
+    EXPLOIT_AT="$SAMPLED" \
     NETWORK="--entropy-coefficient $ENTROPY${3:+ --branch-share $3}" PLAY= RUN="$1" OUT="$2" \
     LOGS="$2/logs" EXPLOIT_RUNS="$RUNS/exploit" ANCHORS= THREADS="$THREADS" DEVICE="$DEVICE" \
     STOP_FILE="$STOP_FILE" HOURS="$HOURS" NEW_PINS="$NEW_PINS" PYTHON="$PYTHON" \
@@ -82,6 +84,10 @@ for part in $PARTS; do
   case $part in
     start) started "$RUN" ;;
     dose)
+      if [ "${SHARES%% *}" != 0 ]; then
+        echo "SHARES begins with 0, the pace the others are read against" >&2
+        exit 1
+      fi
       rings=()
       for share in $SHARES; do
         dosed=$RUNS/dose-$share/seed-$SEED
@@ -90,10 +96,6 @@ for part in $PARTS; do
         ring "$dosed" "$OUTS/dose-$share/seed-$SEED" "$share" $((FROM + DOSE)) run
         rings+=("$dosed")
       done
-      if [ "${SHARES%% *}" != 0 ]; then
-        echo "SHARES begins with 0, the pace the others are read against" >&2
-        exit 1
-      fi
       mkdir -p "$OUTS"
       "${python[@]}" tools/every_answer.py pace "${rings[@]:1}" --control "${rings[0]}" \
         --from "$version" | tee "$OUTS/dose.txt"
