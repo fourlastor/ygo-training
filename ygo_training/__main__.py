@@ -331,6 +331,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         entropy_coefficient=args.entropy_coefficient,
         entropy_decay=None if args.entropy_decay is None else tuple(args.entropy_decay),
         logits_threshold=args.logits_threshold,
+        branch_share=args.branch_share,
+        branch_weight=args.branch_weight,
         logits_threshold_decay=(
             None if args.logits_threshold_decay is None else tuple(args.logits_threshold_decay)
         ),
@@ -662,6 +664,11 @@ def train(args: argparse.Namespace) -> None:
         run_config["compile"] = True
     if config.floor > 0.0:
         run_config["floor"] = config.floor
+    if config.branch_share > 0.0:
+        # Kept with a run that branches alone: a run goes on with the share it began with
+        # (`RunRepository.initialize`), one begun without it goes on with one.
+        run_config["branch_share"] = config.branch_share
+        run_config["branch_weight"] = config.branch_weight
     ring = getattr(trainer, "ring", None)
     if ring is not None:
         # Its place in a ring: not the folder the ring shares, the launch's.

@@ -6,9 +6,11 @@
 answer's transaction and found its value a turn on reading the search's answers as the search does.
 Agreed the same day: the update is tried, and from a network already trained, the entropy arm's
 learner at 4,000 updates, since it rests on the value head judging answers, which the head of a
-network from nothing cannot. The rest is as below, to be agreed before it is built.
+network from nothing cannot. The design below was agreed whole the same day, the arm to run on the
+CUDA machine after the attention arm; the step's form and the readings of the update's own numbers
+were settled in the build (below).
 
-**Last updated:** 2026-12-17 (proposed)
+**Last updated:** 2026-12-17 (agreed; built)
 
 The question: does an update that plays every answer of some of the learner's decisions on in the
 duel's own world to a turn on, and moves each answer's score by the value read there, fix the
@@ -71,30 +73,46 @@ mistakes the lineage makes, and does it pay for its plays?
   - The duel then goes on by its own answer, as drawn. Nothing of a branch is trained on but those
     values. Every input is the seat's view, as in the duel; a branch plays the duel's own world, as
     the duel does.
+  - The duels are kept in flight from one update to the next, as the recipe keeps them: where an
+    update falls between a decision's plays, the later ones are answered by its weights.
 - **The advantage.** An answer's lead in points over the first choice, the answer the network rates
   most likely there: 50 times the difference of their values. One world's sample of what the answer
   leads to.
 - **The step.** Each answer's score is moved against the first choice's by its lead, clipped at 10
-  points, the search's bar for a large mistake:
-  - a lead of 10 points or more raises its odds against the first choice by e at most, in an
-    update; as far behind lowers them as much; between, in proportion.
-  - As a loss: half the squared distance of each answer's score less the first choice's from its
-    value before the update plus its clipped lead over ten. It is summed over the decision's answers
-    and added to the policy loss as a transaction's term.
-  - At the network before the update, its gradient on each answer's score is that clipped lead
-    over ten, whatever the answer's chance. That is NeuRD's step, the one ACH's actor takes in
-    expectation, here on every answer at once with no draw and bounded within an update.
+  points, the search's bar for a large mistake, and over ten: a lead of 10 points or more pushes
+  the answer's score by 1 against the first choice, as far behind by -1, between in proportion,
+  whatever the answer's chance. That is NeuRD's step, the one ACH's actor takes in expectation,
+  here on every answer at once with no draw.
+  - As a loss: minus the sum over the decision's answers of each one's clipped lead over ten times
+    its score less the mean of the decision's legal answers' scores, the first choice's own lead
+    being 0. It is added to the policy loss as a transaction's term (weight 1). A step down its
+    gradient moves each answer's gap to the first choice by its push, an answer not played keeps
+    its gap, and no push moves every score alike (`ygo_training/branches.py`,
+    `tests/test_branches.py`).
+  - Settled in the build: the pushes are on the scores measured from their mean. Pushed on each
+    answer's gap to the first choice instead, the first choice's score takes the sum of every
+    answer's push, and the gaps move by their own push plus that sum: pushes of +0.5 and -1 at one
+    decision moved the first gap by 0 and the second by -1.5.
+  - Settled in the build: no bound within an update. A bound would hold each gap to its value at
+    play, and a duel in flight is answered by weights an update or more old. The recipe's update
+    is one pass (PPO's epochs 1), so the gradient at the network as it stands is the step.
   - ACH's threshold as the dials took it (5) holds the floor: an answer whose score is already 5 or
-    more under the first choice's is not pushed lower.
+    more under the first choice's now is not pushed lower. It holds one way only: at 13.3% of the
+    large mistakes the network gave the search's answer a chance under 0.1%, which a hold both
+    ways would leave where it is. What the network gives the answers under it is read beside.
   - PPO's update, the entropy bonus and the value head's teaching stay as they are.
 - **The dose.** p is the largest of 1%, 2%, 4% and 8% at which the ring makes two thirds or more of
-  the control's updates an hour on the CUDA machine. The control made 708 updates of its learner an
-  hour from 4,000 to 8,000 (a run's update a median of 20.3 seconds), so the floor is 472. p is
-  fixed from a trial of 100 updates at each, before the arm.
+  the updates an hour the recipe makes without it, on the arm's card. That pace is read in the same
+  trial at a share of 0: the control was made on another card (below), where it made 708 updates
+  of its learner an hour from 4,000 to 8,000 (a run's update a median of 20.3 seconds). p is fixed
+  from a trial of 100 updates at each share, 0 among them, before the arm, each from a start of its
+  own, its pace taken over its runs' updates but the first five of each, which ready the card and
+  the duels in flight (`experiments/commands/every-answer.sh` dose, `tools/every_answer.py pace`).
   - A branched decision plays some 55 decisions: 3.72 answers a decision and 14.7 decisions an
     answer a turn on, in the entropy arm's search at 8,000. A duel plays 147.
   - The control's runs barely waited for their turns (a median of 0.3 seconds a run's update), so
-    the branches' play adds to the ring's time as it adds to a run's duels: 11.1 seconds of its 20.3.
+    the branches' play adds to the ring's time as it adds to a run's duels: 11.1 seconds of its 20.3
+    on the development machine.
     Some 1,000 decisions branched a run's update would add about half its duels' play; p near 2%
     is expected.
 
@@ -104,21 +122,36 @@ mistakes the lineage makes, and does it pay for its plays?
   learner (`runs/gen-3/from-nothing/dials/entropy/seed-2016`, the learner's
   `r3/checkpoints/model-00999.pt`). It carries its network, Adam's moments, its schedule and the
   past selves it had kept. The recipe is gen 3's: the entropy bonus at 0.03, past selves drawing.
-- **The arm, `branches`:** that ring with the update, to 8,000 updates of its learner. It runs on
-  the CUDA machine at the pins the entropy arm was made at, which are still main's (the policies at
-  9dde4bd, the engine at 9d96da8).
-- **The control:** the entropy arm itself from 4,000 to 8,000, made on the same card at the same
-  pins, some 5.7 hours by its median update, its learner kept every 500 updates. It is measured at
-  4,000 and 8,000, and is to be measured at 5,000 and 6,000.
+- **The arm, `branches`:** that ring with the update, to 8,000 updates of its learner, on the CUDA
+  machine. The entropy arm's first 4,000 updates were made there at the policies' f6c347c and the
+  engine's 0b056d1; the development machine went on from a copy of its four runs byte for byte,
+  the pins moved to 9dde4bd and 9d96da8 (`train --new-pins`), which are still main's. The arm
+  starts from the CUDA machine's own folders at 4,000 and moves the pins as the control did: from
+  there both play at the same pins. Its start is those folders as they stood, its checkpoints
+  linked, its past selves its own learner's from there (`tools/every_answer.py start`); it goes
+  on as the ring goes on from any launch (`experiments/commands/every-answer.sh`, into
+  `runs/gen-3/from-nothing/every-answer/branches/seed-2016`).
+- **The control:** the entropy arm itself from 4,000 to 8,000, made on the development machine at
+  the same pins, some 5.7 hours by its median update, its learner kept every 500 updates. It is
+  measured at 4,000 and 8,000, and is to be measured at 5,000 and 6,000. Its play is compared with
+  the arm's across the two cards as any two runs are, by the spread of one run against one; its
+  pace is not compared: the pace without the update on the arm's card is the dose's share of 0.
 
 ## Before the arm
 
-- **The branches against the gate.** At decisions of the searched duels of past selves, the pool's
-  value for each answer equals the one `analysis/gen-3/from-nothing/dials/one_world_gate.py` plays,
-  from the same draws.
-- **The step.** On a fixed batch, the term's gradient on each branched answer's score at the network
-  before the update is its clipped lead over ten: an answer at 0.1% moves as one at 50%. The
-  threshold holds.
+- **The branches played as a duel played again.** Each answer's play is the one a duel played again
+  to the decision with the duel's answers, then on by the same draws, plays: its value read at the
+  same decision, the same (`tests/test_branches.py`). A duel whose decision is branched plays as it
+  would have, its digest, the rows its decisions are kept under and its observed seat's decisions
+  the same (the same test, `crates/ygo-env/tests/pool.rs`). So too where a past self sits in the
+  other seat: in each answer's play it draws by the branch's draws, and its draws in the duel are
+  those it made without the branches. Proposed first against the gate
+  (`analysis/gen-3/from-nothing/dials/one_world_gate.py`) from the same draws; the gate draws its
+  own way, by its own code, and a duel played again is the stronger check of what the pool plays.
+- **The step.** On a fixed batch, a step down the term's gradient moves each branched answer's gap
+  to the first choice by its clipped lead over ten, whatever its chance, and the threshold holds;
+  the loss an update descends holds the term at its weight over the minibatch's transactions
+  (`tests/test_branches.py`).
 - **No branches.** With p at 0 the update is the recipe's, and the pool's duels stay the bench's
   (`tests/test_environment.py`).
 - **The start's own search.** The entropy arm at 4,000 is searched by the agreed screen on
@@ -153,10 +186,25 @@ mistakes the lineage makes, and does it pay for its plays?
 
 Told beside, without a mark:
 
-- the arm at 8,000 against the control at the update the arm's card time reaches (the control's
-  checkpoints every 500);
+- the arm at 8,000 against the control at the update the recipe without it reaches on the arm's
+  card in the arm's time, by the pace of the dose's share of 0 (the control's checkpoints every
+  500);
 - the drawn answers;
 - how sure each is: the chain windows collapsed, the share of first choices at 0.999 or more;
 - the update's own numbers: decisions branched an update, the mean clipped lead, and the share of
   branched decisions where an answer was read ahead of the first choice, by kind;
+- the update's own numbers settled in the build (each update's, `branch_*` and `below_floor` in the
+  arm's metrics):
+  - the size of the term's gradient beside that of PPO's policy loss, at the first minibatch of an
+    update that has a branched decision, and how alike their directions are. One world's lead
+    lands on every answer read at once; whether more worlds a decision are needed is decided from
+    it, each costing as much again;
+  - the gaps of the branched answers to the first choice before each update and after it: the move
+    towards each push, beside the move of the gaps at as many first decisions of the same kinds not
+    branched;
+  - the chance the network gives the answers 5 or more under the first choice, at the first
+    decisions of the kinds branched: in each update for the arm, and at the decisions the start's
+    search kept for the arm and the control at 5,000, 6,000 and 8,000;
+  - the approximate KL and the clip fraction of each update, the arm's against the control's. The
+    recipe has no KL target, and its passes do not stop on one;
 - updates an hour.

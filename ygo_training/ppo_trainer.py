@@ -833,6 +833,7 @@ class PpoTrainer(Trainer):
                 frozen=self.frozen_play,
                 seat=self._learner_seat(),
                 past_selves=self.past_selves,
+                branch_share=self.config.branch_share,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with

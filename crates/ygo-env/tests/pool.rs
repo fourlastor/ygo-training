@@ -661,3 +661,118 @@ fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
     assert_eq!(over.failure, None);
     assert_eq!((over.digest, over.winner, over.turns), (alone.digest, alone.winner, alone.turns));
 }
+
+/// A duel whose caller's decisions are kept, the other seat's pilot observed.
+fn kept_and_observed() -> Setup {
+    let mut setup = setups(1).remove(0);
+    setup.seats[1] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0 };
+    setup
+}
+
+/// How many decisions of an observed seat a round kept.
+fn sampled(round: &Round) -> usize {
+    round.samples.iter().find(|(name, _)| name == "sample_row").map_or(0, |(_, array)| array.shape[0])
+}
+
+/// The answers to a round's decisions that depend on the decisions alone (`answer`).
+fn answered(batch: &Batch) -> Vec<u32> {
+    let (labels, places, choices) = (whole(batch, "meta_label"), whole(batch, "meta_answer"), offered(batch));
+    (0..labels.len()).map(|row| answer(places[row], labels[row], choices[row])).collect()
+}
+
+#[test]
+fn a_kept_duel_plays_on_from_a_saved_decision_and_keeps_nothing_of_those_plays() {
+    // A trainer plays each answer of one of its decisions on from it in the duel itself, then
+    // gives the duel the answer it drew there (`ygo_training/branches.py`): the duel goes on as
+    // it would have, its decisions kept under rows as they would have been, and nothing those
+    // plays met is kept, neither the caller's decisions nor those its observed seat answered.
+    let mut pool_alone = pool(1, 1);
+    pool_alone.submit(vec![kept_and_observed()], true, false);
+    let (mut answers, mut rows, mut samples) = (Vec::new(), Vec::new(), 0);
+    let alone = loop {
+        let round = pool_alone.step(&answers).unwrap();
+        samples += sampled(&round);
+        if let Some(over) = round.finished.first() {
+            break over.over.digest.clone();
+        }
+        let batch = round.batch.as_ref().unwrap();
+        rows.extend(whole(batch, "meta_row"));
+        answers = answered(batch);
+    };
+    let (alone_rows, alone_samples, alone_kept) = (rows, samples, pool_alone.kept());
+    assert!(alone_samples > 0 && alone_rows.iter().all(|row| *row >= 0));
+
+    let mut through = pool(1, 1);
+    through.submit(vec![kept_and_observed()], true, false);
+    let (mut answers, mut rows, mut samples) = (Vec::new(), Vec::new(), 0);
+    // The answers to play from the decision saved, the next of them, and the duel's own.
+    let mut branch: Option<(Vec<u32>, usize, u32)> = None;
+    let (mut done, mut in_play, mut played, mut ended, mut stopped) = (false, 0, 0, 0, 0);
+    let digest = loop {
+        let round = through.step(&answers).unwrap();
+        samples += sampled(&round);
+        answers = Vec::new();
+        let mut last = None;
+        for over in &round.finished {
+            if !over.parked {
+                last = Some(over.over.digest.clone());
+                continue;
+            }
+            // A play from the decision that ended before it was stopped: the next, or the own.
+            ended += 1;
+            let (list, next, own) = branch.as_mut().unwrap();
+            if *next < list.len() {
+                through.resume(0, list[*next], None, false).unwrap();
+                *next += 1;
+            } else {
+                through.resume(0, *own, None, true).unwrap();
+                branch = None;
+            }
+            in_play = 0;
+        }
+        if let Some(digest) = last {
+            break digest;
+        }
+        let Some(batch) = round.batch.as_ref() else {
+            assert_eq!(round.in_flight, 1);
+            continue;
+        };
+        let row = whole(batch, "meta_row")[0];
+        if let Some((list, next, _)) = branch.as_mut() {
+            // A decision of a play from the one saved: not kept.
+            assert_eq!(row, -1);
+            played += 1;
+            in_play += 1;
+            // Every play but the last stopped eight decisions in; the last played to its end.
+            if in_play == 8 && *next < list.len() {
+                through.stop(0).unwrap();
+                through.resume(0, list[*next], None, false).unwrap();
+                *next += 1;
+                stopped += 1;
+                in_play = 0;
+                answers = vec![10_000];
+                continue;
+            }
+            answers = answered(batch);
+            continue;
+        }
+        rows.push(row);
+        let own = answered(batch)[0];
+        let choices = offered(batch)[0];
+        if !done && rows.len() >= 12 && choices >= 3 {
+            done = true;
+            through.save(0).unwrap();
+            let list: Vec<u32> = (0..3).collect();
+            answers = vec![list[0]];
+            branch = Some((list, 1, own));
+            in_play = 0;
+            continue;
+        }
+        answers = vec![own];
+    };
+    assert!(done && branch.is_none(), "no decision was played on from");
+    assert!(played > 8 && stopped >= 1 && ended >= 1, "{played} decisions played, {stopped} stopped, {ended} ended");
+    assert_eq!(digest, alone);
+    assert_eq!(rows, alone_rows);
+    assert_eq!((samples, through.kept()), (alone_samples, alone_kept));
+}

@@ -12,7 +12,8 @@ from typing import Any, NamedTuple
 
 import torch
 
-from . import apart, copies
+from . import apart, branches, copies
+from .branches import below_floor, branch_term
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .card_rows import clip_grad_norm_
 from .compiled import python_headers, training_call
@@ -83,6 +84,15 @@ DIAGNOSTIC_DECISIONS = {
 DECISION_KINDS = {"Idle": "idle", "Battle": "battle", "Chain": "chain", "YesNo": "yes_no"}
 # What a floor's forced transactions tell by kind, summed over an update.
 FLOOR_KIND_SUMS = ("trained", "lost", "weight_sum", "advantage", "push", "chance_sum")
+# What the term of the branched decisions tells, summed over an update (`branches.branch_term`).
+BRANCH_SUMS = (
+    "branch_term",
+    "policy_ppo",
+    "branch_answers",
+    "branch_up",
+    "branch_floored",
+    "branch_push",
+)
 
 
 def decision_kind_metrics(
@@ -503,6 +513,15 @@ class PpoOptimizer:
         # (`kind_held`, `ppo.joint_ppo_loss_components`).
         held_sums: list[Any] = []
         held_steps = 0
+        # Every answer of the branched decisions pushed by its lead (`branches`): the term's
+        # numbers summed over the update's steps, and its gradient's size beside PPO's, read
+        # at the first minibatch that has one.
+        branch_sums: dict[str, list[Any]] = defaultdict(list)
+        branch_decisions = 0
+        floor_decisions = 0
+        gradients: dict[str, Any] = {}
+        # The gaps of the branched decisions' answers, and of others', before the update.
+        probe = self._branch_probe(samples) if self.config.branch_share > 0.0 else None
         kind_held_sums: dict[str, list[Any]] = defaultdict(list)
         kind_held_counts: dict[str, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
@@ -600,6 +619,18 @@ class PpoOptimizer:
                     for name in FLOOR_SUMS:
                         if name in components:
                             floor_sums[name].append(components[name].detach())
+                    if "branch_term" in components:
+                        for name in BRANCH_SUMS:
+                            value = components[name]
+                            branch_sums[name].append(
+                                value.detach() if isinstance(value, torch.Tensor) else value
+                            )
+                        branch_decisions += int(components["branch_decisions"])
+                        if not gradients:
+                            gradients = self._branch_gradients(components)
+                    if "below_floor" in components:
+                        branch_sums["below_floor"].append(components["below_floor"])
+                        floor_decisions += int(components["below_floor_decisions"])
                     if "logits_held" in components:
                         held = components["logits_held"]
                         held_sums.append(components["logits_held_count"])
@@ -641,6 +672,8 @@ class PpoOptimizer:
             *kind_sums.values(),
             held_sums,
             *kind_held_sums.values(),
+            *branch_sums.values(),
+            list(gradients.values()),
         ]
         read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
@@ -679,6 +712,12 @@ class PpoOptimizer:
 
         for name, values in observed.items():
             metrics[name] = sum(values) / max(1, len(values))
+        if self.config.branch_share > 0.0:
+            metrics.update(
+                self._branch_metrics(
+                    branch_sums, branch_decisions, floor_decisions, gradients, probe
+                )
+            )
         # The mean over the last (possibly partial) epoch is the closest
         # available measure of how far this update moved the policy.
         metrics["duel_final_approximate_kl"] = sum(epoch_kls) / max(1, len(epoch_kls))
@@ -1327,6 +1366,21 @@ class PpoOptimizer:
             forced=forced,
             forced_weights=forced_weights,
         )
+        if self.config.branch_share > 0.0:
+            # Every answer of a branched decision pushed by its lead a turn on (`branches`),
+            # added to the policy loss as a transaction's term.
+            found = branch_term(logits, chunk, self.config.rollout_temperature)
+            if found is not None:
+                term, told = found
+                weighted = self.config.branch_weight * term / max(1, int(root_positions.numel()))
+                components["policy_ppo"] = components["policy"]
+                components["branch_term"] = weighted
+                components["policy"] = components["policy"] + weighted
+                components["total"] = components["total"] + weighted
+                components.update(told)
+            components["below_floor"], components["below_floor_decisions"] = below_floor(
+                logits, chunk, self.config.rollout_temperature
+            )
         if self.config.policy_loss_weight != 1.0:
             components["total"] = (
                 self.config.policy_loss_weight * components["policy"]
@@ -1710,6 +1764,92 @@ class PpoOptimizer:
             return 0.0
         centred = (targets - targets.mean()) * (predictions - predictions.mean())
         return float(centred.mean() / spread)
+
+    def _branch_probe(self, samples: list[PreparedSample]) -> dict[str, Any] | None:
+        """The gaps between the answers of the update's branched decisions and their first
+        choices, and between every answer and the first choice at as many first decisions of
+        the kinds branched that were not, read before the update's steps (`branches.moved`):
+        what the update moves them by is read after them. None where no decision of the update
+        was branched."""
+        steps = [sample.step for sample in samples]
+        branched, others = branches.probed(steps)
+        if not branched:
+            return None
+        chosen = [steps[place] for place in [*branched, *others]]
+        logits = self._probe_logits(chosen)
+        pairs = branches.pairs_of(logits, chosen, len(branched))
+        return {
+            "steps": chosen,
+            "pairs": pairs,
+            "before": branches.gaps(logits, pairs, self.config.rollout_temperature),
+        }
+
+    def _probe_logits(self, steps: list[dict[str, Any]]) -> torch.Tensor:
+        """The network's scores at ``steps``, a minibatch at a time, nothing learned from them."""
+        found = []
+        with torch.no_grad():
+            for start in range(0, len(steps), self.config.minibatch):
+                logits, _ = self.forward_steps(
+                    self.learner, steps[start : start + self.config.minibatch]
+                )
+                found.append(logits.float())
+        width = max(part.shape[1] for part in found)
+        return torch.cat(
+            [
+                torch.nn.functional.pad(part, (0, width - part.shape[1]), value=-torch.inf)
+                for part in found
+            ]
+        )
+
+    def _branch_gradients(self, components: dict[str, Any]) -> dict[str, Any]:
+        """The size of the gradient the branched decisions' term gives the network, beside the
+        size of PPO's policy loss's, and how alike their directions are, at one minibatch."""
+        weights = [weight for weight in self.model.parameters() if weight.requires_grad]
+        ppo = torch.autograd.grad(
+            components["policy_ppo"], weights, retain_graph=True, allow_unused=True
+        )
+        term = torch.autograd.grad(
+            components["branch_term"], weights, retain_graph=True, allow_unused=True
+        )
+        pairs = [
+            (
+                torch.zeros_like(weight) if one is None else one,
+                torch.zeros_like(weight) if two is None else two,
+            )
+            for weight, one, two in zip(weights, ppo, term, strict=True)
+        ]
+        dot = sum((one.float() * two.float()).sum() for one, two in pairs)
+        ppo_norm = torch.sqrt(sum(one.float().pow(2).sum() for one, _ in pairs))
+        term_norm = torch.sqrt(sum(two.float().pow(2).sum() for _, two in pairs))
+        return {
+            "branch_gradient_norm": term_norm,
+            "policy_ppo_gradient_norm": ppo_norm,
+            "branch_gradient_cosine": dot / (ppo_norm * term_norm).clamp_min(1e-12),
+        }
+
+    def _branch_metrics(
+        self,
+        sums: dict[str, list[Any]],
+        decisions: int,
+        floor_decisions: int,
+        gradients: dict[str, Any],
+        probe: dict[str, Any] | None,
+    ) -> dict[str, float]:
+        """What the branched decisions' term did over an update (`branches`)."""
+        found: dict[str, float] = {"branch_trained": float(decisions)}
+        for name in ("branch_answers", "branch_up", "branch_floored", "branch_push"):
+            found[name] = float(sum(sums.get(name, [])))
+        steps = max(1, len(sums.get("branch_term", [])))
+        found["branch_term"] = float(sum(sums.get("branch_term", []))) / steps
+        found["policy_ppo"] = float(sum(sums.get("policy_ppo", []))) / steps
+        found["below_floor"] = float(sum(sums.get("below_floor", []))) / max(1, floor_decisions)
+        found.update({name: float(value) for name, value in gradients.items()})
+        if probe is not None:
+            after = branches.gaps(
+                self._probe_logits(probe["steps"]), probe["pairs"], self.config.rollout_temperature
+            )
+            found.update(branches.moved(probe["before"], after, probe["pairs"][3]))
+        return found
 
     def _step(self, loss: torch.Tensor) -> torch.Tensor:
         """One step of the optimizer on ``loss``; the norm of the network's gradient before

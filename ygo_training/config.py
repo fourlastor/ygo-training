@@ -410,6 +410,13 @@ class TrainerConfig:
     # end, each trained on once, whole.  0: every update's games played to
     # their end.
     duels_in_flight: int = 0
+    # Every answer of a share of the learner's first decisions of the kinds a search judges
+    # played on a turn in the duel's own world, and each answer's score moved by its lead over
+    # the first choice there (`--branch-share`, `branches`,
+    # experiments/2026-12-17-every-answer-a-turn-on.md): the share, 0 for none, and the weight
+    # of the term beside PPO's policy loss (`--branch-weight`).
+    branch_share: float = 0.0
+    branch_weight: float = 1.0
     # The next update's games played beside an update's pass, with the
     # weights from before it (experiments/2026-10-23-overlap.md): by a
     # second thread (`thread`), or by the same one before the pass
@@ -816,6 +823,18 @@ class TrainerConfig:
                 raise ValueError(
                     "duels in flight are played against the pilots and the model itself alone, "
                     "or with a checkpoint held in its seat (self_play_held)"
+                )
+        if not 0.0 <= self.branch_share <= 1.0:
+            raise ValueError("branch_share is a share of decisions, from 0 to 1")
+        if not self.branch_weight >= 0.0:
+            raise ValueError("branch_weight must be non-negative")
+        if self.branch_share > 0.0:
+            if not self.duels_in_flight:
+                raise ValueError("decisions are branched in duels kept in flight alone")
+            if self.floor > 0.0 or self.frozen_play is not None:
+                raise ValueError(
+                    "a branched decision's answers are drawn by the model and its opponent: "
+                    "no floor forces them and no frozen network plays them"
                 )
         if self.overlap:
             if self.overlap not in OVERLAPS:

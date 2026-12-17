@@ -154,13 +154,14 @@ class Coordinator:
         )
         # Where the time of the games went, beside the model's, how many
         # decisions a held checkpoint answered, how many a floor on the
-        # network's confidence covered and forced (`floor.py`), and how many
-        # the networks a distillation holds them to played (`frozen_play.py`).
+        # network's confidence covered and forced (`floor.py`), how many
+        # the networks a distillation holds them to played (`frozen_play.py`),
+        # and the decisions branched and their answers' plays (`branches`).
         metrics.update(
             {
                 name: value
                 for name, value in asked.items()
-                if name.startswith(("pool_", "stream_", "floor_", "frozen_"))
+                if name.startswith(("pool_", "stream_", "floor_", "frozen_", "branched_"))
                 or name == "held_decisions"
             }
         )

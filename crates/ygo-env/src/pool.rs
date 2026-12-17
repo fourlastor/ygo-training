@@ -179,7 +179,8 @@ struct Running<'a> {
 fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<&View>) -> Result<Shown> {
     let packed = environment.pack(view).map_err(|e| format!("duel {}: {e}", entry.duel))?;
     let whole = whole.map(|whole| environment.pack(whole)).transpose().map_err(|e| format!("duel {}: {e}", entry.duel))?;
-    // A duel playing on from a decision it saved is a search's: not shown.
+    // A duel playing on from a decision it saved is a search's, or a branch's
+    // of a duel whose decisions are kept: not shown, and not kept.
     let show = entry.show && entry.saved.is_none();
     let shown = show.then(|| serde_json::to_value(view)).transpose().map_err(|e| e.to_string())?;
     Ok(Shown {
@@ -193,7 +194,7 @@ fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<
         transaction: view.transaction,
         answer: view.answer,
         step: view.step,
-        keep: entry.keep,
+        keep: entry.keep && entry.saved.is_none(),
         follow: entry.follow,
         view: shown,
         whole,
@@ -267,8 +268,8 @@ fn round<'a>(
             .find(|entry| entry.duel == *duel && taken(entry) && !entry.parked)
             .ok_or(format!("duel {duel} does not wait"))?;
         if *save {
-            if entry.keep || entry.follow {
-                return Err(format!("duel {duel}: a duel whose decisions are kept is not saved"));
+            if entry.follow {
+                return Err(format!("duel {duel}: a duel that follows its cards is not saved"));
             }
             entry.saved = Some(entry.episode.save().map_err(|e| format!("duel {duel}: {e}"))?);
         }
@@ -315,7 +316,8 @@ fn round<'a>(
         if outside.is_some() {
             return Err(format!("duel {duel}: a pool's duels seat no outside program"));
         }
-        if entry.keep {
+        // What a duel plays on from a decision it saved is not kept.
+        if entry.keep && entry.saved.is_none() {
             for sample in &samples {
                 report.samples.push(shown(environment, entry, sample, None)?);
             }
@@ -630,8 +632,11 @@ impl Pool {
     /// own, and comes in the round's `finished` as kept
     /// ([`Finished::parked`]); a later save point takes the place of an
     /// earlier one.  Until its save point goes, its decisions are not shown
-    /// ([`Round::views`]): they are a search's.  A duel whose decisions are
-    /// kept is not saved.
+    /// ([`Round::views`]): they are a search's, or the branches of a duel
+    /// whose decisions are kept, which keeps none of them (their row is -1),
+    /// nor the decisions it observes; the decision saved is kept as it came,
+    /// and what the duel plays once its save point goes, as before.  A duel
+    /// that follows its cards is not saved.
     pub fn save(&mut self, duel: usize) -> Result<()> {
         if !self.waits(duel) || self.stopping.contains(&duel) {
             return Err(format!("duel {duel} does not wait for an answer"));

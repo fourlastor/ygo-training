@@ -546,6 +546,27 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--branch-share",
+        type=float,
+        default=0.0,
+        help=(
+            "the share of the learner's first decisions of a transaction, of the kinds a "
+            "search judges, whose every answer is played on a turn in the duel's own world, "
+            "each answer's score then moved by its lead over the first choice there "
+            "(experiments/2026-12-17-every-answer-a-turn-on.md; duels in flight only; "
+            "default: 0, none)"
+        ),
+    )
+    parser.add_argument(
+        "--branch-weight",
+        type=float,
+        default=1.0,
+        help=(
+            "the weight of the branched decisions' term beside PPO's policy loss, as a "
+            "transaction's (default: 1)"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold-decay",
         type=float,
         nargs=3,
