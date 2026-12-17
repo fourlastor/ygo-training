@@ -154,6 +154,17 @@ mistakes the lineage makes, and does it pay for its plays?
   (`tests/test_branches.py`).
 - **No branches.** With p at 0 the update is the recipe's, and the pool's duels stay the bench's
   (`tests/test_environment.py`).
+- **The pushes up and down, in a network.** On the development machine, the entropy arm's ring
+  at 4,000 taken on 40 updates at a share of 2%, played twice from the same start and alike update
+  for update: within the answers pushed up and within those pushed down, each with a baseline of
+  its own, a gap moved 0.117 ± 0.013 and 0.100 ± 0.008 an update for each unit of its push, not
+  told apart (0.017 ± 0.017). The pushes were alike in size (0.45 and 0.44 on average) and in
+  number (31% and 32% of the pairs, 30% held at the floor). The pairs at the decisions not
+  branched, read against the network's first choice of the moment, the greatest of its scores,
+  rose 0.053 an update, as the branched pairs given no push did (0.061; held at the floor or with
+  no lead); the pushed pairs' baselines were near nought (0.007 and 0.000). Read through nought
+  from the others' move, the pushes up seemed to move a third as far as those down (0.058 against
+  0.170): a baseline, not the pushes, told them apart.
 - **The start's own search.** The entropy arm at 4,000 is searched by the agreed screen on
   `quickdraw-plant`'s 514 deals against batch seven held, its duels recorded, for the reading of its
   mistakes. A screened search of 8,000 took under an hour on the development machine.
@@ -200,8 +211,9 @@ Told beside, without a mark:
     lands on every answer read at once; whether more worlds a decision are needed is decided from
     it, each costing as much again;
   - the gaps of the branched answers to the first choice before each update and after it: the move
-    towards each push, beside the move of the gaps at as many first decisions of the same kinds not
-    branched;
+    for each unit of a push within the pushes up and within those down, each with a baseline of its
+    own (`branch_moved_up_slope`, `branch_moved_down_slope`), beside the move of the gaps at as
+    many first decisions of the same kinds not branched;
   - the chance the network gives the answers 5 or more under the first choice, at the first
     decisions of the kinds branched: in each update for the arm, and at the decisions the start's
     search kept for the arm and the control at 5,000, 6,000 and 8,000;
