@@ -358,6 +358,15 @@ smaller effect needs runs of more seeds.
    - **The bonus alone, read on 2026-12-16.** It kept pace with the pair and did not pass it,
      and the threshold adds nothing beside it: an arm with a decay, should one be run, decays
      the bonus; the threshold's schedule stays, unused.
+   - **Every answer played a turn on (agreed on 2026-12-17).** At a share of the learner's
+     first decisions of a transaction, every answer is played on in the duel's own world to
+     the seat's first decision a turn on, and its score moved against the first choice's by
+     its lead there, beside PPO's update (`train --branch-share`,
+     [its record](../experiments/2026-12-17-every-answer-a-turn-on.md)). It moves answers
+     the network almost never plays by their value, where the floor forces play on them. Its
+     arm goes on from the entropy arm's ring at 4,000 updates to 8,000, against that ring's
+     own; over by twice the error of one run against one (between twice and three times,
+     confirmed by a second run), it joins gen 3's recipe.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
