@@ -1,10 +1,11 @@
 """Answers played on from decisions planned in advance, in place, as the network search plays its
 answers on (`Pool::save` and `Pool::resume` in crates/ygo-env), none from the deal: the plays of
-`tools/winnable_duels.py` and `tools/exploiter_departures.py`.
+`tools/winnable_duels.py`, `tools/exploiter_departures.py` and `tools/pass_or_activate.py`.
 
 A game is first played to its end, its answers kept; the decisions to play on from are then known,
 each by its place among the game's answers (`cut`) and what the engine asked there. Every tool that
-plays a decision's answers on does it so (agreed on 2026-12-14).
+plays a decision's answers on does it so (agreed on 2026-12-14). Both seats play on at their
+first choices, or, where the plays are drawn, draw their answers from their networks' chances.
 """
 
 from __future__ import annotations
@@ -20,12 +21,20 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from network_search import ACTUAL, UNDEALT, first_choices, result, world_seed
+from network_search import ACTUAL, UNDEALT, first_choices, result, scores_of, world_seed
 
 # The pool's group the plays are made in: the first, or a pool's one group.
 GROUP = 0
 # The duels of a game its plays on from its decisions are shared out among, at most.
 COPIES = 8
+
+
+def draw_seed(seed: int, engine_answer: int, draw: int, step: int) -> int:
+    """The seed of the answer drawn at the `step`-th decision of a drawn play (both seats' counted
+    together, from 0), the draw `draw` played on from the decision at the engine's answer
+    `engine_answer` of the game dealt by `seed`: the same for every answer played on from that
+    decision, whatever is played beside it and however its calls are batched."""
+    return world_seed(world_seed(seed, engine_answer, draw), step, 0)
 
 
 def play_in_place(
@@ -37,6 +46,7 @@ def play_in_place(
     stats: Counter,
     copies: int = COPIES,
     group: int = GROUP,
+    drawn: bool = False,
 ) -> None:
     """Each of `plan` (a searched decision, an answer, a world) played on from its decision in
     place, as the network search plays an answer on (`Pool::save` and `Pool::resume` in
@@ -44,6 +54,11 @@ def play_in_place(
     going on as it would) and the answer given, then the searching checkpoint's seat and the held
     one's at their first choices to the end; its result for the searching seat kept under the
     answer and the world.
+
+    Where the plays are `drawn`, a play's world is a draw (0, 1, ...) in the game's own world:
+    nothing is dealt again, and after the answer given both seats draw their answers from their
+    networks' chances, each by its own seed (`draw_seed`), the same draws for every answer played
+    on from the decision. Its result is kept under the answer and the draw.
 
     A game's plays, in the order of its decisions, are dealt in turn to up to `copies` duels of it
     (fewer where the pool holds fewer with every game's at once), each the game played again by
@@ -85,9 +100,42 @@ def play_in_place(
     stats["duels"] += len(duels)
 
     def seed_of(task: dict[str, Any], world: int | None) -> int | None:
-        if world is ACTUAL:
+        if world is ACTUAL or drawn:
             return None
         return world_seed(int(games[task["game"]]["game"]["seed"]), task["engine_answer"], world)
+
+    def started(duel: dict[str, Any], play: tuple[dict[str, Any], int, int | None]) -> None:
+        duel["running"] = play
+        duel["drawn"] = 0
+
+    def answers_of(network: Any, round_: Any, rows: list[int]) -> Any:
+        """The answers of `rows` of a round: drawn where their duel plays a drawn play, at the
+        first choices otherwise (a duel played again to another decision goes on so to its end)."""
+        if not drawn:
+            return first_choices(network, round_.arrays, rows, device)
+        if not rows:
+            return np.zeros(0, dtype=np.int64)
+        import torch
+
+        from ygo_training.inference import _sample_with_seeds
+
+        scores = scores_of(network, round_.arrays, np.asarray(rows, dtype=np.int64), device)
+        answers = scores.argmax(-1)
+        drawing, seeds = [], []
+        for at, row in enumerate(rows):
+            duel = by_number[int(round_.duel[row])]
+            if duel["running"] is None:
+                continue
+            task, _, draw = duel["running"]
+            seed = int(games[duel["game"]]["game"]["seed"])
+            seeds.append(draw_seed(seed, task["engine_answer"], int(draw), duel["drawn"]))
+            duel["drawn"] += 1
+            drawing.append(at)
+        if drawing:
+            picked = _sample_with_seeds(torch.from_numpy(scores[drawing]), seeds, 1.0)
+            answers[drawing] = picked.numpy()
+        stats["drawn"] += len(drawing)
+        return answers
 
     def unplayed(duel: dict[str, Any]) -> int:
         """A duel's plays it did not come to, or did not end: no result."""
@@ -127,7 +175,7 @@ def play_in_place(
             if duel["queue"]:
                 task, answer, world = duel["queue"].popleft()
                 pool.resume(number, answer, seed_of(task, world))
-                duel["running"] = (task, answer, world)
+                started(duel, (task, answer, world))
             elif duel["cuts"]:
                 cut = duel["cut"]
                 pool.resume(number, games[duel["game"]]["answers"][cut], None, release=True)
@@ -170,7 +218,7 @@ def play_in_place(
                     if seed is not None:
                         pool.deal(number, seed)
                     chosen[row] = answer
-                    duel["running"] = (task, answer, world)
+                    started(duel, (task, answer, world))
                     duel["cut"] = cut
                     continue
                 # Played again to another decision: its plays have no result, and it goes on at
@@ -180,8 +228,8 @@ def play_in_place(
             seat = int(game["game"]["learner_player"])
             (own if int(round_.player[row]) == seat else theirs).append(row)
         stats["decisions"] += rows
-        chosen[own] = first_choices(model, round_.arrays, own, device)
-        chosen[theirs] = first_choices(held, round_.arrays, theirs, device)
+        chosen[own] = answers_of(model, round_, own)
+        chosen[theirs] = answers_of(held, round_, theirs)
         if not going and not letting_go:
             if rows:
                 raise SystemExit(f"{rows} decisions of duels played on that ended")
