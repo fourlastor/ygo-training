@@ -8,7 +8,7 @@ network and its input. Agreed the same day: both arms as proposed, the kept view
 counted as a cost beside its cost at play (read before its arm), and the two invariants below.
 
 **Last updated:** 2026-12-17 (proposed); 2026-12-17 (agreed, the kept view's cost in speed
-counted); 2026-12-18 (both arms built; readings 1 and 2)
+counted); 2026-12-18 (both arms built; readings 1 and 2; the head's probe)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -317,3 +317,17 @@ built:
   +0.19% ± 0.25% (each error from the spread of the four blocks' pairs). Both are under 1% by
   twice their error: by the rule agreed, the kept view costs nothing in speed, and `kept` is
   decided at play (reading 3).
+- **The head's probe** (2026-12-18): from the entropy arm's network at 4,000 updates, 50 updates
+  of one run alone on the arm's recipe with the head beside at a weight of 0, then 50 without it
+  from the same training seed, on the development machine; the two runs' losses the same at every
+  update, so the network learned as without the head. At each update's first minibatch, the
+  policy loss's gradient's norm over the head's at a weight of 1: a median of 0.210 (0.261 over
+  the first half of the updates, 0.173 over the second; from 0.108 to 4.83), the two gradients'
+  cosine -0.001. The arm's weight, a quarter of the median: **W = 0.0525**.
+  - The head's loss: 3.29 hidden cards a decision, 14.45 a decision over the first half and 14.19
+    over the second, 4.39 and 4.31 a card against 6.48 for an even guess over its 649 entries;
+    a card of the hand 4.83 and 4.70, a face-down monster 3.73 and 3.57, a face-down Spell or
+    Trap 3.45 and 3.35.
+  - Its cost: an update 10.20 s with it against 9.37 s without, +8.8%; play 4.38 s against 4.30
+    s, +1.9%, the hidden cards told beside each decision; the learner's update 4.00 s against
+    3.26 s, +22.6%.

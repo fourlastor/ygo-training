@@ -127,6 +127,8 @@ smaller effect needs runs of more seeds.
    - **Built on 2026-12-18**: its targets from the pool beside each decision (a setup's
      `hidden`), held over 200 duels each way; `train --belief-head`, kept beside a checkpoint
      and handed on by a ring; its weight fixed by a probe of 50 updates before the arm.
+   - **Probed on 2026-12-18**: the head's gradient a quarter of the policy loss's, W = 0.0525;
+     it adds 8.8% to an update's time (play 1.9%, the learner's update 22.6%).
    - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
      seat's view alone. The names a seat gives, from its guesses of the other player's
      hand and Deck: a card that names one would be trained on and played legally (30).
