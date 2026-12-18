@@ -7,7 +7,9 @@ network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-17 (`rows` at 8,000: not told apart; agreed, a row each is gen 3's
+**Last updated:** 2026-12-18 (`rows` at 16,000: −0.59 points from the entropy arm, ± 0.75
+with the error of one run against one, not told apart: gen 3 takes a row each, as agreed);
+2026-12-17 (`rows` at 8,000: not told apart; agreed, a row each is gen 3's
 where it is not told apart at 16,000, the halves kept only where it costs); 2026-12-16 (before
 `rows` ran: read alone with the error of one run against
 one, agreed once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000
@@ -143,6 +145,39 @@ its error by the slope. Its exploiters are made as seed B's, at its confirmed ma
   are (`tools/export_checkpoint.py` refuses format 17 as built).
 - *16M told apart*: per duel. Its hours are read beside it (5), and the decision weighs
   them.
+
+### `rows` at 16,000 (read on 2026-12-18)
+
+`rows` less the entropy arm, its answers at their first choice, pairing by pairing on the
+same deals, in points of winning chance, ± the games' standard error
+(`analysis/gen-3/from-nothing/arms_play.py rows`):
+
+| Updates | Pilots | Batch seven | Student | Champions | Lists | Each suite alike |
+|---|---|---|---|---|---|---|
+| 500 | −0.97 ± 0.77 | +0.00 ± 0.66 | +0.28 ± 0.64 | −0.41 ± 0.63 | +0.40 ± 0.47 | −0.14 ± 0.29 |
+| 1,000 | +1.12 ± 0.74 | −0.39 ± 0.67 | +0.26 ± 0.69 | −0.02 ± 0.63 | −0.74 ± 0.51 | +0.05 ± 0.29 |
+| 2,000 | +0.74 ± 0.78 | +0.15 ± 0.71 | +0.06 ± 0.71 | −0.76 ± 0.76 | +1.54 ± 0.53 | +0.35 ± 0.32 |
+| 4,000 | +0.91 ± 0.77 | −0.95 ± 0.73 | −1.64 ± 0.71 | +1.36 ± 0.75 | −0.36 ± 0.53 | −0.14 ± 0.31 |
+| 8,000 | −0.87 ± 0.76 | −0.76 ± 0.70 | −0.99 ± 0.73 | −0.80 ± 0.77 | −0.06 ± 0.52 | −0.70 ± 0.31 |
+| 16,000 | −0.15 ± 0.68 | −0.87 ± 0.74 | −0.80 ± 0.73 | −1.47 ± 0.80 | +0.36 ± 0.52 | −0.59 ± 0.31 |
+
+- **Verdict: not told apart.** With the spread of runs, each suite alike carries ± 0.74 to
+  0.75 at every point: −0.59 ± 0.75 at 16,000, within its error at every point. The halves
+  would have stayed only at some −1.5 or below; so gen 3 takes a row each, as agreed on
+  2026-12-17. No gain is claimed, and none needs a second seed before it is taken.
+- **Against batch seven** at 16,000: `rows` 43.4% ± 1.2 (−46 ± 9 Elo), the entropy arm
+  44.3% ± 1.2 (−40 ± 9). Their marks are the same: the pilots reached at 2,000 and passed at
+  4,000; neither has reached gen 1 nor gen 2's student or champions.
+- **Drawn answers, beside, without a verdict:** +0.06 ± 0.37 at 4,000, +1.05 ± 0.39 at
+  8,000 and +0.71 ± 0.38 at 16,000, each suite alike (± 0.78 with the spread of runs).
+- **Exploitability** was measured for neither arm: their exploiters were not made.
+- **What it costs:** nothing told. Over each ring's 16,000 updates, an update took 18.8 s
+  on average against the entropy arm's 18.3, of which play 9.8 s against 9.4 (74,322
+  decisions an update against 72,958), the learner's pass 4.0 s in both and the ring's wait
+  1.4 against 1.5; the card's memory at its peak 0.86 GB against 0.81. A third of the
+  weights (2.37M against 7.24M) buys no speed: the two differ only in the identity's table,
+  a lookup either way.
+- Taken, a row each needs the exporter extended to format 17 before a client seats it.
 
 ## What it costs
 

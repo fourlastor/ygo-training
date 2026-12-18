@@ -617,6 +617,9 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       where it plays worse by twice the error of one run against one or more (between twice
       and three times, confirmed by a second seed). The exporter refuses format 17 as built,
       and is extended when gen 3 takes it.
+    - **Read on 2026-12-18: taken.** At 16,000, −0.59 ± 0.75 points from the entropy arm,
+      each suite alike with the spread of runs, not told apart at any point, at the same cost
+      in time and memory.
     - A start carries over: each card's row begins as its two halves side by side, so the
       network plays as its start does when it begins, and only the sharing differs.
     - A change of the network, not of the input. Read from nothing, as gen 3 starts (27).
