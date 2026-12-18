@@ -3289,7 +3289,10 @@ played in person, each event as the site serves it (a request a second).
 `stage` writes each list as `tl-NNNNN.ydk`, by its record's number in the
 collection and then by the site's number of the deck, with `lists.tsv`
 beside them: event, date, placing and source page, no player's name (both
-sources name players: they stay outside the repository). It keeps the lists
+sources name players: they stay outside the repository). The lists themselves
+are committed as staged, in `data/decks/tournament-lists-2011`, held to the
+folder staged on the machine by `tests/test_tournament_lists.py`; `lists.tsv`
+stays outside. `stage` keeps the lists
 that are whole, that the engine plays, that are distinct from every list
 before them once printings are read as their cards, that placed at an
 official event played in person, and that hold no card that names a card:

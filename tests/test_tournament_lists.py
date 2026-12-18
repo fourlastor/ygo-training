@@ -1,9 +1,11 @@
 """`tools/tournament_lists.py`: the tournament lists a network from nothing trains on, staged
-under neutral names, and the suites it is read on."""
+under neutral names, and the suites it is read on; the lists committed as staged, naming no one,
+and the same as those staged on the machine."""
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -21,6 +23,10 @@ DARK_MAGICIAN_PRINTING = 46986409  # another printing of it
 MONSTER_REBORN = 83764718
 MIND_CRUSH = 15800838  # names a card
 UNKNOWN = 1  # no card of the database
+# The lists the run from nothing trains on, committed as staged, and where they are staged.
+COMMITTED = Path(__file__).resolve().parents[1] / "data/decks/tournament-lists-2011"
+STAGED = Path.home() / "ygo-training/tournament-lists-2011"
+MADE_BY = re.compile(r"#created by tools/tournament_lists\.py from (deck-\d{5}|duelingmeta-\d+)")
 
 
 def record(number: int, main: dict[int, int], extra: dict[int, int] | None = None, **told) -> dict:
@@ -296,3 +302,28 @@ def test_fetch_keeps_the_circuits_events_of_the_period(tmp_path: Path) -> None:
         "event-SJCNSH10.json",
         "event-YCSPROV11.json",
     ]
+
+
+def test_the_committed_lists_name_no_one() -> None:
+    """Each committed list holds its Deck's passcodes, its sections and the line that tells what
+    made it, in plain ASCII: nothing of its player. Each is whole."""
+    lists = sorted(COMMITTED.glob("*.ydk"))
+    assert len(lists) == 613
+    for path in lists:
+        assert re.fullmatch(r"tl-\d{5}\.ydk", path.name)
+        lines = path.read_text(encoding="ascii").splitlines()
+        assert sum(bool(MADE_BY.fullmatch(line)) for line in lines) == 1, path.name
+        assert all(
+            line.isdigit() or line in ("#main", "#extra", "!side") or MADE_BY.fullmatch(line)
+            for line in lines
+        ), path.name
+        listed = tool.load_list(path)
+        assert 40 <= len(listed["main"]) <= 60 and len(listed["extra"]) <= 15, path.name
+        assert not listed["side"], path.name
+
+
+@pytest.mark.skipif(not STAGED.is_dir(), reason="no lists staged on this machine")
+def test_the_lists_staged_are_the_committed_ones() -> None:
+    staged = {path.name: path.read_bytes() for path in STAGED.glob("tl-*.ydk")}
+    committed = {path.name: path.read_bytes() for path in COMMITTED.glob("tl-*.ydk")}
+    assert staged == committed

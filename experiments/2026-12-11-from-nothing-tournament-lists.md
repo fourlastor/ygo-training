@@ -7,17 +7,16 @@
 decks proposed on 2026-12-10. Its measure and its deciding reading were agreed on 2026-12-10,
 the rest of its design on 2026-12-11.
 
-**Last updated:** 2026-12-12 (agreed and built; DuelingMeta's top cuts added; the search's
-reading added; past selves, confirmed marks, Elo, drawn answers and exploiters added before
-the run, agreed on 2026-12-12; the search's reading on seed B too, at 16,000, agreed on
-2026-12-12 once seed B had made 4,000 updates; what follows a costly sureness, the floor and
-a larger entropy bonus, agreed the same day; L by the gap to the first choice told beside L
-and F, added the same day; seed A held, agreed the same day, until
-[the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search
-have read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had
-read; the lists neither side trained on read beside the others, agreed the same day; seed B's
-readings to 16,000 recorded, and its search read, on 2026-12-14: F 81.8% against the
-champion's 72.3%)
+**Last updated:** 2026-12-18 (the lists committed as staged); 2026-12-12 (agreed and built;
+DuelingMeta's top cuts added; the search's reading added; past selves, confirmed marks, Elo,
+drawn answers and exploiters added before the run, agreed on 2026-12-12; the search's reading on
+seed B too, at 16,000, agreed on 2026-12-12 once seed B had made 4,000 updates; what follows a
+costly sureness, the floor and a larger entropy bonus, agreed the same day; L by the gap to the
+first choice told beside L and F, added the same day; seed A held, agreed the same day, until
+[the pass lever from nothing](2026-12-12-pass-lever-from-nothing.md) and seed B's search have
+read; seed A not made on this recipe, agreed on 2026-12-13 once the dials of sureness had read;
+the lists neither side trained on read beside the others, agreed the same day; seed B's readings
+to 16,000 recorded, and its search read, on 2026-12-14: F 81.8% against the champion's 72.3%)
 
 **Held (agreed on 2026-12-12):** seed A does not begin until the pass lever from nothing and
 seed B's network search have read: whether the chain windows with nothing to answer make a
@@ -109,6 +108,9 @@ The question:
   - Every list is staged with no player's name and read through `YGO_EXTRA_DECKS`. Each
     seat draws any list alike: the field of those events as played. The lists nearest the
     pool's Quickdraw Plant are 103 of the 613 (17%).
+  - The lists themselves are committed as staged in `data/decks/tournament-lists-2011` since
+    2026-12-18, the same files on both machines (`tests/test_tournament_lists.py`);
+    `lists.tsv` and the sources, which name players, stay outside the repository.
 - **Network**: 7M, batch seven's shape (mean-pool, format 15), built from nothing
   (`train --init-seed`).
 - **Self-play, with its past selves.** Every duel is the learner against itself, both seats
