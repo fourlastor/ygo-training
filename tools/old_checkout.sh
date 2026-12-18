@@ -32,5 +32,9 @@ git -c protocol.file.allow=always \
   git submodule init > /dev/null
 )
 git submodule status --recursive
-cargo build --release
+# Built in its own target folder: where a machine's cargo shares one build folder among
+# its projects (build.build-dir), two checkouts of this workspace share its crates' builds,
+# each judged fresh by the times of its files alone, so that a checkout built after this
+# one could link this revision's crates, as kept-speed.sh's did on 2026-12-18.
+CARGO_BUILD_BUILD_DIR="$PWD/target" cargo build --release
 uv sync --frozen --offline
