@@ -289,6 +289,35 @@ built:
   updates, of the policy loss's gradient's norm over the head's. Beside it, the head's cost: the
   time an update takes with it against without. The arm: `ARMS=belief BELIEF_WEIGHT=W
   ENTROPY=0.03` (`experiments/commands/from-nothing-arms.sh`), the head begun anew.
+- **Reading 3's side reading**, fixed before it runs (2026-12-18,
+  `experiments/commands/kept-read.sh`, `tools/kept_read.py`): the kept arm's network at 4,000
+  updates against itself at its first choice on 2,000 of the readings' deals (seed 2012), each deal
+  played in two pools at once, the seats shown their kept view in one and the view as now in the
+  other, each seat with its own questions, trail and history. Both are given the answer chosen
+  from the kept view, carried to the other pool as what it is (its kind, its card's place and
+  side, its members), not by its number: the two seats can be offered different answers, as a
+  command given at the same position earlier in the turn is not offered again, and the position
+  is the view the seat is shown. A duel where the answer is not offered in the view as now, or
+  where the two pools are then asked different questions, is followed apart from there and no
+  longer read. At each decision read where the two views differ: whether the first choice from
+  the view as now is another, and half the sum of the two distributions' differences over the
+  answers; by kind of decision and by span of turns. Beside it, the same of the entropy arm's
+  network at 4,000, never shown the kept identities. Where the two views are the same, the two
+  first choices are counted apart: none, on the tool's trial (68 deals, the entropy arm's network).
+- **Reading 5's measure**, fixed before it runs (2026-12-18, `experiments/commands/belief-read.sh`,
+  `tools/belief_read.py`): the belief arm's network at 4,000, 8,000 and 16,000 updates, its head
+  beside, on 2,000 duels of the run's own dealing (its lists and pairs, against itself at its first
+  choice, its past selves left out), from rollouts of its schedule it never reaches (from the index
+  1,000,000): each hidden card's cross-entropy under the head's distribution for its group, beside
+  two guesses that read nothing, each card's share of the copies in the run's lists, and that share
+  among the cards that can be where the card lies (the Main Deck's for the hand, the monsters' for a
+  face-down monster, the Spells' and Traps' for a face-down Spell or Trap); by group and by span of
+  turns. The gradients: over the ring's four runs' metrics, the medians of the policy loss's
+  gradient's norm over the head's and of their cosine, by spans of 500 of the learner's updates.
+  Held duels of the run's own lists, as the head guesses among their cards: on the readings' deals,
+  of the pool's decks, the probe's head read worse than an even guess. On the run's own, its 50
+  updates gave 4.25 a card on 100 held duels against 4.31 in its training, the lists' shares 5.50
+  and the shares where the card lies 4.98.
 
 ## Read
 
