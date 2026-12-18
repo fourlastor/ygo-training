@@ -618,6 +618,23 @@ pub unsafe extern "C" fn ygo_pool_batch_labels(pool: *const Pool, rows: *const u
     })
 }
 
+/// The other player's cards the kept decisions of `rows` do not show, as
+/// [`Pool::batch_hidden`] gives them; null on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`]; `rows` holds `count` numbers.
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_batch_hidden(pool: *const Pool, rows: *const u64, count: usize) -> *mut Tensors {
+    guarded(std::ptr::null_mut(), || {
+        let pool = pool.as_ref().ok_or("pool is null")?;
+        if rows.is_null() || count == 0 {
+            return Err("cannot batch an empty list of decisions".into());
+        }
+        let batch = pool.batch_hidden(std::slice::from_raw_parts(rows, count))?;
+        Ok(Box::into_raw(Box::new(Tensors::new(batch))))
+    })
+}
+
 /// How many decisions a pool keeps; -1 on failure.
 ///
 /// # Safety

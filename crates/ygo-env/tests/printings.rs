@@ -155,6 +155,7 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             whole: false,
             whole_deck: 0,
             follow: false,
+            hidden: false,
         };
         let mut episode = environment.start(&setup).unwrap();
         loop {

@@ -129,6 +129,12 @@ def _load(path: str) -> ctypes.CDLL:
         ctypes.c_size_t,
     ]
     lib.ygo_pool_batch_labels.restype = ctypes.c_void_p
+    lib.ygo_pool_batch_hidden.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_uint64),
+        ctypes.c_size_t,
+    ]
+    lib.ygo_pool_batch_hidden.restype = ctypes.c_void_p
     lib.ygo_pool_kept.argtypes = [ctypes.c_void_p]
     lib.ygo_pool_kept.restype = ctypes.c_int64
     lib.ygo_pool_forget.argtypes = [ctypes.c_void_p]

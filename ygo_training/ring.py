@@ -32,6 +32,11 @@ writes in the folder the round it has just made, and every run stops once
 it has made that round. A run that began the next round's games stops
 without making that update (`RingStopped`).
 
+What learns beside the network with an optimizer of its own is handed on
+with it where the trainer names it (`Beside`): the head that guesses the
+other player's hidden cards (`ygo_training/belief_head.py`), its weights and
+Adam's moments under its name in the same file.
+
 Each update's row tells the learner's pass it was in its launch
 (`ring_pass`), how long the run waited for its turn (`ring_wait_seconds`),
 what taking the weights took (`ring_seconds`) and handing them on
@@ -41,6 +46,7 @@ what taking the weights took (`ring_seconds`) and handing them on
 from __future__ import annotations
 
 import time
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +58,11 @@ import torch
 CARDS = "card_trained"
 # Where the round a ring stops after is written.
 STOP = "stop"
+
+
+# What learns beside the network and is handed on with it: its name, its
+# weights and its optimizer.
+Beside = tuple[str, torch.nn.Module, torch.optim.Optimizer]
 
 
 class RingStopped(Exception):
@@ -115,10 +126,16 @@ class Ring:
         """The learner's pass that is this run's next, in the launch."""
         return self.made * self.count + self.replica
 
-    def before(self, model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> dict[str, float]:
+    def before(
+        self,
+        model: torch.nn.Module,
+        optimizer: torch.optim.Optimizer,
+        beside: Sequence[Beside] = (),
+    ) -> dict[str, float]:
         """Before a pass: the weights, moments and counts of steps the
-        learner's pass before it left. The launch's first pass begins from
-        the run's own, which every run of a launch begins with."""
+        learner's pass before it left, and those of what learns ``beside``
+        it. The launch's first pass begins from the run's own, which every
+        run of a launch begins with."""
         number = self.number()
         told = {"ring_pass": float(number), "ring_wait_seconds": 0.0, "ring_seconds": 0.0}
         if number == 0:
@@ -134,8 +151,22 @@ class Ring:
             time.sleep(0.005)
         told["ring_wait_seconds"] = time.perf_counter() - waited
         started = time.perf_counter()
-        with np.load(path) as handed:
-            self._take(model, optimizer, {name: handed[name] for name in handed.files})
+        with np.load(path) as loaded:
+            handed = {name: loaded[name] for name in loaded.files}
+        self._take(model, optimizer, handed)
+        for name, module, its_optimizer in beside:
+            prefix = f"{name}-"
+            if f"{prefix}weights" not in handed:
+                raise ValueError(f"The pass before this run's hands on no {name}")
+            self._take(
+                module,
+                its_optimizer,
+                {
+                    key[len(prefix) :]: value
+                    for key, value in handed.items()
+                    if key.startswith(prefix)
+                },
+            )
         # Read by this run alone.
         path.unlink()
         told["ring_seconds"] = time.perf_counter() - started
@@ -186,10 +217,36 @@ class Ring:
                     torch.from_numpy(handed["cards"]).to(getattr(model, CARDS).device)
                 )
 
-    def after(self, model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> dict[str, float]:
+    def after(
+        self,
+        model: torch.nn.Module,
+        optimizer: torch.optim.Optimizer,
+        beside: Sequence[Beside] = (),
+    ) -> dict[str, float]:
         """After a pass: its weights, moments and counts of steps handed to
-        the next run, and with them the cards the learner was trained on."""
+        the next run, and with them the cards the learner was trained on and
+        what learns ``beside`` it."""
         started = time.perf_counter()
+        arrays = self._laid(model, optimizer)
+        cards = getattr(model, CARDS, None)
+        if cards is not None:
+            arrays["cards"] = cards.cpu().numpy()
+        for name, module, its_optimizer in beside:
+            arrays.update(
+                {f"{name}-{key}": value for key, value in self._laid(module, its_optimizer).items()}
+            )
+        number = self.number()
+        self.directory.mkdir(parents=True, exist_ok=True)
+        partial = self.directory / f"pass-{number:09d}.part.npz"
+        np.savez(partial, **arrays)
+        partial.rename(self._path(number))
+        self.made += 1
+        return {"ring_handed_seconds": time.perf_counter() - started}
+
+    @staticmethod
+    def _laid(model: torch.nn.Module, optimizer: torch.optim.Optimizer) -> dict[str, np.ndarray]:
+        """The weights a ring hands on, Adam's two moments of each and its
+        count of steps, as the arrays of a pass."""
         held = weights(model)
         states = [optimizer.state.get(weight) or {} for weight in held]
         with torch.no_grad():
@@ -213,16 +270,7 @@ class Ring:
         arrays["steps"] = np.array(
             [float(state["step"]) if state else -1.0 for state in states], dtype=np.float64
         )
-        cards = getattr(model, CARDS, None)
-        if cards is not None:
-            arrays["cards"] = cards.cpu().numpy()
-        number = self.number()
-        self.directory.mkdir(parents=True, exist_ok=True)
-        partial = self.directory / f"pass-{number:09d}.part.npz"
-        np.savez(partial, **arrays)
-        partial.rename(self._path(number))
-        self.made += 1
-        return {"ring_handed_seconds": time.perf_counter() - started}
+        return arrays
 
     def stopped(self) -> int | None:
         """The round of the launch the ring stops after, where it is asked to."""

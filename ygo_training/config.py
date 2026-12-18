@@ -462,6 +462,15 @@ class TrainerConfig:
     # The head as a probe left it (`tools/card_head.py probe`), for a run
     # that begins one: anew where none is named.
     card_head_begun: str | None = None
+    # A head that guesses the other player's hidden cards, in training only
+    # (`ygo_training/belief_head.py`, experiments/2026-12-17-kept-cards-and-
+    # belief-head.md): where it is on, the other player's cards each decision
+    # kept does not show are told beside it, and the head is taught in PPO's
+    # own minibatches, the gradient it gives the network at
+    # `belief_head_weight` beside PPO's (the head itself learns as much
+    # whatever the weight; at 0 the network learns as without it).
+    belief_head: bool = False
+    belief_head_weight: float = 1.0
     # The run as one of `ring_of` runs of one recipe that make their passes
     # in turn, one learner among them (`ygo_training/ring.py`): its place
     # `ring_replica`, the folder they share `ring_dir`, a new one each
@@ -912,7 +921,8 @@ class TrainerConfig:
                 raise ValueError("the runs of a ring share a folder: ring_dir")
             if self.ring_wait <= 0.0:
                 raise ValueError("ring_wait must be positive")
-            # What else learns has an optimizer of its own, which no run hands on.
+            # What else learns has an optimizer of its own, which no run hands
+            # on: but the head that guesses the hidden cards (`Ring.after`).
             if self.critic or self.card_head:
                 raise ValueError("a ring hands on the network alone: no critic, no card head")
         elif self.ring_replica or self.ring_dir or self.ring_ahead:
@@ -926,3 +936,14 @@ class TrainerConfig:
                 raise ValueError("the head's labels come of an update's games played to their end")
             if self.imitation_only_updates or self.teacher_imitation_weight:
                 raise ValueError("the head that learns how cards work is taught in updates of PPO")
+        if self.belief_head_weight < 0.0:
+            raise ValueError("belief_head_weight must be non-negative")
+        if self.belief_head:
+            if self.card_head:
+                raise ValueError(
+                    "a run teaches one head beside the network: the card head or the belief head"
+                )
+            if self.imitation_only_updates or self.teacher_imitation_weight:
+                raise ValueError(
+                    "the head that guesses the hidden cards is taught in updates of PPO"
+                )

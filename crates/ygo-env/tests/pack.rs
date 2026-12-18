@@ -42,6 +42,7 @@ fn decisions(environment: &Environment, games: u64) -> Vec<View> {
             whole: false,
             whole_deck: 0,
             follow: false,
+            hidden: false,
         };
         let mut episode = environment.start(&setup).unwrap();
         loop {

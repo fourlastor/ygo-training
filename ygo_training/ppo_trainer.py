@@ -20,6 +20,8 @@ import torch
 from torch.profiler import record_function
 
 from . import copies, managed
+from .belief_head import PREFIX as BELIEF_PREFIX
+from .belief_head import BeliefHead
 from .card_head import PREFIX, CardHead
 from .card_rows import CardRows, database_codes, database_rows, parameter_count, whole_optimizer
 from .card_table import CardTable
@@ -36,7 +38,7 @@ from .checkpoints import (
 from .config import TrainerConfig
 from .critic import SightedCritic, drawn, transaction_roots
 from .distill_records import DistillRecord, RecordedPlay, Unasked
-from .environment import listed, pool
+from .environment import Environment, listed, pool
 from .frozen_play import FrozenPlay
 from .graphs import Graphs
 from .model import PolicyValueNet
@@ -68,6 +70,8 @@ CRITIC_CHUNK = 1024
 # The head that learns how cards work begins anew, and learns at the rate
 # the critic does, whatever the network's.
 CARD_HEAD_LEARNING_RATE = 3e-4
+# So does the head that guesses the other player's hidden cards.
+BELIEF_HEAD_LEARNING_RATE = 3e-4
 
 
 def parameter_groups(
@@ -471,6 +475,17 @@ class PpoTrainer(Trainer):
                 "learning_rate": CARD_HEAD_LEARNING_RATE,
                 "begun": config.card_head_begun,
             }
+        # The head that guesses the other player's hidden cards, where the
+        # run has one: made once the model is as the run begins
+        # (`begin_belief_head`).
+        self.belief_head: BeliefHead | None = None
+        self.belief_head_optimizer: torch.optim.Optimizer | None = None
+        self.belief_head_description: dict[str, Any] | None = None
+        if config.belief_head:
+            self.belief_head_description = {
+                "weight": config.belief_head_weight,
+                "learning_rate": BELIEF_HEAD_LEARNING_RATE,
+            }
         atexit.register(self.close)
 
     def _identity_codes(self) -> torch.Tensor | None:
@@ -589,16 +604,71 @@ class PpoTrainer(Trainer):
         self.policy_optimizer.card_head_weight = self.config.card_head_weight
         self.policy_optimizer.kept = self._kept_taught
 
+    def begin_belief_head(self, beside: Path | None = None) -> None:
+        """Make the run's head that guesses the other player's hidden cards,
+        where it has one (`TrainerConfig.belief_head`): begun anew, among the
+        cards of every list the run plays (`belief_cards`), or, for a run that
+        goes on, as it was kept beside the checkpoint ``beside``.  From here
+        an update's minibatches come with the hidden cards of their
+        decisions, and a ring hands the head on with the network."""
+        if not self.config.belief_head:
+            return
+        cards = self.belief_cards()
+        # Building it draws parameters: the generator is left where the
+        # learner's left it.
+        drawn_state = torch.get_rng_state()
+        head = BeliefHead(self.model, cards).to(self.device)
+        torch.set_rng_state(drawn_state)
+        optimizer = torch.optim.Adam(head.parameters(), lr=BELIEF_HEAD_LEARNING_RATE)
+        if beside is not None:
+            load_beside(beside, "belief-head", head, optimizer, map_location=self.device)
+        self.belief_head, self.belief_head_optimizer = head, optimizer
+        assert self.belief_head_description is not None
+        self.belief_head_description["cards"] = len(cards)
+        self.policy_optimizer.belief_head = head
+        self.policy_optimizer.belief_head_optimizer = optimizer
+        self.policy_optimizer.belief_head_weight = self.config.belief_head_weight
+        self.policy_optimizer.kept = self._kept_taught
+
+    def belief_cards(self) -> list[int]:
+        """The cards the head that guesses the hidden cards guesses among:
+        those of every list the run plays, the learner's and, where some of
+        its duels are against them, its opponents', in the order of their
+        codes.  Any other is one card to it."""
+        config = self.config
+        against = config.duels > config.self_play_duels
+        names = sorted({*config.learners, *(self.opponents if against else [])})
+        with Environment(self.root) as environment:
+            return sorted({code for name in names for code in environment.decklist(name)})
+
+    def _beside_ring(self) -> list[tuple[str, torch.nn.Module, torch.optim.Optimizer]]:
+        """What a ring hands on beside the network (`ring.Beside`)."""
+        if self.belief_head is None or self.belief_head_optimizer is None:
+            return []
+        return [("belief-head", self.belief_head, self.belief_head_optimizer)]
+
     def _kept_taught(self, rows: list[int]) -> dict[str, torch.Tensor]:
-        """Decisions kept in the pool as `_kept` gives them, with what became
-        of their cards beside them under `card_head.PREFIX`: what the head
-        that learns how cards work is taught, never what the network reads."""
+        """Decisions kept in the pool as `_kept` gives them, with what a head
+        beside the network is taught: what became of their cards under
+        `card_head.PREFIX`, or the other player's cards they do not show under
+        `belief_head.PREFIX`.  Never what the network reads."""
         batch = self._kept(rows)
         started = time.perf_counter()
-        labels = {
-            f"{PREFIX}{name}": torch.from_numpy(array)
-            for name, array in self._pool().labels(rows).items()
-        }
+        labels: dict[str, torch.Tensor] = {}
+        if self.card_head is not None:
+            labels.update(
+                {
+                    f"{PREFIX}{name}": torch.from_numpy(array)
+                    for name, array in self._pool().labels(rows).items()
+                }
+            )
+        if self.belief_head is not None:
+            labels.update(
+                {
+                    f"{BELIEF_PREFIX}{name}": torch.from_numpy(array)
+                    for name, array in self._pool().hidden(rows).items()
+                }
+            )
         self._kept_seconds += time.perf_counter() - started
         if self.device != "cpu":
             labels = {name: copies.moved(value, self.device) for name, value in labels.items()}
@@ -803,6 +873,7 @@ class PpoTrainer(Trainer):
                 follow=follow,
                 seat=self._learner_seat(),
                 past_selves=self.past_selves,
+                hidden=self.config.belief_head,
             )
         )
 
@@ -837,6 +908,7 @@ class PpoTrainer(Trainer):
                 seat=self._learner_seat(),
                 past_selves=self.past_selves,
                 branch_share=self.config.branch_share,
+                hidden=self.config.belief_head,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with
@@ -1125,6 +1197,10 @@ class PpoTrainer(Trainer):
         optimizer = self.policy_optimizer.card_head_optimizer
         if self.card_head is not None and optimizer is not None:
             write_beside(checkpoint, "card-head", self.card_head, optimizer, step)
+        if self.belief_head is not None and self.belief_head_optimizer is not None:
+            write_beside(
+                checkpoint, "belief-head", self.belief_head, self.belief_head_optimizer, step
+            )
         (save if finish else write)(
             checkpoint,
             self.model,
@@ -1249,7 +1325,7 @@ class PpoTrainer(Trainer):
                 self.policy_optimizer.prepare(trajectories)
                 metrics["ring_prepare_seconds"] = time.perf_counter() - prepare_started
             # The pass begins where the learner's last one ended, another run's.
-            metrics.update(self.ring.before(self.model, self.optimizer))
+            metrics.update(self.ring.before(self.model, self.optimizer, self._beside_ring()))
         update_started = time.perf_counter()
         self.policy_optimizer.begin_update(step)
         with record_function(PASS):
@@ -1263,7 +1339,7 @@ class PpoTrainer(Trainer):
         if self.ring is not None:
             # Handed on as soon as the pass is made, the cards it was trained on
             # with it: the next run's pass waits for it.
-            metrics.update(self.ring.after(self.model, self.optimizer))
+            metrics.update(self.ring.after(self.model, self.optimizer, self._beside_ring()))
         metrics["board_representation"] = self.config.board_representation
         if self.config.leave_out:
             metrics["leave_out"] = list(self.config.leave_out)

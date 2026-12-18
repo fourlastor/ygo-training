@@ -50,6 +50,7 @@ fn setups(count: u64) -> Vec<Setup> {
                 whole: false,
                 whole_deck: 0,
                 follow: false,
+                hidden: false,
             }
         })
         .collect()

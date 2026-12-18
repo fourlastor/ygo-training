@@ -467,6 +467,7 @@ fn checks(duels: u64) -> Tally {
             whole: true,
             whole_deck: 0,
             follow: false,
+            hidden: false,
         };
         let mut episode = environment.start(&setup).unwrap();
         for player in 0..2 {

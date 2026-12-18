@@ -42,7 +42,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
-use crate::episode::{Environment, Episode, Event, Over, Saved, Setup};
+use crate::episode::{Environment, Episode, Event, Hidden, Over, Saved, Setup};
 use crate::follow::{Label, COUNTED};
 use crate::pack::{self, Array, Batch, Data, Packed};
 use crate::view::View;
@@ -74,6 +74,9 @@ struct Shown {
     /// The same decision with nothing hidden, where the duel's setup asks
     /// for it ([`Setup::whole`](crate::episode::Setup::whole)).
     whole: Option<Packed>,
+    /// The other player's cards it does not show, where its duel's setup asks
+    /// for them ([`Setup::hidden`](crate::episode::Setup::hidden)).
+    hidden: Vec<Hidden>,
 }
 
 /// A duel that ended in a round.
@@ -176,7 +179,7 @@ struct Running<'a> {
 
 /// A decision as the pool passes it on, and the same with nothing hidden
 /// where there is that.
-fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<&View>) -> Result<Shown> {
+fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<&View>, hidden: Vec<Hidden>) -> Result<Shown> {
     let packed = environment.pack(view).map_err(|e| format!("duel {}: {e}", entry.duel))?;
     let whole = whole.map(|whole| environment.pack(whole)).transpose().map_err(|e| format!("duel {}: {e}", entry.duel))?;
     // A duel playing on from a decision it saved is a search's, or a branch's
@@ -198,6 +201,7 @@ fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<
         follow: entry.follow,
         view: shown,
         whole,
+        hidden,
     })
 }
 
@@ -311,7 +315,7 @@ fn round<'a>(
         }
         let entry = &mut running[index];
         let duel = entry.duel;
-        let Event { samples, decision, whole, labels, outside, over, .. } =
+        let Event { samples, decision, whole, hidden, labels, outside, over, .. } =
             entry.episode.advance().map_err(|e| format!("duel {duel}: {e}"))?;
         if outside.is_some() {
             return Err(format!("duel {duel}: a pool's duels seat no outside program"));
@@ -319,7 +323,7 @@ fn round<'a>(
         // What a duel plays on from a decision it saved is not kept.
         if entry.keep && entry.saved.is_none() {
             for sample in &samples {
-                report.samples.push(shown(environment, entry, sample, None)?);
+                report.samples.push(shown(environment, entry, sample, None, Vec::new())?);
             }
             report.labels.extend(labels.into_iter().map(|label| (duel, label)));
         }
@@ -337,7 +341,7 @@ fn round<'a>(
             continue;
         }
         let waiting = decision.ok_or(format!("duel {duel} neither ended nor asked"))?;
-        report.waiting.push(shown(environment, entry, &waiting, whole.as_ref())?);
+        report.waiting.push(shown(environment, entry, &waiting, whole.as_ref(), hidden)?);
         index += 1;
     }
     Ok(report)
@@ -440,6 +444,9 @@ pub struct Pool {
     /// Beside each, the same decision with nothing hidden, where its duel's
     /// setup asked for it: under the same row.
     kept_whole: VecDeque<Option<Packed>>,
+    /// Beside each, the other player's cards it does not show, where its
+    /// duel's setup asked for them: under the same row.
+    kept_hidden: VecDeque<Vec<Hidden>>,
     /// Beside each, what became of its cards by its horizon, where its
     /// duel's setup asked to follow them and it was its transaction's last:
     /// filled when its label comes, a round or more after it.  The rows of
@@ -552,6 +559,7 @@ impl Pool {
             broken: false,
             kept: VecDeque::new(),
             kept_whole: VecDeque::new(),
+            kept_hidden: VecDeque::new(),
             kept_labels: VecDeque::new(),
             awaiting: HashMap::new(),
             forgotten: 0,
@@ -934,6 +942,7 @@ impl Pool {
             }
             self.kept.push_back(Some(std::mem::take(&mut decision.packed)));
             self.kept_whole.push_back(decision.whole.take());
+            self.kept_hidden.push_back(std::mem::take(&mut decision.hidden));
             self.kept_labels.push_back(None);
             self.held += 1;
             let row = (self.forgotten + self.kept.len() - 1) as i64;
@@ -1043,6 +1052,33 @@ impl Pool {
         pack::batch(&decisions)
     }
 
+    /// The other player's cards each decision of `rows` does not show, as one
+    /// batch in that order: each decision kept, its cards those its duel's
+    /// setup asked for ([`Setup::hidden`](crate::episode::Setup::hidden)).
+    ///
+    /// * `hidden_code`: each card's identity, 0 past a decision's cards;
+    /// * `hidden_group`: its group ([`HIDDEN_HAND`](crate::episode::HIDDEN_HAND)
+    ///   and on), 0 past a decision's cards.
+    pub fn batch_hidden(&self, rows: &[u64]) -> Result<Batch> {
+        let mut hidden = Vec::with_capacity(rows.len());
+        for row in rows {
+            hidden.push(&self.kept_hidden[self.place(*row)?]);
+        }
+        let width = hidden.iter().map(|cards| cards.len()).max().unwrap_or(0).max(1);
+        let count = rows.len();
+        let (mut code, mut group) = (vec![0i64; count * width], vec![0i64; count * width]);
+        for (row, cards) in hidden.iter().enumerate() {
+            for (place, card) in cards.iter().enumerate() {
+                code[row * width + place] = i64::from(card.code);
+                group[row * width + place] = i64::from(card.group);
+            }
+        }
+        let array = |data: Vec<i64>| Array { shape: vec![count, width], data: Data::I64(data) };
+        Ok(Batch {
+            arrays: vec![("hidden_code".to_owned(), array(code)), ("hidden_group".to_owned(), array(group))],
+        })
+    }
+
     /// What became of the cards of the decisions of `rows` by their
     /// horizons, as one batch in that order: each decision kept.  A row
     /// without a label (one of a duel whose cards were not followed, or not
@@ -1107,6 +1143,7 @@ impl Pool {
         self.forgotten += self.kept.len();
         self.kept.clear();
         self.kept_whole.clear();
+        self.kept_hidden.clear();
         self.kept_labels.clear();
         self.awaiting.clear();
         self.held = 0;
@@ -1125,12 +1162,14 @@ impl Pool {
         for place in places {
             self.kept[place] = None;
             self.kept_whole[place] = None;
+            self.kept_hidden[place] = Vec::new();
             self.kept_labels[place] = None;
             self.held -= 1;
         }
         while self.kept.front().is_some_and(Option::is_none) {
             self.kept.pop_front();
             self.kept_whole.pop_front();
+            self.kept_hidden.pop_front();
             self.kept_labels.pop_front();
             self.forgotten += 1;
         }

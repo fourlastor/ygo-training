@@ -949,6 +949,26 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         type=Path,
         help="the head a run begins with, as a probe left it (tools/card_head.py); anew if none",
     )
+    parser.add_argument(
+        "--belief-head",
+        action="store_true",
+        help=(
+            "teach a head that guesses the other player's hidden cards beside PPO "
+            "(ygo_training/belief_head.py): their hand, face-down monsters and face-down Spells "
+            "and Traps, from the duel with nothing hidden, its gradient reaching the network; "
+            "kept beside each checkpoint, read by nothing that plays"
+        ),
+    )
+    parser.add_argument(
+        "--belief-head-weight",
+        type=float,
+        default=1.0,
+        help=(
+            "the weight of the gradient the belief head gives the network beside PPO's; the "
+            "head itself learns as much whatever it is, and at 0 the network as without it "
+            "(default 1)"
+        ),
+    )
     _opponent_checkpoint_argument(parser)
     parser.add_argument(
         "--opponent-checkpoint-duels",

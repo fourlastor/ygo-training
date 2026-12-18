@@ -100,6 +100,7 @@ fn setup(seed: u64, ids: [&str; 2], seats: [SeatSetup; 2]) -> Setup {
         whole: false,
         whole_deck: 0,
         follow: false,
+        hidden: false,
     }
 }
 

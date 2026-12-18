@@ -213,6 +213,26 @@ class DuelPool:
         finally:
             self._lib.ygo_env_batch_free(batch)
 
+    def hidden(self, rows: Any) -> dict[str, np.ndarray]:
+        """The other player's cards the kept decisions of ``rows`` do not
+        show their seat, in that order (``Pool::batch_hidden``): of duels
+        submitted to tell them (``_setups``), each card's identity
+        (``hidden_code``) and its group (``hidden_group``, 1 the hand, 2
+        face-down monsters, 3 face-down Spells and Traps), 0 past a
+        decision's cards.  The targets of a head that guesses them, never
+        what the network reads."""
+        wanted = np.ascontiguousarray(rows, dtype=np.uint64)
+        batch = self._lib.ygo_pool_batch_hidden(
+            self._handle, wanted.ctypes.data_as(ctypes.POINTER(ctypes.c_uint64)), len(wanted)
+        )
+        if not batch:
+            raise self._error("cannot build the hidden cards")
+        try:
+            layout = json.loads(self._lib.ygo_env_batch_layout(batch))
+            return self._arrays(layout, lambda index: self._lib.ygo_env_batch_data(batch, index))
+        finally:
+            self._lib.ygo_env_batch_free(batch)
+
     def labels(self, rows: Any) -> dict[str, np.ndarray]:
         """What became of the cards of the kept decisions of ``rows`` by their
         horizons, in that order (``Pool::batch_labels``): of duels submitted
@@ -709,6 +729,7 @@ def _setups(
     whole_deck: int = 0,
     follow: bool = False,
     held: Any = None,
+    hidden: bool = False,
 ) -> list[dict[str, Any]]:
     """The duels of ``games``: ``seat`` for the learner and, for the other,
     a pilot, or a seat that is asked where the game has a network there: a
@@ -719,7 +740,8 @@ def _setups(
     decision with nothing hidden (``DuelPool.batch(whole=True)``), and the
     next ``whole_deck`` cards of each Deck as well.  With ``follow`` it keeps
     beside each transaction's last decision what became of its cards by its
-    horizon (``DuelPool.labels``)."""
+    horizon (``DuelPool.labels``).  With ``hidden`` it keeps beside each of
+    them the other player's cards it does not show (``DuelPool.hidden``)."""
     setups = []
     for game in games:
         # The deck the learner plays in this game, where it plays several.
@@ -748,6 +770,7 @@ def _setups(
                 "limit": limit,
                 **({"whole": True, "whole_deck": int(whole_deck)} if whole else {}),
                 **({"follow": True} if follow else {}),
+                **({"hidden": True} if hidden else {}),
             }
         )
     return setups
@@ -814,6 +837,7 @@ def sampled_games(
     frozen: Any = None,
     seat: dict[str, Any] | None = None,
     past_selves: Any = None,
+    hidden: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with the model in the
     learner's seat, an answer drawn at each of its decisions: the
@@ -856,8 +880,8 @@ def sampled_games(
     a worker's count of requests: the same deals as the workers play, and
     other draws.  With ``labels`` the pilot's answer is kept beside the
     model's, at the fraction of the decisions ``label_fraction`` says.  With
-    ``whole`` and ``follow`` the pool keeps what ``_setups`` says beside the
-    model's decisions; neither changes the games.  A ``floor`` over 0 forces
+    ``whole``, ``follow`` and ``hidden`` the pool keeps what ``_setups`` says
+    beside the model's decisions; none of them changes the games.  A ``floor`` over 0 forces
     another answer at that share of the model's decisions of the kinds the
     network search searches (`floor`), told as ``floor_covered`` and
     ``floor_forced``.  With ``frozen`` (`frozen_play.FrozenPlay`) each of the
@@ -881,6 +905,7 @@ def sampled_games(
             whole_deck=whole_deck,
             follow=follow,
             held=held,
+            hidden=hidden,
         ),
         keep=True,
         about=[{**game, "rollout_seed": rollout_seed} for game in games],
@@ -1198,7 +1223,9 @@ class Stream:
     steps, as in `sampled_games`.  The pilot's answers kept beside the
     model's are not taken.  A ``floor`` over 0 forces answers as it does in
     `sampled_games`, and ``frozen`` has the networks a duel's decisions are
-    held to play them as it does there.
+    held to play them as it does there.  With ``hidden`` the other player's
+    cards each decision kept does not show are told beside it
+    (`DuelPool.hidden`), which does not change the duels.
     """
 
     def __init__(
@@ -1216,6 +1243,7 @@ class Stream:
         seat: dict[str, Any] | None = None,
         past_selves: Any = None,
         branch_share: float = 0.0,
+        hidden: bool = False,
     ) -> None:
         if branch_share > 0.0 and (floor > 0.0 or frozen is not None):
             raise ValueError("a branched decision's answers are drawn by the networks seated")
@@ -1229,6 +1257,9 @@ class Stream:
         self.graphs = graphs
         self.opponent = opponent
         self.past_selves = past_selves
+        # The other player's cards each decision kept does not show, told
+        # beside it (`DuelPool.hidden`).
+        self.hidden = hidden
         self.floor = floor
         self.frozen = frozen
         # Each duel's count of a past self's decisions (`_held_answers`).
@@ -1279,7 +1310,14 @@ class Stream:
         for block in range(first, index + ahead + 1):
             games, rollout_seed = blocks(block)
             start = self.pool.submit(
-                _setups(self.learner, games, self.seat, self.limit, held=self.opponent),
+                _setups(
+                    self.learner,
+                    games,
+                    self.seat,
+                    self.limit,
+                    held=self.opponent,
+                    hidden=self.hidden,
+                ),
                 keep=True,
                 about=[
                     {**game, "rollout_seed": rollout_seed, "begun_in": self.update}

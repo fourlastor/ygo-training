@@ -13,6 +13,7 @@ from typing import Any, NamedTuple
 import torch
 
 from . import apart, branches, copies
+from .belief_head import belief_loss, targets_of
 from .branches import below_floor, branch_term
 from .card_head import card_loss, chosen_answers, labels_of, scaled
 from .card_rows import clip_grad_norm_
@@ -59,6 +60,15 @@ class ObjectiveBatch(NamedTuple):
     # Each frozen network's own decisions' divergences, by its index: the
     # reference 0, the second 1, the teachers held to seat by seat from 2.
     distill_by_network: dict[int, torch.Tensor] | None = None
+    # The loss of the head that guesses the other player's hidden cards,
+    # where there is one, as its gradient reaches the network at the head's
+    # weight; what its parts came to; and the network's state it read and the
+    # cards it was taught, for the size of the gradient it would give the
+    # network unweighted (`_belief_gradients`).
+    belief_loss: torch.Tensor | None = None
+    belief_parts: dict[str, float] | None = None
+    belief_state: torch.Tensor | None = None
+    belief_targets: dict[str, torch.Tensor] | None = None
 
 
 # The parameters of the three heads: all others are read by every one of them.
@@ -347,6 +357,13 @@ class PpoOptimizer:
         self.card_head: torch.nn.Module | None = None
         self.card_head_optimizer: torch.optim.Optimizer | None = None
         self.card_head_weight = 0.0
+        # The head that guesses the other player's hidden cards
+        # (`belief_head.py`), its own optimizer and the weight of the
+        # gradient it gives the network beside PPO's: where there is one, a
+        # minibatch's decisions come with the cards they do not show.
+        self.belief_head: Any = None
+        self.belief_head_optimizer: torch.optim.Optimizer | None = None
+        self.belief_head_weight = 0.0
         # The learner's call compiled for the passes that take a gradient, and
         # the model it was compiled from (`learner`).
         self._compiled: tuple[torch.nn.Module, torch.nn.Module] | None = None
@@ -523,6 +540,9 @@ class PpoOptimizer:
         branch_decisions = 0
         floor_decisions = 0
         gradients: dict[str, Any] = {}
+        # The size of the gradient the head that guesses the hidden cards would give the
+        # network unweighted, beside the policy loss's, at the update's first minibatch.
+        belief_gradients: dict[str, Any] = {}
         # The gaps of the branched decisions' answers, and of others', before the update.
         probe = self._branch_probe(samples) if self.config.branch_share > 0.0 else None
         kind_held_sums: dict[str, list[Any]] = defaultdict(list)
@@ -579,6 +599,15 @@ class PpoOptimizer:
                         # network (`card_head.scaled`).
                         total_loss = total_loss + objective.card_loss
                         for name, value in (objective.card_parts or {}).items():
+                            observed[name].append(value)
+                    if objective.belief_loss is not None:
+                        # Its weight is that of the gradient it gives the
+                        # network (`card_head.scaled`).
+                        if not belief_gradients:
+                            belief_gradients = self._belief_gradients(components, objective)
+                        total_loss = total_loss + objective.belief_loss
+                        observed["belief_head_loss"].append(objective.belief_loss.detach())
+                        for name, value in (objective.belief_parts or {}).items():
                             observed[name].append(value)
                     if objective.distill_loss is not None:
                         total_loss = (
@@ -677,6 +706,7 @@ class PpoOptimizer:
             *kind_held_sums.values(),
             *branch_sums.values(),
             list(gradients.values()),
+            list(belief_gradients.values()),
         ]
         read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
@@ -715,6 +745,11 @@ class PpoOptimizer:
 
         for name, values in observed.items():
             metrics[name] = sum(values) / max(1, len(values))
+        if belief_gradients:
+            metrics.update(dict(zip(belief_gradients, lists[-1], strict=True)))
+            metrics["belief_head_gradient_ratio"] = metrics["belief_head_gradient_norm"] / max(
+                metrics["belief_head_policy_gradient_norm"], 1e-12
+            )
         if self.config.branch_share > 0.0:
             metrics.update(
                 self._branch_metrics(
@@ -1289,9 +1324,11 @@ class PpoOptimizer:
         """
         chunk = [samples[index].step for index in indices]
         card = None
+        belief = None
+        state = targets = None
         distilled = [place for place, step in enumerate(chunk) if step.get("_distilled")]
         batch = None
-        if self.card_head is None:
+        if self.card_head is None and self.belief_head is None:
             if distilled:
                 batch = self._input(chunk)
                 logits, values = apart.called(self.learner, batch, apart.SCORES)
@@ -1306,12 +1343,17 @@ class PpoOptimizer:
                 self.model.parts, batch, apart.PARTS
             )
             actions = copies.tensor([step["chosen"] for step in chunk], self.device)
-            labels = labels_of(batch)
+            labels = labels_of(batch) if self.card_head is not None else None
             if labels is not None:
                 weight = self.card_head_weight
                 answers = scaled(chosen_answers(action, actions), weight)
                 card = card_loss(
                     self.card_head, scaled(state, weight), scaled(tokens, weight), answers, labels
+                )
+            targets = targets_of(batch) if self.belief_head is not None else None
+            if targets is not None:
+                belief = belief_loss(
+                    self.belief_head, scaled(state, self.belief_head_weight), targets
                 )
         # Each of the step's numbers to the card without waiting for it
         # (`copies`).
@@ -1487,6 +1529,10 @@ class PpoOptimizer:
             divergences,
             second,
             distill_by_network=by_network,
+            belief_loss=None if belief is None else belief[0],
+            belief_parts=None if belief is None else belief[1],
+            belief_state=None if belief is None else state,
+            belief_targets=None if belief is None else targets,
         )
 
     def forward_steps(
@@ -1804,6 +1850,41 @@ class PpoOptimizer:
             ]
         )
 
+    def _belief_gradients(
+        self, components: dict[str, Any], objective: ObjectiveBatch
+    ) -> dict[str, Any]:
+        """The size of the gradient the head that guesses the hidden cards would give the
+        network at a weight of 1, beside the size of the policy loss's as the total takes it,
+        and how alike their directions are, at one minibatch: what its weight is fixed by
+        (experiments/2026-12-17-kept-cards-and-belief-head.md)."""
+        assert objective.belief_state is not None and objective.belief_targets is not None
+        weights = [weight for weight in self.model.parameters() if weight.requires_grad]
+        unweighted, _ = belief_loss(
+            self.belief_head, objective.belief_state, objective.belief_targets
+        )
+        head = torch.autograd.grad(unweighted, weights, retain_graph=True, allow_unused=True)
+        policy = torch.autograd.grad(
+            self.config.policy_loss_weight * components["policy"],
+            weights,
+            retain_graph=True,
+            allow_unused=True,
+        )
+        pairs = [
+            (
+                torch.zeros_like(weight) if one is None else one,
+                torch.zeros_like(weight) if two is None else two,
+            )
+            for weight, one, two in zip(weights, policy, head, strict=True)
+        ]
+        dot = sum((one.float() * two.float()).sum() for one, two in pairs)
+        policy_norm = torch.sqrt(sum(one.float().pow(2).sum() for one, _ in pairs))
+        head_norm = torch.sqrt(sum(two.float().pow(2).sum() for _, two in pairs))
+        return {
+            "belief_head_gradient_norm": head_norm,
+            "belief_head_policy_gradient_norm": policy_norm,
+            "belief_head_gradient_cosine": dot / (policy_norm * head_norm).clamp_min(1e-12),
+        }
+
     def _branch_gradients(self, components: dict[str, Any]) -> dict[str, Any]:
         """The size of the gradient the branched decisions' term gives the network, beside the
         size of PPO's policy loss's, and how alike their directions are, at one minibatch."""
@@ -1868,6 +1949,8 @@ class PpoOptimizer:
         self.optimizer.zero_grad()
         if self.card_head_optimizer is not None:
             self.card_head_optimizer.zero_grad()
+        if self.belief_head_optimizer is not None:
+            self.belief_head_optimizer.zero_grad()
         loss.backward()
         # Clipped to the run's norm (`TrainerConfig.max_grad_norm`), none at 0.
         norm = clip_grad_norm_(self.model, self.config.max_grad_norm or math.inf)
@@ -1878,4 +1961,9 @@ class PpoOptimizer:
             if taught:
                 torch.nn.utils.clip_grad_norm_(taught, 1.0)
                 self.card_head_optimizer.step()
+        if self.belief_head_optimizer is not None and self.belief_head is not None:
+            taught = [p for p in self.belief_head.parameters() if p.grad is not None]
+            if taught:
+                torch.nn.utils.clip_grad_norm_(taught, 1.0)
+                self.belief_head_optimizer.step()
         return norm

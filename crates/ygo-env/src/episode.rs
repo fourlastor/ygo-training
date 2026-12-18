@@ -24,7 +24,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use ygo_policies::agent::Policy;
 use ygo_policies::cards::CardDatabase;
-use ygo_policies::model::{ChoiceKind, Decision, DecisionKind, Location, Observation};
+use ygo_policies::model::{CardView, ChoiceKind, Decision, DecisionKind, Location, Observation};
 use ygo_policies::registry;
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, Snapshot, State};
 use ygo_policies_ocgcore::query::read_location;
@@ -208,6 +208,57 @@ pub struct Setup {
     /// how cards work is taught in training.  Nothing of it reaches a view.
     #[serde(default)]
     pub follow: bool,
+    /// Tell beside each of a caller's decisions the other player's cards it
+    /// does not show, with their identities from the duel with nothing
+    /// hidden ([`Event::hidden`]): what a head that guesses them is taught
+    /// in training (experiments/2026-12-17-kept-cards-and-belief-head.md).
+    /// The caller's own view is the same with it or without.
+    #[serde(default)]
+    pub hidden: bool,
+}
+
+/// One of the other player's cards a decision does not show its seat
+/// ([`Setup::hidden`]): its identity, from the duel with nothing hidden, and
+/// its group, [`HIDDEN_HAND`], [`HIDDEN_MONSTERS`] or [`HIDDEN_SPELLS`].
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Hidden {
+    pub code: u32,
+    pub group: u8,
+}
+
+/// The other player's hand, their face-down monsters and their face-down
+/// Spells and Traps: the groups of the cards a decision hides ([`Hidden`]).
+pub const HIDDEN_HAND: u8 = 1;
+pub const HIDDEN_MONSTERS: u8 = 2;
+pub const HIDDEN_SPELLS: u8 = 3;
+
+/// The other player's cards `shown` does not name, each with its identity in
+/// `whole`, the same decision with nothing hidden: those of the hand in the
+/// order of their codes, as the hand's are alike to a view that names them
+/// in any order (a seat's kept view), then those of the zones face-down,
+/// each by its place.
+pub fn hidden_cards(shown: &Observation, whole: &Observation) -> Vec<Hidden> {
+    let them = 1 - shown.me;
+    fn theirs(observation: &Observation, them: u8, at: Location) -> Vec<&CardView> {
+        observation.cards.iter().filter(|card| card.at.controller == them && card.at.location == at).collect()
+    }
+    let mut hand: Vec<u32> = theirs(whole, them, Location::Hand).iter().filter_map(|card| card.code).collect();
+    for code in theirs(shown, them, Location::Hand).iter().filter_map(|card| card.code) {
+        if let Some(place) = hand.iter().position(|held| *held == code) {
+            hand.swap_remove(place);
+        }
+    }
+    hand.sort_unstable();
+    let mut hidden: Vec<Hidden> = hand.into_iter().map(|code| Hidden { code, group: HIDDEN_HAND }).collect();
+    for (at, group) in [(Location::MonsterZone, HIDDEN_MONSTERS), (Location::SpellTrapZone, HIDDEN_SPELLS)] {
+        let truth = theirs(whole, them, at);
+        for card in theirs(shown, them, at).iter().filter(|card| card.code.is_none()) {
+            if let Some(code) = truth.iter().find(|held| held.at == card.at).and_then(|held| held.code) {
+                hidden.push(Hidden { code, group });
+            }
+        }
+    }
+    hidden
 }
 
 /// How a duel ended.
@@ -416,6 +467,9 @@ pub struct Event {
     /// The same decision with nothing hidden but the Decks' order, where the
     /// setup asks for it: never a seat's to read.
     pub whole: Option<View>,
+    /// The other player's cards the decision does not show its seat, where
+    /// the setup asks for them ([`Setup::hidden`]): never a seat's to read.
+    pub hidden: Vec<Hidden>,
     /// What became of the cards of decisions shown before, where the setup
     /// asks to follow them ([`Setup::follow`]): each at its horizon, the
     /// seat's next decision of another transaction with no chain open, the
@@ -599,7 +653,7 @@ impl Environment {
             let start = duel.start_message(player as u8);
             let mut table = if seat.kept { Table::kept(self.db.clone(), player as u8) } else { Table::new(self.db.clone(), player as u8) };
             table.feed(&start, &mut [])?;
-            let sight = if setup.whole && (seat.control == Control::Caller || seat.handover) {
+            let sight = if (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover) {
                 let mut sight = Sight::new(self.db.clone(), player as u8);
                 sight.feed(&start)?;
                 Some(sight)
@@ -636,7 +690,10 @@ impl Environment {
             samples: Vec::new(),
             levered: Vec::new(),
             whole: None,
+            whole_wanted: setup.whole,
             whole_deck: setup.whole_deck,
+            hidden: Vec::new(),
+            hidden_wanted: setup.hidden,
             follow: setup.follow,
             labels: Vec::new(),
             decisions: 0,
@@ -768,6 +825,7 @@ pub struct Saved {
     samples: Vec<View>,
     levered: Vec<bool>,
     whole: Option<View>,
+    hidden: Vec<Hidden>,
     labels: Vec<Label>,
     decisions: usize,
     turns: u32,
@@ -799,10 +857,15 @@ pub struct Episode<'a> {
     samples: Vec<View>,
     /// Beside each of `samples`, whether the pass lever would answer it.
     levered: Vec<bool>,
-    /// The decision the caller is shown, with nothing hidden, and how many
-    /// of each Deck's next cards that shows.
+    /// The decision the caller is shown, with nothing hidden, where the
+    /// setup asks for it, and how many of each Deck's next cards that shows.
     whole: Option<View>,
+    whole_wanted: bool,
     whole_deck: usize,
+    /// The other player's cards the decision does not show, where the setup
+    /// asks for them.
+    hidden: Vec<Hidden>,
+    hidden_wanted: bool,
     /// Whether the cards of a caller's decisions are followed, and the
     /// labels of those that reached their horizon, to hand out.
     follow: bool,
@@ -831,6 +894,7 @@ impl Episode<'_> {
                     levered,
                     decision: None,
                     whole: None,
+                    hidden: Vec::new(),
                     labels,
                     outside: None,
                     over: Some(over.clone()),
@@ -849,6 +913,7 @@ impl Episode<'_> {
                     levered,
                     decision: Some(decision),
                     whole: self.whole.take(),
+                    hidden: std::mem::take(&mut self.hidden),
                     labels,
                     outside: None,
                     over: None,
@@ -863,6 +928,7 @@ impl Episode<'_> {
                     levered,
                     decision: None,
                     whole: None,
+                    hidden: Vec::new(),
                     labels,
                     outside: Some(request),
                     over: None,
@@ -925,6 +991,7 @@ impl Episode<'_> {
             samples: self.samples.clone(),
             levered: self.levered.clone(),
             whole: self.whole.clone(),
+            hidden: self.hidden.clone(),
             labels: self.labels.clone(),
             decisions: self.decisions,
             turns: self.turns,
@@ -947,6 +1014,7 @@ impl Episode<'_> {
         self.samples = saved.samples.clone();
         self.levered = saved.levered.clone();
         self.whole = saved.whole.clone();
+        self.hidden = saved.hidden.clone();
         self.labels = saved.labels.clone();
         self.decisions = saved.decisions;
         self.turns = saved.turns;
@@ -1260,22 +1328,32 @@ impl Episode<'_> {
                     }
                     // The same decision with nothing hidden, stamped with the
                     // seat's own trail: its cards are found where the
-                    // observation with nothing hidden has them.
-                    self.whole = match &seat.sight {
-                        None => None,
+                    // observation with nothing hidden has them. And the other
+                    // player's cards it does not show, with their identities.
+                    (self.whole, self.hidden) = match &seat.sight {
+                        None => (None, Vec::new()),
                         Some(sight) => {
                             let decks = match self.whole_deck {
                                 0 => Default::default(),
-                                count => {
+                                count if self.whole_wanted => {
                                     [next_cards(&self.duel, 0, count)?, next_cards(&self.duel, 1, count)?]
                                 }
+                                _ => Default::default(),
                             };
                             let observation = sight.observation(pending.player as u8, &decks);
-                            let mut whole = view::view(&observation, decision, &standing.open);
-                            seat.trail.stamp(&mut whole, &observation, pending.step, self.decisions);
-                            whole.label = shown.label;
-                            whole.pilot = shown.pilot;
-                            Some(whole)
+                            let hidden = if self.hidden_wanted {
+                                hidden_cards(&pending.asked.observation, &observation)
+                            } else {
+                                Vec::new()
+                            };
+                            let whole = self.whole_wanted.then(|| {
+                                let mut whole = view::view(&observation, decision, &standing.open);
+                                seat.trail.stamp(&mut whole, &observation, pending.step, self.decisions);
+                                whole.label = shown.label;
+                                whole.pilot = shown.pilot;
+                                whole
+                            });
+                            (whole, hidden)
                         }
                     };
                     pending.shown = Some(standing.open);
@@ -1507,6 +1585,9 @@ fn report(
 #[cfg(test)]
 #[path = "kept_check.rs"]
 mod kept_check;
+#[cfg(test)]
+#[path = "hidden_check.rs"]
+mod hidden_check;
 
 #[cfg(test)]
 mod tests {
@@ -1703,6 +1784,7 @@ mod tests {
             whole: false,
             whole_deck: 0,
             follow: false,
+            hidden: false,
         };
         let mut changed = 0;
         for seed in 1..=6 {

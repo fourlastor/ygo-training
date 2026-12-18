@@ -26,6 +26,10 @@
 #
 #   kept       7M of two halves whose seat is shown the other player's cards it saw and can still
 #              tell apart, in training and at play (`train --seat-view kept`, format 20)
+#   belief     7M of two halves with a head beside it, in training only, that guesses the other
+#              player's hidden cards, its gradient given the network at BELIEF_WEIGHT
+#              (`train --belief-head --belief-head-weight BELIEF_WEIGHT`), the weight
+#              experiments/commands/belief-probe.sh fixed
 #
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun
@@ -47,8 +51,10 @@
 #   ARMS=answers ENTROPY=0.03 LAST=4000 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=attention ENTROPY=0.03 PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=kept ENTROPY=0.03 LAST=4000 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
+#   ARMS=belief BELIEF_WEIGHT=0.1 ENTROPY=0.03 PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 set -euo pipefail
-ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention and kept}
+ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept and belief}
+BELIEF_WEIGHT=${BELIEF_WEIGHT:-}
 PARTS=${PARTS:-run measure exploit report}
 SEED=${SEED:-2016}
 LAST=${LAST:-16000}
@@ -67,6 +73,13 @@ arms=()
 for arm in $ARMS; do
   case $arm in
     16m | rows | 16m-rows | answers | adamw | attention | kept) arms+=("$arm") ;;
+    belief)
+      if [ -z "$BELIEF_WEIGHT" ]; then
+        echo "The belief arm gives the network its head's gradient at BELIEF_WEIGHT, the probe's" >&2
+        exit 1
+      fi
+      arms+=("$arm")
+      ;;
     clip-*)
       if ! [[ ${arm#clip-} =~ ^[0-9]+([.][0-9]+)?$ ]]; then
         echo "A clip's arm names its norm, clip-0.25 or clip-0 for none, not $arm" >&2
@@ -75,7 +88,7 @@ for arm in $ARMS; do
       arms+=("$arm")
       ;;
     *)
-      echo "An arm is 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention or kept, not $arm" >&2
+      echo "An arm is 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept or belief, not $arm" >&2
       exit 1
       ;;
   esac
@@ -93,6 +106,7 @@ network() {
     clip-*) options="--max-grad-norm ${1#clip-}" ;;
     attention) options="--board-representation attended-mean" ;;
     kept) options="--seat-view kept" ;;
+    belief) options="--belief-head --belief-head-weight $BELIEF_WEIGHT" ;;
   esac
   echo "$options${ENTROPY:+ --entropy-coefficient $ENTROPY}"
 }

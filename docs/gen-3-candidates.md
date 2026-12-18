@@ -124,6 +124,9 @@ smaller effect needs runs of more seeds.
    - **Agreed from nothing on 2026-12-17** with 4: a head of the other player's hidden cards
      beside the policy, by group, 16,000 updates against the entropy arm
      ([its record](../experiments/2026-12-17-kept-cards-and-belief-head.md)).
+   - **Built on 2026-12-18**: its targets from the pool beside each decision (a setup's
+     `hidden`), held over 200 duels each way; `train --belief-head`, kept beside a checkpoint
+     and handed on by a ring; its weight fixed by a probe of 50 updates before the arm.
    - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
      seat's view alone. The names a seat gives, from its guesses of the other player's
      hand and Deck: a card that names one would be trained on and played legally (30).

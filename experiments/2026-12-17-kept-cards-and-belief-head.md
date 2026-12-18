@@ -246,6 +246,49 @@ built:
   Told by `tools/kept_cards.py`.
 - **Reading 2's measure**: `tools/kept_speed.py`, the blocks as fixed above, each in a process of
   its own on one build of the environment, the duels' digests compared between the builds.
+- **The head's targets** (2026-12-18, `crates/ygo-env`): a setup's `hidden` tells beside each of a
+  caller's decisions the other player's cards it does not show its seat (`Event::hidden`,
+  `hidden_cards`), from the same duel with nothing hidden: of the hand, its cards less those the
+  seat's view names, in the order of their codes; of their monster and Spell and Trap zones, each
+  face-down card the view does not name, with the identity at its place; each with its group.
+  The view subtracted is the one the seat is shown, as now or kept. The pool keeps them under
+  the decision's row, codes and groups, no second packing (`Pool::batch_hidden`,
+  `DuelPool.hidden`).
+- **The head** (`ygo_training/belief_head.py`, `train --belief-head --belief-head-weight W`): two
+  layers from the network's state, for each group a distribution over the cards of the lists
+  the run plays (the 648 cards of the 613 lists; the pool's decks' as well where some of its
+  duels are against them) and one entry for any other card. Its loss is each hidden card's
+  cross-entropy under its group's distribution, summed over the decision's, the mean over the
+  minibatch's decisions; its gradient reaches the network at W (`card_head.scaled`), and the head
+  learns as much whatever W, on an Adam of its own at 3e-4, its gradient clipped to 1. It is
+  kept beside each checkpoint (`belief-head-N.pt`), and a ring hands it on with the network,
+  its weights and Adam's moments in the same pass (`Ring.before` and `after`). Reading 5's
+  numbers, each update: the head's loss by group and its hidden cards a decision; and at the
+  update's first minibatch, the norm of the gradient the head would give the network at a weight
+  of 1, the norm of the policy loss's as the total takes it, their ratio and their cosine
+  (`belief_head_gradient_norm`, `belief_head_policy_gradient_norm`, `belief_head_gradient_ratio`,
+  `belief_head_gradient_cosine`).
+- **The head's checks**:
+  - Over 200 of the pool's duels each way, both seats callers given their first answer, shown
+    the view as now and then the kept view (`crates/ygo-env/src/hidden_check.rs`): at every
+    decision, each group's hidden cards as many as the cards of it the seat is not shown, each
+    the card's identity in the duel with nothing hidden (the hand's as a part of its cards);
+    107,618 cards told with the view as now, 106,584 with the kept view; and the seat's
+    decisions the same with them told and without.
+  - The network's input the same with them or without (`tests/test_pool.py`); the loss as
+    defined, the network given none of the head's gradient at a weight of 0 and that share of it
+    at another, the answers and the value the same whatever the head's weights, a ring handing
+    it on, and a run teaching it, keeping it beside its checkpoints and going on with it
+    (`tests/test_belief_head.py`).
+- **The head's probe**, fixed before it runs (`experiments/commands/belief-probe.sh`,
+  `tools/belief_probe.py`): from the entropy arm's network at 4,000 updates (the development
+  machine's ring, model 999), 50 updates of one run alone on the arm's recipe, the head beside at a
+  weight of 0, so that the network learns as the entropy arm's would; then the same without the
+  head, from the same training seed. The past selves are left out of both: the entropy arm's
+  folder holds checkpoints past 4,000. The arm's W is a quarter of the median, over the 50
+  updates, of the policy loss's gradient's norm over the head's. Beside it, the head's cost: the
+  time an update takes with it against without. The arm: `ARMS=belief BELIEF_WEIGHT=W
+  ENTROPY=0.03` (`experiments/commands/from-nothing-arms.sh`), the head begun anew.
 
 ## Read
 

@@ -102,6 +102,7 @@ class _Trainer:
     reference_description = None
     critic_description = None
     card_head_description = None
+    belief_head_description = None
     initial_model_fingerprint = "as built"
     device = "cpu"
 
@@ -117,6 +118,9 @@ class _Trainer:
         pass
 
     def begin_card_head(self, beside=None):
+        pass
+
+    def begin_belief_head(self, beside=None):
         pass
 
     def set_rollout_index(self, index):

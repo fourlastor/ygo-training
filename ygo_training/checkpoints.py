@@ -360,9 +360,10 @@ def write(
 
 # What a run keeps beside each of its checkpoints, never in one, so that
 # nothing that plays holds it: the critic that sees the hidden cards
-# (`ygo_training/critic.py`) and the head that learns how cards work
-# (`ygo_training/card_head.py`).
-KEPT_BESIDE = ("critic", "card-head")
+# (`ygo_training/critic.py`), the head that learns how cards work
+# (`ygo_training/card_head.py`) and the head that guesses the other
+# player's hidden cards (`ygo_training/belief_head.py`).
+KEPT_BESIDE = ("critic", "card-head", "belief-head")
 
 
 def beside(path: Path, kind: str) -> Path:

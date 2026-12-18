@@ -349,6 +349,54 @@ def test_a_decision_is_kept_with_nothing_hidden_beside_the_view_the_network_is_g
     assert np.array_equal(whole["action_mask"], seen["action_mask"])
 
 
+def test_a_decision_is_kept_with_the_cards_it_does_not_show_told_beside_it():
+    """What a head that guesses the other player's hidden cards is taught in
+    training (`belief_head.py`): beside each of the network's decisions, the
+    other player's cards it does not show, each of a group, from the duel
+    with nothing hidden.  The network's own input is the same with them or
+    without."""
+    games = [
+        {"seed": 1100 + index, "opponent": opponent, "learner_player": index % 2}
+        for index, opponent in enumerate(["burn", "monarch", "gishki", "heroes"] * 2)
+    ]
+    caller = {"control": "caller", "alone": True}
+
+    def played(hidden: bool) -> tuple[dict, dict]:
+        with DuelPool(ROOT, threads=2, slots=4) as pool:
+            pool.submit(_setups("blackwing", games, caller, 4096, hidden=hidden), keep=True)
+            rows: list[int] = []
+            answers: Any = ()
+            while True:
+                round_ = pool.step(answers)
+                rows += round_.row.tolist()
+                answers = (
+                    round_.arrays["action_mask"].argmax(axis=1).astype(np.uint32)
+                    if len(round_)
+                    else ()
+                )
+                if round_.in_flight == 0 and not len(round_):
+                    break
+            return pool.batch(rows), pool.hidden(rows)
+
+    without, none = played(False)
+    seen, told = played(True)
+    assert seen.keys() == without.keys()
+    assert all(np.array_equal(seen[name], without[name]) for name in seen)
+    # Not asked for, none is told.
+    assert not none["hidden_group"].any()
+    code, group = told["hidden_code"], told["hidden_group"]
+    assert code.shape == group.shape and code.shape[0] == len(seen["action_mask"])
+    assert set(np.unique(group).tolist()) <= {0, 1, 2, 3}
+    assert bool((code[group > 0] > 0).all()) and not code[group == 0].any()
+    # The other player's hand is hidden at most decisions, as many of its
+    # cards told as the seat is not shown.
+    assert (group == 1).any(axis=1).mean() > 0.5
+    width = seen["state_card"].shape[1]
+    present = np.arange(width)[None, :] < seen["state_lengths"][:, None]
+    unknown = (present & (seen["state_card"] == 0)).sum(axis=1)
+    assert ((group > 0).sum(axis=1) <= unknown).all()
+
+
 def test_the_cards_of_a_decision_are_followed_to_its_horizon_as_the_seat_sees_them():
     """What a head that learns how cards work is taught: beside each
     transaction's last decision, where each card of its state is at the

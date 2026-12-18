@@ -109,6 +109,7 @@ fn episode(
         whole: false,
         whole_deck: 0,
         follow: false,
+        hidden: false,
     };
     let mut episode = environment.start(&setup).unwrap();
     let mut seen = Vec::new();

@@ -84,6 +84,14 @@ Current representation invariants:
   `crates/ygo-env/src/seat.rs`, `DuelPool.batch(whole=True)`). The
   policy's input is the same with it or without
   (`tests/test_pool.py`), and nothing that plays holds the critic.
+  So, by the decision of 2026-12-17, may a head used in training only
+  (`ygo_training/belief_head.py`): the other player's cards a decision
+  does not show its seat, with their identities from the same duel with
+  nothing hidden (a setup's `hidden`, `DuelPool.hidden`), are its loss's
+  targets, never the policy's input. Its gradient reaches the network at
+  a fixed weight; it is kept beside a checkpoint, never in one, and the
+  answers and the value are the same whatever its weights
+  (`tests/test_belief_head.py`).
   A network may be shown more of the other player's cards than a pilot
   is, by the decision of 2026-12-17: what its seat keeps of them, the
   cards it was shown and can still tell apart, as the policies'

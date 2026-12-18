@@ -391,6 +391,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         card_head=args.card_head,
         card_head_weight=args.card_head_weight,
         card_head_begun=None if args.card_head_begun is None else str(args.card_head_begun),
+        belief_head=args.belief_head,
+        belief_head_weight=args.belief_head_weight,
         ring_of=args.ring_of,
         ring_replica=args.ring_replica,
         ring_dir=args.ring_dir,
@@ -481,6 +483,7 @@ def train(args: argparse.Namespace) -> None:
     # as it now is, or as it was kept beside the checkpoint a run goes on from.
     trainer.begin_critic(resume if args.continue_run else None)
     trainer.begin_card_head(resume if args.continue_run else None)
+    trainer.begin_belief_head(resume if args.continue_run else None)
     if config.past_selves:
         # The learner's past selves are its checkpoints that its thinning
         # keeps, each from the first on: the learner is this run, or a ring's
@@ -631,6 +634,8 @@ def train(args: argparse.Namespace) -> None:
         "critic": trainer.critic_description,
         # The head that learns how cards work, where there is one.
         "card_head": trainer.card_head_description,
+        # The head that guesses the other player's hidden cards, where there is one.
+        "belief_head": trainer.belief_head_description,
         "initial_model_fingerprint": trainer.initial_model_fingerprint,
         "gae_unit": GAE_UNIT,
         "learning_rate": effective_learning_rate,
