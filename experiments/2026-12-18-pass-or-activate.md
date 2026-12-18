@@ -1,13 +1,13 @@
 # Is passing a wrong belief? The search's chain-window activations played out in the duel's own world
 
-**Status:** COMPLETED; its follow-up among the tournament lists FUTURE
+**Status:** COMPLETED, its follow-up among the tournament lists as well
 
 **Proposed:** 2026-12-18, once the searches' large mistakes at the chain windows were read by
 lineage and point, and agreed the same day with its readings fixed before it ran.
 
 **Last updated:** 2026-12-18 (designed and built; readings fixed before it ran; read the same
 day: a wrong belief in its own play; how the network battles read beside; its follow-up among the
-tournament lists agreed, its readings fixed before it runs)
+tournament lists agreed, its readings fixed before it ran, and read the same day: not the lists')
 
 The question: at the chain windows where the network search found passing a large mistake, does
 the activation the search took beat Pass when both are played to the end in the duel's own world,
@@ -210,7 +210,7 @@ it a little bold there rather than shy, by under 0.2 points a game either way. T
 attacks more than the games' decks do, but no caution of its battles costs it. Its passivity is
 at the chain windows, and there it is a wrong belief of its own play.
 
-## Follow-up: among the tournament lists (agreed on 2026-12-18 once the test was read, its readings fixed before it runs)
+## Follow-up: among the tournament lists (agreed on 2026-12-18 once the test was read, its readings fixed before it ran, read the same day)
 
 Is the holding back at the chain windows a caution the tournament lists make right? Gen 3 trains
 among them alone, and the reading above is quickdraw-plant's duels against the suite's decks. If
@@ -240,3 +240,46 @@ much among the lists, they do not, and the cure lies in the update.
 - **Told beside,** with no mark: the other way (activated where the search passed); such
   departures a game and the judged lead of one; the chain windows searched a game; the cards
   passed most among the lists; the network's points among the lists, plain and searched.
+
+### Its result
+
+Not the lists', by both networks: among the lists passing where the search activated costs more
+than on the suite, not less.
+
+| The network | Among the lists, points a game | On the suite | Of the suite's | Apart |
+| --- | --- | --- | --- | --- |
+| The entropy arm at 8,000 | 4.43 ± 0.56 | 1.79 ± 0.30 | 2.48 | 4.2 standard errors |
+| Seed B at 16,000 | 4.43 ± 0.56 | 2.01 ± 0.33 | 2.21 | 3.7 standard errors |
+
+The two means among the lists agree by chance: the same sum of judged leads, 2,278.1 points over
+the 514 games, from different departures, 203 in 144 games and 188 in 132.
+
+Told beside:
+- **As often, each worth more.** Passing where the search activated, a game, among the lists and
+  on the suite: 0.395 and 0.397 (the entropy arm), 0.366 and 0.340 (seed B); one such departure
+  11.2 points against 4.5, and 12.1 against 5.9. The games among the lists are even, the network
+  against itself (plain 50.2% and 51.9%), where quickdraw-plant on the suite wins 84.4% and
+  85.8%, so that a mistake moves more.
+- **A larger share of what the search finds.** Every departure's judged leads a game, among the
+  lists and on the suite: +18.56 ± 1.25 and +9.56 ± 0.88 (the entropy arm), +16.46 ± 0.98 and
+  +9.84 ± 0.96 (seed B). Passing's share of them: 24% against 19%, and 27% against 20%.
+- **The other way** (activated where the search passed), points a game among the lists and on
+  the suite: 1.51 and 0.27 (the entropy arm; 0.109 and 0.070 a game), 2.04 and 0.52 (seed B;
+  0.117 and 0.070 a game).
+- **Chain windows searched a game:** 31.3 among the lists and 30.6 on the suite (the entropy
+  arm), 39.4 and 34.1 (seed B).
+- **The network's points, plain and searched:** among the lists 50.2 and 65.4 (the entropy arm),
+  51.9 and 64.6 (seed B); on the suite 84.4 and 94.2, 85.8 and 94.0.
+- **The cards passed most among the lists,** by their judged points: the entropy arm's Solemn
+  Judgment (18 departures, 431 points), Book of Moon (28, 413), Solemn Warning (9, 141) and
+  Mystical Space Typhoon (15, 125); seed B's Book of Moon (30, 425), Enemy Controller (10, 259),
+  Solemn Judgment (8, 231) and Mystical Space Typhoon (12, 100).
+
+### Its conclusion
+
+The holding back is not a caution the lists make right. In the duels the network trains among,
+passing where an activation pays costs it more than in quickdraw-plant's duels against the suite,
+by both networks; the cure lies in the update, not in the decks it trains on. The signal is in
+its own play (the test above) and in its own decks (here), and its updates do not take it: the
+activation's chance at such windows has sunk where a push weighted by the chance barely moves it,
+which [every answer a turn on](2026-12-17-every-answer-a-turn-on.md) is built for.
