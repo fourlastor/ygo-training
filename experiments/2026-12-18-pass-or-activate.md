@@ -6,7 +6,7 @@
 lineage and point, and agreed the same day with its readings fixed before it ran.
 
 **Last updated:** 2026-12-18 (designed and built; readings fixed before it ran; read the same
-day: a wrong belief in its own play)
+day: a wrong belief in its own play; how the network battles read beside)
 
 The question: at the chain windows where the network search found passing a large mistake, does
 the activation the search took beat Pass when both are played to the end in the duel's own world,
@@ -155,3 +155,56 @@ costlier by about half again.
 Its limit: the windows are quickdraw-plant's against the suite's decks, the pool's and the games',
 with the network or batch seven at the other seat. The duels its training plays on the tournament
 lists are not among them.
+
+## Beside: how the network battles (proposed on 2026-12-18 once the test was under way, read the same day)
+
+Whether the passivity reaches the Battle Phase, and whether the tournament lists, more given to
+Set cards than the other decks (9.3 traps a Main Deck against 8.3 in the pool's decks and 7.8 in
+the games'), teach a caution that is right among them and wrong elsewhere. Four readings, on the
+entropy arm at 8,000 and on seed B at 16,000, with no mark set beforehand.
+
+- **The search's departures both ways** (`tools/battle_readings.py directions`), the entropy arm
+  at 8,000, in points a game of their judged leads: at battle commands, held back where the search
+  attacked 0.02 against batch seven and 0.06 against itself, attacked where it held back 0.04 and
+  0.02; at chain windows, passed where the search activated 4.55 and 1.79, activated where it
+  passed 0.60 and 0.27. Over the seven searches against batch seven the search held back an
+  attack the network made 156 times and added one 49 times. The passivity is at the chain
+  windows, and costs 2.6 times as much against batch seven as against itself.
+- **The duels** (`tools/battle_readings.py play`, the environment's episodes, every answer its
+  seat's first choice): each network's search's plain games against batch seven again (the
+  entropy arm's 509 of 514 by the search's digests, 513 by their results; seed B's searched
+  before digests were kept, 514 by their results); and 3,000 duels of the network against
+  itself, one seat on a tournament list, the other on a list, a pool's deck or a game's deck by
+  turns. At each battle command offering an attack, and each Main Phase offering the Battle Phase
+  with lethal on board through an open field, the chances of the network and of batch seven
+  shown the same decision, and the pilot's answer.
+- **The Set cards:** into an open field both networks attack at their first choice 97% to 100%
+  of the time whatever the Set cards, as batch seven and the pilots do. Into monsters they attack
+  less as Set cards pile up: seed B against itself from 85% to 87% with none to 71% with three or
+  more, batch seven on the same decisions from 82% to 84% to 68% to 70%, the pilots from 68% to
+  76% to 47% to 56%; the entropy arm from 82% to 67% to 69%. It reads the risk about as batch
+  seven does.
+- **Lethal:** where the monsters offered an attack reach the other player's Life Points through
+  an open field, neither network declines it: seed B none of 4,683 such battle commands against
+  itself and of 614 against batch seven, the entropy arm 3 of 4,530 (one or two Set cards). Neither
+  ends the turn in the Main Phase with lethal on board (seed B none of 4,423). Batch seven never
+  either; the pilots from 0% to 1.5% at the battle commands and from 0.8% to 5.0% at the Main
+  Phase. The duel ends that turn at 86% to 92% of the turns with lethal on board and no Set card.
+- **Attacks punished:** an attack lost (its attacker no longer face-up on its seat's field once
+  the attack is over) or stopped (it stays, through no damage calculation, the other player's
+  Life Points unchanged). The network attacking from a tournament list, the entropy arm (seed B):
+
+  | into | an open field | monsters | an open field, three or more Set |
+  |---|---|---|---|
+  | a tournament list | 7.5% (7.8%) | 23.1% (22.5%) | 23.5% (21.0%) |
+  | a pool's deck | 7.2% (7.7%) | 16.8% (14.3%) | 17.4% (20.5%) |
+  | a game's deck | 2.4% (3.2%) | 11.6% (12.3%) | 6.3% (7.7%) |
+
+  The lists punish attacks about as the pool's decks do into an open field and somewhat more into
+  monsters; the games' decks, 445 of the 514 the searches play against, least.
+
+In the Battle Phase the network is not passive: it attacks into an open field whatever the Set
+cards, never declines lethal, reads the Set cards about as batch seven does, and the search finds
+it a little bold there rather than shy, by under 0.2 points a game either way. The lists punish
+attacks more than the games' decks do, but no caution of its battles costs it. Its passivity is
+at the chain windows, and there it is a wrong belief of its own play.
