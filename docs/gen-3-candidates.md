@@ -157,6 +157,9 @@ smaller effect needs runs of more seeds.
    - **Built on 2026-12-18**: the policies' `Projection::observation_kept`, `train --seat-view
      kept` (format 20), held over 400 duels by a second account of the rules; readings 1 and 2
      before the arm.
+   - **Read on 2026-12-18**: the kept view names a card the view as now does not at 14.9% of a
+     network's decisions, 11.8% in the other player's hand (reading 1); it adds 0.19% ± 0.25% to
+     the time a decision takes to play, under 1% (reading 2). Decided at play, by its arm.
 
 ## The champions
 

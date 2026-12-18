@@ -8,7 +8,7 @@ network and its input. Agreed the same day: both arms as proposed, the kept view
 counted as a cost beside its cost at play (read before its arm), and the two invariants below.
 
 **Last updated:** 2026-12-17 (proposed); 2026-12-17 (agreed, the kept view's cost in speed
-counted)
+counted); 2026-12-18 (both arms built; readings 1 and 2)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -307,3 +307,13 @@ built:
   field (7.0%), a bound read on other networks and duels. No face-down Spell or Trap is ever told
   apart: a card is Set from a hand whose places the seat no longer knows, and leaves it unseen.
   The kept view tells more of the other player's hand at about one decision in eight.
+- **Reading 2** (2026-12-18): the entropy arm's network at 4,000 updates (the development
+  machine's ring, model 999) against itself at its first choice on the readings' deals (seed
+  2012), four blocks of 2,000 duels, each block played by the environment at the pin before the
+  kept view (9aee4175, the policies at 9dde4bd) and at the pin with it (42af2eb5, b7acba6), the
+  builds alternated block by block, 305,737 decisions a block. The duels' digests are the same
+  between the builds. A decision takes 54.3 µs of the library's threads before and 54.5 µs with
+  it, +0.43% ± 0.25%; 67.9 µs and 68.0 µs of the pool's whole step, all but the network's calls,
+  +0.19% ± 0.25% (each error from the spread of the four blocks' pairs). Both are under 1% by
+  twice their error: by the rule agreed, the kept view costs nothing in speed, and `kept` is
+  decided at play (reading 3).
