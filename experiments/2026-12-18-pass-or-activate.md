@@ -1,12 +1,13 @@
 # Is passing a wrong belief? The search's chain-window activations played out in the duel's own world
 
-**Status:** COMPLETED
+**Status:** COMPLETED; its follow-up among the tournament lists FUTURE
 
 **Proposed:** 2026-12-18, once the searches' large mistakes at the chain windows were read by
 lineage and point, and agreed the same day with its readings fixed before it ran.
 
 **Last updated:** 2026-12-18 (designed and built; readings fixed before it ran; read the same
-day: a wrong belief in its own play; how the network battles read beside)
+day: a wrong belief in its own play; how the network battles read beside; its follow-up among the
+tournament lists agreed, its readings fixed before it runs)
 
 The question: at the chain windows where the network search found passing a large mistake, does
 the activation the search took beat Pass when both are played to the end in the duel's own world,
@@ -208,3 +209,34 @@ cards, never declines lethal, reads the Set cards about as batch seven does, and
 it a little bold there rather than shy, by under 0.2 points a game either way. The lists punish
 attacks more than the games' decks do, but no caution of its battles costs it. Its passivity is
 at the chain windows, and there it is a wrong belief of its own play.
+
+## Follow-up: among the tournament lists (agreed on 2026-12-18 once the test was read, its readings fixed before it runs)
+
+Is the holding back at the chain windows a caution the tournament lists make right? Gen 3 trains
+among them alone, and the reading above is quickdraw-plant's duels against the suite's decks. If
+passing costs little among the lists and much on the suite, the lists teach it: what the network
+trains among rewards it, and the cure lies in the decks it trains on. If passing costs about as
+much among the lists, they do not, and the cure lies in the update.
+
+- **The search among the lists:** the network search as above (`tools/network_search.py`, by
+  the value's screen agreed on 2026-12-14), on 514 games among the 613 lists. Each game is an
+  ordered pair of them drawn as training's duels against itself draw theirs from every pair
+  (`--lists`; `train --self-play-pairs all`), so that each seat has any list alike. The network's
+  seat goes in turn, the network itself held in the other seat, both at their first choice. The
+  same pairs and deals for both networks.
+- **The networks:** the entropy arm at 8,000 and seed B at 16,000. Beside each, its search
+  against itself on the suite (quickdraw-plant against the suite's 514 decks): the entropy arm's,
+  made for the test above, and seed B's, made with these.
+- **The reading** (`tools/pass_or_activate.py among`), for each network: passing's cost, per
+  game the judged leads in points of the search's departures that passed where it activated (a
+  chain window, the first choice Pass, the answer taken an activation), summed, then its mean over
+  the games with its standard error by game; among the lists and on the suite, both against
+  itself.
+  - **Taught by the lists:** among the lists at most a third of the suite's, and the two two
+    standard errors of their difference apart or more.
+  - **Not the lists':** among the lists two thirds of the suite's or more.
+  - **Partly** between.
+  - The answer is the two networks' where they read alike, and split where they do not.
+- **Told beside,** with no mark: the other way (activated where the search passed); such
+  departures a game and the judged lead of one; the chain windows searched a game; the cards
+  passed most among the lists; the network's points among the lists, plain and searched.

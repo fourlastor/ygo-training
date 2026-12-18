@@ -1,7 +1,8 @@
 """A search with the network as its judge (experiments/2026-11-29-network-search.md).
 
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
-        --opponent OPPONENT --suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
+        --opponent OPPONENT (--suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
+        | --lists FOLDER --games N) \\
         [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
         [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \\
         [--screen [TURNS BAR LEAST]] [--copies 8] \\
@@ -16,7 +17,11 @@ a checkpoint), PER_OPPONENT games against each opponent deck, on the deals a mea
 suite plays them on (seed 2012; the first GAMES of them with --games), CHECKPOINT in the
 learner's seat and OPPONENT held in the other, both at their first choice: once so, the plain
 games, and once with CHECKPOINT's seat searched (at most MOST of its decisions a game with
---most).
+--most). With LISTS in place of a suite, GAMES games among the lists of FOLDER (its `.ydk`
+files, which YGO_EXTRA_DECKS must name), each seat on any of them alike: ordered pairs of them,
+the learner's list first, drawn as training's duels against itself draw them from every pair
+(`allocate_balanced_pairs`, `train --self-play-pairs all`) by the seed, the learner's seat in
+turn from the first, each game on its deal (the seed and 10,000 a game after it).
 
 At each Main or Battle Phase command, chain window and yes-or-no question of its seat, the
 first decision of its transaction, with two answers or more (copies of a card counted once),
@@ -261,7 +266,9 @@ def bin_of(chance: float) -> str:
 def setup_of(learner: str, game: dict[str, Any], limit: int, withhold: int = 0) -> dict[str, Any]:
     """A game's duel as an evaluation sets it up (`ygo_training.pool.evaluate_games`): the
     learner's seat and the held checkpoint's, both asked; the learner's withholding the chain
-    windows of the moments of WITHHOLD (`SeatSetup::chain_withhold` in crates/ygo-env)."""
+    windows of the moments of WITHHOLD (`SeatSetup::chain_withhold` in crates/ygo-env). A game
+    that names its own learner's deck plays it in place of LEARNER."""
+    learner = str(game.get("learner", learner))
     seat = int(game["learner_player"])
     opponent = str(game["opponent"])
     seats: list[dict[str, Any]] = [{"control": "caller"}, {"control": "caller"}]
@@ -964,6 +971,8 @@ def search_games(
         ends.append(
             {
                 "index": int(game["game"]["index"]),
+                # The learner's deck where the game names its own (--lists).
+                **({"learner": str(game["game"]["learner"])} if "learner" in game["game"] else {}),
                 "opponent": str(game["game"]["opponent"]),
                 "learner_player": seat,
                 "searched": result(game["over"], seat),
@@ -1057,10 +1066,52 @@ def told(task: dict[str, Any], played: list[dict[str, Any]], describe: Any) -> d
     return kept
 
 
+def lists_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
+    """GAMES games among the lists of the folder LISTS, which YGO_EXTRA_DECKS must name: ordered
+    pairs of them, the learner's list first, drawn by the seed as training's duels against
+    itself draw them from every pair (`allocate_balanced_pairs`, `--self-play-pairs all`), so
+    that each seat has any list alike; the learner's seat in turn from the first, each game on
+    its own deal. Their name, the first game's list (each game names its own) and them."""
+    import os
+
+    from ygo_training.environment import EXTRA_DECKS
+    from ygo_training.schedules import allocate_balanced_pairs
+
+    if not args.games or args.games < 1:
+        raise SystemExit("among lists, --games says how many games")
+    folder = Path(args.lists).resolve()
+    named = [
+        Path(part).resolve() for part in os.environ.get(EXTRA_DECKS, "").split(os.pathsep) if part
+    ]
+    if folder not in named:
+        raise SystemExit(f"{EXTRA_DECKS} must name {args.lists}, where its lists are read")
+    lists = sorted(path.stem for path in folder.glob("*.ydk"))
+    if not lists:
+        raise SystemExit(f"no lists in {args.lists}")
+    pairs = allocate_balanced_pairs(
+        [(own, other) for own in lists for other in lists], args.games, seed=args.seed
+    )
+    games = [
+        {
+            "index": index,
+            "learner": own,
+            "opponent": other,
+            "learner_player": index % 2,
+            "seed": args.seed + 10_000 * index,
+            "other": "checkpoint",
+        }
+        for index, (own, other) in enumerate(pairs)
+    ]
+    return f"among the lists of {args.lists}", games[0]["learner"], games
+
+
 def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
     """The games of the suite's case (its primary unless --case names another, one played
     against a checkpoint): PER_OPPONENT against each opponent deck, on the deals a measure of
-    the suite plays them on (the first GAMES with --games). Its name, its learner and them."""
+    the suite plays them on (the first GAMES with --games). Its name, its learner and them.
+    With LISTS, the games among the lists of that folder (`lists_games`)."""
+    if getattr(args, "lists", None) is not None:
+        return lists_games(args)
     from ygo_training.evaluation_suite import against_checkpoint, load_evaluation_suite
     from ygo_training.orchestration import evaluation_assignments
 
@@ -1247,7 +1298,8 @@ def play(args: argparse.Namespace) -> None:
         "checkpoint": str(args.checkpoint),
         "opponent": str(args.opponent),
         "compare": None if args.compare is None else str(args.compare),
-        "suite": str(args.suite),
+        "suite": None if args.suite is None else str(args.suite),
+        "lists": None if getattr(args, "lists", None) is None else str(args.lists),
         "case": name,
         "seed": args.seed,
         "per_opponent": args.per_opponent,
@@ -1335,8 +1387,8 @@ def game_records(
     rows = []
     for end in ends:
         seat = int(end["learner_player"])
-        opponent = str(end["opponent"])
-        names = [f"Learner ({learner})", f"Held ({opponent})"][:: 1 if seat == 0 else -1]
+        own, opponent = str(end.get("learner", learner)), str(end["opponent"])
+        names = [f"Learner ({own})", f"Held ({opponent})"][:: 1 if seat == 0 else -1]
         over = recorded_game(environment, end["setup"], end["answers"])
         if over is not None and str(over["digest"]) != end["digest"]:
             over = None
@@ -1345,7 +1397,7 @@ def game_records(
             {
                 "index": int(end["index"]),
                 # The learner's deck: its pilot, should the bench be asked alongside (--recheck).
-                "a": learner,
+                "a": own,
                 "b": opponent,
                 "seat": seat,
                 "seed": int(end["setup"]["seed"]),
@@ -2041,7 +2093,10 @@ def main() -> None:
     playing.add_argument("output", type=Path)
     playing.add_argument("--checkpoint", type=Path, required=True)
     playing.add_argument("--opponent", type=Path, required=True)
-    playing.add_argument("--suite", type=Path, required=True)
+    games_of = playing.add_mutually_exclusive_group(required=True)
+    games_of.add_argument("--suite", type=Path)
+    games_of.add_argument("--lists", type=Path,
+                          help="GAMES games among the lists of this folder, each seat on any alike")
     playing.add_argument("--case")
     playing.add_argument("--per-opponent", type=int, default=1)
     playing.add_argument("--games", type=int)

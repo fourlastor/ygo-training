@@ -9,6 +9,7 @@ import argparse
 import importlib.util
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -572,6 +573,97 @@ def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision()
         for decision in once[1]
         if decision["chosen"] == decision["first"]
     )
+
+
+def test_games_among_lists_are_drawn_as_training_draws_its_pairs(tmp_path, monkeypatch) -> None:
+    # Ordered pairs of the folder's lists, the learner's first, drawn from every pair as
+    # training's duels against itself draw them; the learner's seat in turn, a deal a game.
+    from ygo_training.environment import EXTRA_DECKS
+    from ygo_training.schedules import allocate_balanced_pairs
+
+    for name in ("tl-00003", "tl-00001", "tl-00002"):
+        (tmp_path / f"{name}.ydk").write_text("#main\n", encoding="utf8")
+    (tmp_path / "README.md").write_text("not a list\n", encoding="utf8")
+    args = argparse.Namespace(lists=tmp_path, games=7, seed=11)
+    # The environment reads the lists only where YGO_EXTRA_DECKS names their folder.
+    monkeypatch.setenv(EXTRA_DECKS, "/elsewhere")
+    with pytest.raises(SystemExit, match=EXTRA_DECKS):
+        tool.suite_games(args)
+    monkeypatch.setenv(EXTRA_DECKS, os.pathsep.join(["/elsewhere", str(tmp_path)]))
+    name, learner, games = tool.suite_games(args)
+    lists = ["tl-00001", "tl-00002", "tl-00003"]
+    pairs = allocate_balanced_pairs([(a, b) for a in lists for b in lists], 7, seed=11)
+    assert [(game["learner"], game["opponent"]) for game in games] == pairs
+    assert len(set(pairs)) == 7
+    assert [game["index"] for game in games] == list(range(7))
+    assert [game["learner_player"] for game in games] == [0, 1, 0, 1, 0, 1, 0]
+    assert len({game["seed"] for game in games}) == 7
+    assert all(game["other"] == "checkpoint" for game in games)
+    assert learner == games[0]["learner"] and str(tmp_path) in name
+    # A game's own list is the learner's deck of its duel, in the seat the game gives it.
+    for game in games[:2]:
+        setup = tool.setup_of("blackwing", game, 4096)
+        seat = game["learner_player"]
+        assert setup["decks"][seat] == game["learner"]
+        assert setup["decks"][1 - seat] == game["opponent"]
+    with pytest.raises(SystemExit, match="--games"):
+        tool.suite_games(argparse.Namespace(lists=tmp_path, games=None, seed=11))
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_games_that_name_their_learners_deck_play_it_plain_searched_and_recorded() -> None:
+    # A game among lists names its learner's deck: the plain game plays it (`evaluate_games`),
+    # as the searched game and its record do, in the seat the game gives it.
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    model = held = network(3)
+    decks = [
+        ("lightsworn", "blackwing"),
+        ("blackwing", "lightsworn"),
+        ("lightsworn", "lightsworn"),
+        ("lightsworn", "blackwing"),
+    ]
+    games = [
+        {
+            "index": index,
+            "learner": own,
+            "opponent": other,
+            "learner_player": index % 2,
+            "seed": 61_000 + 10_000 * index,
+            "other": "checkpoint",
+        }
+        for index, (own, other) in enumerate(decks)
+    ]
+    with DuelPool(ROOT, threads=2, slots=4) as pool:
+        plain = evaluate_games(
+            pool, model, "cpu", learner="blackwing",
+            assignments=[{**game, "keep_record": True} for game in games], limit=4096, held=held,
+        )  # fmt: skip
+    args = argparse.Namespace(
+        candidates=3, stages=[2, 3], judge=2, kept=2, z=math.inf, most=4, limit=4096
+    )
+    with Environment(ROOT) as environment:
+        with DuelPool(ROOT, threads=2, slots=64, groups=2) as pool:
+            ends, decisions, _ = tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )  # fmt: skip
+        rows = tool.game_records(environment, ends, plain, "blackwing")
+    # Never leaving its first choice, the search plays the plain games, each on its own decks.
+    outcomes = {"win": 1.0, "loss": 0.0, "draw": 0.5}
+    assert [end["searched"] for end in ends] == [outcomes[game["outcome"]] for game in plain]
+    assert decisions and all(decision["chosen"] == decision["first"] for decision in decisions)
+    for game, end, row in zip(games, ends, rows, strict=True):
+        seat = int(game["learner_player"])
+        assert end["learner"] == game["learner"]
+        assert end["setup"]["decks"][seat] == game["learner"]
+        assert end["setup"]["decks"][1 - seat] == game["opponent"]
+        assert (row["a"], row["b"]) == (game["learner"], game["opponent"])
+        for which in ("search", "baseline"):
+            assert row[which]["record"]["players"][seat] == f"Learner ({game['learner']})"
 
 
 def test_a_searchs_records_are_written_where_asked_or_beside_it(tmp_path) -> None:

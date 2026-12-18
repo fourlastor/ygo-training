@@ -26,6 +26,11 @@
 # (network-screened, champion-DECK-screened, the numbers named after where they are given).
 # Beside each search, its games' searched and plain duels recorded (AT.records.jsonl), which
 # `tools/network_search.py story AT.json --game INDEX --to DIRECTORY` tells.
+# With LISTS, a folder of lists (data/decks/tournament-lists-2011), the network's search is played
+# among them in place of a deck's suite (experiments/2026-12-18-pass-or-activate.md, among the
+# lists): GAMES games (514 where none is given), each seat on any of its lists alike, as training's
+# duels against itself draw them (tools/network_search.py --lists), the folder named to the
+# environment through YGO_EXTRA_DECKS. The network's part alone, and no deck chosen.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
@@ -47,6 +52,7 @@ CHAMPIONS=${CHAMPIONS:-runs/cluster-champions}
 SUITES=${SUITES:-analysis/many-teachers/champions}
 HELD=${HELD:-runs/expanded-pool/batch-seven-mean/3840.pt}
 STOP_FILE=${STOP_FILE:-}
+LISTS=${LISTS:-}
 mkdir -p "$SEARCH_OUT" "$CHAMPION_OUT"
 
 # The network at POINT: the learner's checkpoint after POINT updates, as from-nothing.sh
@@ -57,7 +63,14 @@ origin=$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["sch
   "$learner/run.json")
 network=$(printf '%s/checkpoints/model-%05d.pt' "$learner" $((origin + POINT / OF - 1)))
 
-if [ -z "$DECK" ]; then
+if [ -n "$LISTS" ]; then
+  [ "$PARTS" = network ] || { echo "Among lists, the network's search alone: PARTS=network" >&2; exit 2; }
+  [ -d "$LISTS" ] || { echo "No folder of lists $LISTS" >&2; exit 1; }
+  YGO_EXTRA_DECKS=$(cd "$LISTS" && pwd)${YGO_EXTRA_DECKS:+:$YGO_EXTRA_DECKS}
+  export YGO_EXTRA_DECKS
+  games_of=(--lists "$LISTS" --games "${GAMES:-514}")
+  echo "$(date '+%H:%M') searching among the lists of $LISTS at $POINT updates of seed $SEED"
+elif [ -z "$DECK" ]; then
   DECK=$("$PYTHON" - "$OUT/$POINT" "$SEARCH_OUT/deck.txt" <<'EOF'
 import sys
 from pathlib import Path
@@ -86,9 +99,12 @@ print(deck)
 EOF
 )
 fi
-suite=$SUITES/$DECK/suite.json
-[ -f "$suite" ] || { echo "No suite of the champion of $DECK: $suite" >&2; exit 1; }
-echo "$(date '+%H:%M') searching $DECK at $POINT updates of seed $SEED"
+if [ -z "$LISTS" ]; then
+  suite=$SUITES/$DECK/suite.json
+  [ -f "$suite" ] || { echo "No suite of the champion of $DECK: $suite" >&2; exit 1; }
+  games_of=(--suite "$suite" ${GAMES:+--games "$GAMES"})
+  echo "$(date '+%H:%M') searching $DECK at $POINT updates of seed $SEED"
+fi
 
 # A search by a screen alone: its option, and what its outputs are named with.
 screened=()
@@ -132,7 +148,7 @@ for part in $PARTS; do
   [ -f "$searched" ] || { echo "No checkpoint $searched" >&2; exit 1; }
   if [ ! -f "$at.json" ]; then
     nice -n 19 "$PYTHON" tools/network_search.py play "$at.json.part" --checkpoint "$searched" \
-      --opponent "$HELD" --suite "$suite" --threads "$THREADS" ${GAMES:+--games "$GAMES"} \
+      --opponent "$HELD" "${games_of[@]}" --threads "$THREADS" \
       --records "$at.records.jsonl" "${beside[@]}" "${screened[@]}" > "$at.log" 2>&1
     mv "$at.json.part" "$at.json"
   fi

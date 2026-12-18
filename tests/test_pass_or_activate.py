@@ -159,6 +159,80 @@ def test_the_reading(capsys, tmp_path: Path) -> None:
     assert "THE SEARCH'S ALONE" in told
 
 
+def test_passings_cost_a_game_of_a_search() -> None:
+    # Per game, the judged leads in points of the chain windows' departures by their way; a game
+    # with none counts 0; kept answers, departures not judged and other decisions are not counted.
+    found = {
+        "games": [{"index": 0}, {"index": 1}, {"index": 2}],
+        "decisions": [
+            decision(0, "Chain", (0, "Pass"), (1, "Activate"), 0.2),
+            decision(0, "Chain", (0, "Pass"), (2, "Activate"), 0.1),
+            decision(2, "Chain", (1, "Activate"), (0, "Pass"), 0.05),
+            decision(1, "Chain", (0, "Pass"), (0, "Pass"), None),
+            decision(1, "Chain", (0, "Pass"), (1, "Activate"), None),
+            decision(1, "Battle", (0, "Pass"), (1, "Activate"), 0.4),
+        ],
+    }
+    told = tool.chain_departures(found)
+    assert told["passed"] == pytest.approx([30.0, 0.0, 0.0])
+    assert told["activated"] == pytest.approx([0.0, 0.0, 5.0])
+    assert told["counts"] == Counter({"passed": 2, "activated": 1})
+    assert told["windows"] == 5 and told["games"] == 3
+    assert {said: sum(leads) for said, leads in told["cards"].items()} == pytest.approx(
+        {"Chain: Activate X": 30.0}
+    )
+
+
+def test_the_reading_among_the_lists() -> None:
+    # Against the suite's 1.8 points a game: a third or less and two standard errors apart, the
+    # lists'; two thirds or more, not theirs; partly between, or where the third is not apart.
+    suite = (1.8, 0.3)
+    assert tool.among_reading((0.5, 0.2), suite)[0] == "taught by the lists"
+    assert tool.among_reading((0.6, 0.2), suite)[0] == "taught by the lists"
+    assert tool.among_reading((0.61, 0.2), suite)[0] == "partly"
+    assert tool.among_reading((0.5, 0.9), suite)[0] == "partly"
+    assert tool.among_reading((1.2, 0.3), suite)[0] == "not the lists'"
+    assert tool.among_reading((2.5, 0.4), suite)[0] == "not the lists'"
+    assert tool.among_reading((0.9, 0.3), suite) == (
+        "partly",
+        pytest.approx(0.9 / math.hypot(0.3, 0.3)),
+    )
+
+
+def test_among_the_lists_reads_one_network_against_itself(capsys, tmp_path: Path) -> None:
+    def found(lists: bool, leads: list[float], checkpoint: str = "a.pt") -> dict:
+        return {
+            "checkpoint": checkpoint,
+            "opponent": "a.pt",
+            "lists": "data/decks/tournament-lists-2011" if lists else None,
+            "suite": None if lists else "suite.json",
+            "games": [{"index": g, "plain": 0.5, "searched": 1.0} for g in range(len(leads))],
+            "decisions": [
+                decision(g, "Chain", (0, "Pass"), (1, "Activate"), lead)
+                for g, lead in enumerate(leads)
+                if lead
+            ],
+        }
+
+    def written(name: str, given: dict) -> str:
+        path = tmp_path / name
+        path.write_text(json.dumps(given), encoding="utf8")
+        return str(path)
+
+    suite = written("suite.json", found(False, [0.04, 0.0, 0.02, 0.0] * 25))
+    lists = written("lists.json", found(True, [0.03, 0.0, 0.02, 0.0] * 25))
+    tool.among(argparse.Namespace(networks=[f"one={lists},{suite}"], cards=3))
+    told = capsys.readouterr().out
+    assert "on the suite 1.50" in told and "among the lists 1.25" in told
+    assert "not the lists'" in told and "the answer: not the lists'" in told
+    assert "Chain: Activate X" in told
+    other = written("other.json", found(True, [0.0] * 100, checkpoint="b.pt"))
+    with pytest.raises(SystemExit, match="against itself"):
+        tool.among(argparse.Namespace(networks=[f"one={other},{suite}"], cards=3))
+    with pytest.raises(SystemExit, match="among lists"):
+        tool.among(argparse.Namespace(networks=[f"one={suite},{lists}"], cards=3))
+
+
 @pytest.fixture(scope="module")
 def drawn_plays():
     from winnable_duels import plain_games

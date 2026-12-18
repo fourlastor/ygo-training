@@ -32,6 +32,14 @@ chance to win (a draw a half), the plays of a draw paired.
         --to OUT.json [--network LABEL=CHECKPOINT] [--draws 16] [--kept 30] [--bar 10] \\
         [--threads 6] [--slots 256] [--device cpu]
     .venv/bin/python tools/pass_or_activate.py report OUT.json [OUT.json ...]
+    .venv/bin/python tools/pass_or_activate.py among LABEL=AMONG_LISTS.json,ON_SUITE.json \\
+        [LABEL=... ...] [--cards 12]
+
+`among` reads the follow-up among the tournament lists (fixed on 2026-12-18, before it ran): for
+each network, passing's cost at the chain windows of its search against itself among the lists
+(tools/network_search.py --lists) against its search against itself on a suite, per game the
+judged leads in points of the departures that passed where the search activated, and its reading
+by the marks fixed beforehand (`among_reading`).
 """
 
 from __future__ import annotations
@@ -56,6 +64,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from in_place import COPIES, GROUP, play_in_place
 from network_search import (
     ACTUAL,
+    centre_and_error,
     first_choices,
     records_path,
     result,
@@ -566,6 +575,134 @@ def report(args: argparse.Namespace) -> None:
             )
 
 
+# The follow-up among the tournament lists (fixed on 2026-12-18, before it ran): passing's cost
+# among the lists against the suite's, the same network against itself in both. Taught by the
+# lists where among them it is at most TAUGHT of the suite's, APART standard errors of their
+# difference apart or more; not the lists' where it is NOT_THE_LISTS of it or more; partly
+# between.
+TAUGHT = 1 / 3
+NOT_THE_LISTS = 2 / 3
+APART = 2.0
+# A chain window's departure by its first choice's kind and the answer taken's.
+DEPARTURES = {("Pass", "Activate"): "passed", ("Activate", "Pass"): "activated"}
+
+
+def chain_departures(found: dict[str, Any]) -> dict[str, Any]:
+    """A search's departures at chain windows, each judged in fresh worlds: per game, in points,
+    the judged leads of those that passed where the search activated (`passed`) and of those
+    that activated where it passed (`activated`), summed, a game with none 0; how many of each,
+    the judged leads of the activations passed by what they said, and the chain windows
+    searched."""
+    games = [int(game["index"]) for game in found["games"]]
+    cost: dict[str, Counter] = {way: Counter() for way in DEPARTURES.values()}
+    counts: Counter = Counter()
+    cards: dict[str, list[float]] = defaultdict(list)
+    windows = 0
+    for decision in found["decisions"]:
+        if decision["kind"] != "Chain":
+            continue
+        windows += 1
+        judged = decision.get("judged") or {}
+        if decision["chosen"] == decision["first"] or not judged.get("worlds"):
+            continue
+        kinds = {int(c["answer"]): c["kind"] for c in decision["candidates"]}
+        way = DEPARTURES.get((kinds[int(decision["first"])], kinds[int(decision["chosen"])]))
+        if way is None:
+            continue
+        points = 100 * float(judged["lead"])
+        cost[way][int(decision["game"])] += points
+        counts[way] += 1
+        if way == "passed":
+            cards[str(candidate(decision, decision["chosen"])["said"])].append(points)
+    return {
+        "games": len(games),
+        "windows": windows,
+        "counts": counts,
+        "cards": cards,
+        **{way: [float(cost[way][game]) for game in games] for way in cost},
+    }
+
+
+def among_reading(lists: tuple[float, float], suite: tuple[float, float]) -> tuple[str, float]:
+    """Passing's cost among the lists against the suite's, each its mean a game and its error:
+    the reading, and how many standard errors of their difference the two are apart."""
+    (home, home_error), (away, away_error) = lists, suite
+    error = math.hypot(home_error, away_error)
+    apart = (away - home) / error if error > 0 else math.copysign(math.inf, away - home)
+    if away <= 0:
+        return "no cost on the suite", apart
+    if home <= TAUGHT * away and apart >= APART:
+        return "taught by the lists", apart
+    if home >= NOT_THE_LISTS * away:
+        return "not the lists'", apart
+    return "partly", apart
+
+
+def points_of(found: dict[str, Any], which: str) -> str:
+    """The searching seat's points a game, plain or searched, of the games it has one."""
+    values = [float(game[which]) for game in found["games"] if game.get(which) is not None]
+    return f"{100 * sum(values) / len(values):.1f}" if values else "-"
+
+
+def among(args: argparse.Namespace) -> None:
+    """The follow-up among the tournament lists: for each network, passing's cost among the lists
+    against the suite's, its reading by the marks fixed before it ran, and what is told beside."""
+    readings = []
+    for given in args.networks:
+        label, _, paths = given.partition("=")
+        lists_path, _, suite_path = paths.partition(",")
+        if not lists_path or not suite_path:
+            raise SystemExit(f"{given}: LABEL=AMONG_LISTS.json,ON_SUITE.json")
+        lists_found = json.loads(Path(lists_path).read_text(encoding="utf8"))
+        suite_found = json.loads(Path(suite_path).read_text(encoding="utf8"))
+        if not lists_found.get("lists") or suite_found.get("lists") or not suite_found.get("suite"):
+            raise SystemExit(f"{label}: the first search among lists, the second on a suite")
+        searched = {Path(found[key]).resolve() for found in (lists_found, suite_found)
+                    for key in ("checkpoint", "opponent")}  # fmt: skip
+        if len(searched) != 1:
+            raise SystemExit(f"{label}: both searches of one network, against itself")
+        home, away = chain_departures(lists_found), chain_departures(suite_found)
+        cost = centre_and_error(home["passed"]), centre_and_error(away["passed"])
+        reading, apart = among_reading(*cost)
+        readings.append(reading)
+        print(
+            f"{label}: among the lists {home['games']} games, on the suite {away['games']},"
+            " the network against itself"
+        )
+        print(
+            f"  passing's cost, points a game: among the lists {cost[0][0]:.2f} ± {cost[0][1]:.2f},"
+            f" on the suite {cost[1][0]:.2f} ± {cost[1][1]:.2f}"
+            f" ({cost[0][0] / cost[1][0] if cost[1][0] else math.nan:.2f} of it,"
+            f" {apart:.1f} standard errors apart): {reading}"
+        )
+        for way, said in (("passed", "passed where the search activated"),
+                          ("activated", "activated where the search passed")):  # fmt: skip
+            line = []
+            for name, found in (("lists", home), ("suite", away)):
+                count, total = found["counts"][way], sum(found[way])
+                each = total / count if count else 0.0
+                line.append(
+                    f"{name} {total / found['games']:.2f} ({count / found['games']:.3f} a game,"
+                    f" {each:.1f} each)"
+                )
+            print(f"  {said}, points a game: " + "; ".join(line))
+        print(
+            "  chain windows searched a game: "
+            f"lists {home['windows'] / home['games']:.1f}, suite {away['windows'] / away['games']:.1f}"
+        )
+        print(
+            "  the network's points, plain and searched: "
+            f"lists {points_of(lists_found, 'plain')} and {points_of(lists_found, 'searched')}, "
+            f"suite {points_of(suite_found, 'plain')} and {points_of(suite_found, 'searched')}"
+        )
+        most = sorted(home["cards"].items(), key=lambda item: -sum(item[1]))[: args.cards]
+        if most:
+            print("  passed most among the lists (departures, their points):")
+            for said, leads in most:
+                print(f"    {said:56s} {len(leads):4d} {sum(leads):8.1f}")
+    print(f"the answer: {readings[0] if len(set(readings)) == 1 else 'split'}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -588,8 +725,11 @@ def main() -> None:
     playing.add_argument("--device", default="cpu")
     reporting = sub.add_parser("report")
     reporting.add_argument("outputs", nargs="+")
+    reading = sub.add_parser("among")
+    reading.add_argument("networks", nargs="+", help="LABEL=AMONG_LISTS.json,ON_SUITE.json")
+    reading.add_argument("--cards", type=int, default=12, help="the cards passed most told")
     args = parser.parse_args()
-    play(args) if args.command == "play" else report(args)
+    {"play": play, "report": report, "among": among}[args.command](args)
 
 
 if __name__ == "__main__":
