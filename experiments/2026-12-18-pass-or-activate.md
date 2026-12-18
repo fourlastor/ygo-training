@@ -1,11 +1,12 @@
 # Is passing a wrong belief? The search's chain-window activations played out in the duel's own world
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-18, once the searches' large mistakes at the chain windows were read by
 lineage and point, and agreed the same day with its readings fixed before it ran.
 
-**Last updated:** 2026-12-18 (designed and built; readings fixed before it ran)
+**Last updated:** 2026-12-18 (designed and built; readings fixed before it ran; read the same
+day: a wrong belief in its own play)
 
 The question: at the chain windows where the network search found passing a large mistake, does
 the activation the search took beat Pass when both are played to the end in the duel's own world,
@@ -98,3 +99,59 @@ On the large mistakes of the seven searches against batch seven, each way's lead
 Told beside, without a mark: `held-drawn` and `itself-first`, which tell the opponent's part from
 the drawing's; each search; the seat's own turn and the other's; the activation's chance; the
 cards; the judged lead against `held-first`'s; the kept windows; the search against itself.
+
+## Result (read on 2026-12-18, on the development machine's processor)
+
+Every window played, none failed or strayed: 505 large mistakes, 210 kept windows, and the search
+against itself's 35 and 30. Every searched game was played again, its first choices asked again
+alike (one of 6,570 differed in the arm with past selves at 8,000; none of the others').
+
+**Reading 1, a wrong belief in its own play.** At the 505 large mistakes the activation leads Pass
+by, in points of the seat's chance to win:
+
+| | first choice | drawing |
+|---|---|---|
+| batch seven in the other seat | +16.9 ± 2.4 | +13.3 ± 1.2 |
+| the network itself | +13.3 ± 2.1 | **+9.0 ± 1.1** |
+
+`itself-drawn` is above zero by 8.4 standard errors, `held-first` by 7.2.
+
+Told beside:
+
+- **Against itself the lead is some two thirds of what it is against batch seven,** drawing (+9.0
+  against +13.3) and at first choice (+13.3 against +16.9): batch seven's play makes passing
+  cost more, but passing loses in the network's own play too.
+- **Each search** (`itself-drawn`): the entropy arm +9.7 ± 2.3, +11.3 ± 2.7 and +10.5 ± 2.7 at
+  2,000, 4,000 and 8,000; the arm with past selves at their first choice +11.7 ± 2.4 and
+  +6.7 ± 3.5 at 2,000 and 8,000; seed B +6.6 ± 3.5 and the run of both dials +3.3 ± 3.1 at
+  16,000.
+- **The seat's own turn** +7.6 ± 1.6 (219 windows), **the other's** +10.0 ± 1.5 (286).
+- **By the network's chance of the activation:** under 0.1% +8.8 ± 2.2 (137), 0.1% to 1%
+  +7.8 ± 2.0 (143), 1% to 5% +11.3 ± 2.9 (68), 5% or more +9.2 ± 1.9 (157).
+- **The cards** (`itself-drawn`): Enemy Controller +9.3 ± 2.2 (117), Book of Moon +8.4 ± 2.4
+  (102), Compulsory Evacuation Device +5.2 ± 2.4 (81), Solemn Warning +16.9 ± 4.0 (50), Call of
+  the Haunted +4.4 ± 3.5 (38), Tytannial, Princess of Camellias +17.1 ± 5.3 (31), Effect Veiler
+  +27.7 ± 8.9 (16). Mystical Space Typhoon's do not hold: −2.3 ± 3.2 (33), −6.1 ± 7.5 against
+  batch seven at its first choice.
+- **The kept windows:** the activation behind Pass every way, −3.8 ± 3.3, −3.9 ± 1.5,
+  −2.9 ± 2.2 and −3.5 ± 1.2 (210): the plays tell the search's mistakes from the windows it kept.
+- **The search against itself** at 8,000: its 35 large mistakes +8.6 ± 8.6 at first choice and
+  +13.4 ± 4.0 drawing; its kept windows −6.7 ± 4.7 and −0.8 ± 1.6.
+- **The judged lead** in fresh worlds was +25.7 at the large mistakes; `held-first` keeps 0.66 of
+  it.
+- **Windows ahead, even and behind,** the activation's result against Pass's: drawing with itself
+  50.7%, 25.9% and 23.4%; at batch seven's first choice 24.6%, 67.9% and 7.5%.
+
+## Conclusion
+
+Passing at these windows is a wrong belief of the network's own play, not batch seven's alone. In
+the duels its training plays, the network in both seats drawing, the activation is worth some 9
+points of winning at the windows where the search found the mistake, and the chance the network
+gives it sinks with training all the same. The signal is in its own duels and its updates do not
+take it: a learning problem, which an update such as
+[every answer's](2026-12-17-every-answer-a-turn-on.md) is built for. Batch seven's play makes it
+costlier by about half again.
+
+Its limit: the windows are quickdraw-plant's against the suite's decks, the pool's and the games',
+with the network or batch seven at the other seat. The duels its training plays on the tournament
+lists are not among them.
