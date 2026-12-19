@@ -143,7 +143,8 @@ smaller effect needs runs of more seeds.
      head guesses the other player's hidden cards at 3.09 nats a card against 5.01 for each
      card's share where it can lie, learned by 4,000 updates. Its gradient reached the network
      at some 0.8 of the policy loss's over the run, not the quarter the probe fixed, unrelated
-     in direction to it; a lighter push was not read. It stays built for its uses at play.
+     in direction to it; a lighter push was not read, left for later on 2026-12-20, read
+     only should it be wanted. It stays built for its uses at play.
    - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
      seat's view alone. The names a seat gives, from its guesses of the other player's
      hand and Deck: a card that names one would be trained on and played legally (30).

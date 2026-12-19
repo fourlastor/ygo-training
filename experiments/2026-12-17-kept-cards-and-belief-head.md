@@ -14,7 +14,8 @@ keeps what it has seen; the side reading's tool mended before it read, and again
 full run had started deals apart; the side reading: where a kept identity is shown, the arm's
 first choice is another without it at 2.3%); 2026-12-19 (readings 4 and 5: `belief` under the
 entropy arm at every point, −5.99 ± 0.76 at 16,000, so gen 3's network trains without the head;
-its gradient reached the network at some three times the share the probe fixed)
+its gradient reached the network at some three times the share the probe fixed); 2026-12-20
+(a lighter push left for later, read only should it be wanted)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -457,11 +458,12 @@ built:
 - **`kept`, taken**: at 4,000 updates not told apart from the entropy arm at play (−0.10 ± 0.75
   points) and costing nothing in speed (+0.19% ± 0.25% of a decision's time), gen 3's seat keeps
   what it has seen (`train --seat-view kept`, format 20).
-- **`belief`, not taken**: under the entropy arm at every point from 500 updates to 16,000
-  (−5.99 ± 0.76 points at 16,000), gen 3's network trains without the head. The head itself
-  guesses the other player's hidden cards some 1.9 nats a card better than where each card can
-  lie, learned by 4,000 updates. Its gradient reached the network at some 0.8 of the policy
-  loss's rather than the quarter agreed, unrelated in direction to it; what a lighter push would
-  do was not read. The head stays built (`train --belief-head`) for its uses at play, each
-  designed on its own; at a weight of 0 it learns beside a network that learns as without it
-  (the probe).
+- **`belief`, not taken**: under the entropy arm at every point from 500 updates to 16,000 (−5.99 ±
+  0.76 points at 16,000), gen 3's network trains without the head. The head itself guesses the other
+  player's hidden cards some 1.9 nats a card better than where each card can lie, learned by 4,000
+  updates. Its gradient reached the network at some 0.8 of the policy loss's rather than the quarter
+  agreed, unrelated in direction to it; what a lighter push would do was not read, and on 2026-12-20
+  it was left for later, read only should it be wanted: a head beside the policy is not expected to
+  move play much either way. The head stays built (`train --belief-head`) for its uses at play, each
+  designed on its own; at a weight of 0 it learns beside a network that learns as without it (the
+  probe).
