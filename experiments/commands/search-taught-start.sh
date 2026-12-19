@@ -31,6 +31,10 @@
 # --searched-games`), the search's answer half the target where it left the first choice and its
 # fresh worlds hold the lead.
 #
+# measured. Each branch's last checkpoint at its first choice on the readings' suites, as the
+# recipe's points are measured (from-nothing.sh's measure, one run), into
+# READINGS/branches/NAME, to be read beside the teacher's own at 16,000 updates.
+#
 # gate. The reading before PPO: at each decision the search made in the held-out games, the
 # teacher and each branch at GATE_POINTS of its updates asked from the position played again
 # (tools/every_answer.py mistakes), into READINGS/gate/mistakes.json; then `searched` less
@@ -287,6 +291,19 @@ gate() {
   cat "$READINGS/gate/told.txt"
 }
 
+# measured NAME: the branch's last checkpoint measured.
+measured() {
+  local name=$1
+  [ -f "$(checkpoint "$BRANCHES/$name" "$BRANCH_UPDATES" 2> /dev/null || echo none)" ] || {
+    echo "The branch $name has not made its $BRANCH_UPDATES updates" >&2
+    exit 1
+  }
+  env PARTS=measure OF=1 SEED="$SEED" LAST="$BRANCH_UPDATES" POINTS="$BRANCH_UPDATES" \
+    STEP="$BRANCH_STEP" RUN="$BRANCHES/$name" OUT="$READINGS/branches/$name" \
+    LOGS="$READINGS/branches/$name/logs" THREADS="$THREADS" DEVICE="$DEVICE" \
+    STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
+}
+
 # ring NAME: the ring from the branch's last checkpoint.
 ring() {
   local name=$1 start
@@ -315,10 +332,11 @@ for part in $PARTS; do
       ;;
     trunk) trunk ;;
     branches) for name in $NAMES; do branch "$name"; done ;;
+    measured) for name in $NAMES; do measured "$name"; done ;;
     gate) gate ;;
     rings) for name in $NAMES; do ring "$name"; done ;;
     *)
-      echo "A part is search, trunk, branches, gate or rings, not $part" >&2
+      echo "A part is search, trunk, branches, measured, gate or rings, not $part" >&2
       exit 2
       ;;
   esac
