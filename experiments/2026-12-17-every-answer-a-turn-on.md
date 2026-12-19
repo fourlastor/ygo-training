@@ -10,7 +10,7 @@ network from nothing cannot. The design below was agreed whole the same day, the
 CUDA machine after the attention arm; the step's form and the readings of the update's own numbers
 were settled in the build (below).
 
-**Last updated:** 2026-12-17 (agreed; built)
+**Last updated:** 2026-12-17 (agreed; built); 2026-12-19 (the dose read: p 1%)
 
 The question: does an update that plays every answer of some of the learner's decisions on in the
 duel's own world to a turn on, and moves each answer's score by the value read there, fix the
@@ -115,6 +115,11 @@ mistakes the lineage makes, and does it pay for its plays?
     on the development machine.
     Some 1,000 decisions branched a run's update would add about half its duels' play; p near 2%
     is expected.
+  - **Read on the CUDA machine (2026-12-19): p is 1%.** At a share of 0 the ring made 884 updates
+    of its learner an hour (a run's update 16.3 seconds), two thirds of it 589. At 1% it made 696,
+    0.79 of it, branching 563 decisions an update and playing 25,062 decisions on from them, some
+    45 a branched decision; at 2% 565, 0.64 of it, just under two thirds; at 4% 417 (0.47) and at
+    8% 269 (0.30). Each share's pace was taken over 80 updates a run.
 
 ## The arms
 
