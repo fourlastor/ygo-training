@@ -173,6 +173,9 @@ smaller effect needs runs of more seeds.
    - **Read on 2026-12-19 at play: taken.** At 4,000 updates, −0.10 ± 0.75 points from the
      entropy arm, each suite alike with the spread of runs, not told apart at any point; costing
      nothing in speed, gen 3's seat keeps what it has seen (`train --seat-view kept`, format 20).
+     Its side reading: where a kept identity is shown, the arm's first choice is another without
+     it at 2.3% of the decisions, the entropy arm's network, never trained on one, at 2.9% where
+     it is shown: at 4,000 updates the arm makes little of what it keeps yet.
 
 ## The champions
 

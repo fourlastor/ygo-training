@@ -10,7 +10,9 @@ counted as a cost beside its cost at play (read before its arm), and the two inv
 **Last updated:** 2026-12-17 (proposed); 2026-12-17 (agreed, the kept view's cost in speed
 counted); 2026-12-18 (both arms built; readings 1 and 2; the head's probe); 2026-12-19 (reading 3:
 `kept` not told apart from the entropy arm at 4,000, costing nothing in speed, so gen 3's seat
-keeps what it has seen; the side reading's tool mended before it read)
+keeps what it has seen; the side reading's tool mended before it read, and again once its first
+full run had started deals apart; the side reading: where a kept identity is shown, the arm's
+first choice is another without it at 2.3%)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -316,6 +318,13 @@ built:
   order. Each duel's record tells where the two pools' engine answers first part; where that comes
   before the network's answers parted, the duel departed there, and the reading is told over every
   decision read, as fixed, and beside it over those before their duel departed.
+  Mended again on 2026-12-19, its first full run's reading set aside: of the kept arm's 2,000
+  duels it followed 1,434 apart, 1,416 of them asked in one pool and not the other. A pool holds
+  256 duels in flight, and a deal waiting for a slot starts when a duel of its thread ends; a duel
+  followed apart does not end in the same round in both pools, so every deal after it on that
+  thread started apart. The deals are now played so many at a time as a pool holds, all started
+  together in both pools, the next only once these have ended: on 600 of the deals, 9 duels
+  followed apart.
 - **Reading 5's measure**, fixed before it runs (2026-12-18, `experiments/commands/belief-read.sh`,
   `tools/belief_read.py`): the belief arm's network at 4,000, 8,000 and 16,000 updates, its head
   beside, on 2,000 duels of the run's own dealing (its lists and pairs, against itself at its first
@@ -369,8 +378,29 @@ built:
   passed at 4,000, neither has reached gen 1 nor gen 2's student or champions. Its drawn answers,
   beside, without a verdict: −0.78 ± 0.37 (± 0.78 with the spread of runs). Not under the entropy
   arm by twice the error, and costing nothing in speed (reading 2): by the rule agreed, **gen 3's
-  seat keeps what it has seen.** Its side reading, how often the arm's first choice changes where
-  a kept identity is hidden, is still to run.
+  seat keeps what it has seen.**
+- **Reading 3's side reading** (2026-12-19): the kept arm's network at 4,000 updates against
+  itself at its first choice on 2,000 of the readings' deals, each deal played in two pools, the
+  seats shown the kept view in one and the view as now in the other. 32 duels were followed apart
+  (26 at an answer not offered in the view as now, 5 asked different questions, 1 asked in one
+  pool only) and 42 departed, each at a card's zone, an answer not asked of the network. Of the
+  336,057 decisions read, the views differ at 52,985 (15.8%); there the first choice from the
+  view as now is another at 2.3% (1,217), the two distributions 0.020 apart (half the sum of their
+  differences), 0.36% of all the network's decisions. Over the 333,894 decisions before their duel
+  departed, 2.2% and 0.019. By kind, the first choice is another at 4.1% of the Main Phase's
+  commands, 3.8% of the Battle Phase's, 5.3% of the cards' selections, 0.9% of the positions and
+  0.5% at the chain windows; by turns, at 3.8% in the second and 2.1% to 2.4% from the third.
+  Where the views are the same, the two first choices part at 2 of 283,072 decisions.
+  - Beside it, the entropy arm's network at 4,000, never shown a kept identity: the views differ
+    at 41,452 of 300,724 decisions (13.8%), its first choice another at 2.9% (1,188), the
+    distributions 0.027 apart; at 4.8% of the Main Phase's commands, 4.3% of the Battle Phase's,
+    5.3% of the selections and 0.9% at the chain windows. 25 duels were followed apart and 32
+    departed, each at a zone it was not asked; where the views are the same, the first choices
+    part at 3 of 259,272 decisions.
+
+  At 4,000 updates the kept arm's network changes its first choice for what it keeps no more
+  often than a network never trained on it changes for the same identities, new to it: it makes
+  little of them yet, as its play tells (reading 3).
 - **The head's probe** (2026-12-18): from the entropy arm's network at 4,000 updates, 50 updates
   of one run alone on the arm's recipe with the head beside at a weight of 0, then 50 without it
   from the same training seed, on the development machine; the two runs' losses the same at every
