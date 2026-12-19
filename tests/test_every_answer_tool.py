@@ -79,3 +79,66 @@ def test_a_ring_is_started_where_another_stood(tmp_path):
         text=True,
     )
     assert "540 learner updates an hour" in told.stdout
+
+
+def test_searches_told_pooled_each_game_its_own(tmp_path):
+    """`told --also` pools the answers asked at several searches' decisions
+    (experiments/2026-12-19-exploiters-and-the-search.md): a game of one search is never one of
+    another's, and the large mistakes are told by the correction and by the search's answer."""
+
+    def found(name: str, rows: list[dict]) -> Path:
+        path = tmp_path / f"{name}.json"
+        path.write_text(
+            json.dumps(
+                {
+                    "search": name,
+                    "searched_checkpoint": "network.pt",
+                    "networks": {"start": "network.pt", "arm": "arm.pt"},
+                    "games": 1,
+                    "searched": len(rows),
+                    "unplayed": 0,
+                    "start_apart": 0,
+                    "decisions": rows,
+                }
+            )
+        )
+        return path
+
+    def row(chosen: int, first: int, lead: float | None, arm: int) -> dict:
+        return {
+            "game": 0,
+            "before": chosen,
+            "kind": "Chain",
+            "chosen": chosen,
+            "first": first,
+            "lead": lead,
+            "first_kind": "Pass",
+            "chosen_kind": "Activate",
+            "first_said": "Chain: Pass",
+            "chosen_said": "Chain: Activate Mirror Force",
+            "asked": {"start": [first, 0.1, 0.9, 0.0], "arm": [arm, 0.5, 0.5, 0.0]},
+        }
+
+    one = found("one", [row(1, 0, 0.2, 1), row(2, 2, None, 2)])
+    two = found("two", [row(1, 0, 0.3, 0), row(3, 3, None, 1)])
+    tool = [sys.executable, str(ROOT / "tools" / "every_answer.py"), "told"]
+    alone = subprocess.run(
+        [*tool, str(one), "arm=start"], check=True, capture_output=True, text=True
+    ).stdout
+    pooled = subprocess.run(
+        [*tool, str(one), "arm=start", "--also", str(two)],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    first_line = "its first choice the search's answer"
+    # One search's single game tells no spread; pooled, the two searches' games are two.
+    assert "inf" in next(line for line in alone.splitlines() if first_line in line)
+    assert (
+        "pooled, 2 searches: 4 decisions asked in 2 games, 2 left by the search, "
+        "2 large mistakes, 2 kept"
+    ) in pooled
+    told = next(line for line in pooled.splitlines() if first_line in line)
+    assert "50.00 ± 50.00" in told and "inf" not in told
+    assert "Pass -> Activate (2)" in pooled
+    assert "Chain: Activate Mirror Force (2)" in pooled

@@ -20,13 +20,18 @@ played again from its game's deal by the searched duel's answers to its place, a
 asked there: its first choice, the chances it gives the search's answer and the start's first
 choice, and the chance it gives the answers whose scores are 5 or more under its first choice's
 (the threshold's floor). The start is asked too: its first choice must be the search's own at
-every decision, a check that the position is the search's.
+every decision, a check that the position is the search's. Each decision keeps its place in its
+game (its ``before``) and its first choice and the search's answer as the search names them.
 
-``told OUT ARM=CONTROL ...``: each pair read decision by decision, the arm less the control, the
-error from the spread of the search's games: at the large mistakes (the search's answer judged
-BAR points or more ahead in fresh worlds) the share at which its first choice is the search's
-answer and the chance it gives that answer; at the decisions the search kept, the share at which
-its first choice is another than the start's; beside, the chance under the floor there.
+``told OUT ARM=CONTROL ... [--also OUT ...]``: each pair read decision by decision, the arm less
+the control, the error from the spread of the search's games: at the large mistakes (the search's
+answer judged BAR points or more ahead in fresh worlds) the share at which its first choice is the
+search's answer and the chance it gives that answer, by the decision's kind, and, the commonest,
+by the correction (the start's first choice's kind and the search's answer's) and by the search's
+answer itself; at the decisions the search kept, the share at which its first choice is another
+than the start's; beside, the chance under the floor there. With ``--also``, the outputs of other
+searches pooled, each game its own (experiments/2026-12-19-exploiters-and-the-search.md: a label
+names a network of the same part in each, such as a pairing's own exploiter).
 
     python tools/every_answer.py start runs/.../entropy/seed-2016 runs/.../branches/seed-2016 999
     python tools/every_answer.py pace runs/.../every-answer/dose-0.02/seed-2016 \\
@@ -47,7 +52,7 @@ import re
 import shutil
 import statistics
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +61,8 @@ CHECKPOINT = re.compile(r"^model-(\d{5})\.pt(\.json)?$")
 # The threshold's floor: an answer whose score is this far or more under the first choice's is
 # not pushed lower (ygo_training/branches.py).
 FLOOR = 5.0
+# The commonest corrections and answers told one by one.
+TOP = 8
 
 
 def runs_of(ring: Path) -> list[Path]:
@@ -270,13 +277,24 @@ def mistakes(args: argparse.Namespace) -> None:
         answers = [asked(model, environment, views, decisions, args.device) for model in models]
         for place, decision in enumerate(decisions):
             lead = judged.get(id(decision))
+            named = {
+                int(candidate["answer"]): candidate
+                for candidate in decision.get("candidates") or []
+            }
+            first = named.get(int(decision["first"]), {})
+            chosen = named.get(int(decision["chosen"]), {})
             rows.append(
                 {
                     "game": int(decision["game"]),
+                    "before": int(decision["before"]),
                     "kind": str(decision["kind"]),
                     "chosen": int(decision["chosen"]),
                     "first": int(decision["first"]),
                     "lead": lead,
+                    "first_kind": first.get("kind"),
+                    "chosen_kind": chosen.get("kind"),
+                    "first_said": first.get("said"),
+                    "chosen_said": chosen.get("said"),
                     "asked": {label: answers[n][place] for n, label in enumerate(labels)},
                 }
             )
@@ -327,22 +345,50 @@ def clustered(rows: list[tuple[Any, float]]) -> tuple[float, float]:
     return centre, math.sqrt(sum(s * s for s in sums.values()) * clusters / (clusters - 1)) / count
 
 
-def mistakes_told(path: Path, pairs: list[str], bar: float) -> None:
-    found = json.loads(path.read_text(encoding="utf8"))
-    rows = found["decisions"]
+def mistakes_told(paths: list[Path], pairs: list[str], bar: float) -> None:
+    rows: list[dict[str, Any]] = []
+    for number, path in enumerate(paths):
+        found = json.loads(path.read_text(encoding="utf8"))
+        some = found["decisions"]
+        large = [
+            row
+            for row in some
+            if row["chosen"] != row["first"]
+            and row["lead"] is not None
+            and 100 * row["lead"] >= bar
+        ]
+        kept = [row for row in some if row["chosen"] == row["first"]]
+        left = sum(row["chosen"] != row["first"] for row in some)
+        print(
+            f"the start's search ({found['search']}, {found['searched_checkpoint']}): "
+            f"{found['searched']} decisions searched in {found['games']} games, "
+            f"{found['unplayed']} not played again, the start's first choice asked again apart "
+            f"at {found['start_apart']}; {left} left by the search, {len(large)} large mistakes "
+            f"(judged {bar:g} points or more), {len(kept)} kept"
+        )
+        # Pooled, a game is its own search's: the games of two searches are never one.
+        rows += [{**row, "game": (number, row["game"])} for row in some] if len(paths) > 1 else some
     large = [
         row
         for row in rows
         if row["chosen"] != row["first"] and row["lead"] is not None and 100 * row["lead"] >= bar
     ]
     kept = [row for row in rows if row["chosen"] == row["first"]]
-    left = sum(row["chosen"] != row["first"] for row in rows)
-    print(
-        f"the start's search ({found['search']}, {found['searched_checkpoint']}): {found['searched']} "
-        f"decisions searched in {found['games']} games, {found['unplayed']} not played again, the "
-        f"start's first choice asked again apart at {found['start_apart']}; {left} left by the "
-        f"search, {len(large)} large mistakes (judged {bar:g} points or more), {len(kept)} kept"
-    )
+    if len(paths) > 1:
+        print(
+            f"pooled, {len(paths)} searches: {len(rows)} decisions asked in "
+            f"{len({row['game'] for row in rows})} games, "
+            f"{sum(row['chosen'] != row['first'] for row in rows)} left by the search, "
+            f"{len(large)} large mistakes, {len(kept)} kept"
+        )
+
+    def correction(row: dict[str, Any]) -> str | None:
+        if row.get("first_kind") is None or row.get("chosen_kind") is None:
+            return None
+        return f"{row['first_kind']} -> {row['chosen_kind']}"
+
+    corrections = Counter(name for name in map(correction, large) if name is not None)
+    answers = Counter(row["chosen_said"] for row in large if row.get("chosen_said"))
 
     def reading(
         name: str, chosen: list[dict[str, Any]], arm: str, control: str, value: Any, scale: float
@@ -400,6 +446,34 @@ def mistakes_told(path: Path, pairs: list[str], bar: float) -> None:
                     100,
                 )
             )
+        if corrections:
+            print(f"   by the correction, first choice -> the search's answer ({TOP} commonest):")
+        for name, count in corrections.most_common(TOP):
+            some = [row for row in large if correction(row) == name]
+            print(
+                reading(
+                    f"  {name} ({count})",
+                    some,
+                    arm,
+                    control,
+                    lambda a, row: float(a[0] == row["chosen"]),
+                    100,
+                )
+            )
+        if answers:
+            print(f"   by the search's answer ({TOP} commonest):")
+        for name, count in answers.most_common(TOP):
+            some = [row for row in large if row.get("chosen_said") == name]
+            print(
+                reading(
+                    f"  {name} ({count})",
+                    some,
+                    arm,
+                    control,
+                    lambda a, row: float(a[0] == row["chosen"]),
+                    100,
+                )
+            )
         print(f"  at the decisions the search kept ({len(kept)}):")
         print(
             reading(
@@ -444,6 +518,13 @@ def main() -> None:
     reported.add_argument("found", type=Path)
     reported.add_argument("pairs", nargs="+", help="ARM=CONTROL, two labels of the networks asked")
     reported.add_argument("--bar", type=float, default=10.0)
+    reported.add_argument(
+        "--also",
+        type=Path,
+        action="append",
+        default=[],
+        help="the output of another search's mistakes, pooled, each game its own",
+    )
     args = parser.parse_args()
     if args.command == "start":
         start(args.source, args.target, args.version)
@@ -452,7 +533,7 @@ def main() -> None:
     elif args.command == "mistakes":
         mistakes(args)
     else:
-        mistakes_told(args.found, args.pairs, args.bar)
+        mistakes_told([args.found, *args.also], args.pairs, args.bar)
 
 
 if __name__ == "__main__":
