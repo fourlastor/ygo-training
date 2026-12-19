@@ -107,7 +107,8 @@ OPPONENTS=${OPPONENTS:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladia
 
 [ -f "$TEACHER" ] || { echo "No teacher $TEACHER" >&2; exit 1; }
 [ -d "$LISTS" ] || { echo "No folder of lists $LISTS" >&2; exit 1; }
-YGO_EXTRA_DECKS=$(cd "$LISTS" && pwd)${YGO_EXTRA_DECKS:+:$YGO_EXTRA_DECKS}
+lists=$(cd "$LISTS" && pwd)
+YGO_EXTRA_DECKS=$lists${YGO_EXTRA_DECKS:+:$YGO_EXTRA_DECKS}
 export YGO_EXTRA_DECKS
 decks=$(cd "$LISTS" && ls tl-*.ydk | sed 's/\.ydk$//' | paste -sd, -)
 # The pool's slots for an update's duels at once over THREADS threads, an even number.
@@ -203,8 +204,8 @@ taught() {
 }
 
 # risen: the trunk's share of the teacher's first choices, the mean of its last WINDOW updates
-# less that of the WINDOW updates SPAN before them, a line of TRUNK/plateau.txt; true where it
-# rose by less than RISE.
+# less that of the WINDOW updates SPAN before them, a line of TRUNK/plateau.txt; 0 where it rose
+# by less than RISE, 3 where it did not, anything else a check that failed.
 risen() {
   "$PYTHON" - "$TRUNK" "$SPAN" "$WINDOW" "$RISE" << 'EOF'
 import json
@@ -237,18 +238,31 @@ line = (
 with (run / "plateau.txt").open("a", encoding="utf8") as told:
     told.write(line + "\n")
 print(line)
-raise SystemExit(0 if now - before < rise else 1)
+raise SystemExit(0 if now - before < rise else 3)
 EOF
 }
 
 trunk() {
-  local done
+  local done verdict
   while [ ! -f "$TRUNK/ended" ]; do
     done=$(made "$TRUNK")
-    if ((done >= MOST)) || { ((done % SPAN == 0 && done >= SPAN + WINDOW)) && risen; }; then
-      echo "$done" > "$TRUNK/ended"
-      break
+    verdict=3
+    if ((done >= MOST)); then
+      verdict=0
+    elif ((done % SPAN == 0 && done >= SPAN + WINDOW)); then
+      risen && verdict=0 || verdict=$?
     fi
+    case $verdict in
+      0)
+        echo "$done" > "$TRUNK/ended"
+        break
+        ;;
+      3) ;;
+      *)
+        echo "The check of the trunk's agreement failed ($verdict) at $done updates" >&2
+        exit 1
+        ;;
+    esac
     if asked; then
       echo "$(date '+%H:%M') Asked to stop ($STOP_FILE): the trunk stands at $done updates"
       return 0
@@ -320,7 +334,7 @@ measured() {
   }
   env PARTS=measure OF=1 SEED="$SEED" LAST="$BRANCH_UPDATES" POINTS="$BRANCH_UPDATES" \
     STEP="$BRANCH_STEP" RUN="$BRANCHES/$name" OUT="$READINGS/branches/$name" \
-    LOGS="$READINGS/branches/$name/logs" THREADS="$THREADS" DEVICE="$DEVICE" \
+    LOGS="$READINGS/branches/$name/logs" LISTS="$lists" THREADS="$THREADS" DEVICE="$DEVICE" \
     STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
 }
 
@@ -334,8 +348,9 @@ ring() {
   }
   env PARTS="run measure" SEED="$SEED" LAST="$RING_UPDATES" POINTS="$RING_UPDATES" STEP=25 \
     START="$start" NETWORK="--entropy-coefficient $ENTROPY" RUN="$RINGS/$name" \
-    OUT="$READINGS/rings/$name" LOGS="$READINGS/rings/$name/logs" THREADS="$THREADS" \
-    DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
+    OUT="$READINGS/rings/$name" LOGS="$READINGS/rings/$name/logs" LISTS="$lists" \
+    THREADS="$THREADS" DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" \
+    bash experiments/commands/from-nothing.sh
 }
 
 # learned RING POINT: the checkpoint of RING's learner, its last run, after POINT updates of the
