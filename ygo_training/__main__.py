@@ -764,13 +764,14 @@ def train(args: argparse.Namespace) -> None:
             )
         run_config[f"{key}_given"] = start
         mutable |= {key}
-    # A run taught searched games goes on taught them: --continue without them would teach
-    # the teacher's games alone while the run's record still named them.
+    # A run taught searched games goes on taught them, and one that branches goes on
+    # branching: --continue without them would go on without them while the run's record
+    # still named them.
     repository.initialize(
         run_config,
         continue_run=args.continue_run,
         mutable_keys=mutable,
-        given_again={"searched_games"},
+        given_again={"searched_games", "branch_share"},
     )
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))
     interrupted = False
