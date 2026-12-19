@@ -2,10 +2,10 @@
 
 **Status:** FUTURE
 
-**Proposed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
-stopped and the screens from nothing were read, to be agreed before anything is built.
+**Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
+stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (proposed)
+**Last updated:** 2026-12-19 (agreed, the teacher the network at 16,000 updates)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -65,14 +65,19 @@ The questions:
 
 ## Design
 
-- **The teacher.** The recipe's learner at 32,000 updates
-  ([the recipe's next doubling](2026-12-19-recipe-to-32000.md)), once its measures are read; its
-  own search at 32,000 is read beside.
+- **The teacher.** The entropy arm's learner at 16,000 updates, the recipe's network where
+  [its next doubling](2026-12-19-recipe-to-32000.md) begins
+  (`runs/gen-3/from-nothing/dials/entropy/seed-2016/r3/checkpoints/model-03999.pt`), chosen at
+  the agreement over the network at 32,000: it tells as much of the method, and its search need
+  not wait for the doubling. The network at 32,000 may teach again if this one pays.
 - **The search's records.** The network search by the agreed screen (`tools/network_search.py
   --lists`, as the among-lists search above): the teacher against itself held, among the 613
-  lists, each seat on any list as training draws its pairs, on deals of seeds apart from every
-  reading's. 20,000 games to teach, read in nested parts of 5,000, 10,000 and 20,000, and 1,028
-  held out. Each game recorded and played again to its digest before it is taught or read.
+  lists, each seat on any list as training draws its pairs. 20,000 games to teach, read in nested
+  parts of 5,000, 10,000 and 20,000, and 1,028 held out, in chunks of 1,000 games
+  (`experiments/commands/search-taught-start.sh`): chunk K on the deals of seed 7,100 + K, the
+  held-out games on 7,199, game i of each at its seed + 10,000 i, so that no two games share a
+  deal nor any shares one with the readings, whose seeds are 2,012 and its multiples of 10,000
+  added. Each game recorded and played again to its digest before it is taught or read.
 - **Two students**, each a fresh network of the teacher's shape from the initial weights of seed
   2016's run, taught in imitation-only updates by the teacher (`--imitation-teacher`), its
   distribution the target at every decision of the learner's seat. The teacher plays at its first
@@ -88,8 +93,8 @@ The questions:
   - Both are taught as long as each other: until the share of the teacher's first choices the
     learner takes on new games rises by less than half a point in 200 updates, at most 4,000.
 - **PPO.** Each student as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
-  selves drawing, one pass an update), and the teacher's ring taken on beside them, each 4,000
-  updates of its learner, on the CUDA machine.
+  selves drawing, one pass an update), 4,000 updates of its learner, on the CUDA machine. The
+  teacher's ring taken on as long is the doubling's at 20,000 updates, measured there.
 - **To build.** The searched games in imitation-only updates with their targets; one teacher for
   every list of a learner among the lists, in both seats, where the trainer has a teacher a deck;
   a ring begun from a student. A search's output is trained on again, as the pilots' search was
@@ -107,8 +112,9 @@ The questions:
    of 5,000, 10,000 and 20,000 games, whether more games teach more.
 2. **At play, before PPO, without a mark.** Each student less the teacher on the readings'
    suites, each suite alike; each value's explained variance on new games.
-3. **After PPO, the verdict.** Each student's ring less the teacher's ring at 4,000 updates, at its
-   first choice, each suite alike, with the spread of runs beside its games' error. `searched`
+3. **After PPO, the verdict.** Each student's ring at 4,000 updates less the teacher's ring at
+   20,000 (4,000 on from the teacher), at its first choice, each suite alike, with the spread of
+   runs beside its games' error. `searched`
    over by twice the error: the start pays, a second seed before gen 3 takes it. `taught` over by
    twice the error: a fresh start from the teacher's distribution pays by itself. Neither: the
    held-out games' decisions are read again on each ring, where the corrections were lost.
@@ -117,8 +123,8 @@ The questions:
 
 ## Cost
 
-- The search: 21,028 games at some 43 a thread-hour (514 among the lists in an hour on 12 of the
-  development machine's threads), some 490 thread-hours: about 11 hours of both machines'
-  processors.
+- The search: 21,028 games, its chunks shared between the two machines: some 520 games an hour
+  on 12 of the development machine's threads (514 among the lists in 0.99 hours), some 590 on the
+  CUDA machine's 20 (514 against batch seven held in 52 minutes), about 13 hours of both.
 - The students: two imitations of at most 4,000 updates each.
-- PPO: three rings of 4,000 updates on the CUDA machine, some 14 hours at 884 updates an hour.
+- PPO: two rings of 4,000 updates on the CUDA machine, some 9 hours at 884 updates an hour.
