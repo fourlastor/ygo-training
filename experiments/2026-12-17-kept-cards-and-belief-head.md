@@ -1,6 +1,6 @@
 # What the seat has seen, kept; and a head that guesses the rest, from nothing
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-17: gen 3's items 4 and 3 ([gen 3's candidates](../docs/gen-3-candidates.md)),
 each read from nothing on gen 3's recipe against the entropy arm, before gen 3's long run fixes its
@@ -12,7 +12,9 @@ counted); 2026-12-18 (both arms built; readings 1 and 2; the head's probe); 2026
 `kept` not told apart from the entropy arm at 4,000, costing nothing in speed, so gen 3's seat
 keeps what it has seen; the side reading's tool mended before it read, and again once its first
 full run had started deals apart; the side reading: where a kept identity is shown, the arm's
-first choice is another without it at 2.3%)
+first choice is another without it at 2.3%); 2026-12-19 (readings 4 and 5: `belief` under the
+entropy arm at every point, −5.99 ± 0.76 at 16,000, so gen 3's network trains without the head;
+its gradient reached the network at some three times the share the probe fixed)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -415,3 +417,51 @@ built:
   - Its cost: an update 10.20 s with it against 9.37 s without, +8.8%; play 4.38 s against 4.30
     s, +1.9%, the hidden cards told beside each decision; the learner's update 4.00 s against
     3.26 s, +22.6%.
+- **Reading 4, `belief` at play** (2026-12-19): the belief arm less the entropy arm, their answers
+  at their first choice, pairing by pairing on the same deals, each suite alike
+  (`analysis/gen-3/from-nothing/arms_play.py belief`), with the spread of runs ± 0.74 to 0.76:
+  −6.19 ± 0.29 points at 500 updates, −4.57 ± 0.30 at 1,000, −3.77 ± 0.32 at 2,000, −5.04 ± 0.33
+  at 4,000, −6.68 ± 0.32 at 8,000 and **−5.99 ± 0.33 at 16,000**, under it at every point by
+  five to nine times the error of one run against one. At 16,000, suite by suite: −5.93 ± 0.73
+  against the pilots, −6.68 ± 0.77 against batch seven, −5.00 ± 0.82 against gen 2's student,
+  −6.06 ± 0.81 against its champions and −6.27 ± 0.54 on the lists. Against batch seven 37.6% ±
+  1.1 (−88 ± 8 Elo), the entropy arm 44.3% ± 1.2 (−40 ± 9); the pilots reached at 4,000 and
+  passed at 8,000, where the entropy arm reached them at 2,000 and passed them at 4,000; neither
+  has reached batch seven. Its drawn answers, beside, without a verdict: −4.80 ± 0.39 at 4,000,
+  −5.91 ± 0.39 at 8,000 and −6.28 ± 0.40 at 16,000 (± 0.79 with the spread of runs). Under the
+  entropy arm at 16,000: by the rule agreed, **gen 3's network trains without the head.**
+- **Reading 5, the head's own numbers** (2026-12-19, `experiments/commands/belief-read.sh`):
+  - On 2,000 held duels of the run's own dealing at each point, each hidden card's cross-entropy
+    under the head's distribution for its group, beside the lists' shares and the shares where
+    the card lies (an even guess 6.48): 3.06, 3.04 and 3.09 a card at 4,000, 8,000 and 16,000
+    updates (1,135,797, 1,330,753 and 1,135,329 hidden cards, some 3.4 a decision), the lists'
+    shares 5.48 to 5.50, the shares where the card lies 4.96 to 5.01. All it learned it had by
+    4,000 updates. At 16,000, by group: a card of the hand 3.38 (5.42 where it lies), a
+    face-down monster 1.91 (5.36), a face-down Spell or Trap 2.62 (3.97). By turns: 5.11 in the
+    first (5.18 where it lies), 3.49 in the second (5.00), 3.09 in the third and fourth, 2.77 in
+    the fifth and sixth, 2.69 from the seventh to the tenth and 2.54 from the eleventh (4.84). The
+    network's state tells much of what the other player holds, once some of their cards are seen.
+  - The gradients, over the ring's four runs' 16,000 updates: the policy loss's gradient's norm
+    over the head's at a weight of 1, a median of 0.0655 (by spans of 500 updates, 0.063 over
+    the first, 0.076 over the next, then 0.059 to 0.072, falling slowly to the end); their
+    cosine a median of +0.002 (from −0.028 to +0.033 at the first and ninth deciles), the two
+    gradients unrelated in direction throughout. At W = 0.0525 the head's gradient reached the
+    network at some 0.8 of the policy loss's (0.69 to 0.89 by span), not the quarter the probe
+    fixed: the probe read a head new over 50 updates on the entropy arm's network at 4,000, its
+    ratio falling as it learned (0.261 over its first half, 0.173 over its second), and the run's
+    from nothing stood at 0.063 from its first 500 updates. The arm read the head at some three
+    times the push agreed; a lighter push was not read.
+
+## Conclusion
+
+- **`kept`, taken**: at 4,000 updates not told apart from the entropy arm at play (−0.10 ± 0.75
+  points) and costing nothing in speed (+0.19% ± 0.25% of a decision's time), gen 3's seat keeps
+  what it has seen (`train --seat-view kept`, format 20).
+- **`belief`, not taken**: under the entropy arm at every point from 500 updates to 16,000
+  (−5.99 ± 0.76 points at 16,000), gen 3's network trains without the head. The head itself
+  guesses the other player's hidden cards some 1.9 nats a card better than where each card can
+  lie, learned by 4,000 updates. Its gradient reached the network at some 0.8 of the policy
+  loss's rather than the quarter agreed, unrelated in direction to it; what a lighter push would
+  do was not read. The head stays built (`train --belief-head`) for its uses at play, each
+  designed on its own; at a weight of 0 it learns beside a network that learns as without it
+  (the probe).

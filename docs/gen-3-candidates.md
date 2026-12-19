@@ -137,6 +137,13 @@ smaller effect needs runs of more seeds.
      and handed on by a ring; its weight fixed by a probe of 50 updates before the arm.
    - **Probed on 2026-12-18**: the head's gradient a quarter of the policy loss's, W = 0.0525;
      it adds 8.8% to an update's time (play 1.9%, the learner's update 22.6%).
+   - **Read on 2026-12-19 at play: not taken.** Under the entropy arm at every point from 500
+     updates, −5.99 ± 0.76 points at 16,000, each suite alike with the spread of runs (against
+     batch seven 37.6%, the entropy arm 44.3%): gen 3's network trains without the head. The
+     head guesses the other player's hidden cards at 3.09 nats a card against 5.01 for each
+     card's share where it can lie, learned by 4,000 updates. Its gradient reached the network
+     at some 0.8 of the policy loss's over the run, not the quarter the probe fixed, unrelated
+     in direction to it; a lighter push was not read. It stays built for its uses at play.
    - **Read at play** (noted on 2026-12-14), it would do two more jobs, still from the
      seat's view alone. The names a seat gives, from its guesses of the other player's
      hand and Deck: a card that names one would be trained on and played legally (30).
