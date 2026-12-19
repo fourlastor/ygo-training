@@ -295,6 +295,12 @@ Told beside, without a mark:
   clip fraction 0.060 against 0.059.
 - **Updates an hour**: 663 of the learner on the CUDA machine (a run's update a median 21.7
   seconds), 0.75 of the 884 the recipe makes there without the update; its 4,000 in 6.04 hours.
+- **At the control's reach**: in the arm's 6.04 hours the control makes some 5,340 updates, to
+  some 9,340; at its nearest checkpoint, 9,500, it was measured as the others
+  (`analysis/gen-3/from-nothing/every_answer_play.py 9500`). The arm at 8,000 less the control at
+  9,500, each suite alike: −0.38 ± 0.30 points, ± 0.74 with the spread of runs (pilots +0.78,
+  batch seven −0.61, the student −0.48, the champions −0.80, the lists −0.82 ± 0.51). For the
+  same hours of the card the arm is not ahead.
 
 ## Conclusion
 
