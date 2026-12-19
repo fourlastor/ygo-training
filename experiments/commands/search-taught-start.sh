@@ -31,10 +31,17 @@
 # --searched-games`), the search's answer half the target where it left the first choice and its
 # fresh worlds hold the lead.
 #
+# gate. The reading before PPO: at each decision the search made in the held-out games, the
+# teacher and each branch at GATE_POINTS of its updates asked from the position played again
+# (tools/every_answer.py mistakes), into READINGS/gate/mistakes.json; then `searched` less
+# `taught` at each point, at the large mistakes (the search's answer BAR points or more ahead
+# in its fresh worlds) and at the decisions it kept, the error clustered by game
+# (READINGS/gate/told.txt).
+#
 # rings. Each branch's last checkpoint as the four runs of a ring at the recipe
 # (experiments/commands/from-nothing.sh with START: the entropy bonus at ENTROPY, past selves
 # drawing), RING_UPDATES updates of its learner (RINGS/NAME), its checkpoints every 100 of the
-# learner's.
+# learner's; then measured there as the recipe's points are, into READINGS/rings/NAME.
 #
 #   PARTS=search CHUNKS="0 1 2" THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=search CHUNKS=held THREADS=24 bash experiments/commands/search-taught-start.sh
@@ -72,6 +79,9 @@ BRANCH_UPDATES=${BRANCH_UPDATES:-500}
 BRANCH_STEP=${BRANCH_STEP:-25}
 SEARCHED_DUELS=${SEARCHED_DUELS:-40}
 SEARCHED=${SEARCHED:-$(seq -s ' ' 0 19)}
+GATE_POINTS=${GATE_POINTS:-125 250 $BRANCH_UPDATES}
+BAR=${BAR:-10}
+READINGS=${READINGS:-analysis/gen-3/search-taught}
 RING_UPDATES=${RING_UPDATES:-4000}
 ENTROPY=${ENTROPY:-0.03}
 # Named as the batches name them; no duel is played against them (every duel is the teacher's
@@ -256,6 +266,27 @@ branch() {
     --resume-learning-rate "$TAUGHT_RATE" "${searched[@]}"
 }
 
+gate() {
+  local networks=() pairs=() point name
+  [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
+  for point in $GATE_POINTS; do
+    for name in taught searched; do
+      networks+=("$name-$point=$(checkpoint "$BRANCHES/$name" "$point")")
+      [ -f "${networks[-1]#*=}" ] || { echo "No checkpoint ${networks[-1]#*=}" >&2; exit 1; }
+    done
+    pairs+=("searched-$point=taught-$point")
+  done
+  mkdir -p "$READINGS/gate"
+  if [ ! -f "$READINGS/gate/mistakes.json" ]; then
+    "$PYTHON" tools/every_answer.py mistakes "$OUT/held.json" --start "$TEACHER" "${networks[@]}" \
+      --to "$READINGS/gate/mistakes.json.part" --device "$DEVICE"
+    mv "$READINGS/gate/mistakes.json.part" "$READINGS/gate/mistakes.json"
+  fi
+  "$PYTHON" tools/every_answer.py told "$READINGS/gate/mistakes.json" "${pairs[@]}" --bar "$BAR" \
+    > "$READINGS/gate/told.txt"
+  cat "$READINGS/gate/told.txt"
+}
+
 # ring NAME: the ring from the branch's last checkpoint.
 ring() {
   local name=$1 start
@@ -264,10 +295,10 @@ ring() {
     echo "The branch $name has not made its $BRANCH_UPDATES updates" >&2
     exit 1
   }
-  env PARTS=run SEED="$SEED" LAST="$RING_UPDATES" POINTS="$RING_UPDATES" STEP=25 START="$start" \
-    NETWORK="--entropy-coefficient $ENTROPY" RUN="$RINGS/$name" OUT="$RINGS/$name/readings" \
-    LOGS="$RINGS/$name/logs" THREADS="$THREADS" DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" \
-    PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
+  env PARTS="run measure" SEED="$SEED" LAST="$RING_UPDATES" POINTS="$RING_UPDATES" STEP=25 \
+    START="$start" NETWORK="--entropy-coefficient $ENTROPY" RUN="$RINGS/$name" \
+    OUT="$READINGS/rings/$name" LOGS="$READINGS/rings/$name/logs" THREADS="$THREADS" \
+    DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
 }
 
 for part in $PARTS; do
@@ -284,9 +315,10 @@ for part in $PARTS; do
       ;;
     trunk) trunk ;;
     branches) for name in $NAMES; do branch "$name"; done ;;
+    gate) gate ;;
     rings) for name in $NAMES; do ring "$name"; done ;;
     *)
-      echo "A part is search, trunk, branches or rings, not $part" >&2
+      echo "A part is search, trunk, branches, gate or rings, not $part" >&2
       exit 2
       ;;
   esac
