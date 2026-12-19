@@ -5,7 +5,7 @@
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -112,9 +112,12 @@ The questions:
   ring begun from a student (`experiments/commands/from-nothing.sh` with START). The trunk, the
   branches and the rings are parts of `experiments/commands/search-taught-start.sh`, tried on the
   lists at 16 duels an update with four searched games of the trial: each played again to its
-  digest, its four corrections taught. A search's output is trained on again, as the pilots'
-  search was until 2026-11-05, now the network search's own records. No hidden card reaches the
-  student's policy: the search judges in worlds dealt from what its seat sees.
+  digest, its four corrections taught. The reading along the rings is its part `along`, tried on
+  the trial's held-out games with rings of the trial's checkpoints: every decision asked, each
+  point's checkpoint found as the ring counts its learner's updates, the teacher's ring refused
+  where its learner at 16,000 is not the teacher. A search's output is trained on again, as the
+  pilots' search was until 2026-11-05, now the network search's own records. No hidden card
+  reaches the student's policy: the search judges in worlds dealt from what its seat sees.
 
 ## Readings, fixed before it runs
 
@@ -132,8 +135,19 @@ The questions:
    runs beside its games' error. `searched`
    over by twice the error: the start pays, a second seed before gen 3 takes it. `taught` over by
    twice the error: a fresh start from the teacher's distribution pays by itself. Neither: the
-   held-out games' decisions are read again on each ring, where the corrections were lost.
-4. **Beside, without a mark.** Sureness at the chain windows; the chance given the activation at
+   reading along the rings (4) tells whether the corrections were lost, and from when.
+4. **Along the rings, whatever the verdict, without a mark.** The gate's reading on each ring's
+   learner at 1,000, 2,000 and 4,000 of its updates, and on the teacher's own ring as far on
+   from the teacher (the doubling's learner at 17,000, 18,000 and 20,000): at the large mistakes
+   of the held-out games, the share at which its first choice is the search's answer and the
+   chance it gives it; each ring less its branch's last checkpoint, the teacher's ring less the
+   teacher, and `searched`'s ring less `taught`'s at each point, the error clustered by game.
+   A ring that rises took on what its start was taught; one that falls lost it, and its points
+   tell from when. The teacher's ring is PPO from the teacher alone: how far any change of the
+   network moves decisions chosen where the teacher was wrong. The suites' verdict does not tell
+   these apart: a ring may end ahead having lost the corrections, or keep them and not end
+   ahead.
+5. **Beside, without a mark.** Sureness at the chain windows; the chance given the activation at
    the Pass to Activate mistakes; updates of the learner an hour; the search's cost.
 
 ## Cost
@@ -143,3 +157,6 @@ The questions:
   CUDA machine's 20 (514 against batch seven held in 52 minutes), about 13 hours of both.
 - The students: one imitation of at most 4,000 updates, and two branches of 500.
 - PPO: two rings of 4,000 updates on the CUDA machine, some 9 hours at 884 updates an hour.
+- The reading along the rings: the held-out games played again once, each decision asked of 12
+  networks; the trial asked its 280 decisions of nine in 5 seconds on the CPU, under half an hour
+  for the held-out games' some 72,000 at that pace.

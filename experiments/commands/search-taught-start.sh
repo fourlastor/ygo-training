@@ -47,10 +47,18 @@
 # drawing), RING_UPDATES updates of its learner (RINGS/NAME), its checkpoints every 100 of the
 # learner's; then measured there as the recipe's points are, into READINGS/rings/NAME.
 #
+# along. The gate's reading along the rings, whatever their verdict: at each decision the search
+# made in the held-out games, each ring's learner at RING_POINTS of its updates, each branch's
+# last checkpoint (its ring's start) and the teacher's own ring as far on from the teacher
+# (TEACHER_RING, its learner the teacher at TEACHER_FROM updates), asked as the gate asks them
+# (READINGS/along/mistakes.json); then each ring less its start, the teacher's ring less the
+# teacher and `searched`'s ring less `taught`'s at each point (READINGS/along/told.txt).
+#
 #   PARTS=search CHUNKS="0 1 2" THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=search CHUNKS=held THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=trunk THREADS=20 bash experiments/commands/search-taught-start.sh
 #   PARTS="branches rings" NAMES=searched THREADS=20 bash experiments/commands/search-taught-start.sh
+#   PARTS=along bash experiments/commands/search-taught-start.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PARTS=${PARTS:-search}
@@ -88,6 +96,11 @@ BAR=${BAR:-10}
 READINGS=${READINGS:-analysis/gen-3/search-taught}
 RING_UPDATES=${RING_UPDATES:-4000}
 ENTROPY=${ENTROPY:-0.03}
+# The reading along the rings: their learners at these points, and the teacher's own ring, its
+# learner the teacher at TEACHER_FROM updates, as far on from it.
+RING_POINTS=${RING_POINTS:-1000 2000 $RING_UPDATES}
+TEACHER_RING=${TEACHER_RING:-runs/gen-3/from-nothing/recipe-32000/seed-2016}
+TEACHER_FROM=${TEACHER_FROM:-16000}
 # Named as the batches name them; no duel is played against them (every duel is the teacher's
 # against itself).
 OPPONENTS=${OPPONENTS:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiator,heroes,infernity,monarch,morphtronic,rock-block,spellcaster}
@@ -318,6 +331,64 @@ ring() {
     DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
 }
 
+# learned RING POINT: the checkpoint of RING's learner, its last run, after POINT updates of the
+# learner, its runs making them side by side (as from-nothing.sh counts them).
+learned() {
+  local ring=$1 point=$2 runs origin
+  runs=$(find "$ring" -mindepth 1 -maxdepth 1 -type d -name 'r[0-9]*' 2> /dev/null | wc -l)
+  if ((runs == 0 || point % runs)); then
+    echo "No ring at $ring, or $point updates of its learner not made by its $runs runs alike" >&2
+    exit 1
+  fi
+  origin=$("$PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["schedule_origin"])' \
+    "$ring/r$((runs - 1))/run.json")
+  printf '%s/checkpoints/model-%05d.pt' "$ring/r$((runs - 1))" $((origin + point / runs - 1))
+}
+
+# along: the gate's reading along the rings.
+along() {
+  local networks=() pairs=() point name network teacher at=$READINGS/along
+  [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
+  teacher=$(learned "$TEACHER_RING" "$TEACHER_FROM")
+  cmp -s "$teacher" "$TEACHER" || {
+    echo "The learner of $TEACHER_RING at $TEACHER_FROM ($teacher) is not the teacher $TEACHER" >&2
+    exit 1
+  }
+  for name in taught searched; do
+    networks+=("$name-$BRANCH_UPDATES=$(checkpoint "$BRANCHES/$name" "$BRANCH_UPDATES")")
+  done
+  for point in $RING_POINTS; do
+    for name in taught searched; do
+      networks+=("$name-ring-$point=$(learned "$RINGS/$name" "$point")")
+    done
+    networks+=("teacher-ring-$point=$(learned "$TEACHER_RING" $((TEACHER_FROM + point)))")
+  done
+  for network in "${networks[@]}"; do
+    [ -f "${network#*=}" ] || { echo "No checkpoint ${network#*=} (${network%%=*})" >&2; exit 1; }
+  done
+  # Each ring less its start, the teacher's ring less the teacher, then the two rings apart.
+  for name in searched taught; do
+    for point in $RING_POINTS; do
+      pairs+=("$name-ring-$point=$name-$BRANCH_UPDATES")
+    done
+  done
+  for point in $RING_POINTS; do
+    pairs+=("teacher-ring-$point=start")
+  done
+  for point in $RING_POINTS; do
+    pairs+=("searched-ring-$point=taught-ring-$point")
+  done
+  mkdir -p "$at"
+  if [ ! -f "$at/mistakes.json" ]; then
+    "$PYTHON" tools/every_answer.py mistakes "$OUT/held.json" --start "$TEACHER" "${networks[@]}" \
+      --to "$at/mistakes.json.part" --device "$DEVICE"
+    mv "$at/mistakes.json.part" "$at/mistakes.json"
+  fi
+  "$PYTHON" tools/every_answer.py told "$at/mistakes.json" "${pairs[@]}" --bar "$BAR" \
+    > "$at/told.txt"
+  cat "$at/told.txt"
+}
+
 for part in $PARTS; do
   case $part in
     search)
@@ -335,8 +406,9 @@ for part in $PARTS; do
     measured) for name in $NAMES; do measured "$name"; done ;;
     gate) gate ;;
     rings) for name in $NAMES; do ring "$name"; done ;;
+    along) along ;;
     *)
-      echo "A part is search, trunk, branches, measured, gate or rings, not $part" >&2
+      echo "A part is search, trunk, branches, measured, gate, rings or along, not $part" >&2
       exit 2
       ;;
   esac
