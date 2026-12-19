@@ -505,8 +505,8 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help=(
             "a checkpoint the imitation-only updates imitate in the pilot's place: it "
             "plays the learner's seat by its first choice and its answers are the ones "
-            "imitated; for a learner of several decks, DECK=CHECKPOINT once for each, "
-            "each playing the seats of its deck"
+            "imitated, of every deck the learner plays; or, for a learner of several decks, "
+            "DECK=CHECKPOINT once for each, each playing the seats of its deck"
         ),
     )
     parser.add_argument(
@@ -516,6 +516,41 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help=(
             "what of --imitation-teacher is imitated: its choice at each decision, as a "
             "pilot's answer is (default), or its distribution over the answers"
+        ),
+    )
+    parser.add_argument(
+        "--searched-games",
+        nargs="+",
+        metavar="SEARCH",
+        help=(
+            "the outputs of the network's search of the teacher against itself "
+            "(tools/network_search.py play, OUT.json with OUT.records.jsonl beside it): the "
+            "imitation-only updates play --searched-duels of their duels again from their "
+            "games, in their order, from the run's first update, in place of the teacher's "
+            "own; at a decision where the search left the first choice and its fresh worlds "
+            "hold the lead by --searched-lead or more, --searched-weight of the target is the "
+            "search's answer (experiments/2026-12-19-search-taught-start.md)"
+        ),
+    )
+    parser.add_argument(
+        "--searched-duels",
+        type=int,
+        default=0,
+        help="of each imitation-only update's duels, how many are --searched-games' games",
+    )
+    parser.add_argument(
+        "--searched-weight",
+        type=float,
+        default=0.5,
+        help="the share of a corrected decision's target on the search's answer (default 0.5)",
+    )
+    parser.add_argument(
+        "--searched-lead",
+        type=float,
+        default=0.02,
+        help=(
+            "the least lead, in chance, the fresh worlds of a searched decision hold for it to "
+            "be taught as a correction (default 0.02: 2 points)"
         ),
     )
     parser.add_argument(

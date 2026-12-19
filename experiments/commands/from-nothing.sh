@@ -20,7 +20,9 @@
 # with OF=1, one run alone. Asked to stop (STOP_FILE, a queue's pause), it stops at the end of
 # an update and goes on from there when started again; with HOURS, so too once HOURS have
 # passed, so that a queue's job is a part of the run whatever its pace. With NEW_PINS=1, a run
-# that goes on does so across a move of the pins (ring.sh).
+# that goes on does so across a move of the pins (ring.sh). With START, a ring with no
+# checkpoint begins from that checkpoint rather than from nothing, each of its runs (ring.sh's
+# START), its updates and points counted from there.
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -95,6 +97,7 @@ POINTS=${POINTS:-500 1000 2000 4000 8000 16000 32000 64000 128000 $FULL}
 # The learner's checkpoints kept, every so many of its runs' updates: every 500 of its own.
 STEP=${STEP:-$((500 / OF))}
 RATE=${RATE:-1e-4}
+START=${START:-}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 DUELS=${DUELS:-520}
@@ -244,7 +247,8 @@ if [[ " $PARTS " == *" run "* ]] && ! asked; then
     trap 'kill "${watchers[@]}" 2> /dev/null; rm -rf "$(dirname "$stopping")"' EXIT
   fi
   if ((OF > 1)); then
-    env OF="$OF" RUN="$RUN" UPDATES=$((LAST / OF)) STEP="$STEP" START= SEED="$SEED" \
+    env OF="$OF" RUN="$RUN" UPDATES=$((LAST / OF)) STEP="$STEP" START="$START" RATE="$RATE" \
+      SEED="$SEED" \
       TRAIN_SEED="$SEED" STOP_FILE="$stopping" LOGS="$LOGS/ring" PYTHON="$PYTHON" \
       DEVICE="$DEVICE" bash "$here/ring.sh" "${recipe[@]}" \
       --pool-threads $((THREADS / OF)) --pool-slots "$(slots $((THREADS / OF)))"
@@ -254,6 +258,7 @@ if [[ " $PARTS " == *" run "* ]] && ! asked; then
       first=()
       ((done == 0)) || first=(--continue)
       ((done == 0)) || [ -z "${NEW_PINS:-}" ] || first+=(--new-pins)
+      ((done > 0)) || [ -z "$START" ] || first=(--resume "$START" --resume-learning-rate "$RATE")
       stop=()
       [ -z "$stopping" ] || stop=(--stop-file "$stopping")
       mkdir -p "$LOGS"

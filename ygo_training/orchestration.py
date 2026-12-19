@@ -54,6 +54,18 @@ def evaluation_assignments(
     return assignments
 
 
+def summed_asks(first: dict[str, float], second: dict[str, float]) -> dict[str, float]:
+    """Two accounts of how an update's games were asked (``asked``), as one: each count and
+    time added, the largest batch the larger of the two."""
+    summed = dict(first)
+    for name, value in second.items():
+        if name == "max_batch":
+            summed[name] = max(float(summed.get(name, 0.0)), float(value))
+        else:
+            summed[name] = float(summed.get(name, 0.0)) + float(value)
+    return summed
+
+
 class Coordinator:
     """The games of each update: which deals, which decks, who sits in the
     other seat, and what is told of them.
@@ -75,6 +87,8 @@ class Coordinator:
         copy_records: Recordings | None = None,
         recorded_copy_games: Asked | None = None,
         past_selves: Any = None,
+        searched: Any = None,
+        searched_games: Any = None,
     ) -> None:
         self.config = config
         # The decks the learner plays: one, or several in equal shares.
@@ -97,6 +111,11 @@ class Coordinator:
         # what plays them; the updates whose games are dealt from them so far.
         self.copy_records = copy_records
         self.recorded_copy_games = recorded_copy_games
+        # The searched games a branch of an imitation is taught beside the
+        # teacher's own (`searched_games.Searched`), so many of each update's
+        # duels from the run's first update, and what plays them again.
+        self.searched = searched
+        self.searched_games = searched_games
         self._dealt = 0
         # The learner's past selves a share of its duels against itself meets
         # (`past_selves.PastSelves`), where the run has them.
@@ -136,7 +155,24 @@ class Coordinator:
                 trajectories, asked = self.recorded_copy_games(self.copy_records.dealt(games))
                 self._dealt += 1
             elif imitation_only and self.teacher_games is not None:
-                trajectories, asked = self.teacher_games(games)
+                found = (
+                    []
+                    if self.searched is None
+                    else self.searched.of_update(
+                        self.schedule.update_index - 1, self.config.searched_duels
+                    )
+                )
+                if found:
+                    # The searched games in place of the last of the teacher's,
+                    # played after them and kept with them.
+                    kept = len(games) - len(found)
+                    trajectories, asked = self.teacher_games(games[:kept])
+                    assert self.searched_games is not None
+                    more, asked_more = self.searched_games(games[kept:], found)
+                    trajectories = trajectories + more
+                    asked = summed_asks(asked, asked_more)
+                else:
+                    trajectories, asked = self.teacher_games(games)
             elif imitation_only:
                 trajectories = self.pilot_games(games)
             else:

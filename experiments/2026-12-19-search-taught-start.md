@@ -5,7 +5,7 @@
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -86,8 +86,9 @@ The questions:
   its positions, each game seen once (`--imitation-value-weight 0.5
   --imitation-value-positions 4`), at 3e-4 in minibatches of 256, as the champions' copies were
   taught. It is taught until the share of the teacher's first choices it takes on new games rises
-  by less than half a point in 200 updates, at most 4,000. From its last checkpoint, two branches
-  of 500 updates each:
+  by less than half a point in 200 updates, at most 4,000: every 200 updates, the mean of its last
+  100 updates against that of the 100 ending 200 updates before them. From its last checkpoint,
+  two branches of 500 updates each, on the same deals:
   - `taught`: on as before.
   - `searched`: 40 of each update's 520 games the searched games played again to their digests,
     each once, in their order, chunk 0 first: 5,000 of them by the branch's 125th update, 10,000
@@ -103,11 +104,17 @@ The questions:
 - **PPO.** Each branch's last checkpoint as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
   selves drawing, one pass an update), 4,000 updates of its learner, on the CUDA machine. The
   teacher's ring taken on as long is the doubling's at 20,000 updates, measured there.
-- **To build.** The searched games in imitation-only updates with their targets; one teacher for
-  every list of a learner among the lists, in both seats, where the trainer has a teacher a deck;
-  a ring begun from a student. A search's output is trained on again, as the pilots' search was
-  until 2026-11-05, now the network search's own records. No hidden card reaches the student's
-  policy: the search judges in worlds dealt from what its seat sees.
+- **Built.** The searched games in imitation-only updates with their targets (`train
+  --searched-games`, `ygo_training/searched_games.py`): each played again from its deal by its
+  answers to its digest, or the run stops; their decisions apart from the teacher's own in the
+  update's metrics (`imitation_searched_*`). One teacher for every list of a learner among the
+  lists, in both seats (`--imitation-teacher` for a learner of several decks, loaded once). A
+  ring begun from a student (`experiments/commands/from-nothing.sh` with START). The trunk, the
+  branches and the rings are parts of `experiments/commands/search-taught-start.sh`, tried on the
+  lists at 16 duels an update with four searched games of the trial: each played again to its
+  digest, its four corrections taught. A search's output is trained on again, as the pilots'
+  search was until 2026-11-05, now the network search's own records. No hidden card reaches the
+  student's policy: the search judges in worlds dealt from what its seat sees.
 
 ## Readings, fixed before it runs
 

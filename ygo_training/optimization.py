@@ -186,7 +186,9 @@ def kind_entropy(
     return told
 
 
-def kind_held(steps: list[dict[str, Any]], held: torch.Tensor) -> dict[str, tuple[torch.Tensor, int]]:
+def kind_held(
+    steps: list[dict[str, Any]], held: torch.Tensor
+) -> dict[str, tuple[torch.Tensor, int]]:
     """How many of the first decisions of a minibatch's transactions that are of a kind a floor
     covers (`DECISION_KINDS`) ACH's threshold held (``held``, a mask of the ``steps``,
     `ppo.joint_ppo_loss_components`), by kind, with how many there were. Nothing is waited
@@ -295,6 +297,12 @@ class FrozenAnswers:
         within = columns[None, :] < lengths[:, None]
         places = (offsets[:, None] + columns[None, :]).clamp(0, len(flat) - 1)
         return torch.where(within, flat[places], float("-inf"))
+
+
+# The most decks of a learner of several whose agreement and samples an
+# imitation's update tells one by one: of the 613 lists they would be most of
+# each update's metrics.
+DECK_METRICS_AT_MOST = 100
 
 
 class PpoOptimizer:
@@ -453,8 +461,10 @@ class PpoOptimizer:
         ``positions`` of each seat's in a duel, drawn for the update.
 
         A duel has one outcome, and every transaction more that is taught it
-        tells the duel again where it should tell a position.
+        tells the duel again where it should tell a position. A searched
+        game's never does: its searched seat wins more than the network does.
         """
+        starts = [index for index in starts if not steps[index].get("searched")]
         if not positions:
             return set(starts)
         by_seat: dict[tuple[object, int], list[int]] = {}
@@ -1121,6 +1131,9 @@ class PpoOptimizer:
         # again where it should tell a position.
         positions = int(self.config.imitation_value_positions)
         carrying = self._carrying(samples, starts, positions)
+        # The searched games' steps, beside the teacher's own: none of them
+        # carries the value's target (`_carrying`).
+        searched_any = any(step.get("searched") for step in samples)
         detach_value = bool(self.config.imitation_value_detach)
         # A teacher that is a network: what it gives every answer is told
         # beside the model's, and is the target when the model is to learn
@@ -1164,6 +1177,10 @@ class PpoOptimizer:
         # and how far the teacher is from sure of its own.
         divergences: list[float] = []
         entropies: list[float] = []
+        # At the searched games' corrections: whether the model's first choice
+        # is the search's answer, and the chance it gives it.
+        searched_agreed: list[bool] = []
+        searched_chances: list[float] = []
         with torch.no_grad():
             for places in self._minibatches(samples):
                 chunk = [samples[place] for place in places]
@@ -1180,6 +1197,12 @@ class PpoOptimizer:
                         departures += 1
                         departures_followed += int(predicted) == played
                         departures_refused += int(predicted) == pilot
+                corrected = self._corrections(chunk)
+                if corrected is not None:
+                    rows, answers, _ = corrected
+                    chances = torch.softmax(logits[rows].float(), dim=-1)
+                    searched_chances.extend(chances.gather(1, answers[:, None]).squeeze(1).tolist())
+                    searched_agreed.extend((logits[rows].argmax(dim=-1) == answers).tolist())
                 for place, value in zip(places, values.tolist(), strict=True):
                     predicted_values[place] = value
         self.model.train()
@@ -1199,7 +1222,10 @@ class PpoOptimizer:
                 # distribution alone: a choice is the one the game played.
                 logits, values, taught = forward(chunk, indices, asked=soft)
                 if soft:
-                    loss = self._by_transaction(self._teacher_cross_entropy(logits, taught), chunk)
+                    loss = self._by_transaction(
+                        self._teacher_cross_entropy(logits, taught, self._corrections(chunk)),
+                        chunk,
+                    )
                 else:
                     chosen = torch.tensor([step["chosen"] for step in chunk], device=self.device)
                     loss = self._joint_imitation_loss(logits, chosen, chunk)
@@ -1213,7 +1239,7 @@ class PpoOptimizer:
                         ],
                         indices,
                     )
-                    if positions:
+                    if positions or searched_any:
                         roots = roots[
                             torch.tensor(
                                 [index in carrying for index in root_indices.tolist()],
@@ -1254,7 +1280,7 @@ class PpoOptimizer:
         # Deck by deck, where the learner's seat plays several: the same
         # agreement, measured before this update's optimization.
         deck_metrics: dict[str, Any] = {}
-        if len(set(decks)) > 1:
+        if 1 < len(set(decks)) <= DECK_METRICS_AT_MOST:
             by_deck: dict[str, list[bool]] = defaultdict(list)
             for deck, same in zip(decks, agreed, strict=True):
                 by_deck[str(deck)].append(same)
@@ -1263,6 +1289,24 @@ class PpoOptimizer:
             }
             deck_metrics["imitation_samples_by_deck"] = {
                 deck: float(len(found)) for deck, found in sorted(by_deck.items())
+            }
+        # The searched games' decisions apart from the teacher's own: the
+        # model's agreement is told of the teacher's games alone.
+        live = [
+            same for same, step in zip(agreed, samples, strict=True) if not step.get("searched")
+        ]
+        searched_metrics: dict[str, float] = {}
+        if searched_any:
+            searched_metrics = {
+                "imitation_searched_samples": float(len(samples) - len(live)),
+                "imitation_searched_corrections": float(len(searched_agreed)),
+                # Measured before this update's optimization, like agreement.
+                "imitation_model_searched_agreement": (
+                    sum(searched_agreed) / len(searched_agreed) if searched_agreed else 0.0
+                ),
+                "imitation_model_searched_chance": (
+                    sum(searched_chances) / len(searched_chances) if searched_chances else 0.0
+                ),
             }
         teacher_metrics: dict[str, float] = {}
         if teachers:
@@ -1302,7 +1346,8 @@ class PpoOptimizer:
                 )
                 / len(samples)
             ),
-            "imitation_model_teacher_agreement": sum(agreed) / len(samples),
+            "imitation_model_teacher_agreement": sum(live) / max(1, len(live)),
+            **searched_metrics,
             **deck_metrics,
             "warmup": 1.0,
         }
@@ -1593,18 +1638,22 @@ class PpoOptimizer:
 
     def _taught(self, given: dict[str, torch.Tensor], decks: list[str]) -> torch.Tensor:
         """What the teacher of each decision's deck gives its answers: a batch
-        of one deck's decisions is given to its teacher whole."""
-        named = sorted(set(decks))
-        if len(named) == 1:
-            taught, _ = apart.called(self._teacher_of(named[0]), given, apart.SCORES)
+        of one teacher's decisions is given to it whole, whichever decks it
+        teaches (one network teaches the 613 lists)."""
+        by_teacher: dict[int, list[int]] = {}
+        teachers: dict[int, torch.nn.Module] = {}
+        for row, deck in enumerate(decks):
+            teacher = self._teacher_of(deck)
+            teachers[id(teacher)] = teacher
+            by_teacher.setdefault(id(teacher), []).append(row)
+        if len(by_teacher) == 1:
+            taught, _ = apart.called(next(iter(teachers.values())), given, apart.SCORES)
             return taught
         found: torch.Tensor | None = None
-        for deck in named:
-            rows = torch.tensor(
-                [row for row, own in enumerate(decks) if own == deck], device=self.device
-            )
+        for key, held in by_teacher.items():
+            rows = torch.tensor(held, device=self.device)
             part, _ = apart.called(
-                self._teacher_of(deck),
+                teachers[key],
                 {name: value[rows] for name, value in given.items()},
                 apart.SCORES,
             )
@@ -1701,13 +1750,43 @@ class PpoOptimizer:
         return self.teachers[deck]
 
     @staticmethod
-    def _teacher_cross_entropy(logits: torch.Tensor, taught: torch.Tensor) -> torch.Tensor:
+    def _teacher_cross_entropy(
+        logits: torch.Tensor,
+        taught: torch.Tensor,
+        corrections: tuple[torch.Tensor, torch.Tensor, float] | None = None,
+    ) -> torch.Tensor:
         """A decision's cross-entropy of the answers ``logits`` gives against
         the probabilities a teacher's ``taught`` gives them: its entropy when
-        the two are the same, and more than it by their divergence."""
+        the two are the same, and more than it by their divergence. With
+        ``corrections`` (rows, answers, a weight: `_corrections`), the target
+        of each row named is that weight on its answer and the rest the
+        teacher's distribution."""
         offered = torch.isfinite(taught)
         log_probabilities = torch.log_softmax(logits, dim=-1).masked_fill(~offered, 0.0)
-        return -(torch.softmax(taught, dim=-1) * log_probabilities).sum(dim=-1)
+        target = torch.softmax(taught, dim=-1)
+        if corrections is not None:
+            rows, answers, weight = corrections
+            if not bool(offered[rows, answers].all()):
+                raise ValueError("a searched answer is not among the answers its decision offers")
+            target = target.clone()
+            target[rows] = target[rows] * (1.0 - weight)
+            target[rows, answers] += weight
+        return -(target * log_probabilities).sum(dim=-1)
+
+    def _corrections(
+        self, chunk: list[dict[str, Any]]
+    ) -> tuple[torch.Tensor, torch.Tensor, float] | None:
+        """The rows of ``chunk`` that a searched game corrects (`searched_answer`), the
+        search's answer at each and the share of the target it has: none where it holds none."""
+        rows = [place for place, step in enumerate(chunk) if "searched_answer" in step]
+        if not rows:
+            return None
+        answers = [int(chunk[place]["searched_answer"]) for place in rows]
+        return (
+            torch.tensor(rows, device=self.device),
+            torch.tensor(answers, device=self.device),
+            float(self.config.searched_weight),
+        )
 
     @staticmethod
     def _by_transaction(losses: torch.Tensor, steps: list[dict[str, Any]]) -> torch.Tensor:

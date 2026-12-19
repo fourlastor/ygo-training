@@ -238,12 +238,31 @@ class TrainerConfig:
     # at a decision, as a pilot's answer is, or its `distribution` over the
     # answers, which also tells what it nearly chose.
     imitation_teacher: str | None = None
-    # For a learner of several decks, a checkpoint for each of its decks in
-    # its place, by deck: each plays the seats of its deck, and its answers
-    # there are the ones imitated (decided on 2026-10-24,
+    # For a learner of several decks, the one checkpoint teaches every deck
+    # (experiments/2026-12-19-search-taught-start.md: a network of the 613
+    # lists).  Or a checkpoint for each of its decks in its place, by deck:
+    # each plays the seats of its deck, and its answers there are the ones
+    # imitated (decided on 2026-10-24,
     # experiments/2026-10-24-specialist-distillation.md).
     imitation_teachers: dict[str, str] | None = None
     imitation_teacher_targets: str = "choice"
+    # The searched games those updates are taught beside the teacher's own
+    # (experiments/2026-12-19-search-taught-start.md): the outputs of the
+    # network's search of the teacher against itself
+    # (`tools/network_search.py play`, OUT.json with OUT.records.jsonl beside
+    # it), their games taken in their order, `searched_duels` of each
+    # update's duels in place of as many of the teacher's, from the run's
+    # first update (`searched_games.py`).  Each is played again from its deal
+    # by the answers the search played, to the digest it came to; at a
+    # decision where the search left the first choice and the fresh worlds it
+    # was judged in hold its lead by `searched_lead` or more (in chance: 0.02
+    # is 2 points), `searched_weight` of the target is on the search's answer
+    # and the rest is the teacher's distribution.  No value is taught on
+    # them: the searched seat wins more than the network does.
+    searched_games: list[str] | None = None
+    searched_duels: int = 0
+    searched_weight: float = 0.5
+    searched_lead: float = 0.02
     # Weight of the pilot's labels on the learner's own decisions in PPO updates.
     teacher_imitation_weight: float = 0.0
     teacher_imitation_decay_updates: int = 0
@@ -507,7 +526,7 @@ class TrainerConfig:
         """The checkpoint that teaches each of the learner's decks, by deck,
         where a network is imitated in the pilot's place."""
         if self.imitation_teacher:
-            return {self.learner_deck: self.imitation_teacher}
+            return {deck: self.imitation_teacher for deck in self.learners}
         return dict(self.imitation_teachers or {})
 
     def calls(self, device: str) -> Calls:
@@ -660,13 +679,8 @@ class TrainerConfig:
                 raise ValueError("learner_decks must name decks, each once")
             if self.learner_decks[0] != self.learner_deck:
                 raise ValueError("learner_deck must be the first of learner_decks")
-        if len(self.learners) > 1:
-            if self.opponent_decks is None:
-                raise ValueError("several learner decks require opponent_decks to be named")
-            if self.imitation_teacher:
-                raise ValueError(
-                    "imitation_teacher plays one learner deck: imitation_teachers has one for each"
-                )
+        if len(self.learners) > 1 and self.opponent_decks is None:
+            raise ValueError("several learner decks require opponent_decks to be named")
         for name, value in {
             "teacher_imitation_weight": self.teacher_imitation_weight,
             "policy_loss_weight": self.policy_loss_weight,
@@ -709,6 +723,26 @@ class TrainerConfig:
             raise ValueError(f"imitation_teacher_targets must be one of {TEACHER_TARGETS}")
         if self.imitation_teacher_targets != "choice" and not self.teachers:
             raise ValueError("imitation_teacher_targets requires an imitation_teacher")
+        if self.searched_games is not None:
+            if not self.searched_games:
+                raise ValueError("searched_games names the search's outputs")
+            if self.imitation_teacher_targets != "distribution":
+                raise ValueError(
+                    "searched_games are taught a teacher's distribution: "
+                    "imitation_teacher_targets distribution"
+                )
+            if not 0 < self.searched_duels < self.duels:
+                raise ValueError("searched_duels are some of an update's duels, not all")
+            if self.self_play_duels != self.duels:
+                raise ValueError(
+                    "searched_games take the place of duels against itself: every duel is one"
+                )
+            if not 0.0 < self.searched_weight <= 1.0:
+                raise ValueError("searched_weight must be above 0 and at most 1")
+            if self.searched_lead < 0.0:
+                raise ValueError("searched_lead must be non-negative")
+        elif self.searched_duels:
+            raise ValueError("searched_duels requires searched_games")
         if not 0.0 <= self.duel_gae_lambda <= 1.0:
             raise ValueError("duel_gae_lambda must be between 0 and 1")
         if self.board_representation not in BOARD_REPRESENTATIONS:

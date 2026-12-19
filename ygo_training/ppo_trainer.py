@@ -51,6 +51,7 @@ from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
 from .ring import Ring
 from .rotation import kept_off_card
+from .searched_games import Searched, SearchedGame, searched
 from .trainer import Trainer
 
 
@@ -219,20 +220,30 @@ class PpoTrainer(Trainer):
             # on as one without a teacher would.
             drawn = torch.get_rng_state()
             described: dict[str, dict[str, Any]] = {}
+            # A checkpoint that teaches several decks is loaded once, and is
+            # the one network of all of them: one teacher of the 613 lists.
+            loaded: dict[Path, tuple[PolicyValueNet, dict[str, Any]]] = {}
             for deck, named in config.teachers.items():
                 path = Path(named).resolve()
-                teacher, saved = load_inference_model(path, device=self.device)
-                teacher.requires_grad_(False)
-                self.teachers[deck] = teacher
-                described[deck] = {
-                    "path": str(path),
-                    "step": saved.get("step"),
-                    "fingerprint": value_fingerprint(teacher.state_dict()),
-                    "board_representation": teacher.board_representation,
-                    "targets": config.imitation_teacher_targets,
-                }
-                if self.card_rows is not None:
-                    teacher.card_identity.keep(self.card_rows)
+                if path not in loaded:
+                    teacher, saved = load_inference_model(path, device=self.device)
+                    teacher.requires_grad_(False)
+                    # Its fingerprint is of its tables whole, taken before
+                    # they are kept to the rows duels read.
+                    loaded[path] = (
+                        teacher,
+                        {
+                            "path": str(path),
+                            "step": saved.get("step"),
+                            "fingerprint": value_fingerprint(teacher.state_dict()),
+                            "board_representation": teacher.board_representation,
+                            "targets": config.imitation_teacher_targets,
+                        },
+                    )
+                    if self.card_rows is not None:
+                        teacher.card_identity.keep(self.card_rows)
+                self.teachers[deck], told = loaded[path]
+                described[deck] = dict(told)
             torch.set_rng_state(drawn)
             self.teacher_description = (
                 described[config.learner_deck] if config.imitation_teacher else described
@@ -244,10 +255,14 @@ class PpoTrainer(Trainer):
         # same to their last digits.
         self.teacher_graphs: dict[str, Graphs] = {}
         if self.teachers and config.inference_graphs:
-            self.teacher_graphs = {
-                deck: Graphs(teacher, self.device, largest=config.inference_graphs)
-                for deck, teacher in self.teachers.items()
-            }
+            # One graph of each network, whichever decks it teaches.
+            made: dict[int, Graphs] = {}
+            for deck, teacher in self.teachers.items():
+                if id(teacher) not in made:
+                    made[id(teacher)] = Graphs(
+                        teacher, self.device, largest=config.inference_graphs
+                    )
+                self.teacher_graphs[deck] = made[id(teacher)]
         self._teacher_graphs_failure_told = False
         # The checkpoint held as it is for the other seat, when one is named:
         # in duels of an update and in the cases of a suite that ask for it.
@@ -373,6 +388,13 @@ class PpoTrainer(Trainer):
         if config.copy_records:
             self.copy_records = Recordings(Path(config.copy_records))
             self.copy_records.teachers(config.learners)
+        # The searched games a branch of an imitation is taught beside its
+        # teacher's own, where it names them (`searched_games.py`).
+        self.searched: Searched | None = None
+        if config.searched_games:
+            self.searched = searched(config.searched_games, config.searched_lead)
+            if not self.searched.games:
+                raise ValueError(f"no searched game in {', '.join(config.searched_games)}")
         # The learner's past selves a share of its duels against itself meets,
         # where the run names its learner's checkpoints (`past_selves.py`).
         # Its updates are counted from version 0 until the run says where it
@@ -397,6 +419,8 @@ class PpoTrainer(Trainer):
             pilot_games=self._pilot_games,
             learner_games=self._learner_games,
             teacher_games=self._teacher_games if self.teachers else None,
+            searched=self.searched,
+            searched_games=None if self.searched is None else self._searched_games,
             learner_stream=self._streamed_games if config.duels_in_flight else None,
             copy_records=self.copy_records,
             recorded_copy_games=None if self.copy_records is None else self._recorded_copy_games,
@@ -770,7 +794,7 @@ class PpoTrainer(Trainer):
         pool until the next update's."""
         duels = self._pool()
         duels.forget()
-        for graphs in self.teacher_graphs.values():
+        for graphs in {id(graphs): graphs for graphs in self.teacher_graphs.values()}.values():
             graphs.begin_update()
         played = taught_games(
             duels,
@@ -794,6 +818,58 @@ class PpoTrainer(Trainer):
                     flush=True,
                 )
         return played
+
+    def _searched_games(
+        self, games: list[dict[str, Any]], found: list[SearchedGame]
+    ) -> tuple[list[dict[str, Any]], dict[str, float]]:
+        """The searched games ``found`` in place of the teacher's ``games``, the last of an
+        update's, played after them in the same pool and kept with them: each from its deal by
+        the answers the search played, both seats', held to the digest it came to. Every step
+        is marked a searched game's (`searched`), whose value is not taught, and at a
+        correction it keeps the search's answer (`searched_answer`), a share of its target."""
+        duels = self._pool()
+        replayed = [
+            {
+                **game,
+                "learner": game_found.learner,
+                "opponent": game_found.opponent,
+                "learner_player": game_found.learner_player,
+                "seed": game_found.seed,
+                "other": "self",
+            }
+            for game, game_found in zip(games, found, strict=True)
+        ]
+        trajectories, asked = taught_games(
+            duels,
+            {},
+            self.device,
+            learner=self.config.learner_deck,
+            games=replayed,
+            limit=self.config.limit,
+            groups_over=self.calls.groups_over,
+            grouped=self.config.pool_groups is not None,
+            played=[list(game_found.answers) for game_found in found],
+        )
+        for game_found, trajectory in zip(found, trajectories, strict=True):
+            named = (
+                f"the searched game of seed {game_found.seed} ({game_found.learner} against "
+                f"{game_found.opponent})"
+            )
+            if trajectory["digest"] != game_found.digest:
+                raise ValueError(
+                    f"{named} plays again with digest {trajectory['digest']}, not "
+                    f"{game_found.digest}: it was searched with another engine, other scripts, "
+                    "cards or pilots"
+                )
+            steps = trajectory["steps"]
+            if [int(step["chosen"]) for step in steps] != list(game_found.answers):
+                raise ValueError(f"{named}: its steps are not the answers it was played by")
+            for step in steps:
+                step["searched"] = True
+            for place, answer in game_found.corrections.items():
+                steps[place]["searched_answer"] = int(answer)
+            trajectory["searched"] = True
+        return trajectories, asked
 
     def _recorded_copy_games(
         self, games: list[dict[str, Any]]

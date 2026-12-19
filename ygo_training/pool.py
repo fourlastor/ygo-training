@@ -309,7 +309,9 @@ class DuelPool:
         if self._lib.ygo_pool_save(self._handle, int(duel)) != 0:
             raise self._error(f"cannot save the decision of duel {duel}")
 
-    def resume(self, duel: int, answer: int, world: int | None = None, release: bool = False) -> None:
+    def resume(
+        self, duel: int, answer: int, world: int | None = None, release: bool = False
+    ) -> None:
         """Take ``duel``, kept at its end, back to the decision it saved at the next round of
         its group and give it ``answer`` there, in a world dealt from ``world`` where there is
         one (as :meth:`deal`); it comes in that round as a duel that was answered does. With
@@ -1856,13 +1858,15 @@ def taught_games(
                 scores = list(made_scores.float().cpu().numpy())
         else:
             # A network's decisions are given in one call, whichever decks it
-            # plays (the reference of a distillation's record plays hundreds);
-            # a deck with graphs of its own is called on its own.
+            # plays (the reference of a distillation's record plays hundreds),
+            # from its graphs where it has them.
             calls: dict[Any, list[str]] = {}
             for deck in sorted(set(decks.tolist())):
                 if deck not in teachers:
                     raise DuelError(f"no teacher plays {deck}")
-                calls.setdefault(deck if deck in graphs else id(teachers[deck]), []).append(deck)
+                calls.setdefault(
+                    id(graphs[deck]) if deck in graphs else id(teachers[deck]), []
+                ).append(deck)
             for named in calls.values():
                 deck = named[0]
                 rows = np.flatnonzero(np.isin(decks, named))

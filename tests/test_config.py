@@ -155,8 +155,9 @@ def test_a_learner_of_several_decks_imitates_a_checkpoint_for_each_of_them():
     for wrong in ({"blackwing": "a.pt"}, {**teachers, "burn": "c.pt"}, {**teachers, "cyber": ""}):
         with pytest.raises(ValueError, match="for each learner deck"):
             TrainerConfig(imitation_teachers=wrong, **several)
-    with pytest.raises(ValueError, match="one learner deck"):
-        TrainerConfig(imitation_teacher="a.pt", **several)
+    # One checkpoint teaches every deck of a learner of several.
+    one = TrainerConfig(imitation_teacher="a.pt", **several)
+    assert one.teachers == {"blackwing": "a.pt", "cyber": "a.pt"}
     with pytest.raises(ValueError, match="requires imitation-only updates"):
         TrainerConfig(imitation_teachers=teachers, **{**several, "imitation_only_updates": 0})
     # A learner of one deck names its teacher either way, and not both.
@@ -206,14 +207,14 @@ def test_a_learner_of_several_decks_plays_against_named_opponents():
         TrainerConfig(learner_decks=["blackwing", "blackwing"])
     with pytest.raises(ValueError, match="each once"):
         TrainerConfig(learner_decks=[])
-    with pytest.raises(ValueError, match="one learner deck"):
-        TrainerConfig(
-            pool_threads=1,
-            opponent_decks=["burn"],
-            imitation_only_updates=1,
-            imitation_teacher="model.pt",
-            **several,
-        )
+    taught = TrainerConfig(
+        pool_threads=1,
+        opponent_decks=["burn"],
+        imitation_only_updates=1,
+        imitation_teacher="model.pt",
+        **several,
+    )
+    assert taught.teachers == {"blackwing": "model.pt", "monarch": "model.pt"}
     config = TrainerConfig(pool_threads=1, opponent_decks=["burn"], **several)
     assert config.learners == ["blackwing", "monarch"]
     assert TrainerConfig(learner_deck="monarch").learners == ["monarch"]
@@ -291,3 +292,47 @@ def test_a_held_network_in_the_duels_against_itself_needs_the_network_and_the_du
         TrainerConfig(device="cpu", self_play_held=True, self_play_duels=4)
     with pytest.raises(ValueError, match="self_play_held"):
         TrainerConfig(device="cpu", self_play_held=True, opponent_checkpoint="x.pt")
+
+
+def test_searched_games_are_taught_beside_a_teachers_distribution_in_some_of_its_duels():
+    """The searched games of a branch of an imitation (experiments/2026-12-19-search-taught-start.md):
+    a teacher's distribution is their target, they are some of an update's duels and not all,
+    each of them a duel against itself."""
+    taught = {
+        "learner_decks": ["blackwing", "monarch"],
+        "opponent_decks": ["burn"],
+        "imitation_only_updates": 10,
+        "imitation_teacher": "model.pt",
+        "imitation_teacher_targets": "distribution",
+        "duels": 12,
+        "self_play_duels": 12,
+        "pool_threads": 1,
+    }
+    config = TrainerConfig(searched_games=["chunk-0.json"], searched_duels=2, **taught)
+    assert (config.searched_weight, config.searched_lead) == (0.5, 0.02)
+    with pytest.raises(ValueError, match="names the search's outputs"):
+        TrainerConfig(searched_games=[], searched_duels=2, **taught)
+    with pytest.raises(ValueError, match="distribution"):
+        TrainerConfig(
+            searched_games=["chunk-0.json"],
+            searched_duels=2,
+            **{**taught, "imitation_teacher_targets": "choice"},
+        )
+    for duels in (0, 12):
+        with pytest.raises(ValueError, match="some of an update's duels"):
+            TrainerConfig(searched_games=["chunk-0.json"], searched_duels=duels, **taught)
+    with pytest.raises(ValueError, match="every duel is one"):
+        TrainerConfig(
+            searched_games=["chunk-0.json"], searched_duels=2, **{**taught, "self_play_duels": 6}
+        )
+    for weight in (0.0, 1.5):
+        with pytest.raises(ValueError, match="searched_weight"):
+            TrainerConfig(
+                searched_games=["chunk-0.json"], searched_duels=2, searched_weight=weight, **taught
+            )
+    with pytest.raises(ValueError, match="searched_lead"):
+        TrainerConfig(
+            searched_games=["chunk-0.json"], searched_duels=2, searched_lead=-0.01, **taught
+        )
+    with pytest.raises(ValueError, match="requires searched_games"):
+        TrainerConfig(searched_duels=2, **taught)

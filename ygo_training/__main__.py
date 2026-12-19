@@ -210,8 +210,8 @@ def measured_as_ever(args: argparse.Namespace) -> dict[str, int]:
 
 
 def _teachers(named: list[str] | None) -> dict[str, Any]:
-    """What `--imitation-teacher` names: one checkpoint, for a learner of one
-    deck, or DECK=CHECKPOINT for each deck of a learner of several."""
+    """What `--imitation-teacher` names: one checkpoint, for every deck the
+    learner plays, or DECK=CHECKPOINT for each deck of a learner of several."""
     if not named:
         return {"imitation_teacher": None}
     split = [item.partition("=") for item in named]
@@ -319,6 +319,12 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         copy_records=None if args.copy_records is None else str(args.copy_records),
         **_teachers(args.imitation_teacher),
         imitation_teacher_targets=args.imitation_teacher_targets,
+        searched_games=None
+        if args.searched_games is None
+        else [str(path) for path in args.searched_games],
+        searched_duels=args.searched_duels,
+        searched_weight=args.searched_weight,
+        searched_lead=args.searched_lead,
         teacher_imitation_weight=args.teacher_imitation_weight,
         teacher_imitation_decay_updates=args.teacher_imitation_decay_updates,
         policy_loss_weight=args.policy_loss_weight,
@@ -672,6 +678,15 @@ def train(args: argparse.Namespace) -> None:
         run_config["compile"] = True
     if config.floor > 0.0:
         run_config["floor"] = config.floor
+    searched_games = getattr(trainer, "searched", None)
+    if searched_games is not None:
+        # Kept with a run taught searched games alone, as a branch's share is: a run of an
+        # imitation goes on as a branch taught them (`RunRepository.initialize`).
+        run_config["searched_games"] = {
+            **searched_games.described(),
+            "duels": config.searched_duels,
+            "weight": config.searched_weight,
+        }
     if config.branch_share > 0.0:
         # Kept with a run that branches alone: a run goes on with the share it began with
         # (`RunRepository.initialize`), one begun without it goes on with one.
