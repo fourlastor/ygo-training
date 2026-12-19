@@ -5,7 +5,7 @@
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed, the teacher the network at 16,000 updates)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -78,21 +78,29 @@ The questions:
   held-out games on 7,199, game i of each at its seed + 10,000 i, so that no two games share a
   deal nor any shares one with the readings, whose seeds are 2,012 and its multiples of 10,000
   added. Each game recorded and played again to its digest before it is taught or read.
-- **Two students**, each a fresh network of the teacher's shape from the initial weights of seed
-  2016's run, taught in imitation-only updates by the teacher (`--imitation-teacher`), its
-  distribution the target at every decision of the learner's seat. The teacher plays at its first
-  choice among the lists, in both seats. The value is taught each game's result at four of its
-  positions, each game seen once (`--imitation-value-weight 0.5 --imitation-value-positions 4`).
-  - `taught`: that alone.
-  - `searched`: the same updates, a share of each update's games being the searched games played
-    again to their digests. At each decision of the searched seat the target is the teacher's
-    distribution; where the search left the first choice and its 32 fresh worlds hold the lead at
-    2 points or more, half of the weight is on the search's answer and the other half spread as
-    the teacher's. The value is not taught on these games: the searched seat wins more than the
-    network does.
-  - Both are taught as long as each other: until the share of the teacher's first choices the
-    learner takes on new games rises by less than half a point in 200 updates, at most 4,000.
-- **PPO.** Each student as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
+- **One imitation, then two branches.** A fresh network of the teacher's shape, from the initial
+  weights of seed 2016's run (`--init-seed 2016`), taught in imitation-only updates by the
+  teacher (`--imitation-teacher`), its distribution the target at every decision
+  (`--imitation-teacher-targets distribution`). The teacher plays at its first choice among the
+  lists, in both seats, 520 duels an update. The value is taught each game's result at four of
+  its positions, each game seen once (`--imitation-value-weight 0.5
+  --imitation-value-positions 4`), at 3e-4 in minibatches of 256, as the champions' copies were
+  taught. It is taught until the share of the teacher's first choices it takes on new games rises
+  by less than half a point in 200 updates, at most 4,000. From its last checkpoint, two branches
+  of 500 updates each:
+  - `taught`: on as before.
+  - `searched`: 40 of each update's 520 games the searched games played again to their digests,
+    each once, in their order, chunk 0 first: 5,000 of them by the branch's 125th update, 10,000
+    by its 250th, 20,000 by its 500th. At each decision of the searched seat the target is the
+    teacher's distribution; where the search left the first choice and its 32 fresh worlds hold
+    the lead at 2 points or more, half of the weight is on the search's answer and the other half
+    spread as the teacher's. The other seat is the teacher's own play, taught as it is. The value
+    is not taught on these games: the searched seat wins more than the network does.
+  - Decided at the agreement, in place of two imitations side by side: spread over a whole
+    imitation of 520 games an update, the searched games would be some 1% of what a student is
+    taught, their corrections lost among the teacher's own games. Here they are 8% of the
+    branch's, the last a student is taught before PPO, and the two students differ in them alone.
+- **PPO.** Each branch's last checkpoint as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
   selves drawing, one pass an update), 4,000 updates of its learner, on the CUDA machine. The
   teacher's ring taken on as long is the doubling's at 20,000 updates, measured there.
 - **To build.** The searched games in imitation-only updates with their targets; one teacher for
@@ -108,8 +116,8 @@ The questions:
    choice is the search's answer, `searched` less `taught`, the error clustered by game. At three
    standard errors or more, the students go on to PPO; otherwise the record reads why and nothing
    goes on. Beside: the chance each gives the search's answer; at the decisions the search kept,
-   how often the first choice is another than the teacher's; the teacher's own; the nested parts
-   of 5,000, 10,000 and 20,000 games, whether more games teach more.
+   how often the first choice is another than the teacher's; the teacher's own; the branches at
+   125 and 250 updates (5,000 and 10,000 searched games), whether more games teach more.
 2. **At play, before PPO, without a mark.** Each student less the teacher on the readings'
    suites, each suite alike; each value's explained variance on new games.
 3. **After PPO, the verdict.** Each student's ring at 4,000 updates less the teacher's ring at
@@ -126,5 +134,5 @@ The questions:
 - The search: 21,028 games, its chunks shared between the two machines: some 520 games an hour
   on 12 of the development machine's threads (514 among the lists in 0.99 hours), some 590 on the
   CUDA machine's 20 (514 against batch seven held in 52 minutes), about 13 hours of both.
-- The students: two imitations of at most 4,000 updates each.
+- The students: one imitation of at most 4,000 updates, and two branches of 500.
 - PPO: two rings of 4,000 updates on the CUDA machine, some 9 hours at 884 updates an hour.
