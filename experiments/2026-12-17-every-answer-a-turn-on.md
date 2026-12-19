@@ -1,6 +1,6 @@
 # Every answer a turn on: an update from the value read there
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-17, after [the gate](2026-12-17-one-world-gate.md) stopped at the end of an
 answer's transaction and found its value a turn on reading the search's answers as the search does.
@@ -10,7 +10,8 @@ network from nothing cannot. The design below was agreed whole the same day, the
 CUDA machine after the attention arm; the step's form and the readings of the update's own numbers
 were settled in the build (below).
 
-**Last updated:** 2026-12-17 (agreed; built); 2026-12-19 (the dose read: p 1%)
+**Last updated:** 2026-12-17 (agreed; built); 2026-12-19 (the dose read: p 1%); 2026-12-19 (read:
+not told apart at play, fixing the start's mistakes no more than the control: it stops)
 
 The question: does an update that plays every answer of some of the learner's decisions on in the
 duel's own world to a turn on, and moves each answer's score by the value read there, fix the
@@ -225,3 +226,83 @@ Told beside, without a mark:
   - the approximate KL and the clip fraction of each update, the arm's against the control's. The
     recipe has no KL target, and its passes do not stop on one;
 - updates an hour.
+
+## Read (2026-12-19)
+
+The arm made its 4,000 updates of the learner on the CUDA machine at the dose, 1%, and was measured
+at 5,000, 6,000 and 8,000 as the control was.
+
+- **Reading 1, at play** (`analysis/gen-3/from-nothing/every_answer_play.py`): the arm less the
+  control, its answers at their first choice, pairing by pairing on the same deals, each suite
+  alike: +0.24 ± 0.30 points at 5,000, +0.04 ± 0.29 at 6,000 and −0.15 ± 0.30 at 8,000, ± 0.74
+  with the spread of runs, not told apart at any point. At 8,000, suite by suite: −0.22 ± 0.70
+  against the pilots, −0.80 ± 0.70 against batch seven, +0.02 ± 0.68 against gen 2's student,
+  +0.11 ± 0.73 against its champions and +0.14 ± 0.50 on the lists; against batch seven 41.3%
+  against the control's 42.1% (± 0.7 each, from the games). Its drawn answers at 8,000, beside:
+  +0.15 ± 0.38 (± 0.78 with the spread of runs).
+- **Reading 2, the start's mistakes** (`tools/every_answer.py mistakes` and `told`): the start's
+  search, the entropy arm at 4,000 against batch seven held on quickdraw-plant's 514 deals,
+  searched 34,899 decisions; it left the first choice at 1,462, 378 of them large mistakes (the
+  search's answer judged 10 points or more ahead in fresh worlds), and kept it at 33,437. Each
+  decision played again from its deal by the searched duel's answers, all 34,899 came again, the
+  start's first choice asked again the search's own at all but one. Each network asked there, the
+  arm's and the control's, the arm less the control, the error from the spread of the search's
+  games:
+
+  | | 5,000 | 6,000 | 8,000 |
+  |---|---|---|---|
+  | the large mistakes: the search's answer first | 8.5% and 10.6%: −2.1 ± 1.5 | 12.2% and 13.5%: −1.3 ± 1.5 | 13.0% and 14.8%: −1.9 ± 2.0 |
+  | the large mistakes: the chance given the search's answer | 12.2% and 13.5%: −1.3 ± 0.6 | 13.5% and 14.3%: −0.8 ± 0.6 | 14.6% and 15.5%: −0.8 ± 0.9 |
+  | the decisions kept: the first choice another | 8.8% and 8.3%: +0.5 ± 0.2 | 11.2% and 9.4%: +1.8 ± 0.2 | 11.5% and 9.7%: +1.8 ± 0.2 |
+
+  At 8,000, by kind, the search's answer first at the large mistakes: 10.9% and 15.0% of the Main
+  Phase's commands (266 of them, −4.1 ± 2.5), 15.3% and 13.3% of the chain windows (98, +2.0 ±
+  3.2), 5 and 3 of the Battle Phase's 12, neither of the yes or no's 2. Both networks moved toward
+  the search's answers from the start, which played none of them, the arm no further than the
+  control.
+- **Reading 3**: not told apart at play, and fixing the start's mistakes no more than the control
+  (−1.9 ± 2.0 points at 8,000, within twice its error): by the rule fixed with the design, **the
+  update stops.**
+
+Told beside, without a mark:
+
+- **How sure each is** (`analysis/gen-3/from-nothing/sureness/scripts/read_every_answer.py`, the
+  lineage reading's 1,962 games of the pilots played again, each decision scored by each network):
+  at 8,000 the arm is far less sure than the control. Its likeliest answer has 99.9% or more at
+  7.3% of the chain windows against the control's 20.2% (−12.8 ± 0.7, the start's 15.2%), 0.7% of
+  the Main Phase's commands against 2.8%, 6.3% of the Battle Phase's decisions with an attack
+  offered against 15.8%, and 39.7% of yes or no against 59.6%. The other answers together are
+  under one in a million at almost none of its decisions: 0.0% of the chain windows against the
+  control's 0.9%, 0.3% of yes or no against 22.0%.
+- **The update's own numbers**, over its 4,000 updates (the four runs' metrics): 587 decisions
+  branched an update and 2,013 answers played on from them, 1,834 read a turn on and 179 at their
+  duel's end before it, none failed; 27,005 decisions played on, some 46 a branched decision. Of
+  the answers read beside the first choice, 31.3% ahead of it and pushed up, 32.7% behind it and
+  pushed down, 29.6% behind it but held at the floor and 6.4% level. The answers pushed, up or
+  down alike, by 0.46 of a full push on average, a lead of 4.6 points clipped at ten. The run did
+  not keep the decisions' kinds.
+- **Its gradient**: at the first minibatch of an update with a branched decision, the term's
+  gradient a median 0.110 of PPO's policy loss's (the middle half of the updates from 0.057 to
+  0.180; 120 of the 4,000 with none), the two directions unrelated (their cosine a median of 0.000
+  and a mean of +0.003, the middle half from −0.05 to +0.06).
+- **The gaps**: within the pushes up, a gap moved 0.080 an update for each unit of its push, and
+  within those down 0.112 (the means of the updates' slopes); the branched pairs given no push
+  rose 0.025 an update, the pairs at as many first decisions not branched 0.022.
+- **The chance under the floor**, at the first decisions of the kinds branched: 0.17% in the arm's
+  updates; at the decisions the start's search kept, 0.16% to 0.17% for the arm at 5,000 to 8,000
+  against 0.10% to 0.11% for the control.
+- **PPO's own**: the approximate KL a median 0.0062 an update against the control's 0.0065, the
+  clip fraction 0.060 against 0.059.
+- **Updates an hour**: 663 of the learner on the CUDA machine (a run's update a median 21.7
+  seconds), 0.75 of the 884 the recipe makes there without the update; its 4,000 in 6.04 hours.
+
+## Conclusion
+
+Not told apart at play at 8,000 (−0.15 ± 0.74 points), and fixing the start's large mistakes no
+more than the recipe without it (−1.9 ± 2.0 points at 8,000): by the rules fixed with the design,
+the update stops. It did change the network: far less sure at every kind of decision, and its first
+choice changed where the start's search found nothing to change more often than the control's
+(+1.8 ± 0.2 points). It did not move it toward the answers the search found ahead. One world's
+lead a turn on, at 1% of the first decisions, pushed some 1,400 answers an update, with a gradient
+a ninth of PPO's policy loss's and unrelated to it in direction; what it moved was the network's
+sureness, not its mistakes. `train --branch-share` stays built, unused.

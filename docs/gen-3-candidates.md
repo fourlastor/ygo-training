@@ -400,6 +400,12 @@ smaller effect needs runs of more seeds.
      arm goes on from the entropy arm's ring at 4,000 updates to 8,000, against that ring's
      own; over by twice the error of one run against one (between twice and three times,
      confirmed by a second run), it joins gen 3's recipe.
+   - **Read on 2026-12-19: it stops.** At the dose, 1% of the first decisions, from 4,000 to
+     8,000: −0.15 ± 0.74 points from the entropy arm at 8,000, each suite alike, not told apart;
+     at the start's large mistakes the search's answer first 1.9 ± 2.0 points less often than
+     the entropy arm, no more fixed. It made the network far less sure (its likeliest answer at
+     99.9% or more at 7.3% of the chain windows against 20.2%), its term's gradient a ninth of
+     PPO's policy loss's and unrelated in direction. `train --branch-share` stays built, unused.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
