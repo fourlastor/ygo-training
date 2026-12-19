@@ -91,6 +91,17 @@ smaller effect needs runs of more seeds.
      the time an update on the CUDA machine, where the learner's pass sets the pace. The
      block stays built (format 19), the base of the second half, which is designed and agreed
      on its own.
+   - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
+     it waits for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md)).
+     Offline the hidden cards add +0.044 of r² at 300,000 duels to a value whose cards attend,
+     0.013 to one mean, and nothing to one mean on as little data as the critic was taught on
+     ([the value's cap](../experiments/2026-12-15-value-cap-offline.md)): each was read where
+     the other's gain could not show. The critic is built as the policy's own network
+     (`ygo_training/critic.py`), so on a network whose cards attend it attends too. One arm
+     with both beside the run of the changes gen 3 takes (the kept view, a row each, an
+     answer's members and effects); only should it pay, the two read apart. The kept view
+     adds a reason: its arm makes little yet of what it keeps (its first choice another at
+     2.3% where the kept identities are hidden), one card among up to 160 in a mean.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
@@ -1329,5 +1340,6 @@ recipe settles (agreed on 2026-12-12). It was read from nothing before the searc
   ([the value's cap](../experiments/2026-12-15-value-cap-offline.md), 2026-12-16), the hidden
   cards add nothing to one mean on little data, where that critic stood, and 0.044 of r² to
   two layers of attention at 300,000 duels: its reading was its shape's and its data's.
+  Noted on 2026-12-20 as an arm with attention (1).
 - **The search as a teacher:** not one, by its gate
   ([2026-11-30](../experiments/2026-11-30-search-teacher-gate.md)).
