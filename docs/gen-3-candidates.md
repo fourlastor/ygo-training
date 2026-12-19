@@ -162,6 +162,9 @@ smaller effect needs runs of more seeds.
    - **Read on 2026-12-18**: the kept view names a card the view as now does not at 14.9% of a
      network's decisions, 11.8% in the other player's hand (reading 1); it adds 0.19% ± 0.25% to
      the time a decision takes to play, under 1% (reading 2). Decided at play, by its arm.
+   - **Read on 2026-12-19 at play: taken.** At 4,000 updates, −0.10 ± 0.75 points from the
+     entropy arm, each suite alike with the spread of runs, not told apart at any point; costing
+     nothing in speed, gen 3's seat keeps what it has seen (`train --seat-view kept`, format 20).
 
 ## The champions
 
@@ -697,6 +700,10 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)). At the
       recipe's rate a weight no gradient moves keeps 58% of itself by 4,000 updates and 10% by
       16,000.
+    - **Read on 2026-12-19: Adam stays.** At 4,000, −0.42 ± 0.75 points from the entropy arm,
+      not told apart; it would have gone on to 16,000 only past some +1.5. Its decay shrank the
+      weights the network has by 43% by then, as much as a weight never trained (56.5% kept),
+      for nothing told at play.
 18. **What the network reads of an answer's members and effects.**
     - A member's value is the engine's number for a card of a selection: its level in a
       sum, its worth as a tribute, the counters a split removes from it. The input gives
@@ -724,6 +731,9 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       3's recipe, against the entropy arm, first of the three
       ([the screens](../experiments/2026-12-16-answers-adamw-clip-screens.md)). A defect's
       fix: gen 3 takes it unless it costs.
+    - **Read on 2026-12-19: taken.** At 4,000, −0.08 ± 0.75 points from the entropy arm, not
+      told apart at any point: gen 3 reads an answer's members in levels and its effect as one
+      of sixteen (format 18).
 19. **Answers the input cannot tell apart.**
     - An answer's description is all that tells some answers apart: an option's string,
       or the race, attribute or number an answer announces. The input gives it only as

@@ -1,6 +1,6 @@
 # Screens from nothing: an answer's members and effects, AdamW, the clip
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-16, and agreed the same day, from the gen-3 list
 ([`docs/gen-3-candidates.md`](../docs/gen-3-candidates.md), items 16 to 18): three changes of the
@@ -11,7 +11,8 @@ before it ran).
 **Last updated:** 2026-12-16 (before it ran: the error of one run against one, agreed once
 [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read at 4,000 updates, an arm
 paying or costing only past some 1.5 points); 2026-12-16 (changed before it ran: the clip's arm not
-run); 2026-12-16 (designed and built before it runs)
+run); 2026-12-16 (designed and built before it runs); 2026-12-19 (read at 4,000: `answers`
+not told apart, taken; `adamw` not told apart, Adam stays)
 
 The questions: does a run from nothing gain, by 4,000 updates, when the network reads an answer's
 members and the effect it names as the input gives an answer's own (18), or when its optimizer is
@@ -112,3 +113,48 @@ AdamW (17)? As designed, also when the clip of its gradient acts at every step (
   stays. Its pull compounds with the steps, which a longer run reads should a later question call
   for it.
 - **The clip**, not run: it stays at 1, its question read where it acts at every step.
+
+## Read (2026-12-19)
+
+Each arm less the entropy arm, its answers at their first choice, pairing by pairing on the same
+deals, in points of winning chance, ± the games' standard error
+(`analysis/gen-3/from-nothing/arms_play.py ARM`); each suite alike carries ± 0.73 to 0.75 with the
+spread of runs:
+
+| Updates | `answers`, each suite alike | `adamw`, each suite alike |
+|---|---|---|
+| 500 | −0.21 ± 0.27 | +0.19 ± 0.27 |
+| 1,000 | −0.93 ± 0.30 | −0.20 ± 0.30 |
+| 2,000 | +0.14 ± 0.32 | +0.05 ± 0.31 |
+| 4,000 | −0.08 ± 0.30 | −0.42 ± 0.31 |
+
+At 4,000, suite by suite: `answers` +1.10 ± 0.69 against the pilots, −0.54 ± 0.76 against batch
+seven, −0.84 ± 0.68 against gen 2's student, +0.11 ± 0.73 against its champions and −0.21 ± 0.52
+on the lists; `adamw` +0.19 ± 0.70, −0.04 ± 0.73, −1.19 ± 0.74, −0.17 ± 0.71 and −0.90 ± 0.52.
+
+- **`answers`: not told apart; taken.** −0.08 ± 0.75 at 4,000 with the spread of runs, within its
+  error at every point; it would have cost only at some −1.5. A defect's fix, gen 3 takes it, as
+  agreed: an answer's members read in levels and its effect as one of sixteen (format 18).
+  Against batch seven at 4,000, 37.5% ± 1.2 (−89 ± 9 Elo) against the entropy arm's 38.0% ± 1.2
+  (−85 ± 9), the same marks: the pilots reached at 2,000 and passed at 4,000, neither has reached
+  gen 1 nor gen 2's student or champions. Its drawn answers, beside, without a verdict:
+  +0.54 ± 0.37 (± 0.77 with the spread of runs).
+- **`adamw`: not told apart; Adam stays.** −0.42 ± 0.75 at 4,000, within its error at every
+  point; it would have gone on to 16,000 only past some +1.5. Against batch seven 38.0% ± 1.2
+  (−85 ± 9), the entropy arm's own, the same marks. Its drawn answers, beside: −1.26 ± 0.38
+  (± 0.78 with the spread of runs).
+- **What AdamW did** (reading 3). Its update's gradient norm before the clip (`gradient_norm`),
+  the median over each thousand updates of the learner: 0.733, 0.588, 0.541 and 0.533, against the
+  entropy arm's 0.742, 0.576, 0.523 and 0.502; over 1 at 1.9% and 1.8% of the first thousand
+  updates, none after. Its weights at 4,000, over those the network has (of the identity tables,
+  the rows of the database's cards, 13,206 and 1,526; their other rows are never read nor
+  trained): a norm of 504 against 886, −43%; the identity tables −43% (451 against 796, 154
+  against 271), every other weight −40% (166 against 277). A row no gradient moved keeps 56.5% of
+  itself (some 570,000 steps at a decay of 1e-6 a step), as counted above: the decay shrank the
+  network nearly as much as it shrinks a weight never trained, for nothing told at play by 4,000.
+
+## Conclusion
+
+Gen 3 takes the answers' reading, an answer's members in levels and its effect as one of sixteen
+(format 18), and keeps Adam. The clip stays at 1, not run. Neither arm was told apart from the
+entropy arm at 4,000 updates, as the rows arm was not at 16,000.

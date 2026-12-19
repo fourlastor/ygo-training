@@ -8,7 +8,9 @@ network and its input. Agreed the same day: both arms as proposed, the kept view
 counted as a cost beside its cost at play (read before its arm), and the two invariants below.
 
 **Last updated:** 2026-12-17 (proposed); 2026-12-17 (agreed, the kept view's cost in speed
-counted); 2026-12-18 (both arms built; readings 1 and 2; the head's probe)
+counted); 2026-12-18 (both arms built; readings 1 and 2; the head's probe); 2026-12-19 (reading 3:
+`kept` not told apart from the entropy arm at 4,000, costing nothing in speed, so gen 3's seat
+keeps what it has seen; the side reading's tool mended before it read)
 
 The questions:
 - Does a network from nothing play better when its seat is shown the other player's cards it
@@ -356,6 +358,19 @@ built:
   +0.19% ± 0.25% (each error from the spread of the four blocks' pairs). Both are under 1% by
   twice their error: by the rule agreed, the kept view costs nothing in speed, and `kept` is
   decided at play (reading 3).
+- **Reading 3, `kept` at play** (2026-12-19): the kept arm less the entropy arm, its answers at
+  their first choice, pairing by pairing on the same deals, each suite alike
+  (`analysis/gen-3/from-nothing/arms_play.py kept`): −0.79 ± 0.28 points at 500 updates,
+  −0.69 ± 0.29 at 1,000, +1.06 ± 0.31 at 2,000 and −0.10 ± 0.31 at 4,000, ± 0.74 to 0.75 with the
+  spread of runs, within its error at every point. At 4,000, suite by suite: +0.48 ± 0.69 against
+  the pilots, +0.17 ± 0.80 against batch seven, −0.71 ± 0.73 against gen 2's student, +0.15 ± 0.67
+  against its champions and −0.59 ± 0.52 on the lists. Against batch seven 38.2% ± 1.2 (−84 ± 9
+  Elo), the entropy arm 38.0% ± 1.2 (−85 ± 9), the same marks: the pilots reached at 2,000 and
+  passed at 4,000, neither has reached gen 1 nor gen 2's student or champions. Its drawn answers,
+  beside, without a verdict: −0.78 ± 0.37 (± 0.78 with the spread of runs). Not under the entropy
+  arm by twice the error, and costing nothing in speed (reading 2): by the rule agreed, **gen 3's
+  seat keeps what it has seen.** Its side reading, how often the arm's first choice changes where
+  a kept identity is hidden, is still to run.
 - **The head's probe** (2026-12-18): from the entropy arm's network at 4,000 updates, 50 updates
   of one run alone on the arm's recipe with the head beside at a weight of 0, then 50 without it
   from the same training seed, on the development machine; the two runs' losses the same at every
