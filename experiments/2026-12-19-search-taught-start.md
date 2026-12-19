@@ -5,14 +5,14 @@
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
    the search's answers at the large mistakes of games it never saw, more often than one taught
-   the network's answers alone?
-2. From such a start, does PPO keep them, and end ahead of the network's own ring taken on as
-   long?
+   the same games without them?
+2. From such a start, does PPO keep them, and end ahead of a start taught without them, and of
+   the network's own ring taken on as long by the same command?
 
 ## Why
 
@@ -78,7 +78,7 @@ The questions:
   held-out games on 7,199, game i of each at its seed + 10,000 i, so that no two games share a
   deal nor any shares one with the readings, whose seeds are 2,012 and its multiples of 10,000
   added. Each game recorded and played again to its digest before it is taught or read.
-- **One imitation, then two branches.** A fresh network of the teacher's shape, from the initial
+- **One imitation, then three branches.** A fresh network of the teacher's shape, from the initial
   weights of seed 2016's run (`--init-seed 2016`), taught in imitation-only updates by the
   teacher (`--imitation-teacher`), its distribution the target at every decision
   (`--imitation-teacher-targets distribution`). The teacher plays at its first choice among the
@@ -88,22 +88,40 @@ The questions:
   taught. It is taught until the share of the teacher's first choices it takes on new games rises
   by less than half a point in 200 updates, at most 4,000: every 200 updates, the mean of its last
   100 updates against that of the 100 ending 200 updates before them. From its last checkpoint,
-  two branches of 500 updates each, on the same deals:
+  three branches of 40 updates each, on the same deals:
   - `taught`: on as before.
-  - `searched`: 40 of each update's 520 games the searched games played again to their digests,
-    each once, in their order, chunk 0 first: 5,000 of them by the branch's 125th update, 10,000
-    by its 250th, 20,000 by its 500th. At each decision of the searched seat the target is the
-    teacher's distribution; where the search left the first choice and its 32 fresh worlds hold
-    the lead at 2 points or more, half of the weight is on the search's answer and the other half
-    spread as the teacher's. The other seat is the teacher's own play, taught as it is. The value
-    is not taught on these games: the searched seat wins more than the network does.
+  - `searched`: 500 of each update's 520 games the searched games played again to their digests,
+    each once, in their order, chunk 0 first: 5,000 of them by the branch's 10th update, 10,000
+    by its 20th, 20,000 by its 40th. Only the searched seat is taught: at each of its decisions
+    the target is the teacher's distribution; where the search left the first choice and its 32
+    fresh worlds hold the lead at 2 points or more, half of the weight is on the search's answer
+    and the other half spread as the teacher's. The other seat's play, the teacher's own at its
+    first choice, is not taught. The value is taught on the update's 20 games of the teacher's
+    own alone: the searched seat wins more than the network does.
+  - `replayed`: the same games and seat, uncorrected (`--searched-lead 2`, a lead no decision
+    holds). `searched` less `replayed` is what the corrections teach; `replayed` less `taught`
+    the mix of games: the searched seat's positions, the value taught on fewer games.
   - Decided at the agreement, in place of two imitations side by side: spread over a whole
     imitation of 520 games an update, the searched games would be some 1% of what a student is
-    taught, their corrections lost among the teacher's own games. Here they are 8% of the
-    branch's, the last a student is taught before PPO, and the two students differ in them alone.
-- **PPO.** Each branch's last checkpoint as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
-  selves drawing, one pass an update), 4,000 updates of its learner, on the CUDA machine. The
-  teacher's ring taken on as long is the doubling's at 20,000 updates, measured there.
+    taught, their corrections lost among the teacher's own games.
+  - Revised before anything ran, on a review of the design by a panel of agents the same day, in
+    place of 40 searched games in each of 500 updates: a searched game holds some 1.4 corrections
+    (702 in the 514 games of the search among the lists at 8,000), and the teacher makes the same
+    mistakes in its own games and in the other seat of a searched one, where it is taught its own
+    answer. At 40 searched games of 520, an update would teach some 55 corrections against some
+    1,400 decisions of the same kind taught the teacher's answer, about 2% of the target on the
+    search's answer at such decisions, too little to move a first choice; at 500 of 520 with the
+    searched seat alone, some 46%. With the mix of games changed that far, `taught` no longer
+    tells the corrections apart, and `replayed` does.
+- **PPO.** `taught`'s and `searched`'s last checkpoints, and the teacher, each as the four runs
+  of a ring at the recipe (the entropy bonus at 0.03, past selves drawing, one pass an update),
+  4,000 updates of its learner, on the CUDA machine. The ring from the teacher, `teacher`, was
+  added with the revision: the doubling's ring, the teacher taken on as long, meets eight past
+  selves in 104 of its 520 duels from its first update, where a ring begun from a checkpoint meets
+  none for its learner's first 2,000 updates, and only the same command tells a student's start
+  from the teacher's. Each ring keeps a checkpoint every 5 of a run's updates: a ring keeps its
+  past selves among the checkpoints it keeps, and from a branch of 40 updates the recipe's 25
+  would not keep them.
 - **Built.** The searched games in imitation-only updates with their targets (`train
   --searched-games`, `ygo_training/searched_games.py`): each played again from its deal by its
   answers to its digest, or the run stops; their decisions apart from the teacher's own in the
@@ -118,35 +136,56 @@ The questions:
   where its learner at 16,000 is not the teacher. A search's output is trained on again, as the
   pilots' search was until 2026-11-05, now the network search's own records. No hidden card
   reaches the student's policy: the search judges in worlds dealt from what its seat sees.
+  Revised and built again before anything ran: a searched game teaches its searched seat alone,
+  and a correction at the other seat stops the run; `replayed` is `searched` at a least lead of 2;
+  a branch launched again gives its searched games again, and the trainer refuses a run
+  continued without them (`RunRepository.initialize(given_again=...)`); the gate and the
+  reading along the rings refuse positions at which the teacher asked again leaves the search's
+  first choice at more than 0.5% of the decisions, and answers asked before a network they hold
+  was made; a failed check of the trunk's agreement stops it. Tried on the trial's searched
+  games at 2 of 3 duels an update, each branch launched twice: `searched` and `replayed` taught
+  the same 110 and 132 decisions of the searched seat (478 for the four games with both seats),
+  `searched` its four corrections, `replayed` none; the gate on the held-out games and the taught
+  chunk, every decision asked, the teacher's first choice the search's own at each; the reading
+  along the rings with three rings of the trial's checkpoints.
 
 ## Readings, fixed before it runs
 
 1. **The gate, before PPO.** At the large mistakes of the 1,028 held-out games (the search's lead
    10 points or more, `tools/every_answer.py mistakes`), the share at which a student's first
-   choice is the search's answer, `searched` less `taught`, the error clustered by game. At three
-   standard errors or more, the students go on to PPO; otherwise the record reads why and nothing
-   goes on. Beside: the chance each gives the search's answer; at the decisions the search kept,
-   how often the first choice is another than the teacher's; the teacher's own; the branches at
-   125 and 250 updates (5,000 and 10,000 searched games), whether more games teach more.
+   choice is the search's answer, `searched` less `replayed`, the error clustered by game. At
+   three standard errors or more, while at the decisions the search kept `searched` gives another
+   first choice than the teacher's no more than 1 point more often than `replayed` (gen 2's
+   limit), the students go on to PPO; otherwise the record reads why and nothing goes on. Beside:
+   the chance each gives the search's answer; `searched` and `replayed` less `taught`; each
+   branch less the trunk, how far a branch moves at those decisions without a correction; the
+   branches at 10 and 20 updates (5,000 and 10,000 searched games), whether more games teach
+   more; and the same in the games of chunks 0 and 19, which the branches were taught (19 last):
+   a correction not taken on there was not fitted, one taken on there and not in the held-out
+   games does not carry over.
 2. **At play, before PPO, without a mark.** Each student less the teacher on the readings'
    suites, each suite alike; each value's explained variance on new games.
-3. **After PPO, the verdict.** Each student's ring at 4,000 updates less the teacher's ring at
-   20,000 (4,000 on from the teacher), at its first choice, each suite alike, with the spread of
-   runs beside its games' error. `searched`
-   over by twice the error: the start pays, a second seed before gen 3 takes it. `taught` over by
-   twice the error: a fresh start from the teacher's distribution pays by itself. Neither: the
-   reading along the rings (4) tells whether the corrections were lost, and from when.
-4. **Along the rings, whatever the verdict, without a mark.** The gate's reading on each ring's
-   learner at 1,000, 2,000 and 4,000 of its updates, and on the teacher's own ring as far on
-   from the teacher (the doubling's learner at 17,000, 18,000 and 20,000): at the large mistakes
+3. **After PPO, the verdict.** `searched`'s ring at 4,000 updates less `taught`'s, at its first
+   choice, each suite alike, with the spread of runs beside its games' error: `searched` over by
+   twice the error, the corrections pay after PPO, a ring of `replayed` then telling them from
+   the mix of games. Beside it, each student's ring less `teacher`'s, 4,000 updates on by the
+   same command: `searched` over by twice the error, the start pays, a second seed before gen 3
+   takes it; both under by twice the error, a network taught again from nothing costs more than
+   the corrections give; `taught` over by twice the error, a fresh start from the teacher's
+   distribution pays by itself. `searched` not over `taught`: the reading along the rings (4)
+   tells whether the corrections were lost, and from when. The doubling's ring at 20,000 beside,
+   `teacher`'s less it the share of the diet.
+4. **Along the rings, whatever the verdict, without a mark.** The gate's reading on the learner
+   of each ring at 500, 1,000, 2,000 and 4,000 of its updates, and on the doubling's ring as far
+   on from the teacher (its learner at 16,500, 17,000, 18,000 and 20,000): at the large mistakes
    of the held-out games, the share at which its first choice is the search's answer and the
-   chance it gives it; each ring less its branch's last checkpoint, the teacher's ring less the
-   teacher, and `searched`'s ring less `taught`'s at each point, the error clustered by game.
-   A ring that rises took on what its start was taught; one that falls lost it, and its points
-   tell from when. The teacher's ring is PPO from the teacher alone: how far any change of the
-   network moves decisions chosen where the teacher was wrong. The suites' verdict does not tell
-   these apart: a ring may end ahead having lost the corrections, or keep them and not end
-   ahead.
+   chance it gives it; each ring less its start (a branch's last checkpoint, the teacher), and
+   `searched`'s ring less `taught`'s and less `teacher`'s at each point, the error clustered by
+   game. A ring that rises took on what its start was taught; one that falls lost it, and its
+   points tell from when. The teacher's two rings are PPO from the teacher alone: how far any
+   change of the network moves decisions chosen where the teacher was wrong. The suites' verdict
+   does not tell these apart: a ring may end ahead having lost the corrections, or keep them and
+   not end ahead.
 5. **Beside, without a mark.** Sureness at the chain windows; the chance given the activation at
    the Pass to Activate mistakes; updates of the learner an hour; the search's cost.
 
@@ -155,8 +194,12 @@ The questions:
 - The search: 21,028 games, its chunks shared between the two machines: some 520 games an hour
   on 12 of the development machine's threads (514 among the lists in 0.99 hours), some 590 on the
   CUDA machine's 20 (514 against batch seven held in 52 minutes), about 13 hours of both.
-- The students: one imitation of at most 4,000 updates, and two branches of 500.
-- PPO: two rings of 4,000 updates on the CUDA machine, some 9 hours at 884 updates an hour.
-- The reading along the rings: the held-out games played again once, each decision asked of 12
-  networks; the trial asked its 280 decisions of nine in 5 seconds on the CPU, under half an hour
-  for the held-out games' some 72,000 at that pace.
+- The students: one imitation of at most 4,000 updates, and three branches of 40, `replayed`'s
+  and `searched`'s 500 games an update played again by their answers, no network asked.
+- The gate: the held-out games and two chunks played again, each decision asked of 11 networks.
+- PPO: three rings of 4,000 updates on the CUDA machine, some 19 hours at the doubling's 640
+  updates an hour, and their measures; a checkpoint every 20 of the learner's updates, some 17 GB
+  a ring.
+- The reading along the rings: the held-out games played again once, each decision asked of 19
+  networks; the trial asked its 280 decisions of nine in 5 seconds on the CPU, under an hour for
+  the held-out games' some 72,000 at that pace.

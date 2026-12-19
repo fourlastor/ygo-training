@@ -25,39 +25,45 @@
 # it made, its last checkpoint the branches'.
 #
 # branches. From the trunk's last checkpoint, a branch for each name of NAMES, BRANCH_UPDATES
-# updates on as the trunk was taught (BRANCHES/NAME, a checkpoint every BRANCH_STEP): taught on
-# alone, or, for `searched`, SEARCHED_DUELS of each update's duels the searched games of the
-# chunks SEARCHED played again to their digests, each once, in their order (`train
-# --searched-games`), the search's answer half the target where it left the first choice and its
-# fresh worlds hold the lead.
+# updates on as the trunk was taught (BRANCHES/NAME, a checkpoint every BRANCH_STEP): `taught` on
+# alone; `searched` with SEARCHED_DUELS of each update's duels the searched games of the chunks
+# SEARCHED played again to their digests, each once, in their order (`train --searched-games`),
+# their searched seat alone taught, the search's answer half the target where it left the first
+# choice and its fresh worlds hold the lead; `replayed` the same games and seat uncorrected.
 #
 # measured. Each branch's last checkpoint at its first choice on the readings' suites, as the
 # recipe's points are measured (from-nothing.sh's measure, one run), into
 # READINGS/branches/NAME, to be read beside the teacher's own at 16,000 updates.
 #
 # gate. The reading before PPO: at each decision the search made in the held-out games, the
-# teacher and each branch at GATE_POINTS of its updates asked from the position played again
-# (tools/every_answer.py mistakes), into READINGS/gate/mistakes.json; then `searched` less
-# `taught` at each point, at the large mistakes (the search's answer BAR points or more ahead
-# in its fresh worlds) and at the decisions it kept, the error clustered by game
-# (READINGS/gate/told.txt).
+# teacher, the trunk's last checkpoint and each branch at GATE_POINTS of its updates asked from
+# the position played again (tools/every_answer.py mistakes), into READINGS/gate/mistakes.json,
+# refused where the teacher asked again leaves the search's first choice at more than APART of
+# them; then at each point `searched` less `replayed` (the mark's pair), less `taught`,
+# `replayed` less `taught` and each branch less the trunk, at the large mistakes (the search's
+# answer BAR points or more ahead in its fresh worlds) and at the decisions it kept, the error
+# clustered by game (READINGS/gate/told.txt). The same beside in games the branches were
+# taught, the chunks TAUGHT_CHUNKS (READINGS/gate/chunk-K).
 #
-# rings. Each branch's last checkpoint as the four runs of a ring at the recipe
-# (experiments/commands/from-nothing.sh with START: the entropy bonus at ENTROPY, past selves
-# drawing), RING_UPDATES updates of its learner (RINGS/NAME), its checkpoints every 100 of the
-# learner's; then measured there as the recipe's points are, into READINGS/rings/NAME.
+# rings. Each branch's last checkpoint, or for `teacher` the teacher, as the four runs of a ring
+# at the recipe (experiments/commands/from-nothing.sh with START: the entropy bonus at ENTROPY,
+# past selves drawing), RING_UPDATES updates of its learner (RINGS/NAME), a checkpoint every
+# RING_STEP of a run's updates (a ring keeps its past selves where it may keep a checkpoint, and
+# a branch of 40 updates begins its ring where 25 would not); then measured there as the
+# recipe's points are, into READINGS/rings/NAME.
 #
 # along. The gate's reading along the rings, whatever their verdict: at each decision the search
-# made in the held-out games, each ring's learner at RING_POINTS of its updates, each branch's
-# last checkpoint (its ring's start) and the teacher's own ring as far on from the teacher
-# (TEACHER_RING, its learner the teacher at TEACHER_FROM updates), asked as the gate asks them
-# (READINGS/along/mistakes.json); then each ring less its start, the teacher's ring less the
-# teacher and `searched`'s ring less `taught`'s at each point (READINGS/along/told.txt).
+# made in the held-out games, the learner of each ring (`taught`, `searched`, `teacher`) at
+# RING_POINTS of its updates, the branches' last checkpoints, and the doubling's ring as far on
+# from the teacher (TEACHER_RING, its learner the teacher at TEACHER_FROM updates), asked as the
+# gate asks them (READINGS/along/mistakes.json); then each ring less its start, `searched`'s
+# ring less `taught`'s and less the teacher's (READINGS/along/told.txt).
 #
 #   PARTS=search CHUNKS="0 1 2" THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=search CHUNKS=held THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=trunk THREADS=20 bash experiments/commands/search-taught-start.sh
-#   PARTS="branches rings" NAMES=searched THREADS=20 bash experiments/commands/search-taught-start.sh
+#   PARTS="branches gate" NAMES="replayed searched" THREADS=20 bash experiments/commands/search-taught-start.sh
+#   PARTS=rings NAMES="taught searched teacher" THREADS=20 bash experiments/commands/search-taught-start.sh
 #   PARTS=along bash experiments/commands/search-taught-start.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -77,7 +83,7 @@ PYTHON=${PYTHON:-.venv/bin/python}
 TRUNK=${TRUNK:-runs/gen-3/search-taught/trunk}
 BRANCHES=${BRANCHES:-runs/gen-3/search-taught/branches}
 RINGS=${RINGS:-runs/gen-3/search-taught/rings}
-NAMES=${NAMES:-taught searched}
+NAMES=${NAMES:-taught replayed searched}
 DEVICE=${DEVICE:-cuda}
 SEED=${SEED:-2016}
 DUELS=${DUELS:-520}
@@ -87,18 +93,24 @@ SPAN=${SPAN:-200}
 WINDOW=${WINDOW:-100}
 RISE=${RISE:-0.005}
 MOST=${MOST:-4000}
-BRANCH_UPDATES=${BRANCH_UPDATES:-500}
-BRANCH_STEP=${BRANCH_STEP:-25}
-SEARCHED_DUELS=${SEARCHED_DUELS:-40}
+BRANCH_UPDATES=${BRANCH_UPDATES:-40}
+BRANCH_STEP=${BRANCH_STEP:-5}
+SEARCHED_DUELS=${SEARCHED_DUELS:-500}
 SEARCHED=${SEARCHED:-$(seq -s ' ' 0 19)}
-GATE_POINTS=${GATE_POINTS:-125 250 $BRANCH_UPDATES}
+GATE_POINTS=${GATE_POINTS:-10 20 $BRANCH_UPDATES}
+# The gate beside in games the branches were taught: the first chunk and the last.
+TAUGHT_CHUNKS=${TAUGHT_CHUNKS:-0 19}
+# The share of the decisions at which the teacher asked again may leave the search's first
+# choice (a near tie read on another machine): past it, the positions are not the search's.
+APART=${APART:-0.005}
 BAR=${BAR:-10}
 READINGS=${READINGS:-analysis/gen-3/search-taught}
 RING_UPDATES=${RING_UPDATES:-4000}
+RING_STEP=${RING_STEP:-5}
 ENTROPY=${ENTROPY:-0.03}
-# The reading along the rings: their learners at these points, and the teacher's own ring, its
+# The reading along the rings: their learners at these points, and the doubling's ring, its
 # learner the teacher at TEACHER_FROM updates, as far on from it.
-RING_POINTS=${RING_POINTS:-1000 2000 $RING_UPDATES}
+RING_POINTS=${RING_POINTS:-500 1000 2000 $RING_UPDATES}
 TEACHER_RING=${TEACHER_RING:-runs/gen-3/from-nothing/recipe-32000/seed-2016}
 TEACHER_FROM=${TEACHER_FROM:-16000}
 # Named as the batches name them; no duel is played against them (every duel is the teacher's
@@ -284,15 +296,17 @@ branch() {
   start=$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")
   case $name in
     taught) ;;
-    searched)
+    replayed | searched)
       for chunk in $SEARCHED; do
         [ -f "$OUT/chunk-$chunk.json" ] || { echo "No search $OUT/chunk-$chunk.json" >&2; exit 1; }
         searched+=("$OUT/chunk-$chunk.json")
       done
       searched=(--searched-games "${searched[@]}" --searched-duels "$SEARCHED_DUELS")
+      # The same games and seat uncorrected: no lead reaches 2, a chance leads by 1 at most.
+      [ "$name" = searched ] || searched+=(--searched-lead 2)
       ;;
     *)
-      echo "A branch is taught or searched, not $name" >&2
+      echo "A branch is taught, replayed or searched, not $name" >&2
       exit 2
       ;;
   esac
@@ -304,25 +318,74 @@ branch() {
     --resume-learning-rate "$TAUGHT_RATE" -- "${searched[@]}"
 }
 
-gate() {
-  local networks=() pairs=() point name
-  [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
-  for point in $GATE_POINTS; do
-    for name in taught searched; do
-      networks+=("$name-$point=$(checkpoint "$BRANCHES/$name" "$point")")
-      [ -f "${networks[-1]#*=}" ] || { echo "No checkpoint ${networks[-1]#*=}" >&2; exit 1; }
+# answers SEARCH AT: at each decision of the search SEARCH, the teacher and the caller's
+# `networks` asked from the position played again (AT/mistakes.json), refused where the teacher
+# asked again leaves the search's first choice at more than APART of them, or where they were
+# asked before a network it holds was made; then the caller's `pairs` told (AT/told.txt).
+answers() {
+  local search=$1 at=$2 network
+  mkdir -p "$at"
+  if [ -f "$at/mistakes.json" ]; then
+    for network in "${networks[@]}"; do
+      if [ "${network#*=}" -nt "$at/mistakes.json" ]; then
+        echo "$at/mistakes.json was asked before ${network#*=} was made: remove it to ask again" >&2
+        exit 1
+      fi
     done
-    pairs+=("searched-$point=taught-$point")
-  done
-  mkdir -p "$READINGS/gate"
-  if [ ! -f "$READINGS/gate/mistakes.json" ]; then
-    "$PYTHON" tools/every_answer.py mistakes "$OUT/held.json" --start "$TEACHER" "${networks[@]}" \
-      --to "$READINGS/gate/mistakes.json.part" --device "$DEVICE"
-    mv "$READINGS/gate/mistakes.json.part" "$READINGS/gate/mistakes.json"
+  else
+    "$PYTHON" tools/every_answer.py mistakes "$search" --start "$TEACHER" "${networks[@]}" \
+      --to "$at/mistakes.json.part" --device "$DEVICE"
+    mv "$at/mistakes.json.part" "$at/mistakes.json"
   fi
-  "$PYTHON" tools/every_answer.py told "$READINGS/gate/mistakes.json" "${pairs[@]}" --bar "$BAR" \
-    > "$READINGS/gate/told.txt"
-  cat "$READINGS/gate/told.txt"
+  "$PYTHON" - "$at/mistakes.json" "$APART" "$TEACHER" "${networks[@]}" << 'EOF'
+import json
+import sys
+from pathlib import Path
+
+found = json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))
+most = float(sys.argv[2])
+given = dict(network.split("=", 1) for network in sys.argv[4:])
+given["start"] = str(Path(sys.argv[3]))
+if found["networks"] != given:
+    raise SystemExit(f"{sys.argv[1]} asked other networks: remove it to ask these")
+apart, decisions = found["start_apart"], len(found["decisions"])
+if apart > most * decisions:
+    raise SystemExit(
+        f"{sys.argv[1]}: the teacher asked again leaves the first choice of the search at {apart} "
+        f"of {decisions} decisions, more than {most:g} of them: not the positions searched"
+    )
+EOF
+  "$PYTHON" tools/every_answer.py told "$at/mistakes.json" "${pairs[@]}" --bar "$BAR" \
+    > "$at/told.txt"
+  cat "$at/told.txt"
+}
+
+gate() {
+  local networks=() pairs=() point name network chunk
+  [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
+  [ -f "$TRUNK/ended" ] || { echo "The trunk has not ended (no $TRUNK/ended)" >&2; exit 1; }
+  networks=("trunk=$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")")
+  for point in $GATE_POINTS; do
+    for name in taught replayed searched; do
+      networks+=("$name-$point=$(checkpoint "$BRANCHES/$name" "$point")")
+    done
+    # The mark's pair first: what the corrections teach, the same games and seat without them.
+    pairs+=("searched-$point=replayed-$point" "searched-$point=taught-$point")
+    pairs+=("replayed-$point=taught-$point")
+    for name in taught replayed searched; do
+      pairs+=("$name-$point=trunk")
+    done
+  done
+  for network in "${networks[@]}"; do
+    [ -f "${network#*=}" ] || { echo "No checkpoint ${network#*=} (${network%%=*})" >&2; exit 1; }
+  done
+  answers "$OUT/held.json" "$READINGS/gate"
+  # Beside, in games the branches were taught: whether `searched` took on the corrections it was
+  # shown, apart from whether they carry over to games it never saw.
+  for chunk in $TAUGHT_CHUNKS; do
+    [ -f "$OUT/chunk-$chunk.json" ] || { echo "No search $OUT/chunk-$chunk.json" >&2; exit 1; }
+    answers "$OUT/chunk-$chunk.json" "$READINGS/gate/chunk-$chunk"
+  done
 }
 
 # measured NAME: the branch's last checkpoint measured.
@@ -338,16 +401,18 @@ measured() {
     STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash experiments/commands/from-nothing.sh
 }
 
-# ring NAME: the ring from the branch's last checkpoint.
+# ring NAME: the ring from the branch's last checkpoint, or for `teacher` from the teacher.
 ring() {
-  local name=$1 start
-  start=$(checkpoint "$BRANCHES/$name" "$BRANCH_UPDATES" 2> /dev/null || true)
-  [ -n "$start" ] && [ -f "$start" ] || {
-    echo "The branch $name has not made its $BRANCH_UPDATES updates" >&2
-    exit 1
-  }
-  env PARTS="run measure" SEED="$SEED" LAST="$RING_UPDATES" POINTS="$RING_UPDATES" STEP=25 \
-    START="$start" NETWORK="--entropy-coefficient $ENTROPY" RUN="$RINGS/$name" \
+  local name=$1 start=$TEACHER
+  if [ "$name" != teacher ]; then
+    start=$(checkpoint "$BRANCHES/$name" "$BRANCH_UPDATES" 2> /dev/null || true)
+    [ -n "$start" ] && [ -f "$start" ] || {
+      echo "The branch $name has not made its $BRANCH_UPDATES updates" >&2
+      exit 1
+    }
+  fi
+  env PARTS="run measure" SEED="$SEED" LAST="$RING_UPDATES" POINTS="$RING_UPDATES" \
+    STEP="$RING_STEP" START="$start" NETWORK="--entropy-coefficient $ENTROPY" RUN="$RINGS/$name" \
     OUT="$READINGS/rings/$name" LOGS="$READINGS/rings/$name/logs" LISTS="$lists" \
     THREADS="$THREADS" DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" \
     bash experiments/commands/from-nothing.sh
@@ -369,7 +434,7 @@ learned() {
 
 # along: the gate's reading along the rings.
 along() {
-  local networks=() pairs=() point name network teacher at=$READINGS/along
+  local networks=() pairs=() point name network teacher
   [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
   teacher=$(learned "$TEACHER_RING" "$TEACHER_FROM")
   cmp -s "$teacher" "$TEACHER" || {
@@ -380,35 +445,31 @@ along() {
     networks+=("$name-$BRANCH_UPDATES=$(checkpoint "$BRANCHES/$name" "$BRANCH_UPDATES")")
   done
   for point in $RING_POINTS; do
-    for name in taught searched; do
+    for name in taught searched teacher; do
       networks+=("$name-ring-$point=$(learned "$RINGS/$name" "$point")")
     done
-    networks+=("teacher-ring-$point=$(learned "$TEACHER_RING" $((TEACHER_FROM + point)))")
+    networks+=("doubling-$point=$(learned "$TEACHER_RING" $((TEACHER_FROM + point)))")
   done
   for network in "${networks[@]}"; do
     [ -f "${network#*=}" ] || { echo "No checkpoint ${network#*=} (${network%%=*})" >&2; exit 1; }
   done
-  # Each ring less its start, the teacher's ring less the teacher, then the two rings apart.
+  # Each ring less its start, then `searched`'s ring less `taught`'s and less the teacher's.
   for name in searched taught; do
     for point in $RING_POINTS; do
       pairs+=("$name-ring-$point=$name-$BRANCH_UPDATES")
     done
   done
-  for point in $RING_POINTS; do
-    pairs+=("teacher-ring-$point=start")
+  for name in teacher-ring doubling; do
+    for point in $RING_POINTS; do
+      pairs+=("$name-$point=start")
+    done
   done
-  for point in $RING_POINTS; do
-    pairs+=("searched-ring-$point=taught-ring-$point")
+  for name in taught teacher; do
+    for point in $RING_POINTS; do
+      pairs+=("searched-ring-$point=$name-ring-$point")
+    done
   done
-  mkdir -p "$at"
-  if [ ! -f "$at/mistakes.json" ]; then
-    "$PYTHON" tools/every_answer.py mistakes "$OUT/held.json" --start "$TEACHER" "${networks[@]}" \
-      --to "$at/mistakes.json.part" --device "$DEVICE"
-    mv "$at/mistakes.json.part" "$at/mistakes.json"
-  fi
-  "$PYTHON" tools/every_answer.py told "$at/mistakes.json" "${pairs[@]}" --bar "$BAR" \
-    > "$at/told.txt"
-  cat "$at/told.txt"
+  answers "$OUT/held.json" "$READINGS/along"
 }
 
 for part in $PARTS; do
