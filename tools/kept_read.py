@@ -35,6 +35,11 @@ every decision read and, beside, over those before their duel departed.
 
 A network trained on the view as now can be read the same way: what the identities it was
 never shown would change in its answers.
+
+The deals are played so many at a time as a pool holds, all of them started together in both
+pools, the next only once these have ended. A deal waiting for a slot starts when a duel of its
+thread ends, and a duel followed apart does not end in the same round in both pools: every deal
+after it on that thread would start apart, asked in one pool and not yet in the other.
 """
 
 from __future__ import annotations
@@ -150,12 +155,8 @@ def read(args: argparse.Namespace) -> None:
             )
         return logits.argmax(-1).numpy(), torch.softmax(logits.float(), -1)
 
-    with (
-        DuelPool(ROOT, threads=args.threads, slots=args.slots) as kept_pool,
-        DuelPool(ROOT, threads=args.threads, slots=args.slots) as shown_pool,
-    ):
-        pools = {"kept": kept_pool, "shown": shown_pool}
-        first = {name: pool.submit(setups[name], show=True) for name, pool in pools.items()}
+    def played(pools: dict[str, Any], first: dict[str, int]) -> None:
+        """The deals submitted to both pools, to the end of their duels."""
         answers: dict[str, Any] = {"kept": (), "shown": ()}
         while True:
             rounds = {name: pool.step(answers[name]) for name, pool in pools.items()}
@@ -244,6 +245,20 @@ def read(args: argparse.Namespace) -> None:
                     )
                 )
             answers = {name: given[name].astype(np.uint32) for name in rounds}
+
+    with (
+        DuelPool(ROOT, threads=args.threads, slots=args.slots) as kept_pool,
+        DuelPool(ROOT, threads=args.threads, slots=args.slots) as shown_pool,
+    ):
+        pools = {"kept": kept_pool, "shown": shown_pool}
+        at_once = min(pool.capacity for pool in pools.values())
+        for start in range(0, len(games), at_once):
+            # A deal's number less its pool's own number for it.
+            first = {
+                name: pool.submit(setups[name][start : start + at_once], show=True) - start
+                for name, pool in pools.items()
+            }
+            played(pools, first)
 
     # Where each duel's two engine answers first part, where that comes before the network's
     # answers parted (or the duel was followed together to its end): the duel departed there.
