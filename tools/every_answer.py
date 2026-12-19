@@ -14,22 +14,48 @@ theirs side by side; and the decisions branched and played of an update. The con
 way, to its checkpoint UNTIL where one is given, and two thirds of it, the floor the record
 holds the dose to: the control a ring of the same start without the update, on the same card.
 
+``mistakes SEARCH --start CHECKPOINT LABEL=CHECKPOINT ... --to OUT``: the record's reading 2.
+Each decision the start's search searched (tools/network_search.py, its records beside it),
+played again from its game's deal by the searched duel's answers to its place, and each network
+asked there: its first choice, the chances it gives the search's answer and the start's first
+choice, and the chance it gives the answers whose scores are 5 or more under its first choice's
+(the threshold's floor). The start is asked too: its first choice must be the search's own at
+every decision, a check that the position is the search's.
+
+``told OUT ARM=CONTROL ...``: each pair read decision by decision, the arm less the control, the
+error from the spread of the search's games: at the large mistakes (the search's answer judged
+BAR points or more ahead in fresh worlds) the share at which its first choice is the search's
+answer and the chance it gives that answer; at the decisions the search kept, the share at which
+its first choice is another than the start's; beside, the chance under the floor there.
+
     python tools/every_answer.py start runs/.../entropy/seed-2016 runs/.../branches/seed-2016 999
     python tools/every_answer.py pace runs/.../every-answer/dose-0.02/seed-2016 \\
         --control runs/.../every-answer/dose-0/seed-2016 --from 999
+    python tools/every_answer.py mistakes analysis/.../entropy/seed-2016/search/4000/network-screened.json \\
+        --start runs/.../entropy/seed-2016/r3/checkpoints/model-00999.pt \\
+        arm-5000=runs/.../branches/seed-2016/r3/checkpoints/model-01249.pt ... --to mistakes.json
+    python tools/every_answer.py told mistakes.json arm-5000=control-5000 ...
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import shutil
 import statistics
+import sys
+from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
+ROOT = Path(__file__).resolve().parents[1]
 CHECKPOINT = re.compile(r"^model-(\d{5})\.pt(\.json)?$")
+# The threshold's floor: an answer whose score is this far or more under the first choice's is
+# not pushed lower (ygo_training/branches.py).
+FLOOR = 5.0
 
 
 def runs_of(ring: Path) -> list[Path]:
@@ -139,6 +165,259 @@ def pace(rings: list[Path], control: Path, after: int, skip: int, until: int | N
         )
 
 
+def positions(environment: Any, found: dict[str, Any], records: dict[int, Any]) -> Any:
+    """Each decision the search searched, its position played again from its game's deal by the
+    searched duel's answers to its place among them (its ``before``), each game played once for
+    all its decisions: (decision, view), the view None where the duel ended first."""
+    from network_search import setup_of, withheld_moments
+
+    withhold = withheld_moments(argparse.Namespace(withhold=found.get("withhold") or []))
+    by_game: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for decision in found["decisions"]:
+        by_game[int(decision["game"])].append(decision)
+    for game in sorted(by_game):
+        row = records[game]
+        setup = setup_of(
+            str(row["a"]),
+            {"learner_player": row["seat"], "opponent": row["b"], "seed": row["seed"]},
+            4096,
+            withhold,
+        )
+        answers = row["search"]["answers"]
+        wanted = sorted(by_game[game], key=lambda decision: int(decision["before"]))
+        given, at = 0, 0
+        with environment.start(setup) as episode:
+            while at < len(wanted):
+                event = episode.advance()
+                if event["over"] is not None:
+                    break
+                if event["decision"] is None:
+                    continue
+                while at < len(wanted) and int(wanted[at]["before"]) == given:
+                    yield wanted[at], event["decision"]
+                    at += 1
+                episode.choose(int(answers[given]))
+                given += 1
+        for decision in wanted[at:]:
+            yield decision, None
+
+
+def asked(
+    model: Any, environment: Any, views: list[Any], decisions: list[Any], device: str
+) -> list[list[float]]:
+    """At each position: the network's first choice, the chances it gives the search's answer and
+    the start's first choice, and the chance it gives the answers FLOOR or more under its first."""
+    import torch
+
+    from ygo_training.inference import scored
+
+    logits, _ = scored(model, environment, views, device)
+    logits = logits.float().cpu()
+    chances = torch.softmax(logits, dim=-1)
+    out = []
+    for row, decision in enumerate(decisions):
+        first = int(logits[row].argmax())
+        under = logits[row] <= logits[row, first] - FLOOR
+        out.append(
+            [
+                first,
+                float(chances[row, int(decision["chosen"])]),
+                float(chances[row, int(decision["first"])]),
+                float(chances[row][under].sum()),
+            ]
+        )
+    return out
+
+
+def mistakes(args: argparse.Namespace) -> None:
+    sys.path.insert(0, str(ROOT))
+    sys.path.insert(0, str(ROOT / "tools"))
+    from network_search import judged_leads, records_path
+
+    from ygo_training.checkpoints import load_inference_model
+    from ygo_training.environment import Environment
+
+    found = json.loads(args.search.read_text(encoding="utf8"))
+    records = {
+        int(row["index"]): row
+        for row in map(
+            json.loads, records_path(args.search).read_text(encoding="utf8").splitlines()
+        )
+    }
+    if args.games is not None:
+        kept_games = set(sorted(records)[: args.games])
+        found = {
+            **found,
+            "decisions": [d for d in found["decisions"] if int(d["game"]) in kept_games],
+        }
+    judged = {id(decision): lead for decision, lead in judged_leads(found["decisions"])}
+    networks = [("start", str(args.start))] + [
+        tuple(given.split("=", 1)) for given in args.networks
+    ]
+    labels = [label for label, _ in networks]
+    if len(set(labels)) != len(labels):
+        raise SystemExit("each network is given a label of its own")
+    models = [
+        load_inference_model(ROOT / path, device=args.device)[0].eval() for _, path in networks
+    ]
+    rows: list[dict[str, Any]] = []
+    unplayed = 0
+    buffer: list[tuple[dict[str, Any], Any]] = []
+
+    def flush() -> None:
+        views = [view for _, view in buffer]
+        decisions = [decision for decision, _ in buffer]
+        answers = [asked(model, environment, views, decisions, args.device) for model in models]
+        for place, decision in enumerate(decisions):
+            lead = judged.get(id(decision))
+            rows.append(
+                {
+                    "game": int(decision["game"]),
+                    "kind": str(decision["kind"]),
+                    "chosen": int(decision["chosen"]),
+                    "first": int(decision["first"]),
+                    "lead": lead,
+                    "asked": {label: answers[n][place] for n, label in enumerate(labels)},
+                }
+            )
+        buffer.clear()
+
+    with Environment(ROOT) as environment:
+        for decision, view in positions(environment, found, records):
+            if view is None:
+                unplayed += 1
+                continue
+            buffer.append((decision, view))
+            if len(buffer) >= 256:
+                flush()
+        if buffer:
+            flush()
+    apart = sum(row["asked"]["start"][0] != row["first"] for row in rows)
+    out = {
+        "search": str(args.search),
+        "searched_checkpoint": found["checkpoint"],
+        "networks": dict(networks),
+        "games": len({int(d["game"]) for d in found["decisions"]}),
+        "searched": len(found["decisions"]),
+        "unplayed": unplayed,
+        "start_apart": apart,
+        "decisions": rows,
+    }
+    args.to.parent.mkdir(parents=True, exist_ok=True)
+    args.to.write_text(json.dumps(out), encoding="utf8")
+    print(
+        f"{len(rows)} of {out['searched']} decisions searched asked, {unplayed} not played again; "
+        f"the start's first choice asked again differs at {apart}"
+    )
+
+
+def clustered(rows: list[tuple[Any, float]]) -> tuple[float, float]:
+    """The mean of ROWS' values (a cluster, a value) and its standard error, the values of a
+    cluster (a search's game) not taken as apart."""
+    count = len(rows)
+    if not count:
+        return math.nan, math.nan
+    centre = sum(value for _, value in rows) / count
+    sums: dict[Any, float] = defaultdict(float)
+    for cluster, value in rows:
+        sums[cluster] += value - centre
+    clusters = len(sums)
+    if clusters < 2:
+        return centre, math.inf
+    return centre, math.sqrt(sum(s * s for s in sums.values()) * clusters / (clusters - 1)) / count
+
+
+def mistakes_told(path: Path, pairs: list[str], bar: float) -> None:
+    found = json.loads(path.read_text(encoding="utf8"))
+    rows = found["decisions"]
+    large = [
+        row
+        for row in rows
+        if row["chosen"] != row["first"] and row["lead"] is not None and 100 * row["lead"] >= bar
+    ]
+    kept = [row for row in rows if row["chosen"] == row["first"]]
+    left = sum(row["chosen"] != row["first"] for row in rows)
+    print(
+        f"the start's search ({found['search']}, {found['searched_checkpoint']}): {found['searched']} "
+        f"decisions searched in {found['games']} games, {found['unplayed']} not played again, the "
+        f"start's first choice asked again apart at {found['start_apart']}; {left} left by the "
+        f"search, {len(large)} large mistakes (judged {bar:g} points or more), {len(kept)} kept"
+    )
+
+    def reading(
+        name: str, chosen: list[dict[str, Any]], arm: str, control: str, value: Any, scale: float
+    ) -> str:
+        one = [(row["game"], value(row["asked"][arm], row)) for row in chosen]
+        other = [(row["game"], value(row["asked"][control], row)) for row in chosen]
+        less = [
+            (row["game"], value(row["asked"][arm], row) - value(row["asked"][control], row))
+            for row in chosen
+        ]
+        a, a_error = clustered(one)
+        c, c_error = clustered(other)
+        d, d_error = clustered(less)
+        z = d / d_error if d_error and math.isfinite(d_error) and d_error > 0 else math.nan
+        return (
+            f"    {name:44s} {scale * a:6.2f} ± {scale * a_error:4.2f}  {scale * c:6.2f} ± "
+            f"{scale * c_error:4.2f}  less {scale * d:+6.2f} ± {scale * d_error:4.2f} ({z:+.1f} s.e.)"
+        )
+
+    for pair in pairs:
+        arm, control = pair.split("=", 1)
+        print(
+            f"\n{arm} less {control} (the arm's, the control's, the arm less the control; points of 100)"
+        )
+        print(f"  at the large mistakes ({len(large)}):")
+        print(
+            reading(
+                "its first choice the search's answer",
+                large,
+                arm,
+                control,
+                lambda a, row: float(a[0] == row["chosen"]),
+                100,
+            )
+        )
+        print(
+            reading(
+                "the chance it gives the search's answer",
+                large,
+                arm,
+                control,
+                lambda a, row: a[1],
+                100,
+            )
+        )
+        for kind in sorted({row["kind"] for row in large}):
+            some = [row for row in large if row["kind"] == kind]
+            print(
+                reading(
+                    f"  {kind} ({len(some)}): the search's answer first",
+                    some,
+                    arm,
+                    control,
+                    lambda a, row: float(a[0] == row["chosen"]),
+                    100,
+                )
+            )
+        print(f"  at the decisions the search kept ({len(kept)}):")
+        print(
+            reading(
+                "its first choice another than the start's",
+                kept,
+                arm,
+                control,
+                lambda a, row: float(a[0] != row["first"]),
+                100,
+            )
+        )
+        print(
+            reading(
+                "the chance under the floor (beside)", kept, arm, control, lambda a, row: a[3], 100
+            )
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -152,11 +431,28 @@ def main() -> None:
     told.add_argument("--from", dest="after", type=int, required=True)
     told.add_argument("--until", type=int, default=None)
     told.add_argument("--skip", type=int, default=5)
+    read = commands.add_parser("mistakes")
+    read.add_argument("search", type=Path)
+    read.add_argument("networks", nargs="+", help="LABEL=CHECKPOINT")
+    read.add_argument("--start", type=Path, required=True)
+    read.add_argument("--to", type=Path, required=True)
+    read.add_argument(
+        "--games", type=int, default=None, help="the first GAMES games alone, a trial"
+    )
+    read.add_argument("--device", default="cpu")
+    reported = commands.add_parser("told")
+    reported.add_argument("found", type=Path)
+    reported.add_argument("pairs", nargs="+", help="ARM=CONTROL, two labels of the networks asked")
+    reported.add_argument("--bar", type=float, default=10.0)
     args = parser.parse_args()
     if args.command == "start":
         start(args.source, args.target, args.version)
-    else:
+    elif args.command == "pace":
         pace(args.rings, args.control, args.after, args.skip, args.until)
+    elif args.command == "mistakes":
+        mistakes(args)
+    else:
+        mistakes_told(args.found, args.pairs, args.bar)
 
 
 if __name__ == "__main__":
