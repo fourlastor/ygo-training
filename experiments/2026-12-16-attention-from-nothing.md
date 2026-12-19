@@ -1,6 +1,6 @@
 # The state's cards attending to each other, from nothing
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-16, once [the attention block's shape](2026-12-16-attention-block-screen.md)
 was read, and agreed the same day: the block as fitted there, built into the network, trained from
@@ -9,7 +9,8 @@ state reading the attended cards' mean (the summary token not told apart from it
 
 **Last updated:** 2026-12-16 (before it runs: its cost read on one card; the error of one run
 against one, agreed once [the past selves' arm](2026-12-15-past-selves-first-choice.md) was read
-at 4,000 updates); 2026-12-16 (designed and built before it runs)
+at 4,000 updates); 2026-12-16 (designed and built before it runs); 2026-12-19 (read: not told
+apart, the plain mean stays)
 
 The question: does a network trained from nothing play better when its state reads the cards of
 the seat's view once each has read the others, as a value read more of a duel's result so offline?
@@ -118,3 +119,61 @@ entropy arm's 20.3 hours.
 - Tried on the development machine's card before it runs, with the cost above: the arm's
   checkpoint is format 19 and reads its board attended, and `evaluate-suite`, naming no board,
   measured it in four games against batch seven and four against itself as a held opponent.
+
+## Read (2026-12-19)
+
+`attention` less the entropy arm, its answers at their first choice, pairing by pairing on the
+same deals, in points of winning chance, ± the games' standard error
+(`analysis/gen-3/from-nothing/arms_play.py attention`); each suite alike carries ± 0.74 to 0.75
+with the spread of runs, the drawn answers ± 0.78 to 0.79:
+
+| Updates | Each suite alike | Drawn, beside |
+|---|---|---|
+| 500 | +0.49 ± 0.28 | |
+| 1,000 | +0.99 ± 0.30 | |
+| 2,000 | −0.84 ± 0.32 | |
+| 4,000 | −1.46 ± 0.32 | −2.19 ± 0.39 |
+| 8,000 | −0.14 ± 0.31 | −0.20 ± 0.38 |
+| 16,000 | −0.46 ± 0.31 | +0.64 ± 0.39 |
+
+At 16,000, suite by suite: −1.02 ± 0.68 against the pilots, −0.13 ± 0.76 against batch seven,
+−0.99 ± 0.80 against gen 2's student, −1.17 ± 0.72 against its champions and +0.99 ± 0.53 on the
+lists.
+
+- **At play (reading 1): not told apart.** −0.46 ± 0.75 at 16,000 with the spread of runs, and
+  within twice that error at every point from 500 on; the farthest, −1.46 at 4,000, back to
+  −0.14 at 8,000.
+- **Drawn (reading 2)**, beside, without a verdict: −2.19 ± 0.78 at 4,000 with the spread of
+  runs, then −0.20 ± 0.78 and +0.64 ± 0.79.
+- **The value in training (reading 3).** The share of the duels' results the value explains in
+  an update's games, the four runs together, against the entropy arm's over the same updates of
+  the learner, the difference ± an error from the means of blocks of 400 updates: under it over
+  the first 500 (0.249 against 0.269, −0.020 ± 0.029), the same from 500 to 4,000 (each span
+  within 0.002 of it, ± 0.002 to 0.003), over it from 4,000 on: 0.325 against 0.322
+  (+0.0031 ± 0.0012) to 8,000, 0.328 against 0.324 (+0.0038 ± 0.0014) to 12,000, 0.329 against
+  0.328 (+0.0013 ± 0.0008) to 16,000. Higher as the offline fit predicted, from 4,000 updates on
+  and by less than half of what a value alone gained offline on seed B's duels (+0.0097 to
+  +0.0122 of r²); the network did not play better for it.
+- **Beside (reading 4).** Its own measures at 16,000: against batch seven 44.2% ± 1.2
+  (−41 ± 8 Elo), the entropy arm's 44.3% ± 1.2 (−40 ± 9); against gen 2's student 41.3% ± 1.1
+  against 42.3% ± 1.2, its champions 40.5% ± 1.1 against 41.6% ± 1.2, the pilots 61.7% ± 1.3
+  against 62.7% ± 1.3. The pilots reached by 4,000 updates (the entropy arm by 2,000) and passed
+  by 4,000, as the entropy arm; neither has reached batch seven, gen 2's student or its
+  champions.
+- **What it costs (reading 5).** On the CUDA machine its ring made 563 updates of the learner an
+  hour, 25.6 seconds an update a run, its 4,000 a run in 28.4 hours. Over the first 1,000 updates
+  a run, which the entropy arm also made there, 23.45 seconds an update against 16.16, 1.45
+  times: there an update waits on the learner's four passes in turn (4 × 5.86 seconds), and the
+  arm's pass took 5.86 seconds against 3.91, 1.50 times, over 71,500 decisions an update against
+  69,000, 1.45 times a decision. The development machine's card read 1.06 times an update before
+  it ran, where play set the pace, and 1.14 times the pass over the first 30 updates from
+  nothing: where the learner sets the pace, the block costs more than that trial said.
+
+## Conclusion
+
+What the value read offline does not reach play by 16,000 updates. The attended cards' value
+reads a little more of the duels' results in training from 4,000 updates on, and the network
+plays no better for it (−0.46 ± 0.75 points at 16,000), at 1.45 times the time an update on the
+CUDA machine. The plain mean stays in gen 3's recipe, the simpler; the block stays built
+(`train --board-representation attended-mean`, format 19), the base of the fair test's second
+half, the answers attending to the attended cards, which is designed and agreed on its own.

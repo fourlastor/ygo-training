@@ -83,6 +83,14 @@ smaller effect needs runs of more seeds.
      nothing on gen 3's recipe to 16,000 updates against the entropy arm
      ([its record](../experiments/2026-12-16-attention-from-nothing.md)); the answers
      attending to the attended cards, the fair test's second half, waits for it.
+   - **Read from nothing on 2026-12-19: not told apart; the plain mean stays.** At 16,000
+     updates −0.46 ± 0.75 points against the entropy arm, each suite alike with the spread of
+     runs, and never beyond twice that error from 500 on. Its value explained a little more
+     of the duels' results in training from 4,000 updates on (+0.001 to +0.004), less than
+     half of the offline gain, and the network played no better for it. It cost 1.45 times
+     the time an update on the CUDA machine, where the learner's pass sets the pace. The
+     block stays built (format 19), the base of the second half, which is designed and agreed
+     on its own.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
