@@ -1,0 +1,124 @@
+# A start taught by the search: a fresh network taught the trained network's answers, corrected where its search finds better, then PPO
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
+stopped and the screens from nothing were read, to be agreed before anything is built.
+
+**Last updated:** 2026-12-19 (proposed)
+
+The questions:
+1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
+   the search's answers at the large mistakes of games it never saw, more often than one taught
+   the network's answers alone?
+2. From such a start, does PPO keep them, and end ahead of the network's own ring taken on as
+   long?
+
+## Why
+
+- **The large mistakes are the lineage's, and PPO's update does not reach them.** Of a network
+  from nothing's mistakes the search judges 10 points or more, the other gen-3 networks make the
+  same 72% to 78%, at the chain windows 86% to 93%
+  (`analysis/gen-3/from-nothing/dials/cross_mistakes.py`, 2026-12-17), and of the changes to the
+  recipe read since the entropy bonus none moved its play past the error of one run against
+  one. At the chain windows where the search
+  activates and the network passes, the activation leads by +9.0 ± 1.1 points even with the
+  network in both seats drawing ([pass or activate](2026-12-18-pass-or-activate.md)): the lesson
+  is in its own duels. PPO moves an answer in proportion to its chance, and the chance it gives
+  those activations sank with training (3.2%, 1.5% and 0.45% at 2,000, 4,000 and 8,000 updates).
+- **In the training's own duels the search is far ahead.** The entropy arm at 8,000 updates
+  searched against itself among the 613 tournament lists, each seat on any list as training draws
+  its pairs (`analysis/gen-3/from-nothing/dials/entropy/seed-2016/search/8000-among-lists`): it
+  wins 65.4% where the network alone wins 50.2%, +15.18 ± 2.12 points game by game. It leaves the
+  network's first choice at 3.1% of the decisions it searches, about two a game, Pass to Activate
+  the most often; Idle +11.02 and Chain +6.21 points a game; 55% of the lead in answers the
+  network gives under 5% of the chance.
+- **A taught answer moves by its target, not by its chance.** The cross-entropy against a target
+  raises an answer's score by the weight the target gives it, however rare the answer is in the
+  network's play. What PPO cannot reach, a teacher can teach.
+- **Order.** A network from nothing may learn to pass while it cannot yet use what it would
+  activate, and then never come back to it. A start that already plays well meets the activation
+  as the good answer it is. Whether the activation was worse early in a run from nothing is not
+  measured.
+- **Gen 2's search imitation, and what differs.** Imitating the pilots' searched games
+  ([2026-10-05](2026-10-05-search-imitation.md)) did not make a better player: on 7,680 games
+  +0.5 ± 1.1 points over its control. The search's departures were noisy (found again in fresh
+  worlds 57% of the time at most, a leader's 9.1-point lead after 32 worlds 0.9 points in the next
+  64), learned by heart (97% of the departures of 960 games taught over 32 passes) and taken on
+  new games at 7.3% against the
+  control's 2.8%; its gain in the search's own measure was still rising at 7,680 games. Here the
+  teacher is a trained network's answers, not a pilot's choices; the network search keeps a
+  departure only past its bar (z 3.09, a lead of 2 points or more) and judges it again in 32
+  fresh worlds, which measure its lead apart from the worlds that chose it; and the chain
+  windows' departures held in the duel's own world.
+- **Overconfidence.** The copies made gen 2's sureness
+  ([where batch seven's sureness was made](2026-12-11-lineage-sureness.md)): taught a pilot's
+  choice alone, a learner grows surer than its teacher. Here every decision is taught the
+  teacher's distribution (`--imitation-teacher-targets distribution`), the teacher the recipe's
+  network: at 16,000 updates the other answers were under one in a million at 1.4% of its chain
+  windows, seed B's at 29.2% (`analysis/gen-3/from-nothing/sureness/long-run-entropy.txt`).
+- **The value.** A fresh network's value head is fitted in the imitation, as gen 1's copy's was:
+  each game seen once and its result taught at four of its positions, it explained 0.35 of new
+  games' results and the copy lost nothing ([the learner itself](2026-10-08-value-head-and-board.md));
+  from that copy PPO in one pass added to it, the head predicting throughout
+  ([PPO with a head that predicts](2026-10-09-ppo-with-a-head-that-predicts.md)).
+
+## Design
+
+- **The teacher.** The recipe's learner at 32,000 updates
+  ([the recipe's next doubling](2026-12-19-recipe-to-32000.md)), once its measures are read; its
+  own search at 32,000 is read beside.
+- **The search's records.** The network search by the agreed screen (`tools/network_search.py
+  --lists`, as the among-lists search above): the teacher against itself held, among the 613
+  lists, each seat on any list as training draws its pairs, on deals of seeds apart from every
+  reading's. 20,000 games to teach, read in nested parts of 5,000, 10,000 and 20,000, and 1,028
+  held out. Each game recorded and played again to its digest before it is taught or read.
+- **Two students**, each a fresh network of the teacher's shape from the initial weights of seed
+  2016's run, taught in imitation-only updates by the teacher (`--imitation-teacher`), its
+  distribution the target at every decision of the learner's seat. The teacher plays at its first
+  choice among the lists, in both seats. The value is taught each game's result at four of its
+  positions, each game seen once (`--imitation-value-weight 0.5 --imitation-value-positions 4`).
+  - `taught`: that alone.
+  - `searched`: the same updates, a share of each update's games being the searched games played
+    again to their digests. At each decision of the searched seat the target is the teacher's
+    distribution; where the search left the first choice and its 32 fresh worlds hold the lead at
+    2 points or more, half of the weight is on the search's answer and the other half spread as
+    the teacher's. The value is not taught on these games: the searched seat wins more than the
+    network does.
+  - Both are taught as long as each other: until the share of the teacher's first choices the
+    learner takes on new games rises by less than half a point in 200 updates, at most 4,000.
+- **PPO.** Each student as the four runs of a ring at the recipe (the entropy bonus at 0.03, past
+  selves drawing, one pass an update), and the teacher's ring taken on beside them, each 4,000
+  updates of its learner, on the CUDA machine.
+- **To build.** The searched games in imitation-only updates with their targets; one teacher for
+  every list of a learner among the lists, in both seats, where the trainer has a teacher a deck;
+  a ring begun from a student. A search's output is trained on again, as the pilots' search was
+  until 2026-11-05, now the network search's own records. No hidden card reaches the student's
+  policy: the search judges in worlds dealt from what its seat sees.
+
+## Readings, fixed before it runs
+
+1. **The gate, before PPO.** At the large mistakes of the 1,028 held-out games (the search's lead
+   10 points or more, `tools/every_answer.py mistakes`), the share at which a student's first
+   choice is the search's answer, `searched` less `taught`, the error clustered by game. At three
+   standard errors or more, the students go on to PPO; otherwise the record reads why and nothing
+   goes on. Beside: the chance each gives the search's answer; at the decisions the search kept,
+   how often the first choice is another than the teacher's; the teacher's own; the nested parts
+   of 5,000, 10,000 and 20,000 games, whether more games teach more.
+2. **At play, before PPO, without a mark.** Each student less the teacher on the readings'
+   suites, each suite alike; each value's explained variance on new games.
+3. **After PPO, the verdict.** Each student's ring less the teacher's ring at 4,000 updates, at its
+   first choice, each suite alike, with the spread of runs beside its games' error. `searched`
+   over by twice the error: the start pays, a second seed before gen 3 takes it. `taught` over by
+   twice the error: a fresh start from the teacher's distribution pays by itself. Neither: the
+   held-out games' decisions are read again on each ring, where the corrections were lost.
+4. **Beside, without a mark.** Sureness at the chain windows; the chance given the activation at
+   the Pass to Activate mistakes; updates of the learner an hour; the search's cost.
+
+## Cost
+
+- The search: 21,028 games at some 43 a thread-hour (514 among the lists in an hour on 12 of the
+  development machine's threads), some 490 thread-hours: about 11 hours of both machines'
+  processors.
+- The students: two imitations of at most 4,000 updates each.
+- PPO: three rings of 4,000 updates on the CUDA machine, some 14 hours at 884 updates an hour.
