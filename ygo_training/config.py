@@ -253,12 +253,13 @@ class TrainerConfig:
     # it), their games taken in their order, `searched_duels` of each
     # update's duels in place of as many of the teacher's, from the run's
     # first update (`searched_games.py`).  Each is played again from its deal
-    # by the answers the search played, to the digest it came to; at a
-    # decision where the search left the first choice and the fresh worlds it
-    # was judged in hold its lead by `searched_lead` or more (in chance: 0.02
-    # is 2 points), `searched_weight` of the target is on the search's answer
-    # and the rest is the teacher's distribution.  No value is taught on
-    # them: the searched seat wins more than the network does.
+    # by the answers the search played, to the digest it came to, and its
+    # searched seat alone is taught: the other's play is the teacher's own.
+    # At a decision where the search left the first choice and the fresh
+    # worlds it was judged in hold its lead by `searched_lead` or more (in
+    # chance: 0.02 is 2 points), `searched_weight` of the target is on the
+    # search's answer and the rest is the teacher's distribution.  No value
+    # is taught on them: the searched seat wins more than the network does.
     searched_games: list[str] | None = None
     searched_duels: int = 0
     searched_weight: float = 0.5

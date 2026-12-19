@@ -13,7 +13,9 @@ again to its digest has no record there and is left out.
 A searched decision is a correction where the search left the first choice and its fresh worlds
 hold the lead by the least lead asked or more: there the search's answer is a share of the
 target (`TrainerConfig.searched_weight`), the rest the teacher's distribution, as it is at every
-other decision of the game.
+other decision of the searched seat. The other seat's play, the teacher's own at its first
+choice, is not taught (`PpoTrainer._searched_games`). With a least lead above 1, the most a
+chance can lead by, no decision is a correction: the same games, the same seat, uncorrected.
 """
 
 from __future__ import annotations

@@ -527,9 +527,11 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "(tools/network_search.py play, OUT.json with OUT.records.jsonl beside it): the "
             "imitation-only updates play --searched-duels of their duels again from their "
             "games, in their order, from the run's first update, in place of the teacher's "
-            "own; at a decision where the search left the first choice and its fresh worlds "
-            "hold the lead by --searched-lead or more, --searched-weight of the target is the "
-            "search's answer (experiments/2026-12-19-search-taught-start.md)"
+            "own, their searched seat alone taught; at a decision where the search left the "
+            "first choice and its fresh worlds hold the lead by --searched-lead or more, "
+            "--searched-weight of the target is the search's answer (none with a lead above 1, "
+            "the most a chance can lead by: the same games uncorrected) "
+            "(experiments/2026-12-19-search-taught-start.md)"
         ),
     )
     parser.add_argument(

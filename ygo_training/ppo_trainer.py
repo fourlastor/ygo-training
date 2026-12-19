@@ -826,7 +826,10 @@ class PpoTrainer(Trainer):
         update's, played after them in the same pool and kept with them: each from its deal by
         the answers the search played, both seats', held to the digest it came to. Every step
         is marked a searched game's (`searched`), whose value is not taught, and at a
-        correction it keeps the search's answer (`searched_answer`), a share of its target."""
+        correction it keeps the search's answer (`searched_answer`), a share of its target.
+        Only the searched seat is taught: the other seat's play is the teacher's own at its
+        first choice, and taught, its answers at positions like those corrected would outvote
+        the corrections (experiments/2026-12-19-search-taught-start.md)."""
         duels = self._pool()
         replayed = [
             {
@@ -866,7 +869,11 @@ class PpoTrainer(Trainer):
                 raise ValueError(f"{named}: its steps are not the answers it was played by")
             for step in steps:
                 step["searched"] = True
+                if int(step["player"]) != game_found.learner_player:
+                    step["teacher"] = False
             for place, answer in game_found.corrections.items():
+                if int(steps[place]["player"]) != game_found.learner_player:
+                    raise ValueError(f"{named}: its correction at {place} is not its searched seat's")
                 steps[place]["searched_answer"] = int(answer)
             trajectory["searched"] = True
         return trajectories, asked

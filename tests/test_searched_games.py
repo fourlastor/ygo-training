@@ -167,11 +167,14 @@ def test_one_teacher_teaches_every_deck_of_a_learner_of_several(tmp_path):
         assert "imitation_searched_samples" not in metrics
 
 
-def searched_output(folder: Path, teacher: Path, *, unrecorded: bool = False) -> tuple[Path, list]:
+def searched_output(
+    folder: Path, teacher: Path, *, unrecorded: bool = False, other_seat: bool = False
+) -> tuple[Path, list]:
     """Three games of the teacher against itself, as a search of it writes them: each played by
-    its first choices, and at the first decision of each with two answers or more, a correction
-    whose fresh worlds hold the lead; at the next such, a first choice left whose lead they do not
-    hold. The third game has no record. With ``unrecorded`` the first has a wrong digest."""
+    its first choices, and at the first decision of its searched seat with two answers or more, a
+    correction whose fresh worlds hold the lead; at the next such, a first choice left whose lead
+    they do not hold. The third game has no record. With ``unrecorded`` the first has a wrong
+    digest; with ``other_seat`` the first's decisions are the other seat's."""
     import torch
 
     from ygo_training.checkpoints import load_inference_model
@@ -202,7 +205,12 @@ def searched_output(folder: Path, teacher: Path, *, unrecorded: bool = False) ->
         for index, (game, trajectory) in enumerate(zip(games, played, strict=True)):
             steps = trajectory["steps"]
             offered = pool.batch([step["row"] for step in steps])["action_mask"].sum(1).tolist()
-            several = [place for place, count in enumerate(offered) if count >= 2]
+            seat = int(game["learner_player"])
+            several = [
+                place
+                for place, count in enumerate(offered)
+                if count >= 2 and (int(steps[place]["player"]) == seat) != (other_seat and index == 0)
+            ]
             answers = [int(step["chosen"]) for step in steps]
             first, second = several[0], several[1]
             other = (answers[first] + 1) % int(offered[first])
@@ -233,7 +241,7 @@ def searched_output(folder: Path, teacher: Path, *, unrecorded: bool = False) ->
                     "index": index,
                     "a": str(game["learner"]),
                     "b": str(game["opponent"]),
-                    "seat": int(game["learner_player"]),
+                    "seat": seat,
                     "seed": int(game["seed"]),
                     "search": {
                         "record": None if index == 2 else {},
@@ -255,9 +263,10 @@ def searched_output(folder: Path, teacher: Path, *, unrecorded: bool = False) ->
 def test_searched_games_are_played_again_to_their_digests_and_teach_their_corrections(tmp_path):
     """An update's searched games take the place of the last of the teacher's own: each played
     again from its deal by its answers, to its digest, every step of it marked, its correction
-    keeping the search's answer, which takes a share of the target. Their transactions carry no
-    value target; the agreement told is the teacher's games'. Once they are spent, the updates
-    are the teacher's alone, and a game that plays again to another digest stops the run."""
+    keeping the search's answer, which takes a share of the target. Only the searched seat is
+    taught; their transactions carry no value target; the agreement told is the teacher's
+    games'. Once they are spent, the updates are the teacher's alone, and a game that plays again
+    to another digest, or corrected at the other seat, stops the run."""
     import torch
 
     from ygo_training.ppo_trainer import PpoTrainer
@@ -288,6 +297,11 @@ def test_searched_games_are_played_again_to_their_digests_and_teach_their_correc
             assert game["digest"] == found.digest
             assert (game["learner_deck"], game["opponent_deck"]) == (found.learner, found.opponent)
             assert all(step["searched"] for step in game["steps"])
+            # The searched seat's steps are taught, the other seat's are not.
+            assert [step["teacher"] for step in game["steps"]] == [
+                int(step["player"]) == found.learner_player for step in game["steps"]
+            ]
+            assert {int(step["player"]) for step in game["steps"]} == {0, 1}
             assert [
                 position for position, step in enumerate(game["steps"]) if "searched_answer" in step
             ] == [place]
@@ -297,7 +311,11 @@ def test_searched_games_are_played_again_to_their_digests_and_teach_their_correc
         unmarked = uncorrected.train_update()
         assert metrics["imitation_searched_corrections"] == 2.0
         assert unmarked["imitation_searched_corrections"] == 0.0
-        assert metrics["imitation_searched_samples"] == sum(len(game["steps"]) for game in ours[4:])
+        assert metrics["imitation_searched_samples"] == sum(
+            int(step["player"]) == found.learner_player
+            for game, found in zip(ours[4:], one.searched.games, strict=True)
+            for step in game["steps"]
+        )
         assert 0.0 <= metrics["imitation_model_searched_agreement"] <= 1.0
         assert 0.0 < metrics["imitation_model_searched_chance"] < 1.0
         # The same games, the same teacher: the corrections alone tell the two lessons apart.
@@ -321,3 +339,11 @@ def test_searched_games_are_played_again_to_their_digests_and_teach_their_correc
         pytest.raises(ValueError, match="plays again with digest"),
     ):
         broken.collect()
+    elsewhere, _ = searched_output(tmp_path, teacher, other_seat=True)
+    with (
+        PpoTrainer(
+            ROOT, taught(teacher, searched_games=[str(elsewhere)], searched_duels=2)
+        ) as misplaced,
+        pytest.raises(ValueError, match="is not its searched seat's"),
+    ):
+        misplaced.collect()
