@@ -304,6 +304,16 @@ built:
   answers; by kind of decision and by span of turns. Beside it, the same of the entropy arm's
   network at 4,000, never shown the kept identities. Where the two views are the same, the two
   first choices are counted apart: none, on the tool's trial (68 deals, the entropy arm's network).
+  Mended on 2026-12-19, before it read anything, its first run having stopped at its own check that
+  duels followed together end alike. Two causes, found on 200 of the deals: in the kept pool the
+  pilot asked alongside the seat for the zone a card goes to is shown the kept view too, and placed
+  a card elsewhere (3 duels, each a zone of the same player's same location, none of them asked of
+  the network); and an answer among answers the seat cannot tell apart, two copies of a card in a
+  Deck, was carried as the first of them, not as the same one (one duel departed so, and 14 more
+  were followed apart from such an answer, no longer read). Such answers are now carried in their
+  order. Each duel's record tells where the two pools' engine answers first part; where that comes
+  before the network's answers parted, the duel departed there, and the reading is told over every
+  decision read, as fixed, and beside it over those before their duel departed.
 - **Reading 5's measure**, fixed before it runs (2026-12-18, `experiments/commands/belief-read.sh`,
   `tools/belief_read.py`): the belief arm's network at 4,000, 8,000 and 16,000 updates, its head
   beside, on 2,000 duels of the run's own dealing (its lists and pairs, against itself at its first
