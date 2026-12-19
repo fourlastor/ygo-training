@@ -764,7 +764,14 @@ def train(args: argparse.Namespace) -> None:
             )
         run_config[f"{key}_given"] = start
         mutable |= {key}
-    repository.initialize(run_config, continue_run=args.continue_run, mutable_keys=mutable)
+    # A run taught searched games goes on taught them: --continue without them would teach
+    # the teacher's games alone while the run's record still named them.
+    repository.initialize(
+        run_config,
+        continue_run=args.continue_run,
+        mutable_keys=mutable,
+        given_again={"searched_games"},
+    )
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))
     interrupted = False
     # What an update's games are played with: the checkpoint the run goes on

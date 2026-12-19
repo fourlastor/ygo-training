@@ -172,14 +172,21 @@ checkpoint() {
   printf '%s/checkpoints/model-%05d.pt' "$1" $((origin + $2 - 1))
 }
 
-# taught RUN KEPT UPDATES OPTION...: RUN taught by the teacher to UPDATES updates of its own,
-# from where it stands, a checkpoint every KEPT; the OPTIONs begin it where it has none.
+# taught RUN KEPT UPDATES BEGIN... [-- ALWAYS...]: RUN taught by the teacher to UPDATES updates
+# of its own, from where it stands, a checkpoint every KEPT; the BEGIN options begin it where it
+# has none, the ALWAYS options are given at every launch (a branch's searched games: the trainer
+# refuses a run continued without them).
 taught() {
-  local run=$1 kept=$2 updates=$3 done first stop=()
+  local run=$1 kept=$2 updates=$3 done first=() always=() stop=()
   shift 3
+  while (($#)) && [ "$1" != -- ]; do
+    first+=("$1")
+    shift
+  done
+  (($# == 0)) || shift
+  always=("$@")
   done=$(made "$run")
   ((done < updates)) || return 0
-  first=("$@")
   ((done == 0)) || first=(--continue)
   [ -z "$STOP_FILE" ] || stop=(--stop-file "$STOP_FILE")
   mkdir -p "$run"
@@ -191,8 +198,8 @@ taught() {
     --pool-groups 2 --pool-threads "$THREADS" --pool-slots "$slots" \
     --imitation-only-updates 1000000 --imitation-value-weight 0.5 --imitation-value-positions 4 \
     --imitation-teacher "$TEACHER" --imitation-teacher-targets distribution \
-    --keep-checkpoints "$kept" "${stop[@]}" "${first[@]}" --updates $((updates - done)) \
-    < /dev/null >> "$run/train.log" 2>&1
+    --keep-checkpoints "$kept" "${stop[@]}" "${first[@]}" "${always[@]}" \
+    --updates $((updates - done)) < /dev/null >> "$run/train.log" 2>&1
 }
 
 # risen: the trunk's share of the teacher's first choices, the mean of its last WINDOW updates
@@ -280,7 +287,7 @@ branch() {
     return 0
   fi
   taught "$BRANCHES/$name" "$BRANCH_STEP" "$BRANCH_UPDATES" --resume "$start" \
-    --resume-learning-rate "$TAUGHT_RATE" "${searched[@]}"
+    --resume-learning-rate "$TAUGHT_RATE" -- "${searched[@]}"
 }
 
 gate() {

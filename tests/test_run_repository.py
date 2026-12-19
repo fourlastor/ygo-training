@@ -82,6 +82,37 @@ def test_repository_continuation_rejects_protocol_drift(tmp_path):
         )
 
 
+def test_repository_continuation_refuses_to_leave_out_what_must_be_given_again(tmp_path):
+    """A field written only where it is set, left out of a continuation, would go unused while
+    the run's record kept it: one of those named must be given again, the same."""
+    repository = RunRepository(tmp_path / "run")
+    repository.initialize({"seed": 2011, "searched_games": {"games": 4}})
+
+    with pytest.raises(ValueError, match="give it again: searched_games"):
+        repository.initialize(
+            {"seed": 2011}, continue_run=True, given_again={"searched_games"}
+        )
+    with pytest.raises(ValueError, match="searched_games.games"):
+        repository.initialize(
+            {"seed": 2011, "searched_games": {"games": 5}},
+            continue_run=True,
+            given_again={"searched_games"},
+        )
+    repository.initialize(
+        {"seed": 2011, "searched_games": {"games": 4}},
+        continue_run=True,
+        given_again={"searched_games"},
+    )
+    # A run begun without it may be given it, as a run of an imitation goes on as a branch.
+    plain = RunRepository(tmp_path / "plain")
+    plain.initialize({"seed": 2011})
+    plain.initialize(
+        {"seed": 2011, "searched_games": {"games": 4}},
+        continue_run=True,
+        given_again={"searched_games"},
+    )
+
+
 def test_repository_continuation_augments_old_config_and_allows_explicit_mutation(
     tmp_path,
 ):

@@ -145,12 +145,15 @@ class RunRepository:
         *,
         continue_run: bool = False,
         mutable_keys: set[str] | None = None,
+        given_again: set[str] | None = None,
     ) -> None:
         """Persist protocol metadata and reject silent in-place drift.
 
         Historical ``run.json`` files may lack newer fields. A continuation
         validates every field they do contain, then augments them with the
-        newly recorded configuration.
+        newly recorded configuration. A field of ``given_again`` that the run
+        holds must be given again: one written only where it is set, left out,
+        would leave the run going on without it while its record says it has it.
         """
         self.run_dir.mkdir(parents=True, exist_ok=True)
         persisted = config
@@ -158,6 +161,16 @@ class RunRepository:
             previous = json.loads(self.config_path.read_text(encoding="utf8"))
             if "duels" not in previous and "duels_per_worker" in previous:
                 previous["duels"] = int(previous["workers"]) * int(previous.pop("duels_per_worker"))
+            left_out = sorted(
+                key
+                for key in given_again or set()
+                if previous.get(key) is not None and key not in config
+            )
+            if left_out:
+                raise ValueError(
+                    "Refusing to continue without what the run was begun with; give it again: "
+                    + ", ".join(left_out)
+                )
             mutable = mutable_keys or set()
             changed = sorted(
                 change
