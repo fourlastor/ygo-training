@@ -123,7 +123,14 @@ The questions:
   (`runs/seventy-one-wide/copy`, `runs/fourteen-tokens/tokens-copy` and `pooled-copy`), held to
   the trunk's rule over their own agreement, would have stopped at 800, 600 and 600 updates of
   520 duels, some 312,000 to 416,000 games, taking 95.6%, 96.5% and 96.7% of their teachers'
-  first choices there.
+  first choices there. On 20,000 games it would end its imitation weaker than the trunk; its
+  worth, should it run, would be the direction it gives PPO from it, another bias among the
+  answers PPO draws than the recipe's from nothing. Its dials then: the imitation's learning
+  rate, more taken from fewer games (gen 2's search imitation learned its departures by heart
+  over 32 passes and took them on in new games at 7.3% against its control's 2.8%), and a trained
+  gen-3 network among PPO's opponents (champions trained against a stronger opponent did no
+  better, [their start deciding](2026-11-27-stronger-opponent.md)). Whether a bias taught before
+  PPO lasts through its drawn answers is what the reading along the rings (4) reads.
 - **PPO.** `taught`'s and `searched`'s last checkpoints, and the teacher, each as the four runs
   of a ring at the recipe (the entropy bonus at 0.03, past selves drawing, one pass an update),
   4,000 updates of its learner, on the CUDA machine. The ring from the teacher, `teacher`, was
