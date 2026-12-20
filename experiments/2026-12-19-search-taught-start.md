@@ -5,7 +5,7 @@
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -113,6 +113,17 @@ The questions:
     search's answer at such decisions, too little to move a first choice; at 500 of 520 with the
     searched seat alone, some 46%. With the mix of games changed that far, `taught` no longer
     tells the corrections apart, and `replayed` does.
+- **A start from nothing on searched games alone, noted on 2026-12-20, not agreed.** Branched
+  from the trunk, `searched` begins as sure as the teacher of the answers the search corrects.
+  In imitation that sureness is not expected to hold them off, the target moving an answer
+  however rare its chance (above), and the gate tells it: a correction not taken on in the games
+  the branches were taught was not fitted. Should that be the gate's reading, the alternative is
+  a student taught from nothing on searched games alone, which no branch tells. Its cost is the
+  trunk's length, the searched games here 20,000: gen 2's copies on the CUDA machine
+  (`runs/seventy-one-wide/copy`, `runs/fourteen-tokens/tokens-copy` and `pooled-copy`), held to
+  the trunk's rule over their own agreement, would have stopped at 800, 600 and 600 updates of
+  520 duels, some 312,000 to 416,000 games, taking 95.6%, 96.5% and 96.7% of their teachers'
+  first choices there.
 - **PPO.** `taught`'s and `searched`'s last checkpoints, and the teacher, each as the four runs
   of a ring at the recipe (the entropy bonus at 0.03, past selves drawing, one pass an update),
   4,000 updates of its learner, on the CUDA machine. The ring from the teacher, `teacher`, was
@@ -186,8 +197,12 @@ The questions:
    change of the network moves decisions chosen where the teacher was wrong. The suites' verdict
    does not tell these apart: a ring may end ahead having lost the corrections, or keep them and
    not end ahead.
-5. **Beside, without a mark.** Sureness at the chain windows; the chance given the activation at
-   the Pass to Activate mistakes; updates of the learner an hour; the search's cost.
+5. **Beside, without a mark.** The trunk's length, the updates and games it took to its plateau
+   and the share of the teacher's first choices it took there: the games an imitation from
+   nothing needs on gen 3, and so what a start from nothing on searched games alone would need of
+   the search (gen 2's copies held to the same rule: 312,000 to 416,000). Sureness at the chain
+   windows; the chance given the activation at the Pass to Activate mistakes; updates of the
+   learner an hour; the search's cost.
 
 ## Cost
 
