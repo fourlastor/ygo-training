@@ -336,3 +336,15 @@ def test_searched_games_are_taught_beside_a_teachers_distribution_in_some_of_its
         )
     with pytest.raises(ValueError, match="requires searched_games"):
         TrainerConfig(searched_duels=2, **taught)
+    # Gone through more than once, never less than once, and only where there are some.
+    assert config.searched_passes == 1
+    assert (
+        TrainerConfig(
+            searched_games=["chunk-0.json"], searched_duels=2, searched_passes=32, **taught
+        ).searched_passes
+        == 32
+    )
+    with pytest.raises(ValueError, match="searched_passes must be 1 or more"):
+        TrainerConfig(searched_games=["chunk-0.json"], searched_duels=2, searched_passes=0, **taught)
+    with pytest.raises(ValueError, match="searched_passes requires searched_games"):
+        TrainerConfig(searched_passes=2, **taught)

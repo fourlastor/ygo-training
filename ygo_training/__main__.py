@@ -333,6 +333,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         searched_duels=args.searched_duels,
         searched_weight=args.searched_weight,
         searched_lead=args.searched_lead,
+        searched_passes=args.searched_passes,
         teacher_imitation_weight=args.teacher_imitation_weight,
         teacher_imitation_decay_updates=args.teacher_imitation_decay_updates,
         policy_loss_weight=args.policy_loss_weight,
@@ -694,6 +695,7 @@ def train(args: argparse.Namespace) -> None:
             **searched_games.described(),
             "duels": config.searched_duels,
             "weight": config.searched_weight,
+            "passes": config.searched_passes,
         }
     if config.branch_share > 0.0:
         # Kept with a run that branches alone: a run goes on with the share it began with

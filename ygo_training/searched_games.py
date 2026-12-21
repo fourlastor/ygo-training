@@ -56,10 +56,13 @@ class Searched:
     def corrections(self) -> int:
         return sum(len(game.corrections) for game in self.games)
 
-    def of_update(self, update: int, duels: int) -> list[SearchedGame]:
+    def of_update(self, update: int, duels: int, passes: int = 1) -> list[SearchedGame]:
         """The games of the run's update ``update`` (from 0), ``duels`` of them an update in
-        their order: fewer, or none, once they are spent."""
-        return list(self.games[update * duels : (update + 1) * duels])
+        their order, gone through ``passes`` times, each time in the same order: fewer, or
+        none, once they are spent. An update may end one pass and begin the next."""
+        spent = len(self.games) * passes
+        first, last = update * duels, min((update + 1) * duels, spent)
+        return [self.games[place % len(self.games)] for place in range(first, last)]
 
     def described(self) -> dict[str, Any]:
         """What a run says of them."""

@@ -463,6 +463,11 @@ smaller effect needs runs of more seeds.
      point. With the every-answer arm, the search's answers set before the network twice,
      beside PPO's update and as a start, and neither moved the large mistakes past where PPO
      alone moves them.
+   - **The search imitation from nothing (agreed on 2026-12-21).** The one combination of the
+     start's students not tried: two fresh networks from seed 2016's weights taught the 20,000
+     searched games alone, corrected and uncorrected, 32 passes through them, the trunk's
+     confound removed; the gate at the held-out large mistakes as the start's, the rings only
+     should it pass ([its record](../experiments/2026-12-21-search-imitation-from-nothing.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

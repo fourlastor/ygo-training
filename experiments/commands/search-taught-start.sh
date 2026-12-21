@@ -30,6 +30,11 @@
 # SEARCHED played again to their digests, each once, in their order (`train --searched-games`),
 # their searched seat alone taught, the search's answer half the target where it left the first
 # choice and its fresh worlds hold the lead; `replayed` the same games and seat uncorrected.
+# With FROM=nothing they are the search imitation from nothing
+# (experiments/2026-12-21-search-imitation-from-nothing.md): each begins from the initial weights
+# of SEED's run, not from the trunk, and goes through the searched games PASSES times
+# (`train --searched-passes`), in their order each time; `taught`, the teacher's own games from
+# nothing, is then the trunk itself and is not made.
 #
 # measured. Each branch's last checkpoint at its first choice on the readings' suites, as the
 # recipe's points are measured (from-nothing.sh's measure, one run), into
@@ -43,7 +48,9 @@
 # `replayed` less `taught` and each branch less the trunk, at the large mistakes (the search's
 # answer BAR points or more ahead in its fresh worlds) and at the decisions it kept, the error
 # clustered by game (READINGS/gate/told.txt). The same beside in games the branches were
-# taught, the chunks TAUGHT_CHUNKS (READINGS/gate/chunk-K).
+# taught, the chunks TAUGHT_CHUNKS (READINGS/gate/chunk-K). The branches asked are GATE_NAMES;
+# the networks BESIDE (LABEL=CHECKPOINT ...) are asked with them, told as BESIDE_PAIRS
+# (ARM=CONTROL ...) after the gate's own pairs.
 #
 # rings. Each branch's last checkpoint, or for `teacher` the teacher, as the four runs of a ring
 # at the recipe (experiments/commands/from-nothing.sh with START: the entropy bonus at ENTROPY,
@@ -63,6 +70,8 @@
 #   PARTS=search CHUNKS=held THREADS=24 bash experiments/commands/search-taught-start.sh
 #   PARTS=trunk THREADS=20 bash experiments/commands/search-taught-start.sh
 #   PARTS="branches gate" NAMES="replayed searched" THREADS=20 bash experiments/commands/search-taught-start.sh
+#   PARTS=branches FROM=nothing PASSES=32 NAMES=searched BRANCHES=... bash experiments/commands/search-taught-start.sh
+#     (experiments/commands/search-imitation-from-nothing.sh gives the rest)
 #   PARTS=rings NAMES="taught searched teacher" THREADS=20 bash experiments/commands/search-taught-start.sh
 #   PARTS=along bash experiments/commands/search-taught-start.sh
 set -euo pipefail
@@ -100,6 +109,14 @@ SEARCHED=${SEARCHED:-$(seq -s ' ' 0 19)}
 GATE_POINTS=${GATE_POINTS:-10 20 $BRANCH_UPDATES}
 # The gate beside in games the branches were taught: the first chunk and the last.
 TAUGHT_CHUNKS=${TAUGHT_CHUNKS:-0 19}
+# Where the branches begin, the trunk's last checkpoint or nothing, and how many times they go
+# through the searched games.
+FROM=${FROM:-trunk}
+PASSES=${PASSES:-1}
+# The branches the gate asks, and the networks asked beside them with the pairs they are told in.
+GATE_NAMES=${GATE_NAMES:-taught replayed searched}
+BESIDE=${BESIDE:-}
+BESIDE_PAIRS=${BESIDE_PAIRS:-}
 # The share of the decisions at which the teacher asked again may leave the search's first
 # choice (a near tie read on another machine): past it, the positions are not the search's.
 APART=${APART:-0.005}
@@ -130,6 +147,14 @@ if ((SPAN % BRANCH_STEP || BRANCH_UPDATES % BRANCH_STEP || MOST % SPAN || WINDOW
     "SPAN divides MOST ($MOST), WINDOW ($WINDOW) is SPAN at most" >&2
   exit 1
 fi
+case $FROM in
+  trunk | nothing) ;;
+  *)
+    echo "The branches begin from the trunk or from nothing (FROM), not $FROM" >&2
+    exit 2
+    ;;
+esac
+[[ "$PASSES" =~ ^[1-9][0-9]*$ ]] || { echo "PASSES is 1 or more, not $PASSES" >&2; exit 2; }
 
 asked() {
   [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]
@@ -289,11 +314,20 @@ trunk() {
     "$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")"
 }
 
-# branch NAME: the branch from the trunk's last checkpoint.
+# branch NAME: the branch from the trunk's last checkpoint, or from nothing (FROM=nothing).
 branch() {
-  local name=$1 start searched=() chunk
-  [ -f "$TRUNK/ended" ] || { echo "The trunk has not ended (no $TRUNK/ended)" >&2; exit 1; }
-  start=$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")
+  local name=$1 begin=() searched=() chunk
+  if [ "$FROM" = nothing ]; then
+    if [ "$name" = taught ]; then
+      echo "From nothing, taught is the trunk itself: a branch is replayed or searched" >&2
+      exit 2
+    fi
+    begin=(--init-seed "$SEED")
+  else
+    [ -f "$TRUNK/ended" ] || { echo "The trunk has not ended (no $TRUNK/ended)" >&2; exit 1; }
+    begin=(--resume "$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")"
+      --resume-learning-rate "$TAUGHT_RATE")
+  fi
   case $name in
     taught) ;;
     replayed | searched)
@@ -301,7 +335,8 @@ branch() {
         [ -f "$OUT/chunk-$chunk.json" ] || { echo "No search $OUT/chunk-$chunk.json" >&2; exit 1; }
         searched+=("$OUT/chunk-$chunk.json")
       done
-      searched=(--searched-games "${searched[@]}" --searched-duels "$SEARCHED_DUELS")
+      searched=(--searched-games "${searched[@]}" --searched-duels "$SEARCHED_DUELS"
+        --searched-passes "$PASSES")
       # The same games and seat uncorrected: no lead reaches 2, a chance leads by 1 at most.
       [ "$name" = searched ] || searched+=(--searched-lead 2)
       ;;
@@ -314,8 +349,7 @@ branch() {
     echo "$(date '+%H:%M') Asked to stop ($STOP_FILE): the branch $name does not go on"
     return 0
   fi
-  taught "$BRANCHES/$name" "$BRANCH_STEP" "$BRANCH_UPDATES" --resume "$start" \
-    --resume-learning-rate "$TAUGHT_RATE" -- "${searched[@]}"
+  taught "$BRANCHES/$name" "$BRANCH_STEP" "$BRANCH_UPDATES" "${begin[@]}" -- "${searched[@]}"
 }
 
 # answers SEARCH AT: at each decision of the search SEARCH, the teacher and the caller's
@@ -360,21 +394,40 @@ EOF
   cat "$at/told.txt"
 }
 
+# named NAME: whether the gate asks the branch NAME (GATE_NAMES).
+named() {
+  [[ " $GATE_NAMES " == *" $1 "* ]]
+}
+
 gate() {
   local networks=() pairs=() point name network chunk
   [ -f "$OUT/held.json" ] || { echo "No held-out search $OUT/held.json" >&2; exit 1; }
   [ -f "$TRUNK/ended" ] || { echo "The trunk has not ended (no $TRUNK/ended)" >&2; exit 1; }
   networks=("trunk=$(checkpoint "$TRUNK" "$(cat "$TRUNK/ended")")")
   for point in $GATE_POINTS; do
-    for name in taught replayed searched; do
+    for name in $GATE_NAMES; do
       networks+=("$name-$point=$(checkpoint "$BRANCHES/$name" "$point")")
     done
     # The mark's pair first: what the corrections teach, the same games and seat without them.
-    pairs+=("searched-$point=replayed-$point" "searched-$point=taught-$point")
-    pairs+=("replayed-$point=taught-$point")
-    for name in taught replayed searched; do
+    if named searched && named replayed; then
+      pairs+=("searched-$point=replayed-$point")
+    fi
+    if named taught && named searched; then
+      pairs+=("searched-$point=taught-$point")
+    fi
+    if named taught && named replayed; then
+      pairs+=("replayed-$point=taught-$point")
+    fi
+    for name in $GATE_NAMES; do
       pairs+=("$name-$point=trunk")
     done
+  done
+  # Beside: networks asked at the same decisions, told in the pairs given for them.
+  for network in $BESIDE; do
+    networks+=("$network")
+  done
+  for network in $BESIDE_PAIRS; do
+    pairs+=("$network")
   done
   for network in "${networks[@]}"; do
     [ -f "${network#*=}" ] || { echo "No checkpoint ${network#*=} (${network%%=*})" >&2; exit 1; }

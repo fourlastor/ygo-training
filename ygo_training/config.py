@@ -260,10 +260,14 @@ class TrainerConfig:
     # chance: 0.02 is 2 points), `searched_weight` of the target is on the
     # search's answer and the rest is the teacher's distribution.  No value
     # is taught on them: the searched seat wins more than the network does.
+    # They are gone through `searched_passes` times, in their order each time
+    # (an imitation from nothing on the searched games, taught each more than
+    # once: experiments/2026-12-21-search-imitation-from-nothing.md).
     searched_games: list[str] | None = None
     searched_duels: int = 0
     searched_weight: float = 0.5
     searched_lead: float = 0.02
+    searched_passes: int = 1
     # Weight of the pilot's labels on the learner's own decisions in PPO updates.
     teacher_imitation_weight: float = 0.0
     teacher_imitation_decay_updates: int = 0
@@ -742,8 +746,12 @@ class TrainerConfig:
                 raise ValueError("searched_weight must be above 0 and at most 1")
             if self.searched_lead < 0.0:
                 raise ValueError("searched_lead must be non-negative")
+            if self.searched_passes < 1:
+                raise ValueError("searched_passes must be 1 or more")
         elif self.searched_duels:
             raise ValueError("searched_duels requires searched_games")
+        elif self.searched_passes != 1:
+            raise ValueError("searched_passes requires searched_games")
         if not 0.0 <= self.duel_gae_lambda <= 1.0:
             raise ValueError("duel_gae_lambda must be between 0 and 1")
         if self.board_representation not in BOARD_REPRESENTATIONS:

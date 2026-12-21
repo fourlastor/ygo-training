@@ -556,6 +556,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--searched-passes",
+        type=int,
+        default=1,
+        help=(
+            "how many times the updates go through --searched-games' games, in their order "
+            "each time (default 1: each game taught once)"
+        ),
+    )
+    parser.add_argument(
         "--teacher-imitation-weight",
         type=float,
         default=0.0,

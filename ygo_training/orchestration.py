@@ -159,7 +159,9 @@ class Coordinator:
                     []
                     if self.searched is None
                     else self.searched.of_update(
-                        self.schedule.update_index - 1, self.config.searched_duels
+                        self.schedule.update_index - 1,
+                        self.config.searched_duels,
+                        self.config.searched_passes,
                     )
                 )
                 if found:

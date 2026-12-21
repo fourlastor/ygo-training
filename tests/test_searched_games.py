@@ -95,6 +95,16 @@ def test_a_searchs_corrections_are_its_left_first_choices_whose_fresh_worlds_hol
     assert games.of_update(0, 1) == [games.games[0]]
     assert games.of_update(1, 1) == [games.games[1]]
     assert games.of_update(1, 2) == []
+    # Gone through again in the same order, pass after pass, an update ending one pass and
+    # beginning the next, until every pass is spent.
+    first, second = games.games
+    assert games.of_update(0, 3, passes=2) == [first, second, first]
+    assert games.of_update(1, 3, passes=2) == [second]
+    assert games.of_update(2, 3, passes=2) == []
+    assert [games.of_update(update, 1, passes=3) for update in range(7)] == [
+        [first], [second], [first], [second], [first], [second], []
+    ]
+    assert games.of_update(0, 2, passes=1) == games.of_update(0, 2)
     # A lead asked for that no fresh worlds hold: no correction.
     assert searched([str(output)], 0.6).corrections == 0
     # A searched decision whose answer is not the one the record played there.
@@ -331,6 +341,15 @@ def test_searched_games_are_played_again_to_their_digests_and_teach_their_correc
         # Spent: the next update is the teacher's alone.
         after, _ = one.collect()
         assert not any(game.get("searched") for game in after)
+    with PpoTrainer(ROOT, taught(teacher, **given, searched_passes=2)) as twice:
+        # Gone through twice: the same games again, to the same digests, then spent.
+        first, _ = twice.collect()
+        again, _ = twice.collect()
+        spent, _ = twice.collect()
+        digests = [found.digest for found in twice.searched.games]
+        assert [game["digest"] for game in first if game.get("searched")] == digests
+        assert [game["digest"] for game in again if game.get("searched")] == digests
+        assert not any(game.get("searched") for game in spent)
     tampered, _ = searched_output(tmp_path, teacher, unrecorded=True)
     with (
         PpoTrainer(
