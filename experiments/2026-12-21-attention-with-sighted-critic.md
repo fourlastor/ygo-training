@@ -2,12 +2,12 @@
 
 **Status:** FUTURE
 
-**Proposed and agreed:** 2026-12-21, its arms on the development machine. Noted in gen 3's
-candidates on 2026-12-20 (item 1), where it waited for
+**Proposed and agreed:** 2026-12-21; once its cost was read, `taken-sighted` on the development
+machine and `taken` on the CUDA machine. Noted in gen 3's candidates on 2026-12-20 (item 1), where it waited for
 [the search-taught start](2026-12-19-search-taught-start.md), read on 2026-12-21: it does not pay.
 
 **Last updated:** 2026-12-21 (agreed; the critic built for a ring and duels in flight, tried; its
-cost read on the card, 2.37 times `taken`'s an update: back for a decision)
+cost read on the card, 2.37 times `taken`'s an update; run as designed, an arm on each machine)
 
 The question: on gen 3's recipe with the changes it takes (the kept view, a row each, an
 answer's members and effects), does a network whose cards attend, trained with a critic that
@@ -47,9 +47,12 @@ and the recipe's runs are a ring of four with 1,040 duels in flight. Both now go
   pass, as the head that guesses the hidden cards is (`PpoTrainer._beside_ring`), and kept
   beside each checkpoint as before. A run tells the critic's values before its turn, by the
   critic as it last handed it on, as its duels were played by the network as it last handed it
-  on; it teaches the learner's critic in its turn, taken from the pass before. Tried on a ring
-  of two with duels in flight: every pass took the critic the pass before it left, and the
-  learner's critic made the steps of all four passes, both runs' (`tests/test_critic.py`).
+  on; it teaches the learner's critic in its turn, taken from the pass before. A ring launched
+  again (`--continue --ring-learner`, as `experiments/commands/ring.sh` goes on) begins every
+  run from the learner's critic, kept beside its checkpoint. Tried on a ring of two with duels in
+  flight, launched and launched again: every pass took the critic the pass before it left, and
+  the learner's critic made the steps of every pass of both launches, both runs'
+  (`tests/test_critic.py`).
 - **The arms** `taken` and `taken-sighted` in `experiments/commands/from-nothing-arms.sh`.
 - **Its cost read on the card** before the arms run: both arms 30 updates a run of a ring from
   nothing on the recipe, the first five of each run dropped, as attention's was. The critic
@@ -65,7 +68,8 @@ and the recipe's runs are a ring of four with 1,040 duels in flight. Both now go
   first ten, its play from nothing longer at first). The card was busy 96% of the time against
   71%, 7.5 GB of it against 4.6; the machine's memory at most 98 GB, each of the ring's runs
   some 20 GB against 12. At these paces 4,000 updates a run take `taken` some 19 hours and
-  `taken-sighted` some 46. Past twice `taken`'s time, the design came back for a decision.
+  `taken-sighted` some 46. Past twice `taken`'s time, the design came back for a decision:
+  decided on 2026-12-21, as designed, an arm on each machine (below).
 
 ## The arms
 
@@ -82,8 +86,8 @@ entropy arm's, 16,000 updates of the learner in a ring of four, measured as the 
   as the offline cap's whole view and the critic of 2026-10-22; its 8 positions and its rate of
   3e-4 by default).
 
-On the development machine, agreed so: at once or one after the other, as the memory the cost's
-reading shows allows.
+`taken-sighted` on the development machine, whose card it keeps busy 96% of the time, and `taken`
+on the CUDA machine, decided once the cost was read; each measured where it runs.
 
 ## Readings, fixed before it runs
 
@@ -115,5 +119,6 @@ Whatever its verdict, `taken` is the run of the changes gen 3 takes together.
 - The build and its trial; the cost read on a card, some hours of one machine.
 - `taken`: as the entropy arm, some 20 hours of the CUDA machine's card, more by the kept view's
   packing; its measures some hours more.
-- `taken-sighted`: the cost read before it runs decides it; attention alone took 1.45 times the
-  entropy arm's time an update on the CUDA machine, its 4,000 updates a run in 28.4 hours.
+- `taken-sighted`: read before it ran, 2.37 times `taken`'s time an update on the development
+  machine, some 46 hours for its 4,000 updates a run; attention alone took 1.45 times the entropy
+  arm's time an update on the CUDA machine, its 4,000 updates a run in 28.4 hours.

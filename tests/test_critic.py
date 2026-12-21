@@ -256,58 +256,75 @@ def test_a_ring_of_runs_hands_the_critic_on_from_pass_to_pass(tmp_path):
     """Two runs that make their passes in turn, as experiments/commands/ring.sh
     launches them, each with a critic and duels in flight: every pass after the
     first takes the critic the pass before it left and teaches it in its turn,
-    and the learner keeps it beside its checkpoints."""
-    shared = tmp_path / "shared"
+    and the learner keeps it beside its checkpoints. Launched again, as ring.sh
+    goes on, every run begins from the learner's critic."""
     common = [
         sys.executable,
         "-m",
         "ygo_training",
         "train",
         *["--device", "cpu", "--workers", "2", "--pool-threads", "2", "--pool-slots", "4"],
-        *["--duels", "2", "--duels-in-flight", "4", "--updates", "2", "--ppo-epochs", "1"],
+        *["--duels", "2", "--duels-in-flight", "4", "--ppo-epochs", "1"],
         *["--minibatch", "16", "--seed", "45", "--opponents", "monarch", "--eval-every", "0"],
         *["--init-seed", "7", "--critic", "--critic-deck", "2", "--critic-positions", "4"],
-        *["--ring-of", "2"],
+        *["--ring-of", "2", "--ring-ahead"],
     ]
-    runs = [
-        subprocess.Popen(
-            [
-                *common,
-                "--ring-replica",
-                str(place),
-                "--ring-dir",
-                f"{shared}/",
-                "--training-seed",
-                str(7 + place),
-                "--run",
-                str(tmp_path / f"r{place}"),
-            ],
-            cwd=ROOT,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-        )
-        for place in range(2)
-    ]
-    for run in runs:
-        output, _ = run.communicate(timeout=600)
-        assert run.returncode == 0, output[-3000:]
-    taught = 0
-    for place in range(2):
-        rows = [
-            json.loads(line)
-            for line in (tmp_path / f"r{place}" / "metrics.jsonl").read_text().splitlines()
-            if line.strip()
+
+    def launch(shared: str, *more: str) -> None:
+        runs = [
+            subprocess.Popen(
+                [
+                    *common,
+                    "--ring-replica",
+                    str(place),
+                    "--ring-dir",
+                    f"{tmp_path / shared}/",
+                    "--training-seed",
+                    str(7 + place),
+                    "--run",
+                    str(tmp_path / f"r{place}"),
+                    *more,
+                ],
+                cwd=ROOT,
+                text=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+            )
+            for place in range(2)
         ]
-        assert [int(row["ring_pass"]) for row in rows] == [place, place + 2]
-        assert all(row["critic_loss"] > 0.0 for row in rows)
-        taught += sum(math.ceil(row["critic_positions"] / 16) for row in rows)
-    learner = tmp_path / "r1" / "checkpoints"
-    last = max(learner.glob("model-*.pt"))
-    kept = torch.load(beside(last, "critic"), map_location="cpu", weights_only=False)
+        for run in runs:
+            output, _ = run.communicate(timeout=600)
+            assert run.returncode == 0, output[-3000:]
+
+    def passes() -> tuple[list[list[int]], int]:
+        """Each run's passes, and the critic's steps they made."""
+        made, taught = [], 0
+        for place in range(2):
+            rows = [
+                json.loads(line)
+                for line in (tmp_path / f"r{place}" / "metrics.jsonl").read_text().splitlines()
+                if line.strip()
+            ]
+            assert all(row["critic_loss"] > 0.0 for row in rows)
+            made.append([int(row["ring_pass"]) for row in rows])
+            taught += sum(math.ceil(row["critic_positions"] / 16) for row in rows)
+        return made, taught
+
+    def learner_steps() -> set[float]:
+        last = max((tmp_path / "r1" / "checkpoints").glob("model-*.pt"))
+        kept = torch.load(beside(last, "critic"), map_location="cpu", weights_only=False)
+        return {float(state["step"]) for state in kept["optimizer"]["state"].values()}
+
+    launch("shared", "--updates", "2")
+    made, taught = passes()
+    assert made == [[0, 2], [1, 3]]
     # The learner's critic made the four passes' steps, every run's.
-    steps = {float(state["step"]) for state in kept["optimizer"]["state"].values()}
-    assert steps == {float(taught)}
+    assert learner_steps() == {float(taught)}
+    launch("again", "--continue", "--ring-learner", str(tmp_path / "r1"), "--updates", "1")
+    made, taught = passes()
+    # A launch numbers its passes from 0 again; the critic goes on from the learner's.
+    assert made == [[0, 2, 0], [1, 3, 1]]
+    assert learner_steps() == {float(taught)}
 
 
 def test_a_run_with_a_critic_keeps_it_beside_its_checkpoints_and_goes_on_from_it(tmp_path):

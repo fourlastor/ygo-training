@@ -105,8 +105,9 @@ smaller effect needs runs of more seeds.
      2.3% where the kept identities are hidden), one card among up to 160 in a mean.
      Agreed on 2026-12-21
      ([its record](../experiments/2026-12-21-attention-with-sighted-critic.md)): `taken` and
-     `taken-sighted` from seed B's network to 16,000 on the development machine; the critic
-     built for a ring and for duels in flight, which the recipe has.
+     `taken-sighted` from seed B's network to 16,000, `taken-sighted` on the development machine
+     and `taken` on the CUDA machine; the critic built for a ring and for duels in flight, which
+     the recipe has, at 2.37 times `taken`'s time an update.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
