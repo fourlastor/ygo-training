@@ -1,11 +1,11 @@
 # A start taught by the search: a fresh network taught the trained network's answers, corrected where its search finds better, then PPO
 
-**Status:** COMPLETED
+**Status:** FUTURE
 
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught); 2026-12-21 (run and read to its gate: not passed, nothing goes on to PPO)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught); 2026-12-21 (run and read to its gate: not passed; its rings run all the same, decided the same day, to read whether its softer start pays in PPO)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -326,16 +326,25 @@ first choice again, every searched game played again to its digest. The readings
    alone won 45.9% to 54.6%, leaving the first choice at 2.6% to 3.0% of its searched decisions.
    The gate took two minutes a search on the CUDA machine's card.
 
-## Conclusion
+## Conclusion at the gate
 
-Not passed: nothing goes on. Taught once among the teacher's own answers, the search's corrections
-were taken on in the games just taught and lost within the updates after (chunk 0 +0.00 ± 0.68 at
-40 updates where chunk 19, taught last, +2.56 ± 0.67), and in new games they did not move the first
-choice past the error (+0.79 ± 0.69 points against `replayed`). What they moved is the
-distribution: the search's answers at the large mistakes left under 0.1% at 3.8% of them against
-12.7%, the activation at the Pass to Activate mistakes at a median of 3.27% against 1.43%, at the
-cost of sureness everywhere (the chain windows at 99.9% or more at 15.6% against 28.8%) and, with
-its answers drawn, of 0.4 to 1.6 points before PPO. Whether a softer start pays in PPO, the
-direction a start from the search would give the answers PPO draws, no ring of this record tells,
-and none is agreed. The alternative from nothing on searched games alone was kept for corrections
-not fitted; these were fitted, then lost.
+Not passed: by the gate's rule nothing would go on to PPO. Taught once among the teacher's own
+answers, the search's corrections were taken on in the games just taught and lost within the updates
+after (chunk 0 +0.00 ± 0.68 at 40 updates where chunk 19, taught last, +2.56 ± 0.67), and in new
+games they did not move the first choice past the error (+0.79 ± 0.69 points against `replayed`).
+What they moved is the distribution: the search's answers at the large mistakes left under 0.1% at
+3.8% of them against 12.7%, the activation at the Pass to Activate mistakes at a median of 3.27%
+against 1.43%, at the cost of sureness everywhere (the chain windows at 99.9% or more at 15.6%
+against 28.8%) and, with its answers drawn, of 0.4 to 1.6 points before PPO. Whether a softer start
+pays in PPO, the direction a start from the search would give the answers PPO draws, only the rings
+tell. The alternative from nothing on searched games alone was kept for corrections not fitted;
+these were fitted, then lost.
+
+## The rings, run all the same (decided on 2026-12-21)
+
+The gate not passed, the rings run as designed: `searched`'s, `taught`'s and `teacher`'s, 4,000
+updates each by the same command at ffbc5c9e, each measured at its 4,000, then the gate's reading
+along them (`PARTS=rings`, `PARTS=along`). They read the softer start, not corrections taken on: the
+verdict and the reading along the rings as fixed before anything ran (readings 3 and 4), a
+`searched` ring over `taught`'s telling what a start that gives the search's answers more chance
+does to the answers PPO draws, and the reading along the rings whether PPO takes them on from it.
