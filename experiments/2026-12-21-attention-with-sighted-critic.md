@@ -6,7 +6,8 @@
 candidates on 2026-12-20 (item 1), where it waited for
 [the search-taught start](2026-12-19-search-taught-start.md), read on 2026-12-21: it does not pay.
 
-**Last updated:** 2026-12-21 (agreed; the critic built for a ring and duels in flight, tried)
+**Last updated:** 2026-12-21 (agreed; the critic built for a ring and duels in flight, tried; its
+cost read on the card, 2.37 times `taken`'s an update: back for a decision)
 
 The question: on gen 3's recipe with the changes it takes (the kept view, a row each, an
 answer's members and effects), does a network whose cards attend, trained with a critic that
@@ -56,6 +57,15 @@ and the recipe's runs are a ring of four with 1,040 duels in flight. Both now go
   gradient, and is taught at its positions through both; attention's pass took 1.45 to 1.50
   times the plain one's. Should `taken-sighted` take more than twice `taken`'s time an update,
   the design comes back for a decision before anything runs.
+- **Read on 2026-12-21** on the development machine's card, by night on its 24 cores
+  (`runs/gen-3/from-nothing/sighted-timing`): `taken` 17.39 seconds an update a run, its pass
+  4.05; `taken-sighted` 41.24, **2.37 times**, its pass 9.05 (its cards attending, and the card
+  shared with the other runs' critic), the critic's values and teaching 8.26, its wait for its
+  turn 11.02, over games as long (84,714 decisions an update against 83,178; 121,754 over its
+  first ten, its play from nothing longer at first). The card was busy 96% of the time against
+  71%, 7.5 GB of it against 4.6; the machine's memory at most 98 GB, each of the ring's runs
+  some 20 GB against 12. At these paces 4,000 updates a run take `taken` some 19 hours and
+  `taken-sighted` some 46. Past twice `taken`'s time, the design came back for a decision.
 
 ## The arms
 
