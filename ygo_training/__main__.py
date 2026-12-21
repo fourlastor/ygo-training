@@ -241,10 +241,18 @@ def _keeps_duels_in_flight(args: argparse.Namespace) -> bool:
     )
 
 
+def _hold_in_flight(args: argparse.Namespace) -> None:
+    """The pool's slots raised to hold the duels in flight, in its two groups."""
+    groups = args.pool_groups or 2
+    slots = -(-args.duels_in_flight // args.pool_threads)
+    args.pool_slots = max(args.pool_slots, -(-slots // groups) * groups)
+
+
 def run_defaults(args: argparse.Namespace, described: dict[str, Any] | None = None) -> None:
     """Fill in what a ``train`` command line leaves to the run. A run that
     goes on (``described``, its ``run.json``) keeps the duels in flight and
-    the minibatches it began with. A new one on a card keeps
+    the minibatches it began with, the pool's slots raised to hold them as
+    they were at its start. A new one on a card keeps
     ``IN_FLIGHT_UPDATES`` updates' duels in flight where its updates can,
     the pool's slots raised to hold them, in minibatches of
     ``IN_FLIGHT_MINIBATCH``; otherwise none, in minibatches of the protocol's.
@@ -255,11 +263,11 @@ def run_defaults(args: argparse.Namespace, described: dict[str, Any] | None = No
     if args.duels_in_flight is None:
         if described:
             args.duels_in_flight = int(described.get("duels_in_flight", 0))
+            if card and args.duels_in_flight:
+                _hold_in_flight(args)
         elif card and _keeps_duels_in_flight(args):
             args.duels_in_flight = IN_FLIGHT_UPDATES * args.duels
-            groups = args.pool_groups or 2
-            slots = -(-args.duels_in_flight // args.pool_threads)
-            args.pool_slots = max(args.pool_slots, -(-slots // groups) * groups)
+            _hold_in_flight(args)
         else:
             args.duels_in_flight = 0
     if args.minibatch is None:

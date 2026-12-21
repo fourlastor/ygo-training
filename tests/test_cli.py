@@ -343,6 +343,11 @@ def test_a_run_that_goes_on_keeps_what_it_began_with():
     run_defaults(args, {"minibatch": 512, "duels_in_flight": 1040, "duels": 520})
     assert (args.duels_in_flight, args.minibatch, args.pool_slots) == (1040, 512, 52)
     assert (args.inference_graphs, args.pool_groups) == (0, 2)
+    # An exploiter's pool, four threads of 16 slots, raised again to hold them as at its start
+    # (experiments/commands/from-nothing.sh): left as it was, the run could not go on.
+    args = parser().parse_args([*line, "--pool-threads", "4", "--pool-slots", "16"])
+    run_defaults(args, {"minibatch": 512, "duels_in_flight": 1040, "duels": 520})
+    assert (args.duels_in_flight, args.pool_slots) == (1040, 260)
 
 
 def test_cli_exposes_every_board_representation():
