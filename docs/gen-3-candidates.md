@@ -93,7 +93,7 @@ smaller effect needs runs of more seeds.
      on its own.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
-     its gate read on 2026-12-21, not passed, its rings run all the same).
+     read on 2026-12-21: it does not pay, so nothing is waited for).
      Offline the hidden cards add +0.044 of r² at 300,000 duels to a value whose cards attend,
      0.013 to one mean, and nothing to one mean on as little data as the critic was taught on
      ([the value's cap](../experiments/2026-12-15-value-cap-offline.md)): each was read where
@@ -441,8 +441,8 @@ smaller effect needs runs of more seeds.
      the entropy arm, no more fixed. It made the network far less sure (its likeliest answer at
      99.9% or more at 7.3% of the chain windows against 20.2%), its term's gradient a ninth of
      PPO's policy loss's and unrelated in direction. `train --branch-share` stays built, unused.
-   - **A start taught by the search (agreed on 2026-12-19; its gate read on 2026-12-21: not
-     passed; its rings run all the same).** A
+   - **A start taught by the search (agreed on 2026-12-19; read on 2026-12-21: it does not
+     pay).** A
      fresh network taught the recipe's network's distribution at 16,000 updates in imitation,
      then 40 updates on its searched games, half the target on the search's answer where it
      leads ([its record](../experiments/2026-12-19-search-taught-start.md)). At the held-out
@@ -452,7 +452,17 @@ smaller effect needs runs of more seeds.
      the search's answers under 0.1% at 3.8% of the large mistakes against 12.7%, and like the
      every-answer arm made the network less sure everywhere (the chain windows at 99.9% or more
      at 15.6% against 28.8%). Its rings run all the same, decided on 2026-12-21, to read
-     whether the softer start pays in PPO.
+     whether the softer start pays in PPO: it does not. At 4,000 updates of PPO `searched`'s
+     ring less `taught`'s +0.02 points each suite alike, ± 0.74 with the spread of runs; each
+     student's ring less the teacher's own ring by the same command −0.53 and −0.55 ± 0.75,
+     imitation's cost of some 1.7 points made up and nothing beyond. PPO brought the softer
+     start back to the teacher's sureness within its first 500 updates (the search's answers
+     under 0.1% at 15.5% of the large mistakes, then some 20% as in every ring; the chain
+     windows at 99.9% or more at 32.8%, then 37%, the teacher's own), and at the large
+     mistakes `searched`'s ring takes the search's answer first as often as `taught`'s at every
+     point. With the every-answer arm, the search's answers set before the network twice,
+     beside PPO's update and as a start, and neither moved the large mistakes past where PPO
+     alone moves them.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

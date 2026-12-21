@@ -1,11 +1,11 @@
 # A start taught by the search: a fresh network taught the trained network's answers, corrected where its search finds better, then PPO
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught); 2026-12-21 (run and read to its gate: not passed; its rings run all the same, decided the same day, to read whether its softer start pays in PPO)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught); 2026-12-21 (run and read to its gate: not passed; its rings run all the same, decided the same day, to read whether its softer start pays in PPO; its rings run and read the same day: not told apart, the softer start lost within PPO's first 500 updates)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -348,3 +348,101 @@ along them (`PARTS=rings`, `PARTS=along`). They read the softer start, not corre
 verdict and the reading along the rings as fixed before anything ran (readings 3 and 4), a
 `searched` ring over `taught`'s telling what a start that gives the search's answers more chance
 does to the answers PPO draws, and the reading along the rings whether PPO takes them on from it.
+
+## Read after PPO (2026-12-21)
+
+`searched`'s and `taught`'s rings ran on the CUDA machine, `teacher`'s on the development
+machine (its 24 threads by night, moved there to end sooner), all at ffbc5c9e and each measured on
+the machine it ran on. The teacher, the suites' opponents and the lists were checked byte for byte
+between the two machines, and a ring's duels in flight are 1,040 a run whatever its threads: only
+the pace differs. The reading along the rings ran on the CUDA machine, its 19 networks asked at
+the held-out games' 68,323 decisions in 3 minutes on the card. The readings:
+`analysis/gen-3/search-taught/rings/at-play.txt` (`scripts/rings_play.py`, with
+`analysis/gen-3/from-nothing/paired_play.py`'s pairing, suites and error),
+`analysis/gen-3/search-taught/along/told.txt`, `along/told-beside.txt` (each student's ring less
+`teacher`'s, `teacher`'s less the doubling's) and `along/pass-activate.txt`
+(`scripts/pass_activate.py`).
+
+1. **The verdict: not told apart.** `searched`'s ring at 4,000 updates less `taught`'s at its
+   first choice: +0.02 points each suite alike, ± 0.74 with the spread of runs. Beside it, each
+   student's ring less `teacher`'s, −0.53 ± 0.75 and −0.55 ± 0.74: neither over nor under past
+   twice the error, so neither the start pays, nor a fresh start from the teacher's distribution
+   by itself, nor a network taught again costs. `teacher`'s ring less the doubling's at 20,000,
+   the share of the diet: +0.35 ± 0.74. Pairing by pairing on the same deals, points ± the games'
+   error:
+
+   | At the first choice, 4,000 updates | Pilots | Batch seven | Student | Champions | Lists | Each suite alike |
+   |---|---|---|---|---|---|---|
+   | `searched` less `taught` | −0.17 ± 0.68 | −0.43 ± 0.71 | +0.65 ± 0.68 | +0.32 ± 0.69 | −0.27 ± 0.49 | +0.02 ± 0.29 |
+   | `searched` less `teacher` | −0.76 ± 0.64 | −0.80 ± 0.73 | −0.45 ± 0.74 | +0.00 ± 0.79 | −0.64 ± 0.50 | −0.53 ± 0.31 |
+   | `taught` less `teacher` | −0.58 ± 0.72 | −0.37 ± 0.68 | −1.10 ± 0.70 | −0.32 ± 0.76 | −0.37 ± 0.49 | −0.55 ± 0.30 |
+   | `teacher` less the doubling at 20,000 | +0.61 ± 0.68 | +0.63 ± 0.67 | +1.23 ± 0.67 | −0.11 ± 0.72 | −0.63 ± 0.49 | +0.35 ± 0.29 |
+   | `searched` less its start | +1.10 ± 0.67 | +2.01 ± 0.73 | +2.21 ± 0.69 | +2.29 ± 0.71 | +1.95 ± 0.52 | +1.91 ± 0.30 |
+   | `taught` less its start | +1.32 ± 0.72 | +1.97 ± 0.67 | +2.36 ± 0.72 | +1.82 ± 0.67 | +2.62 ± 0.50 | +2.02 ± 0.29 |
+   | `teacher` less the teacher | +0.15 ± 0.65 | +1.77 ± 0.68 | +1.19 ± 0.73 | −0.09 ± 0.68 | +0.99 ± 0.49 | +0.80 ± 0.29 |
+   | The doubling at 20,000 less the teacher | −0.45 ± 0.67 | +1.15 ± 0.71 | −0.04 ± 0.74 | +0.02 ± 0.69 | +1.62 ± 0.49 | +0.46 ± 0.30 |
+
+   The students began some 1.7 points under the teacher (reading 4 at the gate) and rose +1.9 and
+   +2.0 in their rings, where `teacher`'s rose +0.8: imitation's cost was made up within 4,000
+   updates, and nothing beyond it. Drawn, beside, without a verdict (the lists and the doubling
+   at 20,000 not drawn): `searched` less `taught` −0.13 ± 0.37 (± 0.78 with the spread of runs),
+   each student less `teacher` −1.40 ± 0.37 and −1.27 ± 0.38; each student's drawn answers
+   +6.13 and +5.03 over its start, `teacher`'s +1.93 over the teacher's.
+2. **Along the rings: the softer start lost within 500 updates.** At the 631 large mistakes of
+   the held-out games, the search's answer each network's first choice, and how sure each is
+   (the start of `teacher`'s ring and the doubling's is the teacher, whose first choice is never
+   the search's answer there):
+
+   | | Start | 500 | 1,000 | 2,000 | 4,000 |
+   |---|---|---|---|---|---|
+   | The search's answer first: `searched`'s ring | 6.97% | 8.56% | 8.72% | 9.83% | 10.78% |
+   | `taught`'s ring | 6.02% | 8.08% | 9.98% | 9.67% | 11.25% |
+   | `teacher`'s ring | 0 | 8.40% | 7.77% | 8.40% | 8.56% |
+   | The doubling | 0 | 5.39% | 6.81% | 8.40% | 9.19% |
+   | `searched` less `taught`, points | | +0.48 ± 1.09 | −1.27 ± 1.14 | +0.16 ± 1.18 | −0.48 ± 1.28 |
+   | The search's answer, mean chance: `searched`'s ring | 11.78% | 10.95% | 11.47% | 12.40% | 12.35% |
+   | `taught`'s ring | 9.83% | 10.09% | 11.68% | 12.30% | 12.07% |
+   | `teacher`'s ring | 7.65% | 10.27% | 11.13% | 10.77% | 11.59% |
+   | Under 0.1%: `searched`'s ring | 3.8% | 15.5% | 19.8% | 20.8% | 19.7% |
+   | `taught`'s ring | 14.7% | 20.4% | 22.8% | 20.4% | 20.6% |
+   | `teacher`'s ring | 20.9% | 19.8% | 19.2% | 22.2% | 21.7% |
+   | Pass to Activate (159), the activation under 0.1%: `searched`'s ring | 6.3% | 25.8% | 30.8% | 28.9% | 28.9% |
+   | `teacher`'s ring | 35.8% | 31.4% | 33.3% | 34.0% | 36.5% |
+   | Kept chain windows, the teacher's choice at 99.9% or more: `searched`'s ring | 15.6% | 32.8% | 37.7% | 36.4% | 37.0% |
+   | `taught`'s ring | 29.2% | 38.4% | 39.2% | 33.9% | 40.5% |
+   | `teacher`'s ring | 37.0% | 34.3% | 33.8% | 35.6% | 38.0% |
+   | Kept decisions, another first choice than the teacher's: `searched`'s ring | 6.53% | 10.24% | 11.01% | 11.56% | 11.95% |
+   | `taught`'s ring | 6.30% | 10.19% | 11.04% | 11.20% | 11.29% |
+   | `teacher`'s ring | 0 | 8.83% | 8.94% | 10.28% | 10.08% |
+
+   PPO took `searched` back to the teacher's sureness from its first 500 updates: the search's
+   answers under 0.1% at 15.5% of the large mistakes, then some 20% as in every ring, the chain
+   windows the search kept at 99.9% or more at 32.8%, then 37%, the teacher's own; the chance it
+   gives the search's answers over `taught`'s +0.86 ± 0.47 points at 500, −0.21 ± 0.53 at 1,000.
+   Its first choice at the large mistakes is `taught`'s at every point, within 1.3 standard
+   errors. Both students' rings rise there from their starts (+3.80 ± 1.31 and +5.23 ± 1.25
+   points at 4,000) and end over `teacher`'s (+2.22 ± 1.22 and +2.69 ± 1.29), but they leave the
+   teacher's choice more where the search kept it as well (+1.88 ± 0.21 and +1.22 ± 0.18): a
+   network taught again lies further from the teacher everywhere, not nearer the search. The
+   ring from a checkpoint and the doubling's, which meets past selves from its first update, part
+   at first and meet again: at the large mistakes `teacher`'s ring over the doubling's
+   +3.01 ± 1.24 points at 500, +0.00 ± 1.25 at 2,000, −0.63 ± 0.95 at 4,000.
+3. **Beside.** Its learner's 4,000 updates took `searched`'s ring 4 hours 46 minutes on the CUDA
+   machine (839 an hour), `taught`'s 4 hours 48 minutes (833), `teacher`'s 4 hours 13 minutes on
+   the development machine by night (948), each ring's measures 25 to 29 minutes: some 14 hours
+   of PPO, not the 19 estimated at the doubling's 640 an hour.
+
+## Conclusion
+
+The search-taught start does not pay. The corrections were lost before PPO, taken on where just
+taught and lost within the updates after; the softer distribution they left was lost in PPO's
+first 500 updates, which brought the network back to its teacher's sureness, and from there
+`searched`'s ring and `taught`'s are one, at play (+0.02 ± 0.74 points) and at the large mistakes
+(−0.48 ± 1.28). A network taught the teacher's distribution again makes up in PPO what imitation
+cost it (+1.9 and +2.0 points against `teacher`'s ring's +0.8 over 4,000 updates) and ends where
+the teacher's own ring ends (−0.53 and −0.55 ± 0.75): no lasting cost, and no gain. Twice the
+search's answers have now been set before the network, as a term beside PPO's update
+([the every-answer arm](2026-12-17-every-answer-a-turn-on.md)) and as a start: neither moved its
+first choice at the large mistakes past where PPO alone moves it. The alternative
+from nothing on searched games alone was kept for corrections not fitted; these were fitted, then
+lost, and nothing here asks for it.
