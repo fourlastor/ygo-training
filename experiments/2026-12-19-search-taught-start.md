@@ -1,11 +1,11 @@
 # A start taught by the search: a fresh network taught the trained network's answers, corrected where its search finds better, then PPO
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed and agreed:** 2026-12-19, once [the every-answer arm](2026-12-17-every-answer-a-turn-on.md)
 stopped and the screens from nothing were read.
 
-**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught)
+**Last updated:** 2026-12-19 (agreed: the teacher the network at 16,000 updates, one imitation then two branches; built; the gate's reading along the rings, whatever their verdict, agreed and built; revised before anything ran, on a review of the design: the corrections' dose, a branch of the same games uncorrected, the verdict's pair and a ring from the teacher, agreed and built); 2026-12-20 (noted: the trunk's length read as the games an imitation from nothing needs, and a start from nothing on searched games alone kept as the alternative should `searched` not take the corrections on in the games it was taught); 2026-12-21 (run and read to its gate: not passed, nothing goes on to PPO)
 
 The questions:
 1. Taught the recipe's network's answers with its search's corrections, does a fresh network take
@@ -225,3 +225,117 @@ The questions:
 - The reading along the rings: the held-out games played again once, each decision asked of 19
   networks; the trial asked its 280 decisions of nine in 5 seconds on the CPU, under an hour for
   the held-out games' some 72,000 at that pace.
+
+## Read (2026-12-21)
+
+The search's 21 chunks were shared between the two machines, chunks 0 to 16 and the held-out
+games on the development machine, 17 to 19 on the CUDA machine, the copies checked byte for
+byte; the trunk, the branches, the gate and the branches' measures ran on the CUDA machine at
+ffbc5c9e. The teacher asked again at every decision of the gate's searches gave the search's
+first choice again, every searched game played again to its digest. The readings:
+`analysis/gen-3/search-taught/gate/told.txt`, `gate/chunk-0/told.txt` and
+`gate/chunk-19/told.txt`, `gate/pass-activate.txt`
+(`analysis/gen-3/search-taught/scripts/pass_activate.py`), and at play
+`analysis/gen-3/search-taught/branches/at-play.txt` (`scripts/at_play.py`).
+
+1. **The gate: not passed.** At the 631 large mistakes of the 1,026 held-out games (of 68,323
+   searched decisions, 1,803 left the first choice, 66,520 kept), `searched` at 40 updates takes
+   the search's answer first at 6.97% of them, `replayed` at 6.18%: +0.79 ± 0.69 points, 1.1
+   standard errors of the three asked. At the decisions the search kept it leaves the teacher's
+   first choice +0.10 ± 0.06 points more often than `replayed`, within the limit. Nothing goes on
+   to PPO, nor to the reading along the rings.
+
+   | `searched` less `replayed`, points | 10 updates | 20 | 40 |
+   |---|---|---|---|
+   | Held-out games: the search's answer first | +0.79 ± 0.52 | −0.16 ± 0.53 | +0.79 ± 0.69 |
+   | Chunk 0, taught in the first two updates | +1.02 ± 0.56 | +0.73 ± 0.56 | +0.00 ± 0.68 |
+   | Chunk 19, taught in the last two | +0.15 ± 0.50 | +0.30 ± 0.52 | +2.56 ± 0.67 |
+   | Held-out games: the chance of the search's answer | +1.11 ± 0.15 | +1.34 ± 0.16 | +1.44 ± 0.17 |
+   | Chunk 0: the chance | +1.79 ± 0.15 | +1.77 ± 0.16 | +1.61 ± 0.18 |
+   | Chunk 19: the chance | +0.89 ± 0.12 | +1.10 ± 0.15 | +3.00 ± 0.20 |
+
+   Each branch less the trunk at 40, the search's answer first: `taught` +1.11 ± 0.85,
+   `replayed` +1.27 ± 0.81, `searched` +2.06 ± 0.93; `searched` less `taught` +0.95 ± 1.10.
+2. **Why: taken on, then lost.** The corrections were fitted where just taught: in chunk 19,
+   taught in the branch's last two updates, `searched` takes the search's answer first +2.56 ±
+   0.67 points more often than `replayed`, 3.8 standard errors. In chunk 0, taught in its first
+   two, the same was +1.02 ± 0.56 eight updates on and +0.00 ± 0.68 at 40. Each correction was
+   taught once, at half its target, and every update after it taught the teacher's own answer at
+   like positions; in new games none reached the first choice beyond the error. The trunk's
+   sureness did not hold them off, the case the alternative from nothing was kept for. Gen 2's
+   search imitation, its departures taught over 32 passes, took them on in new games at 7.3%
+   against its control's 2.8%; here each was taught once.
+3. **What moved: the chance, and the sureness.** At the held-out games' large mistakes, the
+   chance each network gives the search's answer, and at the decisions the search kept, the
+   share at which it gives the teacher's first choice 99.9% or more:
+
+   | | Teacher | Trunk | `taught` | `replayed` | `searched` |
+   |---|---|---|---|---|---|
+   | The search's answer, mean chance | 7.65% | 10.05% | 9.83% | 10.34% | 11.78% |
+   | Median | 2.02% | 3.51% | 3.09% | 3.83% | 5.67% |
+   | Under 0.1% | 20.9% | 12.8% | 14.7% | 12.7% | 3.8% |
+   | Pass to Activate (159): the activation's median chance | 0.61% | 1.12% | 1.31% | 1.43% | 3.27% |
+   | Pass to Activate: under 0.1% | 35.8% | 22.6% | 23.9% | 23.3% | 6.3% |
+   | Kept, 99.9% or more: chain windows | 37.0% | 28.5% | 29.2% | 28.8% | 15.6% |
+   | Main Phase | 6.4% | 3.4% | 3.4% | 2.8% | 1.3% |
+   | Battle | 9.7% | 4.7% | 4.6% | 4.7% | 2.8% |
+   | Yes or no | 66.5% | 52.6% | 56.8% | 54.8% | 26.5% |
+
+   Taught the teacher's distribution, the trunk was already less sure than its teacher and gave
+   the search's answers more chance. `searched` moved them further: under 0.1% at 3.8% of the
+   large mistakes against `replayed`'s 12.7%, the activation at the Pass to Activate mistakes at
+   a median of 3.27% against 1.43%. With them it lost sureness where the search agreed with the
+   teacher, at the chain windows 99.9% or more at 15.6% of them against 28.8%, as the
+   every-answer arm did (2026-12-19), which did not move the first choice at the large mistakes
+   either. The corrections taught a softer distribution more than a first choice.
+4. **At play, before PPO, without a mark.** Each student less the teacher on the same deals
+   (the CUDA machine's measure of the teacher, the recipe's point 16,000), points ± over the
+   pairings:
+
+   | | Teacher | `taught` | `replayed` | `searched` |
+   |---|---|---|---|---|
+   | Pilots | 62.7% | −1.75 ± 0.62 | −1.51 ± 0.63 | −1.71 ± 0.64 |
+   | Batch seven | 44.3% | −0.56 ± 0.65 | −1.54 ± 0.71 | −1.04 ± 0.72 |
+   | Gen 2's student | 42.3% | −2.27 ± 0.69 | −2.12 ± 0.70 | −1.47 ± 0.71 |
+   | Gen 2's champions | 41.6% | −2.23 ± 0.72 | −3.33 ± 0.66 | −2.38 ± 0.67 |
+   | The lists, against batch seven | 62.4% | −2.00 ± 0.47 | −1.45 ± 0.46 | −1.59 ± 0.47 |
+   | The unseen lists, against batch seven | 56.1% | −2.21 ± 0.47 | −1.99 ± 0.49 | −2.02 ± 0.47 |
+   | The unseen lists, against gen 2's student | 53.9% | −2.30 ± 0.49 | −3.09 ± 0.48 | −2.80 ± 0.47 |
+   | Drawn: pilots | 56.4% | −3.59 ± 0.75 | −4.15 ± 0.74 | −4.80 ± 0.74 |
+   | Drawn: batch seven | 42.1% | −5.41 ± 0.79 | −4.84 ± 0.77 | −6.12 ± 0.79 |
+   | Drawn: gen 2's student | 39.4% | −4.84 ± 0.71 | −4.43 ± 0.75 | −6.08 ± 0.77 |
+   | Drawn: gen 2's champions | 36.8% | −3.63 ± 0.73 | −4.95 ± 0.75 | −5.38 ± 0.77 |
+
+   At their first choice the three are alike, some 2 points (15 Elo) under the teacher:
+   `searched` less `replayed` −0.19 to +0.95 points at each suite, none beyond twice its error.
+   Drawn, all three lose more, `searched` the most: less `replayed` −0.43 to −1.64 (against
+   batch seven −1.28 ± 0.61, against the student −1.64 ± 0.61). The value explained 0.317 of
+   each update's new games' results over the trunk's last 40 updates (correlation 0.570),
+   0.312 in `taught`; in `replayed` and `searched`, taught and read on the update's 20 games of
+   the teacher's own, 0.145 and 0.142 (0.519 and 0.517), on too few games an update to set
+   beside them.
+5. **Beside.** The trunk ended at 600 updates of 520 duels, 312,000 games, at the check of 600
+   updates risen +0.44 points over 200 updates (+1.29 at 400), taking 93.64% of the teacher's
+   first choices over its last 100: the games an imitation from nothing needs on gen 3 at the low
+   end of gen 2's copies held to the same rule (312,000 to 416,000), its agreement under theirs
+   (95.6% to 96.7%). 214 updates an hour on the CUDA machine, 17 seconds an update as `taught`'s,
+   11 as `replayed`'s and `searched`'s, whose searched games are played again by their answers.
+   The search took 33.7 hours of searching for its 21,028 games, 1.46 to 1.75 hours a chunk on either
+   machine (the development machine's 24 threads by night, the CUDA machine's 20), against 13
+   hours of both estimated; in each chunk the searched seat won 61.3% to 68.2% where the network
+   alone won 45.9% to 54.6%, leaving the first choice at 2.6% to 3.0% of its searched decisions.
+   The gate took two minutes a search on the CUDA machine's card.
+
+## Conclusion
+
+Not passed: nothing goes on. Taught once among the teacher's own answers, the search's corrections
+were taken on in the games just taught and lost within the updates after (chunk 0 +0.00 ± 0.68 at
+40 updates where chunk 19, taught last, +2.56 ± 0.67), and in new games they did not move the first
+choice past the error (+0.79 ± 0.69 points against `replayed`). What they moved is the
+distribution: the search's answers at the large mistakes left under 0.1% at 3.8% of them against
+12.7%, the activation at the Pass to Activate mistakes at a median of 3.27% against 1.43%, at the
+cost of sureness everywhere (the chain windows at 99.9% or more at 15.6% against 28.8%) and, with
+its answers drawn, of 0.4 to 1.6 points before PPO. Whether a softer start pays in PPO, the
+direction a start from the search would give the answers PPO draws, no ring of this record tells,
+and none is agreed. The alternative from nothing on searched games alone was kept for corrections
+not fitted; these were fitted, then lost.

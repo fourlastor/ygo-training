@@ -92,7 +92,8 @@ smaller effect needs runs of more seeds.
      block stays built (format 19), the base of the second half, which is designed and agreed
      on its own.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
-     it waits for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md)).
+     it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
+     read on 2026-12-21, its gate not passed).
      Offline the hidden cards add +0.044 of r² at 300,000 duels to a value whose cards attend,
      0.013 to one mean, and nothing to one mean on as little data as the critic was taught on
      ([the value's cap](../experiments/2026-12-15-value-cap-offline.md)): each was read where
@@ -425,6 +426,16 @@ smaller effect needs runs of more seeds.
      the entropy arm, no more fixed. It made the network far less sure (its likeliest answer at
      99.9% or more at 7.3% of the chain windows against 20.2%), its term's gradient a ninth of
      PPO's policy loss's and unrelated in direction. `train --branch-share` stays built, unused.
+   - **A start taught by the search (agreed on 2026-12-19; read on 2026-12-21: not passed).** A
+     fresh network taught the recipe's network's distribution at 16,000 updates in imitation,
+     then 40 updates on its searched games, half the target on the search's answer where it
+     leads ([its record](../experiments/2026-12-19-search-taught-start.md)). At the held-out
+     games' large mistakes the search's answer first +0.79 ± 0.69 points more often than the
+     same games uncorrected, three standard errors asked: taken on where just taught and lost
+     within the updates after, each correction taught once. It moved the distribution instead,
+     the search's answers under 0.1% at 3.8% of the large mistakes against 12.7%, and like the
+     every-answer arm made the network less sure everywhere (the chain windows at 99.9% or more
+     at 15.6% against 28.8%). Nothing went on to PPO.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
