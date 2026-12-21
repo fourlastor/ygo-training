@@ -33,6 +33,15 @@ than the start's; beside, the chance under the floor there. With ``--also``, the
 searches pooled, each game its own (experiments/2026-12-19-exploiters-and-the-search.md: a label
 names a network of the same part in each, such as a pairing's own exploiter).
 
+``directed OUT ARM ... [--also OUT ...]``: whether each arm's departures from the start's first
+choice are aimed at the search's corrections (experiments/2026-12-21-exploiters-from-the-network.md).
+At the large mistakes, the share at which its first choice is the search's answer, and at which it
+is another than the start's; at the decisions the search kept, the share at which it is another
+than the start's, as they are and weighed to the large mistakes' sureness: the kept decisions of
+each band of the start's chance of its first choice (``SURENESS``) weighed as the large mistakes
+of that band, since a network's choice moves most where it is least sure. The search's answer
+less each, the error from the spread of the search's games.
+
     python tools/every_answer.py start runs/.../entropy/seed-2016 runs/.../branches/seed-2016 999
     python tools/every_answer.py pace runs/.../every-answer/dose-0.02/seed-2016 \\
         --control runs/.../every-answer/dose-0/seed-2016 --from 999
@@ -40,11 +49,13 @@ names a network of the same part in each, such as a pairing's own exploiter).
         --start runs/.../entropy/seed-2016/r3/checkpoints/model-00999.pt \\
         arm-5000=runs/.../branches/seed-2016/r3/checkpoints/model-01249.pt ... --to mistakes.json
     python tools/every_answer.py told mistakes.json arm-5000=control-5000 ...
+    python tools/every_answer.py directed mistakes.json itself-60 other-60 --also more.json
 """
 
 from __future__ import annotations
 
 import argparse
+import bisect
 import json
 import math
 import os
@@ -63,6 +74,8 @@ CHECKPOINT = re.compile(r"^model-(\d{5})\.pt(\.json)?$")
 FLOOR = 5.0
 # The commonest corrections and answers told one by one.
 TOP = 8
+# The bands of the start's chance of its first choice `directed` weighs the kept decisions by.
+SURENESS = (0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.99, 0.999)
 
 
 def runs_of(ring: Path) -> list[Path]:
@@ -492,6 +505,116 @@ def mistakes_told(paths: list[Path], pairs: list[str], bar: float) -> None:
         )
 
 
+def directed(paths: list[Path], arms: list[str], bar: float) -> None:
+    rows: list[dict[str, Any]] = []
+    for number, path in enumerate(paths):
+        found = json.loads(path.read_text(encoding="utf8"))
+        # A game is its own search's: the games of two searches are never one.
+        rows += [{**row, "game": (number, row["game"])} for row in found["decisions"]]
+    large = [
+        row
+        for row in rows
+        if row["chosen"] != row["first"] and row["lead"] is not None and 100 * row["lead"] >= bar
+    ]
+    kept = [row for row in rows if row["chosen"] == row["first"]]
+
+    def band(row: dict[str, Any]) -> int:
+        return bisect.bisect_right(SURENESS, row["asked"]["start"][2])
+
+    kept_in = Counter(band(row) for row in kept)
+    matched = [row for row in large if kept_in[band(row)]]
+    shares = {
+        place: count / len(matched)
+        for place, count in Counter(band(row) for row in matched).items()
+    }
+    print(
+        f"Directed or not, points of 100: at the {len(large)} large mistakes (judged {bar:g} points "
+        f"or more), how often each network's first choice is the search's answer, and another than "
+        f"the start's; at the {len(kept)} decisions the search kept, how often it is another than "
+        f"the start's, as they are and weighed to the large mistakes' sureness (the start's chance "
+        f"of its first choice, {len(SURENESS) + 1} bands; {len(large) - len(matched)} large "
+        f"mistakes in bands without a kept decision left out of the weighing)."
+    )
+
+    def apart(
+        groups: dict[int, Any],
+        values: dict[int, float],
+        centres: dict[Any, float],
+        weights: dict[Any, tuple[float, int]],
+    ) -> float:
+        """The error of a sum of shares, weighed (WEIGHTS: a group's weight and its rows), each
+        row of GROUPS a part about its own group's share (CENTRES), the parts summed by game."""
+        parts: dict[Any, float] = defaultdict(float)
+        for row in rows:
+            group = groups.get(id(row))
+            if group is None:
+                continue
+            weight, count = weights[group]
+            parts[row["game"]] += weight * (values[id(row)] - centres[group]) / count
+        clusters = len({row["game"] for row in rows})
+        if clusters < 2:
+            return math.inf
+        return math.sqrt(sum(p * p for p in parts.values()) * clusters / (clusters - 1))
+
+    for arm in arms:
+        searched = {id(row): float(row["asked"][arm][0] == row["chosen"]) for row in large}
+        left = {id(row): float(row["asked"][arm][0] != row["first"]) for row in large}
+        moved = {id(row): float(row["asked"][arm][0] != row["first"]) for row in kept}
+        share, share_error = clustered([(row["game"], searched[id(row)]) for row in large])
+        gone, gone_error = clustered([(row["game"], left[id(row)]) for row in large])
+        plain, plain_error = clustered([(row["game"], moved[id(row)]) for row in kept])
+        means: dict[Any, float] = {}
+        for place in shares:
+            some = [moved[id(row)] for row in kept if band(row) == place]
+            means[place] = sum(some) / len(some)
+        weighed = sum(shares[place] * means[place] for place in shares)
+        # The search's answer less the kept as they are: the large mistakes one group, the kept
+        # another, taken away.
+        less_plain = share - plain
+        less_plain_error = apart(
+            {id(row): "large" for row in large} | {id(row): "kept" for row in kept},
+            searched | moved,
+            {"large": share, "kept": plain},
+            {"large": (1.0, len(large)), "kept": (-1.0, len(kept))},
+        )
+        # Weighed: each band of the kept its own group, at the large mistakes' share of it.
+        less_weighed = share - weighed
+        less_weighed_error = apart(
+            {id(row): "large" for row in large}
+            | {id(row): band(row) for row in kept if band(row) in shares},
+            searched | moved,
+            {"large": share, **means},
+            {"large": (1.0, len(large))}
+            | {place: (-shares[place], kept_in[place]) for place in shares},
+        )
+
+        def z(value: float, error: float) -> str:
+            ok = error and math.isfinite(error) and error > 0
+            return f"{value / error:+.1f} s.e." if ok else "nan s.e."
+
+        towards = f"{100 * share / gone:.1f}%" if gone else "none"
+        print(f"  {arm}")
+        print(
+            f"    at the large mistakes, the search's answer     {100 * share:6.2f} ± {100 * share_error:4.2f}"
+        )
+        print(
+            f"    at the large mistakes, another than the start's {100 * gone:5.2f} ± "
+            f"{100 * gone_error:4.2f} (the search's answer at {towards} of them)"
+        )
+        print(
+            f"    kept, another than the start's                 {100 * plain:6.2f} ± {100 * plain_error:4.2f}"
+        )
+        print(f"    kept, weighed to the large mistakes' sureness  {100 * weighed:6.2f}")
+        print(
+            f"    the search's answer less the kept weighed      {100 * less_weighed:+6.2f} ± "
+            f"{100 * less_weighed_error:4.2f} ({z(less_weighed, less_weighed_error)})"
+        )
+        print(
+            f"    the search's answer less the kept as they are  {100 * less_plain:+6.2f} ± "
+            f"{100 * less_plain_error:4.2f} ({z(less_plain, less_plain_error)})"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -525,6 +648,17 @@ def main() -> None:
         default=[],
         help="the output of another search's mistakes, pooled, each game its own",
     )
+    aimed = commands.add_parser("directed")
+    aimed.add_argument("found", type=Path)
+    aimed.add_argument("arms", nargs="+", help="labels of the networks asked")
+    aimed.add_argument("--bar", type=float, default=10.0)
+    aimed.add_argument(
+        "--also",
+        type=Path,
+        action="append",
+        default=[],
+        help="the output of another search's mistakes, pooled, each game its own",
+    )
     args = parser.parse_args()
     if args.command == "start":
         start(args.source, args.target, args.version)
@@ -532,6 +666,8 @@ def main() -> None:
         pace(args.rings, args.control, args.after, args.skip, args.until)
     elif args.command == "mistakes":
         mistakes(args)
+    elif args.command == "directed":
+        directed([args.found, *args.also], args.arms, args.bar)
     else:
         mistakes_told([args.found, *args.also], args.pairs, args.bar)
 

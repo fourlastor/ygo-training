@@ -215,6 +215,10 @@ smaller effect needs runs of more seeds.
      29.4% against 26.4%): their pairings' patience, as gen 2's; at the search's commonest
      correction, activating where the network passed, less. Against the network they win about
      as much as its search, by other answers.
+   - Whether an exploiter started from the network itself finds the holes its search finds,
+     agreed on 2026-12-21 ([its record](../experiments/2026-12-21-exploiters-from-the-network.md)):
+     twelve exploiters from seed B at 16,000, of seed B and of another run, read at 60 and 240
+     updates at the same searches' decisions.
 6. **Exploring what the network is sure against.**
    - The network search found four fifths of its gain behind answers the network gives
      under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Its forms:

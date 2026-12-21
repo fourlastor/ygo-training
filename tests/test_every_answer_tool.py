@@ -4,6 +4,7 @@ checkpoint, made in another folder by hard links, its past selves its own learne
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -142,3 +143,50 @@ def test_searches_told_pooled_each_game_its_own(tmp_path):
     assert "50.00 ± 50.00" in told and "inf" not in told
     assert "Pass -> Activate (2)" in pooled
     assert "Chain: Activate Mirror Force (2)" in pooled
+
+
+def test_departures_weighed_to_the_large_mistakes_sureness(tmp_path):
+    """`directed` (experiments/2026-12-21-exploiters-from-the-network.md): an arm's departures from
+    the start at the decisions the search kept are weighed, band by band of the start's chance of
+    its first choice, as the large mistakes lie, a large mistake in a band without a kept
+    decision left out of the weighing; the differences' errors by game."""
+
+    def row(game: int, chosen: int, first: int, sure: float, arm: int) -> dict:
+        return {
+            "game": game,
+            "chosen": chosen,
+            "first": first,
+            "lead": 0.2 if chosen != first else None,
+            "asked": {"start": [first, 0.1, sure, 0.0], "arm": [arm, 0.5, 0.5, 0.0]},
+        }
+
+    rows = [
+        # Large mistakes: two at an even chance, one the search's answer; one at 0.05, alone.
+        row(0, 1, 0, 0.5, 1),
+        row(1, 1, 0, 0.5, 0),
+        row(2, 1, 0, 0.05, 1),
+        # Kept: at an even chance one of two left; at 0.9995 neither.
+        row(0, 2, 2, 0.5, 3),
+        row(1, 2, 2, 0.5, 2),
+        row(2, 2, 2, 0.9995, 2),
+        row(0, 2, 2, 0.9995, 2),
+    ]
+    path = tmp_path / "mistakes.json"
+    path.write_text(json.dumps({"decisions": rows}))
+    told = subprocess.run(
+        [sys.executable, str(ROOT / "tools" / "every_answer.py"), "directed", str(path), "arm"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    told = " ".join(told.split())
+    assert "1 large mistakes in bands without a kept decision" in told
+    assert "at the large mistakes, the search's answer 66.67 ± 33.33" in told
+    assert "another than the start's 66.67 ± 33.33 (the search's answer at 100.0% of them)" in told
+    assert "kept, another than the start's 25.00 ± 18.75" in told
+    assert "kept, weighed to the large mistakes' sureness 50.00" in told
+    # Each game's parts: the large mistakes' about 2/3 over 3, the kept of the even band's about
+    # 1/2 over 2, taken away: -5/36, 1/36 and 4/36; the root of their squares' sum times 3/2.
+    assert f"+16.67 ± {100 * math.sqrt(42 / 1296 * 1.5):4.2f}" in told
+    assert "+41.67 ± 28.94" in told
+    assert "inf" not in told and "nan" not in told
