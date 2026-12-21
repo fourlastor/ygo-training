@@ -208,6 +208,13 @@ smaller effect needs runs of more seeds.
    - Agreed on 2026-12-01 as a change for gen 3, not gen 2.
    - Exploiters by pairing grow as the square of the decks. Which exploiters, and how
      many, is the design's question.
+   - Whether an exploiter finds the holes the network's own search finds, read on 2026-12-21
+     ([its record](../experiments/2026-12-19-exploiters-and-the-search.md)): not those. At the
+     search's large mistakes, exploiters of seed B at 16,000, of seed B at 4,000 and of another
+     run take its answers alike, a little more than batch seven, their start (29.1%, 27.5% and
+     29.4% against 26.4%): their pairings' patience, as gen 2's; at the search's commonest
+     correction, activating where the network passed, less. Against the network they win about
+     as much as its search, by other answers.
 6. **Exploring what the network is sure against.**
    - The network search found four fifths of its gain behind answers the network gives
      under 5% ([2026-11-29](../experiments/2026-11-29-network-search.md)). Its forms:
