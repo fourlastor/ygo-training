@@ -2,11 +2,11 @@
 
 **Status:** FUTURE
 
-**Proposed:** 2026-12-21, not agreed. Noted in gen 3's candidates on 2026-12-20 (item 1), where it
-waited for [the search-taught start](2026-12-19-search-taught-start.md), read on 2026-12-21: it
-does not pay.
+**Proposed and agreed:** 2026-12-21, its arms on the development machine. Noted in gen 3's
+candidates on 2026-12-20 (item 1), where it waited for
+[the search-taught start](2026-12-19-search-taught-start.md), read on 2026-12-21: it does not pay.
 
-**Last updated:** 2026-12-21 (proposed; what has to be built found)
+**Last updated:** 2026-12-21 (agreed; the critic built for a ring and duels in flight, tried)
 
 The question: on gen 3's recipe with the changes it takes (the kept view, a row each, an
 answer's members and effects), does a network whose cards attend, trained with a critic that
@@ -30,25 +30,29 @@ sees the hidden cards, play better at 16,000 updates than the same network witho
   [2026-12-17](2026-12-17-kept-cards-and-belief-head.md)): one card among up to 160 in a mean,
   which cards that attend may read better.
 
-## What has to be built first
+## Built (2026-12-21)
 
-Found writing this record: the critic does not go with gen 3's recipe as it stands. The
-configuration refuses a critic in a ring (a ring hands on the network alone) and with duels in
-flight (the critic reads an update's games played to their end), and the recipe's runs are a
-ring of four with 1,040 duels in flight.
+Found writing this record: the configuration refused a critic in a ring (a ring handed on the
+network alone) and with duels in flight (the critic read an update's games played to their end),
+and the recipe's runs are a ring of four with 1,040 duels in flight. Both now go with it.
 
-- **In a ring**, the critic and its optimizer handed on with the network after each run's
-  update, as the head that guesses the hidden cards is (`Ring.after`), and kept beside each
-  checkpoint as now.
-- **With duels in flight**, the critic's value at each transaction of an update, from both
-  packings, a duel the update cuts valued at its cut as the value head's is; the critic taught
-  at its drawn positions of each seat once their duel ends, those of a duel begun in an earlier
-  update kept until then.
-- **The arms** in `experiments/commands/from-nothing-arms.sh`: `taken` and `taken-sighted`.
-- **Tried** at tiny scale (the critic handed on, a ring continued, a duel cut by an update taught
-  once it ends), and **its cost read on a card** before it runs, both arms 30 updates a run of a
-  ring from nothing on the recipe, the first five of each run dropped, as attention's was: the
-  critic reads every decision of an update through two networks of the policy's shape without a
+- **With duels in flight** a duel is handed over whole once it ends, as before; its decisions are
+  now kept whole beside until then (`pool.Stream` with `whole`, and the next `critic_deck` cards
+  of each Deck), so that the critic values and is taught a streamed update's duels as it does
+  an update's games played to their end. With a critic and without, the duels are the same
+  (`tests/test_critic.py`). A run that can keep duels in flight keeps them with a critic too,
+  where it names no number of its own (`train --duels-in-flight`).
+- **In a ring** the critic and its optimizer are handed on with the network after each run's
+  pass, as the head that guesses the hidden cards is (`PpoTrainer._beside_ring`), and kept
+  beside each checkpoint as before. A run tells the critic's values before its turn, by the
+  critic as it last handed it on, as its duels were played by the network as it last handed it
+  on; it teaches the learner's critic in its turn, taken from the pass before. Tried on a ring
+  of two with duels in flight: every pass took the critic the pass before it left, and the
+  learner's critic made the steps of all four passes, both runs' (`tests/test_critic.py`).
+- **The arms** `taken` and `taken-sighted` in `experiments/commands/from-nothing-arms.sh`.
+- **Its cost read on the card** before the arms run: both arms 30 updates a run of a ring from
+  nothing on the recipe, the first five of each run dropped, as attention's was. The critic
+  reads every decision of an update through two networks of the policy's shape without a
   gradient, and is taught at its positions through both; attention's pass took 1.45 to 1.50
   times the plain one's. Should `taken-sighted` take more than twice `taken`'s time an update,
   the design comes back for a decision before anything runs.
@@ -68,7 +72,8 @@ entropy arm's, 16,000 updates of the learner in a ring of four, measured as the 
   as the offline cap's whole view and the critic of 2026-10-22; its 8 positions and its rate of
   3e-4 by default).
 
-The two at once, one on each machine: the CUDA machine holds one ring of four.
+On the development machine, agreed so: at once or one after the other, as the memory the cost's
+reading shows allows.
 
 ## Readings, fixed before it runs
 

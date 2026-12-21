@@ -301,6 +301,10 @@ def test_a_run_on_a_card_keeps_the_duels_in_flight_of_fast():
     args = parser().parse_args([*line, "--pool-threads", "24"])
     run_defaults(args)
     assert args.pool_slots == 44
+    # A critic keeps them whole beside until each duel ends (`pool.Stream`).
+    args = parser().parse_args([*line, "--pool-threads", "20", "--critic"])
+    run_defaults(args)
+    assert (args.duels_in_flight, args.minibatch) == (1040, 512)
     # What the command line names stands.
     args = parser().parse_args([*line, "--duels-in-flight", "0", "--minibatch", "128"])
     run_defaults(args)
@@ -312,7 +316,6 @@ def test_a_run_on_a_card_keeps_the_duels_in_flight_of_fast():
     "option",
     [
         ["--eval-every", "5"],
-        ["--critic"],
         ["--card-head"],
         ["--opponent-checkpoint-duels", "4"],
         ["--teacher-imitation-weight", "0.1"],

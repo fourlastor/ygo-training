@@ -754,8 +754,8 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "the next --duels to end, each trained on once (needs --rollout-estimates kept); "
             "0 plays every update's games to their end. Where it is not given: on a card, "
             f"{IN_FLIGHT_UPDATES} times --duels for a run whose updates can keep them (of PPO "
-            "from its start, not evaluated as it goes, --eval-every 0, with no critic, card "
-            "head, held checkpoint's duels or teacher), the pool's slots raised to hold them "
+            "from its start, not evaluated as it goes, --eval-every 0, with no card head, "
+            "held checkpoint's duels or teacher), the pool's slots raised to hold them "
             "where they do not; 0 "
             "otherwise; or what a run that goes on began with"
         ),
@@ -946,8 +946,8 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help=(
             "measure the advantages of an update of PPO against a critic that sees the hidden "
             "cards, in training only (ygo_training/critic.py), begun as the value head and kept "
-            "beside each checkpoint; the head is still taught its own return, and nothing that "
-            "plays holds the critic"
+            "beside each checkpoint, handed on with the network in a ring; the head is still "
+            "taught its own return, and nothing that plays holds the critic"
         ),
     )
     parser.add_argument(

@@ -228,13 +228,12 @@ def _teachers(named: list[str] | None) -> dict[str, Any]:
 def _keeps_duels_in_flight(args: argparse.Namespace) -> bool:
     """Whether a run's updates can keep duels in flight (`TrainerConfig`) as
     `fast` did: they are of PPO from the run's start, it is not evaluated as
-    it goes, its estimates are kept, and its duels have no critic, card head,
-    held checkpoint or teacher. A copy keeps the protocol's settings."""
+    it goes, its estimates are kept, and its duels have no card head, held
+    checkpoint or teacher. A copy keeps the protocol's settings."""
     return (
         not args.imitation_only_updates
         and not args.eval_every
         and args.rollout_estimates == "kept"
-        and not args.critic
         and not args.card_head
         and not args.opponent_checkpoint_duels
         and not args.teacher_imitation_weight

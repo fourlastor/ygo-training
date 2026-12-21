@@ -103,10 +103,10 @@ smaller effect needs runs of more seeds.
      answer's members and effects); only should it pay, the two read apart. The kept view
      adds a reason: its arm makes little yet of what it keeps (its first choice another at
      2.3% where the kept identities are hidden), one card among up to 160 in a mean.
-     Proposed as a record on 2026-12-21, not agreed
+     Agreed on 2026-12-21
      ([its record](../experiments/2026-12-21-attention-with-sighted-critic.md)): `taken` and
-     `taken-sighted` from seed B's network to 16,000; the critic must first be built for a ring
-     and for duels in flight, which the recipe has and the configuration refuses.
+     `taken-sighted` from seed B's network to 16,000 on the development machine; the critic
+     built for a ring and for duels in flight, which the recipe has.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.

@@ -469,7 +469,10 @@ class TrainerConfig:
     # taught its own return.  It sees the next `critic_deck` cards of each
     # Deck as well.  After each update's games it is taught the results of
     # `critic_positions` of each seat's transactions a duel, drawn at random,
-    # in one pass of minibatches at `critic_learning_rate`.
+    # in one pass of minibatches at `critic_learning_rate`.  With duels in
+    # flight, a duel's decisions are kept whole beside until it ends; in a
+    # ring, the critic is handed on with the network and taught in a run's
+    # turn (experiments/2026-12-21-attention-with-sighted-critic.md).
     critic: bool = False
     critic_deck: int = 0
     critic_positions: int = 8
@@ -926,10 +929,9 @@ class TrainerConfig:
         if self.critic_deck and not self.critic:
             raise ValueError("critic_deck is what a critic sees: it requires the critic")
         if self.critic:
-            # Its games are an update's whole, and the cards it reads count
-            # for nothing a model hides.
-            if self.duels_in_flight:
-                raise ValueError("a critic reads an update's games played to their end")
+            # The cards it reads count for nothing a model hides.  Duels in
+            # flight are each handed over whole once ended, their decisions
+            # kept whole beside until then (`pool.Stream`).
             if self.imitation_only_updates or self.teacher_imitation_weight:
                 raise ValueError("a critic gives the credit of updates of PPO alone")
             if self.hide_identities:
@@ -965,9 +967,12 @@ class TrainerConfig:
             if self.ring_wait <= 0.0:
                 raise ValueError("ring_wait must be positive")
             # What else learns has an optimizer of its own, which no run hands
-            # on: but the head that guesses the hidden cards (`Ring.after`).
-            if self.critic or self.card_head:
-                raise ValueError("a ring hands on the network alone: no critic, no card head")
+            # on: but the critic that sees the hidden cards and the head that
+            # guesses them (`Ring.after`).
+            if self.card_head:
+                raise ValueError(
+                    "a ring hands on the network, its critic and its belief head: no card head"
+                )
         elif self.ring_replica or self.ring_dir or self.ring_ahead:
             raise ValueError("ring_replica, ring_dir and ring_ahead are of a ring: ring_of")
         if self.card_head_weight < 0.0:

@@ -1227,7 +1227,10 @@ class Stream:
     `sampled_games`, and ``frozen`` has the networks a duel's decisions are
     held to play them as it does there.  With ``hidden`` the other player's
     cards each decision kept does not show are told beside it
-    (`DuelPool.hidden`), which does not change the duels.
+    (`DuelPool.hidden`), and with ``whole`` each is kept with nothing hidden
+    as well, the next ``whole_deck`` cards of each Deck with it
+    (`DuelPool.batch(whole=True)`, for a critic that sees the hidden cards):
+    neither changes the duels.
     """
 
     def __init__(
@@ -1246,6 +1249,8 @@ class Stream:
         past_selves: Any = None,
         branch_share: float = 0.0,
         hidden: bool = False,
+        whole: bool = False,
+        whole_deck: int = 0,
     ) -> None:
         if branch_share > 0.0 and (floor > 0.0 or frozen is not None):
             raise ValueError("a branched decision's answers are drawn by the networks seated")
@@ -1260,8 +1265,11 @@ class Stream:
         self.opponent = opponent
         self.past_selves = past_selves
         # The other player's cards each decision kept does not show, told
-        # beside it (`DuelPool.hidden`).
+        # beside it (`DuelPool.hidden`); and each decision with nothing
+        # hidden, the next cards of each Deck with it (`DuelPool.batch`).
         self.hidden = hidden
+        self.whole = whole
+        self.whole_deck = whole_deck
         self.floor = floor
         self.frozen = frozen
         # Each duel's count of a past self's decisions (`_held_answers`).
@@ -1319,6 +1327,8 @@ class Stream:
                     self.limit,
                     held=self.opponent,
                     hidden=self.hidden,
+                    whole=self.whole,
+                    whole_deck=self.whole_deck,
                 ),
                 keep=True,
                 about=[

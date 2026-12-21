@@ -156,8 +156,10 @@ def test_a_ring_s_settings_go_together():
         TrainerConfig(ring_of=2, ring_replica=2, ring_dir="/dev/shm/ring")
     with pytest.raises(ValueError, match="ring_dir"):
         TrainerConfig(ring_of=2)
-    with pytest.raises(ValueError, match="critic"):
-        TrainerConfig(ring_of=2, ring_dir="/dev/shm/ring", critic=True)
+    # A ring hands on the critic with the network, as it does not a card head.
+    TrainerConfig(ring_of=2, ring_dir="/dev/shm/ring", critic=True)
+    with pytest.raises(ValueError, match="no card head"):
+        TrainerConfig(ring_of=2, ring_dir="/dev/shm/ring", card_head=True)
     with pytest.raises(ValueError, match="ring_of"):
         TrainerConfig(ring_ahead=True)
 

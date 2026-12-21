@@ -31,6 +31,16 @@
 #              (`train --belief-head --belief-head-weight BELIEF_WEIGHT`), the weight
 #              experiments/commands/belief-probe.sh fixed
 #
+# and the changes gen 3 takes, with and without attention and the critic that sees the hidden
+# cards (experiments/2026-12-21-attention-with-sighted-critic.md):
+#
+#   taken          a row each, an answer's members and effects, the kept view, together
+#                  (`train --card-rows cards --member-values levels --effect-index kinds
+#                  --seat-view kept`, format 20)
+#   taken-sighted  the same, its cards attending (`--board-representation attended-mean`) and a
+#                  critic in training only that sees the hidden cards and the next five of each
+#                  Deck (`--critic --critic-deck 5`), handed on in the ring with the network
+#
 # PARTS names what is made, as from-nothing.sh's do, part by part: the run of every arm at
 # once on the card, through one MPS server (experiments/commands/at-once.sh), each begun
 # STAGGER seconds after the one before it, so that their first updates, which ready each
@@ -53,7 +63,7 @@
 #   ARMS=kept ENTROPY=0.03 LAST=4000 PARTS=run HOURS=2.5 bash experiments/commands/from-nothing-arms.sh
 #   ARMS=belief BELIEF_WEIGHT=0.1 ENTROPY=0.03 PARTS=run HOURS=3 bash experiments/commands/from-nothing-arms.sh
 set -euo pipefail
-ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept and belief}
+ARMS=${ARMS:?ARMS names the arms, of 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept, belief, taken and taken-sighted}
 BELIEF_WEIGHT=${BELIEF_WEIGHT:-}
 PARTS=${PARTS:-run measure exploit report}
 SEED=${SEED:-2016}
@@ -72,7 +82,7 @@ here=$(dirname "${BASH_SOURCE[0]}")
 arms=()
 for arm in $ARMS; do
   case $arm in
-    16m | rows | 16m-rows | answers | adamw | attention | kept) arms+=("$arm") ;;
+    16m | rows | 16m-rows | answers | adamw | attention | kept | taken | taken-sighted) arms+=("$arm") ;;
     belief)
       if [ -z "$BELIEF_WEIGHT" ]; then
         echo "The belief arm gives the network its head's gradient at BELIEF_WEIGHT, the probe's" >&2
@@ -88,11 +98,15 @@ for arm in $ARMS; do
       arms+=("$arm")
       ;;
     *)
-      echo "An arm is 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept or belief, not $arm" >&2
+      echo "An arm is 16m, rows, 16m-rows, answers, adamw, clip-NORM, attention, kept, belief, taken" \
+        "or taken-sighted, not $arm" >&2
       exit 1
       ;;
   esac
 done
+
+# The changes gen 3 takes, together.
+taken="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
 
 # network ARM: the options of `train` that make its network, and the recipe's bonus.
 network() {
@@ -107,6 +121,8 @@ network() {
     attention) options="--board-representation attended-mean" ;;
     kept) options="--seat-view kept" ;;
     belief) options="--belief-head --belief-head-weight $BELIEF_WEIGHT" ;;
+    taken) options="$taken" ;;
+    taken-sighted) options="$taken --board-representation attended-mean --critic --critic-deck 5" ;;
   esac
   echo "$options${ENTROPY:+ --entropy-coefficient $ENTROPY}"
 }

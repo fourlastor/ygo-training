@@ -666,10 +666,15 @@ class PpoTrainer(Trainer):
             return sorted({code for name in names for code in environment.decklist(name)})
 
     def _beside_ring(self) -> list[tuple[str, torch.nn.Module, torch.optim.Optimizer]]:
-        """What a ring hands on beside the network (`ring.Beside`)."""
-        if self.belief_head is None or self.belief_head_optimizer is None:
-            return []
-        return [("belief-head", self.belief_head, self.belief_head_optimizer)]
+        """What a ring hands on beside the network (`ring.Beside`): the
+        critic that sees the hidden cards and the head that guesses them,
+        where the run has them."""
+        beside: list[tuple[str, torch.nn.Module, torch.optim.Optimizer]] = []
+        if self.critic is not None and self.critic_optimizer is not None:
+            beside.append(("critic", self.critic, self.critic_optimizer))
+        if self.belief_head is not None and self.belief_head_optimizer is not None:
+            beside.append(("belief-head", self.belief_head, self.belief_head_optimizer))
+        return beside
 
     def _kept_taught(self, rows: list[int]) -> dict[str, torch.Tensor]:
         """Decisions kept in the pool as `_kept` gives them, with what a head
@@ -704,8 +709,22 @@ class PpoTrainer(Trainer):
         these games, which the advantages are measured against in the value
         head's place (``critic_value``); then it is taught the results of so
         many of each seat's transactions a duel, drawn for the update, in one
-        pass of minibatches."""
-        assert self.critic is not None and self.critic_optimizer is not None
+        pass of minibatches (`_teach_critic`)."""
+        told, found = self._critic_values(trajectories)
+        taught = self._teach_critic(found, step)
+        told["critic_seconds"] += taught.pop("seconds")
+        return {**told, **taught}
+
+    def _critic_values(
+        self, trajectories: list[dict[str, Any]]
+    ) -> tuple[dict[str, float], list[Any]]:
+        """The critic's value at the first decision of every transaction the
+        update trains on (``critic_value``), by the critic as the run holds
+        it: in a ring, as this run last handed it on, as its duels were
+        played by the network as this run last handed it on.  With what each
+        explains of the results, the critic and the value head, before the
+        critic is taught them."""
+        assert self.critic is not None
         started = time.perf_counter()
         found = transaction_roots(trajectories, self.reward_model)
         self.critic.eval()
@@ -718,6 +737,24 @@ class PpoTrainer(Trainer):
             root.step["critic_value"] = value
         results = [root.result for root in found]
         heads = [float(root.step["value"]) for root in found]
+        explained = self.policy_optimizer._explained_variance
+        return {
+            "critic_transactions": float(len(found)),
+            # Of the update's games before the critic is taught them, what
+            # each explains of the results: the critic, and the value head
+            # at the same decisions.
+            "critic_outcome_explained_variance": explained(results, values),
+            "critic_head_outcome_explained_variance": explained(results, heads),
+            "critic_seconds": time.perf_counter() - started,
+        }, found
+
+    def _teach_critic(self, found: list[Any], step: int) -> dict[str, float]:
+        """The critic taught the results of so many of each seat's
+        transactions a duel among ``found``, drawn for the update ``step``, in
+        one pass of minibatches: in a ring, the learner's critic, which the
+        pass before this run's handed on, in this run's turn."""
+        assert self.critic is not None and self.critic_optimizer is not None
+        started = time.perf_counter()
         generator = random.Random(
             (int(self.config.seed) * 1_000_003 + int(step) * 10_007) ^ 0x43524954
         )
@@ -737,17 +774,10 @@ class PpoTrainer(Trainer):
             torch.nn.utils.clip_grad_norm_(self.critic.parameters(), 1.0)
             self.critic_optimizer.step()
             losses.append(loss.detach())
-        explained = self.policy_optimizer._explained_variance
         return {
-            "critic_transactions": float(len(found)),
             "critic_positions": float(len(taught)),
-            # Of the update's games before the critic is taught them, what
-            # each explains of the results: the critic, and the value head
-            # at the same decisions.
-            "critic_outcome_explained_variance": explained(results, values),
-            "critic_head_outcome_explained_variance": explained(results, heads),
             "critic_loss": float(torch.stack(losses).mean()) if losses else 0.0,
-            "critic_seconds": time.perf_counter() - started,
+            "seconds": time.perf_counter() - started,
         }
 
     def _pool(self) -> DuelPool:
@@ -873,7 +903,9 @@ class PpoTrainer(Trainer):
                     step["teacher"] = False
             for place, answer in game_found.corrections.items():
                 if int(steps[place]["player"]) != game_found.learner_player:
-                    raise ValueError(f"{named}: its correction at {place} is not its searched seat's")
+                    raise ValueError(
+                        f"{named}: its correction at {place} is not its searched seat's"
+                    )
                 steps[place]["searched_answer"] = int(answer)
             trajectory["searched"] = True
         return trajectories, asked
@@ -992,6 +1024,8 @@ class PpoTrainer(Trainer):
                 past_selves=self.past_selves,
                 branch_share=self.config.branch_share,
                 hidden=self.config.belief_head,
+                whole=self.config.critic,
+                whole_deck=self.config.critic_deck,
             )
         ahead = self.config.duels_in_flight // self.config.duels - 1
         model = self.model if self._playing_with is None else self._playing_with
@@ -1397,8 +1431,15 @@ class PpoTrainer(Trainer):
         has_teacher_steps = any(
             sample.get("teacher") for trajectory in trajectories for sample in trajectory["steps"]
         )
+        # In a ring the critic's values are told before the run's turn and it
+        # is taught in it, the learner's critic, as the network is.
+        critic_found: list[Any] | None = None
         if self.critic is not None and not has_teacher_steps:
-            metrics.update(self._credit(trajectories, step))
+            if self.ring is None:
+                metrics.update(self._credit(trajectories, step))
+            else:
+                told, critic_found = self._critic_values(trajectories)
+                metrics.update(told)
         if ahead and self.config.overlap:
             metrics.update(self._begin_ahead())
         if self.ring is not None:
@@ -1409,6 +1450,10 @@ class PpoTrainer(Trainer):
                 metrics["ring_prepare_seconds"] = time.perf_counter() - prepare_started
             # The pass begins where the learner's last one ended, another run's.
             metrics.update(self.ring.before(self.model, self.optimizer, self._beside_ring()))
+            if critic_found is not None:
+                taught = self._teach_critic(critic_found, step)
+                metrics["critic_seconds"] += taught.pop("seconds")
+                metrics.update(taught)
         update_started = time.perf_counter()
         self.policy_optimizer.begin_update(step)
         with record_function(PASS):

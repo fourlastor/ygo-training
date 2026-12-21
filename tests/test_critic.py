@@ -4,6 +4,7 @@ both packings of the network's decisions, and apart from the policy."""
 from __future__ import annotations
 
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,7 @@ import numpy as np
 import pytest
 import torch
 
+from ygo_training.checkpoints import beside
 from ygo_training.config import TrainerConfig
 from ygo_training.critic import SightedCritic, transaction_roots
 from ygo_training.environment import library_path
@@ -159,17 +161,19 @@ def test_where_a_critic_gives_the_credit_the_head_is_still_taught_its_own_return
 def critic_config(**more: Any) -> TrainerConfig:
     """A small run whose games the model plays, against pilots and itself."""
     return TrainerConfig(
-        workers=2,
-        duels=4,
-        device="cpu",
-        seed=21,
-        opponent_decks=["monarch", "gishki"],
-        self_play_duels=2,
-        pool_threads=2,
-        pool_slots=2,
-        minibatch=32,
-        ppo_epochs=1,
-        **more,
+        **{
+            "workers": 2,
+            "duels": 4,
+            "device": "cpu",
+            "seed": 21,
+            "opponent_decks": ["monarch", "gishki"],
+            "self_play_duels": 2,
+            "pool_threads": 2,
+            "pool_slots": 2,
+            "minibatch": 32,
+            "ppo_epochs": 1,
+            **more,
+        }
     )
 
 
@@ -221,6 +225,89 @@ def test_a_critic_leaves_the_games_as_they_are_and_begins_with_the_heads_credit(
             not torch.equal(before, after)
             for before, after in zip(taught, sighted.critic.parameters(), strict=True)
         )
+
+
+def test_a_critic_reads_duels_kept_in_flight_and_leaves_them_as_they_are():
+    """Duels in flight are each handed over whole once ended, their decisions
+    kept whole beside until then: the critic values and is taught them as it
+    is an update's games played to their end, and the duels are the same."""
+    torch.set_num_threads(2)
+    flight = {"duels_in_flight": 8, "rollout_estimates": "kept", "pool_slots": 4}
+    with (
+        PpoTrainer(ROOT, critic_config(critic=True, critic_deck=2, **flight)) as sighted,
+        PpoTrainer(ROOT, critic_config(**flight)) as blind,
+    ):
+        sighted.begin_critic()
+        rows = []
+        for step in (1, 2):
+            first, second = sighted.train_update(None, step), blind.train_update(None, step)
+            assert first["rollout_decision_fingerprint"] == second["rollout_decision_fingerprint"]
+            assert first["critic_transactions"] > 0 and first["critic_loss"] > 0
+            assert "critic_loss" not in second
+            rows.append(first)
+        # Its first update's duels were played by the weights it began as.
+        assert rows[0]["critic_outcome_explained_variance"] == pytest.approx(
+            rows[0]["critic_head_outcome_explained_variance"], abs=1e-4
+        )
+        assert rows[1]["stream_in_flight"] > 0
+
+
+def test_a_ring_of_runs_hands_the_critic_on_from_pass_to_pass(tmp_path):
+    """Two runs that make their passes in turn, as experiments/commands/ring.sh
+    launches them, each with a critic and duels in flight: every pass after the
+    first takes the critic the pass before it left and teaches it in its turn,
+    and the learner keeps it beside its checkpoints."""
+    shared = tmp_path / "shared"
+    common = [
+        sys.executable,
+        "-m",
+        "ygo_training",
+        "train",
+        *["--device", "cpu", "--workers", "2", "--pool-threads", "2", "--pool-slots", "4"],
+        *["--duels", "2", "--duels-in-flight", "4", "--updates", "2", "--ppo-epochs", "1"],
+        *["--minibatch", "16", "--seed", "45", "--opponents", "monarch", "--eval-every", "0"],
+        *["--init-seed", "7", "--critic", "--critic-deck", "2", "--critic-positions", "4"],
+        *["--ring-of", "2"],
+    ]
+    runs = [
+        subprocess.Popen(
+            [
+                *common,
+                "--ring-replica",
+                str(place),
+                "--ring-dir",
+                f"{shared}/",
+                "--training-seed",
+                str(7 + place),
+                "--run",
+                str(tmp_path / f"r{place}"),
+            ],
+            cwd=ROOT,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+        )
+        for place in range(2)
+    ]
+    for run in runs:
+        output, _ = run.communicate(timeout=600)
+        assert run.returncode == 0, output[-3000:]
+    taught = 0
+    for place in range(2):
+        rows = [
+            json.loads(line)
+            for line in (tmp_path / f"r{place}" / "metrics.jsonl").read_text().splitlines()
+            if line.strip()
+        ]
+        assert [int(row["ring_pass"]) for row in rows] == [place, place + 2]
+        assert all(row["critic_loss"] > 0.0 for row in rows)
+        taught += sum(math.ceil(row["critic_positions"] / 16) for row in rows)
+    learner = tmp_path / "r1" / "checkpoints"
+    last = max(learner.glob("model-*.pt"))
+    kept = torch.load(beside(last, "critic"), map_location="cpu", weights_only=False)
+    # The learner's critic made the four passes' steps, every run's.
+    steps = {float(state["step"]) for state in kept["optimizer"]["state"].values()}
+    assert steps == {float(taught)}
 
 
 def test_a_run_with_a_critic_keeps_it_beside_its_checkpoints_and_goes_on_from_it(tmp_path):
