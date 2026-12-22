@@ -5,7 +5,8 @@
 **Agreed:** 2026-12-22, from gen 3's candidates (31), the day it was proposed.
 
 **Last updated:** 2026-12-22 (built and queued, X-Sabers on the CUDA machine and Heralds on the
-development machine, its readings fixed before it runs)
+development machine, its readings fixed before it runs; five readings without a mark added the
+same day, before any champion was made, the search on the champions among them)
 
 The question: trained from nothing by gen 3's recipe on one deck, against the tournament lists,
 does a network come to play that deck better than the network that learns all 613 lists at once,
@@ -91,7 +92,11 @@ and after how many duels?
   `from-nothing.sh`, which now takes a file of pairings (`WEIGHTS`); and the report with the
   readings below, `tools/champion_from_nothing_report.py`. Tried end to end at tiny scale on eight
   lists: a champion stopped and gone on, past selves met with the champion's deck in the learned
-  seat, one continued, every measure and the report.
+  seat, one continued, every measure and the report. The searches, added the same day, are the
+  launcher's `search` and `ask`; `tools/every_answer.py` now asks networks that are shown the cards
+  they remember, as these champions and `taken` are, beside networks that are not, at the same
+  decisions (1,100 of a trial's 1,100 played again, the searched network's first choice the same at
+  each). Read by the new report, the recipe's own searches give the numbers told of them before.
 
 ## Readings, fixed before it runs
 
@@ -135,6 +140,72 @@ five lie about a point apart with one kind of deck): a difference of 3 points is
    quarter of the duels a champion, once that network is made. All four continued begin from the
    one network, whose own luck is in no error here.
 
+## Told beside them, without a mark
+
+Added on 2026-12-22, before any champion was made. None of these decides anything alone: they say
+how large, how soon and of what kind the answers above are. The errors are the games' alone.
+
+6. **How fast.** The update at which a champion passes `taken`'s end (16,000 updates, 8.32 million
+   duels) against the recipe's network, each seed's and the pair's, interpolated between its points
+   and told in duels too. With it, what a champion so long for each of the 60 kinds would cost:
+
+   | Updates each | Duels each | The sixty beside `taken`'s duels | Hours of the CUDA machine |
+   | --- | --- | --- | --- |
+   | 500 | 0.26 million | 1.9 times | 33 |
+   | 1,000 | 0.52 million | 3.8 times | 67 |
+   | 2,000 | 1.04 million | 7.5 times | 134 |
+   | 4,000 | 2.08 million | 15 times | 268 |
+
+7. **How far.** A champion less `taken`'s end at each of its points, against the recipe's network.
+   By its end `taken` has held an X-Saber deck in 2.52 million seats, more than that deck's
+   champion in all its duels (2.21 million, its own and those it met), but a Herald deck in 0.05
+   million. So what the common deck's champion has over that end is not play the network lacked,
+   but what learning the other lists beside it costs; for the rare deck the two come together.
+8. **What the search finds in it.** Networks of every list leave their search some 13 to 15 points
+   a game. If a champion leaves as much, it plays its deck better without mending the mistakes all
+   these networks share, and those do not come of learning many decks at once; if it leaves much
+   less, one deck's duels teach the answers the search finds.
+   - *The searches.* What a network leaves differs by the deck, the opponent and its own strength,
+     so `taken` is searched in the same games: the champions from nothing at 4,000 updates, `taken`
+     at 16,000 and at 4,000, each with the deck on this test's own deals, a game against each of the
+     613 lists, the recipe's network at 32,000 in the other seat, by the screen agreed on
+     2026-12-14. Told: what each wins at its first choice and searched, the lead of the search's
+     answers judged in fresh worlds, its large mistakes a game (ten points or more), those at the
+     chain windows and those where it passed and the search activates; and the champions less
+     `taken`, game by game.
+   - *A stronger network leaves less whatever made it stronger.* The recipe's run left 21.2 points
+     at 2,000 updates and 10.9 at 32,000, going from 64.0% to 78.0% at its first choice and from
+     85.2% to 88.9% searched ([2026-12-19](2026-12-19-recipe-to-32000.md)). So both are told: a
+     champion ahead at its first choice and no better once searched has learned what the search
+     already found; one ahead by as much in both has not.
+   - *Whose mistakes they are.* At the large mistakes of each network searched, what the others
+     would play: the same answer, the search's or a third. The champions, those continued from
+     `taken` itself, and the networks of every list are all asked. It does not rest on a champion's
+     own value, which its own search is made by. To go by, at a network of every list's large
+     mistakes on another deck: another such network makes the same one 75.2% ± 2.3 of the time and
+     plays the search's answer 9.3%; gen 2's champion of that deck 58.9% ± 2.6 and 22.8%
+     ([2026-12-15](2026-12-15-past-selves-first-choice.md)).
+   - *How finely.* Two networks of every list searched on the same 514 deals lay −0.58 ± 2.17 points
+     apart in what the search gained and −0.21 ± 1.31 in the lead judged: a champion that leaves four
+     points less is told apart by the first, one that leaves three less by the second.
+   - *What is known.* It points both ways. A champion of gen 2 left its search as much after sixteen
+     times its training (+8.17 ± 1.87 points at 960 updates, +8.75 ± 1.90 at 15,360,
+     [2026-11-29](2026-11-29-network-search.md)); another's search found 7.7 points, judged, where
+     gen 3's network with the same deck left 12.8
+     ([2026-12-11](2026-12-11-from-nothing-tournament-lists.md)); and exploiters begun from a
+     network of every list played the search's answer at a quarter of its large mistakes after 240
+     updates of one pairing, whether they met that network itself or another
+     ([2026-12-21](2026-12-21-exploiters-from-the-network.md)).
+9. **The common deck and the rare one.** The rare deck's gain less the common deck's, with its
+   error, after as many duels and over `taken`'s end. The networks of every list hold X-Sabers in
+   15% of their seats and Heralds in 0.3%. If the rare deck gains far more, what those networks lack
+   is mostly play of their rare decks, which their own duels shared by kind, or more of them, may
+   mend with no champion.
+10. **Whether it is still rising at 4,000.** Its gain at each doubling of its updates, 500 to 4,000,
+    beside `taken`'s to 16,000, against the recipe's network. A curve gone flat tells a champion's
+    ceiling; one still rising, that the comparison was cut short, and the same champions go on from
+    where they stand (`LAST=8000`, some 4.4 hours each).
+
 ## What it decides
 
 - **Champions pay:** gen 3 goes by champions. Its levers are read on them, attention first, with as
@@ -160,6 +231,12 @@ By `taken`'s pace: on the CUDA machine the ring's four runs make an update each 
 | Heralds from nothing | 2 | 8.7 |
 | Both decks continued | 4 | 4.4 |
 | Measures, some 160 | | 3 |
+| Searches, four a deck, and the others asked at them | 8 | 6 |
 
-About 25 hours of the CUDA machine; with a deck on each machine, its measures with it, some 13 of
-each.
+About 31 hours of the CUDA machine; with a deck on each machine, its measures and its searches with
+it, some 17 of each. A search with either deck plays some 40 million decisions, by 24 games of each
+tried on another network at 4,000 updates: 0.7 hours on the CUDA machine, 0.9 on the development
+machine.
+
+A deck's first champion is searched as soon as it is measured, with `taken` at its end; the second
+champion and `taken` at 4,000 once all else is made.

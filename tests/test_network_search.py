@@ -689,7 +689,7 @@ def test_games_searched_in_seats_that_draw_their_zones_play_again_only_in_such_s
 @needs_the_environment
 @pytest.mark.parametrize("seen", ["kept", "full"])
 def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_was_made_in(
-    seen, monkeypatch
+    seen, monkeypatch, tmp_path
 ) -> None:
     from ygo_training.edopro import describer
     from ygo_training.environment import Environment
@@ -698,7 +698,7 @@ def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_w
     from ygo_training.pool import DuelPool, evaluate_games
 
     monkeypatch.syspath_prepend(str(ROOT / "tools"))
-    from every_answer import positions
+    from every_answer import asked, mistakes, positions, views_asked
 
     model = held = network(3, seen)
     games = [
@@ -736,11 +736,52 @@ def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_w
             scores = scored(model, environment, [view], "cpu")[0][0, :count]
             assert int(scores.argmax()) == decision["first"]
         # A network shown what a pilot is is asked at them only where a pilot placed the cards.
+        plainly = network(5)
         if seen == "full":
             with pytest.raises(SystemExit, match="do not play again in seats shown"):
                 next(positions(environment, found, records, "shown"))
-        else:
-            assert len(list(positions(environment, found, records, "shown"))) == len(decisions)
+            with pytest.raises(ValueError, match="networks trained on different views"):
+                views_asked(model, plainly)
+            return
+        shown = list(positions(environment, found, records, "shown"))
+        assert len(shown) == len(decisions)
+        # Asked in one pass, each network answers what its own seat is shown, as asked alone.
+        order = [decision for decision, _ in again]
+        assert [decision for decision, _ in shown] == order
+        alone = {
+            "start": asked(model, environment, [view for _, view in again], order, "cpu"),
+            "plainly": asked(plainly, environment, [view for _, view in shown], order, "cpu"),
+        }
+    output = tmp_path / "search.json"
+    kept = {**found, "checkpoint": "start.pt", "records": rows}
+    kept["games"] = [
+        {key: end[key] for key in ("index", "opponent", "learner_player")} for end in ends
+    ]
+    tool.write_found(output, kept)
+    made = {"start.pt": model, "plainly.pt": plainly}
+    monkeypatch.setattr(
+        "ygo_training.checkpoints.load_inference_model",
+        lambda path, device: (made[Path(path).name], None),
+    )
+    mistakes(
+        argparse.Namespace(
+            search=output, start=Path("start.pt"), networks=["plainly=plainly.pt"],
+            to=tmp_path / "asked.json", games=None, device="cpu",
+        )
+    )  # fmt: skip
+    told = json.loads((tmp_path / "asked.json").read_text())
+    assert told["unplayed"] == told["start_apart"] == 0
+    assert len(told["decisions"]) == len(decisions)
+    for name, answers in alone.items():
+        # By game and by the decision's place in it, as the search tells them.
+        asked_of = {
+            (int(decision["game"]), int(decision["before"])): answer
+            for decision, answer in zip(order, answers, strict=True)
+        }
+        for row in told["decisions"]:
+            assert row["asked"][name] == pytest.approx(
+                asked_of[row["game"], row["before"]], abs=1e-5
+            )
 
 
 def test_a_searchs_records_are_written_where_asked_or_beside_it(tmp_path) -> None:

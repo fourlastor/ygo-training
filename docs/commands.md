@@ -3392,6 +3392,8 @@ uv run python tools/deck_clusters.py kinds data/decks/tournament-lists-2011 \
   --output data/deck-clusters/tournament-lists-2011.json
 DECKS=tl-00151 bash experiments/commands/champion-from-nothing.sh
 DECKS=tl-00151 SEEDS=2016 PARTS="measure report" bash experiments/commands/champion-from-nothing.sh
+DECKS=tl-00151 SEEDS=2016 SEARCHED_TAKEN=16000 PARTS="search ask report" \
+  bash experiments/commands/champion-from-nothing.sh
 ```
 
 trains one deck alone against the tournament lists, by the recipe of the
@@ -3419,10 +3421,17 @@ network of every list at the same and at its end, five others of its kind
 at both ends, and the other seat, a stronger network playing the deck and
 the network read playing the lists. A network made on another machine is
 read from `BROUGHT` (`NAME-POINT.pt`); one that is in neither place is
-named at the end, and the part fails once all else is measured. `report`
-(`tools/champion_from_nothing_report.py`) takes the readings fixed before
-the runs; its `training` tells how a champion's duels went as it was
-trained, from its ring's rows.
+named at the end, and the part fails once all else is measured. `search`
+searches the champions at their end and the network of every list at
+`SEARCHED_TAKEN` (its 16,000th update and its 4,000th), each playing the
+deck on the measure's own deals, one game against each list
+(`tools/network_search.py --screen`), an hour or so a network; `ask` then
+asks every other network at each decision searched what it would play
+there (`tools/every_answer.py mistakes`), which tells whose mistakes the
+search mends. `report` (`tools/champion_from_nothing_report.py`) takes the
+readings fixed before the runs and those told beside them without a mark;
+its `training` tells how a champion's duels went as it was trained, from
+its ring's rows.
 
 A machine a deck: the decks' folders in
 `analysis/gen-3/champion-from-nothing` are each other's neighbours and

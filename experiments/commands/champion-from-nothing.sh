@@ -31,15 +31,27 @@
 # later measure. A network made on another machine is read from BROUGHT, NAME-POINT.pt; where one
 # is in neither place the part measures all else and then fails, naming it.
 #
+# search. What the search finds in a champion (the record's reading 8, told without a mark): the
+# champions from nothing of SEEDS at LAST and TAKEN's network at each point of SEARCHED_TAKEN, one
+# after the other, each searched with the deck (tools/network_search.py, by the screen agreed on
+# 2026-12-14) on the measure's own deals, a game a list, THIRD in the other seat, into
+# OUT/DECK/NETWORK/POINT/search.json and search.txt. After the measure, which its games at the
+# first choice are held to. A champion not made yet is left for a later search.
+#
+# ask. Whose mistakes those are: at every decision of each of these searches, what the others would
+# play (tools/every_answer.py mistakes), into asked.json beside it: every champion made of the deck,
+# TAKEN's network at TAKEN_LAST and the five other networks of every list there. Asked again where
+# there are more of them to ask.
+#
 # report. tools/champion_from_nothing_report.py over what is measured, the readings fixed before
-# the runs, into OUT/report.txt and OUT/report.json.
+# the runs and those told beside them, into OUT/report.txt and OUT/report.json.
 #
 # Asked to stop (STOP_FILE, a queue's pause), it stops at the end of an update and goes on from
 # there when started again.
 #
 #   DECKS=tl-00151 bash experiments/commands/champion-from-nothing.sh
 set -euo pipefail
-PARTS=${PARTS:-run continued measure report}
+PARTS=${PARTS:-run continued measure search ask report}
 DECKS=${DECKS:?DECKS names the decks, each a list of LISTS}
 SEEDS=${SEEDS:-2016 2020}
 RUNS=${RUNS:-runs/gen-3/champion-from-nothing}
@@ -62,6 +74,7 @@ CONTINUED_POINTS=${CONTINUED_POINTS:-500 1000}
 TAKEN_POINTS=${TAKEN_POINTS:-8000 16000}
 WHOLE=${WHOLE:-1500 4000 16000}
 CONTINUED_WHOLE=${CONTINUED_WHOLE:-1000}
+SEARCHED_TAKEN=${SEARCHED_TAKEN:-16000 4000}
 # The other networks of every list, by name: seed B, and the arms that changed one thing each.
 FROM_NOTHING=${FROM_NOTHING:-runs/gen-3/from-nothing}
 declare -A every=(
@@ -84,6 +97,8 @@ GAMES=${GAMES:-16}
 AT_ONCE=${AT_ONCE:-4}
 MEASURE_THREADS=${MEASURE_THREADS:-8}
 SLOTS=${SLOTS:-28}
+# A trial's: what makes a search a small one, as "--games 2 --most 3".
+SEARCH_TRIAL=${SEARCH_TRIAL:-}
 STOP_FILE=${STOP_FILE:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -91,9 +106,9 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 for part in $PARTS; do
   case $part in
-    run | continued | measure | report) ;;
+    run | continued | measure | search | ask | report) ;;
     *)
-      echo "A part is run, continued, measure or report, not $part" >&2
+      echo "A part is run, continued, measure, search, ask or report, not $part" >&2
       exit 1
       ;;
   esac
@@ -218,6 +233,24 @@ other_seat() {
   fi
 }
 
+# suite_of DECK: the deck's measure, against each of the lists, made where it is not there.
+suite_of() {
+  local suite=$OUT/$1/suite.json
+  mkdir -p "$OUT/$1"
+  if [ ! -f "$suite" ]; then
+    "${python[@]}" tools/deck_clusters.py suite "$KINDS" "$1" --games "$GAMES" \
+      --held-games 0 --output "$suite.part"
+    mv "$suite.part" "$suite"
+  fi
+}
+# every_list NAME POINT: another network of every list, made here or brought.
+every_list() {
+  local network
+  network=$(checkpoint "${every[$1]}" "$2")
+  [ -f "$network" ] || network=$BROUGHT/$1-$2.pt
+  echo "$network"
+}
+
 if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   export YGO_EXTRA_DECKS=$LISTS
   AT_ONCE_STOP=$STOP_FILE
@@ -225,12 +258,7 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   source "$here/at-once.sh"
   for deck in $DECKS; do
     suite=$OUT/$deck/suite.json
-    mkdir -p "$OUT/$deck"
-    if [ ! -f "$suite" ]; then
-      "${python[@]}" tools/deck_clusters.py suite "$KINDS" "$deck" --games "$GAMES" \
-        --held-games 0 --output "$suite.part"
-      mv "$suite.part" "$suite"
-    fi
+    suite_of "$deck"
     for seed in $SEEDS; do
       for way in nothing continued; do
         points=$POINTS
@@ -272,14 +300,99 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     fi
     for name in $EVERY; do
       for point in $LAST $TAKEN_LAST; do
-        network=$(checkpoint "${every[$name]}" "$point")
-        [ -f "$network" ] || network=$BROUGHT/$name-$point.pt
-        read_at "$deck" "$name" "$point" "$network" "$WHOLE"
+        read_at "$deck" "$name" "$point" "$(every_list "$name" "$point")" "$WHOLE"
       done
     done
   done
   all_done
 fi
+
+# searches DECK: each network searched with the deck, a line a network: NAME POINT CHECKPOINT.
+searches() {
+  local seed point
+  for seed in $SEEDS; do
+    echo "nothing-$seed $LAST $(checkpoint "$RUNS/$1/nothing-$seed" "$LAST")"
+  done
+  for point in $SEARCHED_TAKEN; do
+    echo "taken $point $(checkpoint "$TAKEN" "$point")"
+  done
+}
+# searched DECK NAME POINT NETWORK: the network searched with the deck, THIRD in the other seat.
+searched() {
+  local at=$OUT/$1/$2/$3/search measured=$OUT/$1/$2/$3/recipe-32000.json beside=()
+  if [[ "$2" = nothing-* && ! -f "$4" ]]; then
+    echo "$1, $2: $3 updates are not made yet"
+    return 0
+  fi
+  if ! there "$4" || ! there "$THIRD"; then
+    return 0
+  fi
+  mkdir -p "$(dirname "$at")"
+  if [ ! -f "$at.json" ]; then
+    echo "$(date +%H:%M) searching $1, played by $2 at $3"
+    # shellcheck disable=SC2086 # a trial's options, one word each
+    if ! "${python[@]}" tools/network_search.py play "$at.json.part" --checkpoint "$4" \
+      --opponent "$THIRD" --suite "$OUT/$1/suite.json" --seed "$SUITE_SEED" --screen \
+      --threads "$THREADS" --device "$DEVICE" --records "$at.records.jsonl" \
+      $SEARCH_TRIAL > "$at.log" 2>&1; then
+      echo "The search of $at.json failed:" >&2
+      tail -n 20 "$at.log" >&2
+      return 1
+    fi
+    mv "$at.json.part" "$at.json"
+  fi
+  [ ! -f "$measured" ] || beside=(--measured "$measured")
+  "${python[@]}" tools/network_search.py report "$at.json" "${beside[@]}" > "$at.txt"
+  echo "$(date +%H:%M) $at.txt"
+}
+# whose DECK NAME POINT NETWORK: at the decisions of the network's search, the others' answers.
+whose() {
+  local at=$OUT/$1/$2/$3 networks=() way seed end name network
+  [ -f "$at/search.json" ] || return 0
+  for way in nothing continued; do
+    end=$LAST
+    [ "$way" = nothing ] || end=$CONTINUED_LAST
+    for seed in $SEEDS; do
+      network=$(checkpoint "$RUNS/$1/$way-$seed" "$end")
+      [ ! -f "$network" ] || networks+=("$way-$seed=$network")
+    done
+  done
+  network=$(checkpoint "$TAKEN" "$TAKEN_LAST")
+  ! there "$network" || networks+=("taken=$network")
+  for name in $EVERY; do
+    network=$(every_list "$name" "$TAKEN_LAST")
+    ! there "$network" || networks+=("$name=$network")
+  done
+  # The network searched is the start, asked whether each position is its search's.
+  local others=() one
+  for one in "${networks[@]}"; do
+    [ "${one#*=}" = "$4" ] || others+=("$one")
+  done
+  if [ -f "$at/asked.json" ] && [ "$at/asked.json" -nt "$at/search.json" ] \
+    && [ "$(printf '%s\n' "${others[@]}")" = "$(cat "$at/asked.txt")" ]; then
+    return 0
+  fi
+  "${python[@]}" tools/every_answer.py mistakes "$at/search.json" "${others[@]}" --start "$4" \
+    --to "$at/asked.json.part" --device "$DEVICE"
+  mv "$at/asked.json.part" "$at/asked.json"
+  printf '%s\n' "${others[@]}" > "$at/asked.txt"
+  echo "$(date +%H:%M) $at/asked.json"
+}
+for part in search ask; do
+  [[ " $PARTS " == *" $part "* ]] || continue
+  export YGO_EXTRA_DECKS=$LISTS
+  for deck in $DECKS; do
+    suite_of "$deck"
+    while read -r name point network; do
+      asked && break
+      if [ "$part" = search ]; then
+        searched "$deck" "$name" "$point" "$network" < /dev/null
+      else
+        whose "$deck" "$name" "$point" "$network" < /dev/null
+      fi
+    done < <(searches "$deck")
+  done
+done
 
 if [[ " $PARTS " == *" report "* ]] && ! asked; then
   "${python[@]}" tools/champion_from_nothing_report.py report "$OUT" --kinds "$KINDS" \

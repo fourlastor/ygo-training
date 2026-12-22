@@ -1459,6 +1459,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 31. **Champions of the lists: one deck at a time.**
     - Noted on 2026-12-22, to take once the recipe is settled. A first test of it designed, agreed
       and queued the same day ([its record](../experiments/2026-12-22-champion-from-nothing.md)).
+      Beside its marks it tells how soon and how far a champion passes the network of every list,
+      whether the rare deck gains more than the common one, whether either is still rising at its
+      end, and what the search still finds in a champion: as much as in the network of every list,
+      and the mistakes they share do not come of learning many decks at once.
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says

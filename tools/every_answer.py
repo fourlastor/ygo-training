@@ -21,7 +21,9 @@ asked there: its first choice, the chances it gives the search's answer and the 
 choice, and the chance it gives the answers whose scores are 5 or more under its first choice's
 (the threshold's floor). The start is asked too: its first choice must be the search's own at
 every decision, a check that the position is the search's. Each decision keeps its place in its
-game (its ``before``) and its first choice and the search's answer as the search names them.
+game (its ``before``) and its first choice and the search's answer as the search names them. A
+network is asked as its own seat is shown the decision: one shown what a pilot is and one shown what
+its seat keeps too (`train --seat-view kept`) at the same decisions, their games the same.
 
 ``told OUT ARM=CONTROL ... [--also OUT ...]``: each pair read decision by decision, the arm less
 the control, the error from the spread of the search's games: at the large mistakes (the search's
@@ -68,6 +70,7 @@ import shutil
 import statistics
 import sys
 from collections import Counter, defaultdict
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
@@ -231,6 +234,17 @@ def positions(environment: Any, found: dict[str, Any], records: dict[int, Any], 
             yield decision, None
 
 
+def views_asked(*networks: Any) -> list[str]:
+    """The views NETWORKS are asked in at a search's decisions: their one, or a pilot's and what a
+    seat keeps beside it, since a pilot places the cards of both and a game of either plays again
+    as the other's. A network shown all a player can tell places its own (`SeatSetup::full` in
+    crates/ygo-env), and is asked beside networks of its view alone."""
+    from ygo_training.pool import one_view, views_of
+
+    views = sorted(set(views_of(*networks)))
+    return views if set(views) <= {"kept", "shown"} else [one_view(*networks)]
+
+
 def asked(
     model: Any, environment: Any, views: list[Any], decisions: list[Any], device: str
 ) -> list[list[float]]:
@@ -265,7 +279,7 @@ def mistakes(args: argparse.Namespace) -> None:
 
     from ygo_training.checkpoints import load_inference_model
     from ygo_training.environment import Environment
-    from ygo_training.pool import one_view
+    from ygo_training.pool import view_of
 
     found = json.loads(args.search.read_text(encoding="utf8"))
     records = {
@@ -292,12 +306,16 @@ def mistakes(args: argparse.Namespace) -> None:
     ]
     rows: list[dict[str, Any]] = []
     unplayed = 0
-    buffer: list[tuple[dict[str, Any], Any]] = []
+    # A decision and what a seat of each view is shown there.
+    buffer: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
     def flush() -> None:
-        views = [view for _, view in buffer]
         decisions = [decision for decision, _ in buffer]
-        answers = [asked(model, environment, views, decisions, args.device) for model in models]
+        answers = []
+        for model in models:
+            view = view_of(model)
+            shown = [each[view] for _, each in buffer]
+            answers.append(asked(model, environments[view], shown, decisions, args.device))
         for place, decision in enumerate(decisions):
             lead = judged.get(id(decision))
             named = {
@@ -323,12 +341,22 @@ def mistakes(args: argparse.Namespace) -> None:
             )
         buffer.clear()
 
-    with Environment(ROOT) as environment:
-        for decision, view in positions(environment, found, records, one_view(*models)):
-            if view is None:
+    with ExitStack() as opened:
+        environments = {
+            view: opened.enter_context(Environment(ROOT)) for view in views_asked(*models)
+        }
+        # Each game played again once a view, the same decisions in the same order.
+        played = [
+            positions(environment, found, records, view)
+            for view, environment in environments.items()
+        ]
+        for each in zip(*played, strict=True):
+            decision = each[0][0]
+            shown = {view: one for view, (_, one) in zip(environments, each, strict=True)}
+            if any(one is None for one in shown.values()):
                 unplayed += 1
                 continue
-            buffer.append((decision, view))
+            buffer.append((decision, shown))
             if len(buffer) >= 256:
                 flush()
         if buffer:
