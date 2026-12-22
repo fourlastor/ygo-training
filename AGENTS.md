@@ -64,7 +64,10 @@ Current representation invariants:
   tells (`STATUS_DISABLED`; the same `Trail::offered`, decided
   on 2026-10-22: Destructotron under Fiendish Chain, its cost paid each
   time by a Psychic Counter, looped where no position came back); the zone
-  a card goes to is its pilot's choice; a decision with a single answer
+  a card goes to is its pilot's choice, or drawn at random by a seat with
+  the full view, which has no pilot (`Trail::zone`, decided on 2026-12-22;
+  never the first free zone, which would crowd one side of the field); a
+  decision with a single answer
   takes it; and a card is named only from the pool's cards, the policies'
   `data/wc2011.lflist.conf` in the order of their codes
   (`announce::nameable`, decided on 2026-11-12): no deck of the pool holds
@@ -103,6 +106,19 @@ Current representation invariants:
   was. Nothing the seat was not shown enters it, and a second account of
   the same rules holds the two together
   (`crates/ygo-env/src/kept_check.rs`).
+  Or it may be shown all a player can tell of the duel, by the decision of
+  2026-12-22: with the cards its seat keeps, what was done to each card and
+  by it, what was activated this turn, what lies under a monster or holds
+  to it, the words and the counts on a card or a player, what was declared
+  or rolled, and an option or a declaration as what it is, but neither the
+  seat's own remaining Deck nor a known top of a Deck. It is kept from the
+  messages and the refreshes the seat is given, and nothing else (the
+  `Account` of `native/ygo-model-input/seat/src/account.rs`; a setup's
+  `full`), and shown only where a checkpoint says its network was trained
+  on it (`train --seat-view full`, format 21); no pilot sits beside such a
+  seat. The arrays of every other network are what they were. What the
+  account says is held to the engine's own word
+  (`crates/ygo-env/src/told_check.rs`): keep that check.
 - The environment plays the duel `policy-bench` plays. Two pilots seated in it
   reproduce the bench's digest of every question and answer; keep that test.
   A list brought in from outside the pool (`YGO_EXTRA_DECKS`) may carry a
@@ -114,7 +130,8 @@ Current representation invariants:
   transaction is a command and the selections it leads to, until the other
   seat has something to answer, and the optimizer treats it as one action.
   Targets are only ever those the engine offers.
-- Zone numbers do not reach the trainer. Battle position does: face-up
+- Zone numbers do not reach the trainer: a place in the full view's arrays
+  is a row among the decision's cards. Battle position does: face-up
   Attack, face-up Defense and face-down determine the relevant statistic.
 - A card is shown with its current ATK and DEF, each with its own scaling,
   beside its printed data. One encoder of a card where it lies serves the

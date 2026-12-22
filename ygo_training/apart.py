@@ -146,21 +146,30 @@ def planned(arrays: dict[str, Any]) -> list[np.ndarray] | None:
 
 
 def trimmed(
-    arrays: dict[str, Any], answers: int | None = None, members: int | None = None
+    arrays: dict[str, Any],
+    answers: int | None = None,
+    members: int | None = None,
+    named: int | None = None,
 ) -> dict[str, Any]:
     """A batch's arrays padded no further than its own decisions reach: its
     answers to the most any of them offers, and their members likewise (from
-    its masks where not given)."""
+    its masks where not given); and the cards named by their code alone, which
+    a decision whose seat is shown all a player can tell gives beside its
+    answers, as many as those answers where it names a card."""
     if answers is None:
         answers = int(np.asarray(arrays["action_mask"]).sum(1).max(initial=0))
     if members is None:
         members = int(np.asarray(arrays["action_member_mask"]).sum(-1).max(initial=0))
+    if named is None and "named_lengths" in arrays:
+        named = int(np.asarray(arrays["named_lengths"]).max(initial=0))
     cut: dict[str, Any] = {}
     for name, array in arrays.items():
         if name.startswith("action_member_"):
             cut[name] = array[:, :answers, :members]
         elif name.startswith("action_"):
             cut[name] = array[:, :answers]
+        elif name.startswith("named_") and name != "named_lengths":
+            cut[name] = array[:, : max(named or 0, 1)]
         else:
             cut[name] = array
     return cut
@@ -236,6 +245,7 @@ def called(
     found = plan(answers, members, (width, given["action_member_mask"].shape[2]))
     if found is None:
         return function(given)
+    named = given["named_lengths"].cpu().numpy() if "named_lengths" in given else None
     made: list[Any] | None = None
     for rows in found:
         index = copies.moved(torch.from_numpy(rows), mask.device)
@@ -246,6 +256,7 @@ def called(
             },
             int(answers[rows].max(initial=0)),
             int(members[rows].max(initial=0)),
+            None if named is None else int(named[rows].max(initial=0)),
         )
         some = function(part)
         if made is None:

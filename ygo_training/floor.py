@@ -55,27 +55,27 @@ def coins(arrays: dict[str, np.ndarray], seeds: list[int], floor: float) -> tupl
     return np.asarray(rows, dtype=np.int64), len(covered)
 
 
+def _card(arrays: dict[str, np.ndarray], part: str, at: tuple[int, ...]) -> tuple[int, ...]:
+    """The code, the controller and the location of the card that ``part`` of the input names
+    at ``at``, its decision's row first: given there, or at its place where the decision's seat
+    is shown all a player can tell (`schema.TOLD_ARRAY_SCHEMA`)."""
+    place = int(arrays[f"{part}_place"][at]) if f"{part}_place" in arrays else 0
+    if place > 0:
+        part, at = "state", (at[0], place - 1)
+    elif place < 0:
+        part, at = "named", (at[0], -place - 1)
+    return tuple(int(arrays[f"{part}_{name}"][at]) for name in ("card", "controller", "location"))
+
+
 def signature(arrays: dict[str, np.ndarray], row: int, answer: int) -> tuple[Any, ...]:
     """What tells two answers of a decision apart: two copies of a card where they lie alike,
     or two cards the seat cannot see, are one answer (as `edopro_review.alike` reads a view)."""
     numbers = arrays["action_scalars"][row, answer]
     cards = []
     if numbers[_HAS_CARD] > 0:
-        cards.append(
-            (
-                int(arrays["action_card"][row, answer]),
-                int(arrays["action_controller"][row, answer]),
-                int(arrays["action_location"][row, answer]),
-            )
-        )
+        cards.append(_card(arrays, "action", (row, answer)))
     for member in np.flatnonzero(arrays["action_member_mask"][row, answer]).tolist():
-        cards.append(
-            (
-                int(arrays["action_member_card"][row, answer, member]),
-                int(arrays["action_member_controller"][row, answer, member]),
-                int(arrays["action_member_location"][row, answer, member]),
-            )
-        )
+        cards.append(_card(arrays, "action_member", (row, answer, member)))
     return (
         int(arrays["action_kind"][row, answer]),
         float(numbers[_EFFECT]),

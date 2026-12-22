@@ -5,8 +5,9 @@ The library joins a room hosted in EDOPro with the client of
 (``crates/ygo-env/src/edopro.rs``).  A decision comes as an episode gives
 it, and is packed by the library and answered here as an evaluation answers
 it: by the model's first choice.  What a network is not asked in a duel of
-the trainer is not asked here either: the deck's pilot places the cards, and
-a single answer is taken.
+the trainer is not asked here either: the deck's pilot places the cards, or
+the seat itself where its network is shown all a player can tell, and a
+single answer is taken.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import torch
 from .checkpoints import load_inference_model
 from .environment import BUILD_COMMAND, CARDS_DATABASE, DuelError, Environment
 from .inference import scored
+from .pool import view_of
 
 # What the library calls with what it tells or asks: see `Asked` in
 # `crates/ygo-env/src/ffi.rs`.
@@ -44,11 +46,14 @@ def sit(
     *,
     room: dict[str, Any] | None = None,
     trace: str | Path | None = None,
+    view: str = "shown",
     told: Callable[[str], None] = print,
 ) -> dict[str, Any]:
     """Seat ``answer`` with ``deck`` in a room of EDOPro, or before a trace.
 
     ``room`` is a ``Room`` of ``crates/ygo-env`` (host, port, duels, ...).
+    ``view`` is what the seat is shown of the duel, as the network that
+    answers was trained (``pool.view_of``).
     ``answer`` is given each decision as :meth:`Episode.advance` returns one
     and says which of its choices to take; ``told`` hears how the session
     goes on.  What either raises ends the session and is raised again here,
@@ -90,9 +95,10 @@ def sit(
 
     table: dict[str, Any] = {"deck": deck}
     if room is not None:
-        table["room"] = room
+        table["room"] = {**room, "view": view}
     else:
         table["trace"] = str(trace)
+        table["view"] = view
     # An interruption from the keyboard reaches Python when the library next
     # calls back, anywhere in the call: raised there, before anything can
     # catch it, it would be lost and the session go on.  It is noted while
@@ -210,7 +216,9 @@ def play(args: argparse.Namespace) -> None:
             print(note, flush=True)
 
         if args.replay is not None:
-            done = sit(environment, args.learner, answer, trace=args.replay, told=told)
+            done = sit(
+                environment, args.learner, answer, trace=args.replay, view=view_of(model), told=told
+            )
             found = done["replayed"]
             print(
                 f"{found['answers']} selections answered, {found['decisions']} of them the "
@@ -233,7 +241,9 @@ def play(args: argparse.Namespace) -> None:
                 room["version"] = int(args.version, 16)
             stopped = False
             try:
-                done = sit(environment, args.learner, answer, room=room, told=told)
+                done = sit(
+                    environment, args.learner, answer, room=room, view=view_of(model), told=told
+                )
             except DuelError as error:
                 raise SystemExit(str(error)) from None
             except KeyboardInterrupt:

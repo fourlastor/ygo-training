@@ -126,7 +126,8 @@ Imitation-only updates and a teacher weight cannot be combined in one
 invocation.
 
 A decision is something the network could decide: the zone a card goes to is
-left to the pilot, and a decision with a single answer is not asked. The
+left to the pilot, or drawn at random by a seat with no pilot (`--seat-view
+full`), and a decision with a single answer is not asked. The
 imitation losses and PPO count a command together with the selections it
 leads to (an attack and its target) as one action.
 
@@ -1145,6 +1146,10 @@ its model the way measured fastest there, unless it names another.
   so it waits for a decision and a point between experiments.
   Since format 15 (2026-10-16) the input holds no deck list, and no deck
   keeps a call off the graphs.
+- **A decision of the full view has three more widths** (`graphs.WIDTHS`):
+  its notes (32, as many as there can be), the cards it names by their code
+  alone (8; more in some 0.15% of the decisions) and the pairs of a card and
+  the one it lies under or holds to (8; the most seen is 6).
 - **An answer of more than two member cards misses them** (found
   2026-10-16, the first updates of the arms of
   `experiments/commands/thirteen-decks.sh`, 81% of their calls from
@@ -2635,6 +2640,57 @@ reading the board as the first checkpoint's does where `--board-representation`
 is not given, and `tools/export_checkpoint.py` and `tools/widen_checkpoint.py`
 refuse it.
 
+`train --seat-view VIEW` says what the network's seat is shown of a duel
+(`PolicyValueNet.seat_view`): what a pilot is, `shown`, unless said. A
+checkpoint keeps it, and everything that seats one shows it that: a run's
+games, a suite, a held opponent, a past self, a teacher, a room of EDOPro.
+
+- **`kept`**, checkpoint format 20: of the other player's cards also those the
+  seat was shown and can still tell apart
+  ([the experiment](../experiments/2026-12-17-kept-cards-and-belief-head.md)). The
+  input's arrays are the same.
+- **`full`**, checkpoint format 21 (built on 2026-12-22;
+  [gen 3's candidates](gen-3-candidates.md), 22): with those, all a player can tell of
+  the duel that no pilot's view shows, from the messages and the refreshes the
+  seat is given and nothing else (`native/ygo-model-input/seat/src/account.rs`):
+  - the cards under each Xyz monster, as cards of the state, and which monster
+    each lies under; what a card is equipped to or holds to;
+  - of each card: how long it has lain there and how it came (Set, or Summoned
+    in which way), whether it was Summoned or its position changed this turn,
+    whether its effects are negated, how many of its effects were activated
+    this turn, whether it belongs to the other player, whether the other
+    player has seen it, the words and the turns on it, and its type, attribute
+    and race where they are not the printed ones;
+  - what a player keeps in mind, a row each, the last 32: the effects and cards
+    activated this turn, each with its effect, its link and whether it was
+    negated; words on a player or a card, counts, and what was chosen, declared
+    or rolled this turn;
+  - of the question: which effect each link of the chain is, the sum a
+    selection is to come to and whether exactly; and of an answer, an option or
+    a declaration as what it is;
+  - the mark of a chained card on that card wherever it went, where the other
+    views mark whatever lies at its old place.
+
+  Not the seat's own remaining Deck, nor a known top of a Deck. No pilot sits
+  beside such a seat: it draws the zones of its cards itself, each as likely
+  (`Trail::zone`), so nothing of a pilot's answers can be taught with it
+  (`--teacher-imitation-weight`, a pilot's games in `--imitation-only-updates`),
+  and the pilots' copies are for other views. Games whose zones a pilot placed
+  play again only beside a pilot, and those of a full seat only in such seats.
+  A decision holds each of its cards once, and names it elsewhere by its place
+  (`schema.TOLD_ARRAY_SCHEMA`), which the network reads as it reads the arrays
+  of the other views. Under one seed it begins with every weight a network of
+  `kept` has, those of what is told drawn after them.
+  `tools/export_checkpoint.py` and `tools/widen_checkpoint.py` refuse it.
+
+`tools/view_speed.py CHECKPOINT --output FILE` measures what each view costs in
+speed: the library's time a decision, by the same duels answered alike in seats
+of each kind, and a call and a training pass of a network of each view on the
+same decisions (`--device cuda --memory 0.2` beside a run), each duel and each
+minibatch by the least of its repeats. On 2026-12-22 `full` took the library as
+long as `kept` with its pilot (+0.3% ± 0.6%), and the 7M network 15% ± 5% less
+for a call and 10% ± 2% less for a training pass.
+
 ## `edopro`
 
 ```sh
@@ -2669,7 +2725,8 @@ The room is joined by the client of `ygo-policies-edopro`, as its own
 `edopro-bot` joins one: the lobby, the seat and the logs are its code. What
 is seated is the caller of an episode (`crates/ygo-env/src/edopro.rs`): the
 model is shown a decision as an episode shows it and answers with its first
-choice, as in an evaluation; the deck's pilot places the cards, and a
+choice, as in an evaluation; the deck's pilot places the cards, or the seat
+itself for a network of the full view, and a
 single answer is taken. `crates/ygo-env/tests/edopro.rs` serves duels of the
 trainer through a scripted room and has the seat give the episode's answers
 from the episode's arrays.

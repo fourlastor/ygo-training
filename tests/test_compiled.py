@@ -10,7 +10,21 @@ import pytest
 import torch
 
 from tests.test_cli import parser
-from tests.views import ACTIVATE, MONSTER, OTHER_MONSTER, PASS, SPELL, batched, choice, named, view
+from tests.views import (
+    ACTIVATE,
+    MONSTER,
+    OTHER_MONSTER,
+    PASS,
+    SPELL,
+    batched,
+    card,
+    choice,
+    facts,
+    named,
+    note,
+    told,
+    view,
+)
 from ygo_training import compiled
 from ygo_training.__main__ import trainer_config
 from ygo_training.config import TrainerConfig
@@ -98,21 +112,31 @@ def _headers() -> bool:
 
 
 @pytest.mark.skipif(not _headers(), reason="no Python headers for the compiler to build with")
-def test_a_compiled_pass_gives_the_plain_ones_answers_and_gradients():
+@pytest.mark.parametrize("seen", ["shown", "full"])
+def test_a_compiled_pass_gives_the_plain_ones_answers_and_gradients(seen):
     """The compiler's numbers differ from the plain model's in their last
     digits only; the weights it steps are the model's own."""
     torch.manual_seed(11)
-    model = PolicyValueNet(embedding_dim=8, hidden_dim=16).train()
+    model = PolicyValueNet(embedding_dim=8, hidden_dim=16, seat_view=seen).train()
+    # A decision of a network shown all a player can tell holds that as well.
+    tells = seen == "full"
     batch = batched(
-        view(),
+        view(told=told() if tells else None),
         view(
+            cards=[card(), card(OTHER_MONSTER)],
             choices=[
-                choice(ACTIVATE, named(code=MONSTER), members=[named(code=OTHER_MONSTER)]),
+                choice(ACTIVATE, named(0), members=[named(1, OTHER_MONSTER)]),
                 choice(ACTIVATE, named(code=SPELL)),
                 choice(PASS),
-            ]
+            ],
+            told=told(cards=[facts(used=1), facts(holds=0)], notes=[note(1, code=MONSTER), note(9)])
+            if tells
+            else None,
         ),
-        view(choices=[choice(ACTIVATE, named(code=OTHER_MONSTER)), choice(PASS)]),
+        view(
+            choices=[choice(ACTIVATE, named(code=OTHER_MONSTER)), choice(PASS)],
+            told=told(notes=[note(2, code=SPELL)]) if tells else None,
+        ),
     )
     offered = batch["action_mask"].bool()
 

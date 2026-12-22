@@ -4,19 +4,21 @@
 //! scripted EDOPro room serves the same duel to the client: the engine's
 //! messages for the seat, `MSG_WAITING` where the other seat is asked, and
 //! that seat's recorded answers.  The seat there has to give the answers of
-//! the episode's, from the same arrays.
+//! the episode's, from the same arrays, whatever its network is shown of
+//! the duel: what a pilot is, what it keeps of the other player's cards
+//! beside, or all a player can tell.
 
 use std::collections::VecDeque;
 use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 
-use ygo_env::edopro::{Event, Kept, Room};
-use ygo_env::pack::{Array, Packed};
+use ygo_env::edopro::{Event, Kept, Room, SeatView};
+use ygo_env::pack::{Array, Data, Packed};
 use ygo_env::{Control, Environment, Options, SeatSetup, Setup, View};
 use ygo_policies_duel::{Core, Recorded, State};
 use ygo_policies_edopro::protocol::{ctos, read_packet, stoc, write_packet};
 use ygo_policies_ocgcore::message::parse;
-use ygo_policies_ocgcore::wire::msg;
+use ygo_policies_ocgcore::wire::{msg, query};
 
 fn paths() -> [PathBuf; 3] {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies");
@@ -85,17 +87,18 @@ fn commands() -> Vec<u8> {
 }
 
 /// The duel of `seed` between `decks` as an episode, `caller` deciding by
-/// [`rule`]: each decision it took as it was shown it, the record, and who
-/// won.
+/// [`rule`] from what `view` shows it: each decision it took as it was shown
+/// it, the record, and who won.
 fn episode(
     environment: &Environment,
     seed: u64,
     decks: [&str; 2],
     caller: usize,
+    view: SeatView,
 ) -> (Vec<Shown>, serde_json::Value, Option<u8>) {
-    let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false };
+    let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
     let mut seats = [seat(Control::Pilot), seat(Control::Pilot)];
-    seats[caller] = seat(Control::Caller);
+    seats[caller] = SeatSetup { kept: view == SeatView::Kept, full: view == SeatView::Full, ..seat(Control::Caller) };
     let setup = Setup {
         seed,
         decks: decks.map(str::to_owned),
@@ -140,6 +143,8 @@ fn room(listener: TcpListener, record: serde_json::Value, ours: u8) -> (usize, b
     let core = Core::open(None, &cards, &scripts).unwrap();
     let recorded = Recorded::from_json(&record).unwrap();
     let mut duel = recorded.duel(&core).unwrap();
+    // A refresh of EDOPro's says what a card is now as well, to every client.
+    duel.refresh_with(query::CURRENT);
     let mut answers = [VecDeque::new(), VecDeque::new()];
     for (player, answer) in recorded.responses {
         answers[player as usize].push_back(answer);
@@ -207,6 +212,7 @@ fn at_the_table(
     seed: u64,
     decks: [&str; 2],
     caller: usize,
+    view: SeatView,
     record: serde_json::Value,
     stop_after: Option<usize>,
 ) -> (Vec<Shown>, ygo_env::Result<Vec<ygo_env::edopro::Played>>, (usize, bool)) {
@@ -215,8 +221,8 @@ fn at_the_table(
     let host = std::thread::spawn(move || room(listener, record, caller as u8));
     // An episode seeds the pilot beside seat `p` with `seed + p`, and a
     // table's seat takes the seed after the one it is given.
-    let settings =
-        Room { port: address.port(), seed: Some((seed + caller as u64).wrapping_sub(1)), wait: 5, ..Room::default() };
+    let pilot = Some((seed + caller as u64).wrapping_sub(1));
+    let settings = Room { port: address.port(), seed: pilot, wait: 5, view, ..Room::default() };
     let mut seen = Vec::new();
     let mut notes = Vec::new();
     let played = environment.edopro(decks[caller], &settings, &mut |event| match event {
@@ -261,7 +267,7 @@ fn the_seat_at_a_table_is_the_caller_of_an_episode() {
         (52_007, ["blackwing", "blackwing"], 0),
         (52_008, ["dragunity", "blackwing"], 1),
     ] {
-        let (shown, record, winner) = episode(&environment, seed, decks, caller);
+        let (shown, record, winner) = episode(&environment, seed, decks, caller, SeatView::Shown);
         assert!(shown.len() > 20, "a duel of {} decisions tells little", shown.len());
         // Selections that are no command and open a transaction all the
         // same: the other seat answered something since the last, which is
@@ -270,7 +276,8 @@ fn the_seat_at_a_table_is_the_caller_of_an_episode() {
             .windows(2)
             .filter(|pair| !commands.contains(&pair[1].kind) && pair[1].trail.0 > pair[0].trail.0)
             .count();
-        let (at_table, played, (given, to_the_end)) = at_the_table(&environment, seed, decks, caller, record, None);
+        let (at_table, played, (given, to_the_end)) =
+            at_the_table(&environment, seed, decks, caller, SeatView::Shown, record, None);
         assert!(to_the_end, "the room served the duel of seed {seed} to its end");
         assert!(given > shown.len(), "placements and single answers are answered beside the caller's");
         same(&shown, &at_table);
@@ -287,12 +294,59 @@ fn the_seat_at_a_table_is_the_caller_of_an_episode() {
     assert!(after_the_other >= 10, "{after_the_other} selections follow an answer of the other seat");
 }
 
+/// How many of a decision's cards or notes an array of the full view marks.
+fn marked(shown: &Shown, name: &str) -> usize {
+    let array = shown.arrays.iter().find(|(key, _)| key == name).unwrap_or_else(|| panic!("no {name}"));
+    match &array.1.data {
+        Data::I64(values) => values.iter().filter(|value| **value != 0).count(),
+        _ => panic!("{name} is of numbers"),
+    }
+}
+
+#[test]
+fn a_seat_shown_more_than_a_pilot_is_shown_it_at_a_table_too() {
+    let environment = environment();
+    // The decisions, and what the full view tells of them that a table has to
+    // read from the messages: what lies under a card or holds to one, an
+    // effect of the chain, and what is noted of the turn.
+    let (mut kept, mut full, mut told) = (0, 0, [0; 3]);
+    for (seed, decks, caller) in [
+        (52_011, ["blackwing", "monarch"], 0),
+        (52_012, ["heroes", "blackwing"], 1),
+        (52_013, ["psychic", "gladiator"], 0),
+        (52_014, ["lightsworn", "spellcaster"], 1),
+        (52_015, ["dragunity", "burn"], 0),
+        (52_016, ["burn", "dragunity"], 1),
+    ] {
+        for view in [SeatView::Kept, SeatView::Full] {
+            let (shown, record, _) = episode(&environment, seed, decks, caller, view);
+            let (at_table, played, (given, to_the_end)) =
+                at_the_table(&environment, seed, decks, caller, view, record, None);
+            assert!(to_the_end, "the room served the duel of seed {seed} to its end");
+            assert!(given > shown.len(), "the zones are answered beside the caller's");
+            same(&shown, &at_table);
+            assert_eq!(played.unwrap()[0].decisions, shown.len());
+            if view == SeatView::Kept {
+                kept += shown.len();
+                continue;
+            }
+            full += shown.len();
+            for (count, name) in told.iter_mut().zip(["hold_card", "context_effect", "note_kind"]) {
+                *count += shown.iter().map(|shown| marked(shown, name)).sum::<usize>();
+            }
+        }
+    }
+    assert!(kept > 200 && full > 150, "{kept} and {full} decisions");
+    assert!(told.iter().all(|count| *count > 20), "{told:?} cards held, effects of a chain and notes");
+}
+
 #[test]
 fn a_caller_that_stops_ends_the_session() {
     let environment = environment();
     let (seed, decks, caller) = (52_001, ["blackwing", "monarch"], 0);
-    let (shown, record, _) = episode(&environment, seed, decks, caller);
-    let (at_table, played, (_, to_the_end)) = at_the_table(&environment, seed, decks, caller, record, Some(5));
+    let (shown, record, _) = episode(&environment, seed, decks, caller, SeatView::Shown);
+    let (at_table, played, (_, to_the_end)) =
+        at_the_table(&environment, seed, decks, caller, SeatView::Shown, record, Some(5));
     assert_eq!(played, Err("enough".to_owned()));
     // What it was shown until then is what the episode showed it.
     same(&shown[..5], &at_table);
@@ -327,7 +381,7 @@ fn as_kept(record: &serde_json::Value) -> Kept {
 #[test]
 fn a_kept_duel_played_again_tells_who_gave_each_answer() {
     let environment = environment();
-    let (_, record, winner) = episode(&environment, 52_002, ["heroes", "blackwing"], 1);
+    let (_, record, winner) = episode(&environment, 52_002, ["heroes", "blackwing"], 1, SeatView::Shown);
     let kept = as_kept(&record);
 
     let reread = environment.kept(&kept).unwrap();

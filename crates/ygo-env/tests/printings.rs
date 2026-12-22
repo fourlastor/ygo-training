@@ -140,6 +140,7 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             chain_order: false,
             chain_withhold: 0,
             kept: false,
+            full: false,
             count_kept: false,
         };
         let setup = Setup {

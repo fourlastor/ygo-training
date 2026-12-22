@@ -38,8 +38,10 @@ import numpy as np
 import torch
 
 # What a call's arrays are filled out to, by the part of the input an axis
-# follows: the state's cards, the seat's earlier answers, the answers and the
-# members of an answer.  Wide enough for nearly every decision of the games
+# follows: the state's cards, the seat's earlier answers, the answers, the
+# members of an answer; and of a seat shown all a player can tell, its notes,
+# the cards named by their code alone and those that lie under another or hold
+# to it.  Wide enough for nearly every decision of the games
 # measured (the widest of an update: 89 cards, 32 earlier answers, 27
 # answers of 2 members); the input's own limits are far wider
 # (schema.MAX_CARDS and the others), and what a batch is filled out to is
@@ -47,12 +49,18 @@ import torch
 # (format 15) they were parts too, and a list of more than 48 cards kept a
 # call off the graphs.  The widths are Blackwing's: in the games of the
 # thirteen decks of training, answers of 3 to 5 members keep a fifth of the
-# calls off (docs/commands.md, its section on calls from CUDA graphs).
+# calls off (docs/commands.md, its section on calls from CUDA graphs).  The
+# notes are as many as the input holds.  Of 93,000 decisions of tournament
+# lists (2026-12-22) 1 in 700 named more than 8 cards by their code alone, and
+# none had more than 6 that lay under another or held to it.
 WIDTHS = {
     "state": 96,
     "history": 32,
     "action": 32,
     "members": 2,
+    "note": 32,
+    "named": 8,
+    "hold": 8,
 }
 
 
@@ -64,7 +72,7 @@ def axes(name: str) -> tuple[str, ...]:
         return ("action", "members")
     if name.startswith("action_"):
         return ("action",)
-    for part in ("state", "history"):
+    for part in ("state", "history", "note", "named", "hold"):
         if name == part or name.startswith(f"{part}_"):
             return (part,)
     return ()

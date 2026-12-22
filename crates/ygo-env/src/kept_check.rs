@@ -449,6 +449,7 @@ fn checks(duels: u64) -> Tally {
         chain_order: false,
         chain_withhold: 0,
         kept: true,
+        full: false,
         count_kept: true,
     };
     let mut tally = Tally::default();

@@ -83,7 +83,7 @@ fn bench(environment: &Environment, seed: u64, ids: [&str; 2]) -> Played {
 }
 
 fn seat(control: Control, alone: bool, observe: bool) -> SeatSetup {
-    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false }
+    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false }
 }
 
 fn setup(seed: u64, ids: [&str; 2], seats: [SeatSetup; 2]) -> Setup {
@@ -936,4 +936,141 @@ fn an_episode_is_saved_only_at_a_callers_decision_that_waits() {
     assert!(episode.advance().unwrap().decision.is_some());
     episode.choose(0).unwrap();
     assert!(episode.save().is_err());
+}
+
+/// A duel whose seats are both shown all a player can tell, each with the
+/// same decision with nothing hidden beside.
+fn full(seed: u64, ids: [&str; 2]) -> Setup {
+    let caller = || SeatSetup { full: true, ..seat(Control::Caller, false, false) };
+    Setup { whole: true, keep_record: true, ..setup(seed, ids, [caller(), caller()]) }
+}
+
+/// Play on from a decision that waits, `answer` given and every other at
+/// random from `seed`: the decisions as they are shown, and the duel's end.
+fn shown_from(episode: &mut ygo_env::Episode<'_>, answer: Option<usize>, seed: u64) -> (Vec<serde_json::Value>, Over) {
+    let mut decide = at_random(seed);
+    let mut shown = Vec::new();
+    if let Some(answer) = answer {
+        episode.choose(answer).unwrap();
+    }
+    loop {
+        let event = episode.advance().unwrap();
+        if let Some(over) = event.over {
+            return (shown, over);
+        }
+        let (decision, whole) = (event.decision.unwrap(), event.whole.unwrap());
+        episode.choose(decide(&decision)).unwrap();
+        // No pilot is asked beside the seat, and what it is told is told of
+        // the decision with nothing hidden as well.
+        assert!(decision.told.is_some() && whole.told.is_some());
+        assert_eq!((decision.label, decision.pilot), (None, None));
+        shown.extend([&decision, &whole].map(|view| serde_json::to_value(view).unwrap()));
+    }
+}
+
+/// The zones of their own field that a duel's record has the players' cards go
+/// to: how many of them were the first free, and how many others.
+fn zones(record: &serde_json::Value) -> [usize; 2] {
+    let record = Recorded::from_json(record).unwrap();
+    let core = Core::open(None, &cards(), &root().join("vendor/CardScripts")).unwrap();
+    let mut duel = record.duel(&core).unwrap();
+    let mut answers = record.responses.iter();
+    let mut found = [0; 2];
+    loop {
+        let step = duel.step().unwrap();
+        match step.state {
+            State::Over(_) => return found,
+            State::Running => continue,
+            State::Awaiting => {}
+        }
+        let (responder, answer) = answers.next().unwrap();
+        for sent in &step.messages {
+            let Ok(Message::SelectPlace { blocked, .. }) = parse(&sent.bytes) else { continue };
+            // The answer names a side, a row and a zone; a bit of the
+            // question's mask is a zone no card can go to.
+            if answer.len() == 3 && answer[0] == *responder {
+                let row = if answer[1] == 4 { 0 } else { 8 };
+                let first = (0..5).find(|zone| blocked & (1 << (row + zone)) == 0);
+                found[usize::from(first != Some(u32::from(answer[2])))] += 1;
+            }
+        }
+        duel.respond(answer);
+    }
+}
+
+#[test]
+fn a_seat_shown_all_a_player_can_tell_draws_its_own_zones_and_plays_the_same_again() {
+    let environment = environment();
+    let mut placed = [0; 2];
+    for (seed, ids) in DUELS {
+        let duel = full(seed, ids);
+        let (shown, over) = shown_from(&mut environment.start(&duel).unwrap(), None, seed);
+        assert_eq!(over.failure, None);
+        assert!(shown.len() > 20, "{} decisions", shown.len() / 2);
+        let (again, repeated) = shown_from(&mut environment.start(&duel).unwrap(), None, seed);
+        assert_eq!(played(&over), played(&repeated));
+        assert_eq!(shown, again);
+        // The record holds the zones drawn: played again, it is the duel.
+        let record = over.record.clone().unwrap();
+        let replay = Setup { record: Some(record.clone()), ..setup(seed, ids, [seat(Control::Record, true, false), seat(Control::Record, true, false)]) };
+        assert_eq!(played(&play(&environment, &replay, |_| unreachable!()).2), played(&over));
+        let found = zones(&record);
+        placed = [placed[0] + found[0], placed[1] + found[1]];
+    }
+    // Drawn from all the free zones, most cards do not lie in the first.
+    assert!(placed[1] > placed[0] && placed[0] > 0, "{placed:?} cards in the first free zone, and in others");
+}
+
+#[test]
+fn a_seat_shown_all_a_player_can_tell_goes_back_to_a_saved_decision_with_what_it_kept() {
+    let environment = environment();
+    let mut episode = environment.start(&full(7, ["blackwing", "monarch"])).unwrap();
+    let mut decide = at_random(5);
+    // A decision of the duel's middle where a world can be dealt, which it
+    // cannot of a monster that was Set and touched since.
+    let mut taken = 0;
+    let saved = loop {
+        let decision = episode.advance().unwrap().decision.expect("a world can be dealt at one of the duel's decisions");
+        taken += 1;
+        if taken > 30 {
+            let saved = episode.save().unwrap();
+            let dealt = episode.deal(3).unwrap();
+            episode.restore(&saved).unwrap();
+            if dealt {
+                break saved;
+            }
+        }
+        episode.choose(decide(&decision)).unwrap();
+    };
+    let (first, over) = shown_from(&mut episode, Some(0), 11);
+    assert!(first.len() > 20, "{} decisions", first.len() / 2);
+    // Played on in another way, and in a world dealt again, in between.
+    episode.restore(&saved).unwrap();
+    let (other, _) = shown_from(&mut episode, Some(0), 12);
+    assert_ne!(first, other);
+    episode.restore(&saved).unwrap();
+    assert!(episode.deal(3).unwrap());
+    shown_from(&mut episode, Some(0), 11);
+    episode.restore(&saved).unwrap();
+    let (again, repeated) = shown_from(&mut episode, Some(0), 11);
+    assert_eq!(first, again);
+    assert_eq!(played(&over), played(&repeated));
+}
+
+#[test]
+fn only_a_callers_seat_is_shown_more_than_a_pilot() {
+    let environment = environment();
+    let handed = SeatSetup { handover: true, ..seat(Control::Record, true, false) };
+    for seat in [seat(Control::Pilot, false, false), seat(Control::Outside, true, false), handed] {
+        for (kept, full) in [(true, false), (false, true)] {
+            let refused = SeatSetup { kept, full, ..seat.clone() };
+            let control = seat.control;
+            let duel = setup(7, ["blackwing", "monarch"], [refused, at_a_pilots()]);
+            assert!(environment.start(&duel).is_err(), "{control:?}, kept {kept}, full {full}");
+        }
+    }
+}
+
+fn at_a_pilots() -> SeatSetup {
+    seat(Control::Pilot, false, false)
 }

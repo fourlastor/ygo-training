@@ -89,11 +89,19 @@ def test_the_counts_and_the_widths_a_call_is_filled_out_to():
     assert counts(160) == [1, 2, 4, 8, 16, 32, 64, 128, 160]
     assert axes("state_card") == ("state",) and axes("state_lengths") == ("state",)
     # No deck list since format 15: no array of one follows a width.
-    assert set(WIDTHS) == {"state", "history", "action", "members"}
+    assert set(WIDTHS) == {"state", "history", "action", "members", "note", "named", "hold"}
     assert axes("action_member_value") == ("action", "members") and axes("action_mask") == (
         "action",
     )
     assert axes("history_scalars") == ("history",)
+    # Of a decision that tells all a player can, its cards' facts, what holds
+    # to what, the cards named by their code alone and its notes.
+    assert axes("state_fact") == ("state",) and axes("hold_card") == axes("hold_host") == ("hold",)
+    assert axes("named_card") == ("named",) and fixed("named_lengths", (5,), WIDTHS) == ()
+    assert fixed("named_numeric", (5, 1, 17), WIDTHS) == (WIDTHS["named"], 17)
+    assert axes("note_scalars") == ("note",) and axes("told_scalars") == ()
+    assert axes("action_member_place") == ("action", "members")
+    assert axes("action_place") == ("action",) and axes("context_place") == ()
     assert axes("context_card") == () and axes("scalars") == () and axes("phase") == ()
     # An axis that is not there is not filled out: one number a decision stays one.
     assert fixed("state_lengths", (5,), WIDTHS) == ()

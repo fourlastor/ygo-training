@@ -858,6 +858,9 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       `history_scalars[1]`), can go with it.
     - A change of the input: a commit in `native/ygo-model-input`, read on students taught
       on-policy or on a record of its own.
+    - **Built on 2026-12-22 with the view of 22**: an option of the engine's own strings, a
+      race, an attribute and a number declared each have a row of their own there, and an
+      effect's index is one of seventeen. The three inputs that are always 1.0 stay.
 20. **Depth.**
     - The state is worked out by two layers, an answer's score by two, a card by one.
       There is no normalization in the network, and one residual connection, in the
@@ -925,10 +928,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       to be found. First, how often such a card is on the field at a decision.
     - A change of the input: a commit in `native/ygo-model-input` and in the projection,
       read on students taught on-policy or on a record of its own.
-    - **The cards under an Xyz monster (found on 2026-12-22, to be shown once the champions from
-      nothing are read, agreed the same day).** Not before: the champions and the network of every
+    - **The cards under an Xyz monster (found on 2026-12-22; shown by the view built that day,
+      below, to be used once the champions from nothing are read).** Not before: the champions and
+      the network of every
       list they are read beside must see the same. Neither champion's deck plays an Xyz monster, and
-      some 16% of its duels meet a list that does. No view shows them,
+      some 16% of its duels meet a list that does. No other view shows them,
       nor how many there are, of either player: the projection keeps them with their monster
       (`Card::materials`), and what builds a view goes through the hands, the piles and the zones
       alone (`Projection::observed`), so nothing reaches the input at `Location::Overlay`. A person
@@ -936,11 +940,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       it is destroyed, and Wind-Up Zenmaines stays on the field by giving one up. 105 of the 613
       lists play one, no deck of the pool. In the 1,028 held-out games of the search-taught start
       one is on the field in 153, at 6.9% of the two seats' decisions, the other player's at 2.9%,
-      and no view showed a card under it (`analysis/gen-3/search-taught/scripts/xyz_seen.py`). To
-      be shown each as a card in its place, with the monster it lies under, or as a number on the
-      monster.
-    - **Everything else a player can tell and no view shows (looked for on 2026-12-22; proposed to
-      be shown with the materials, not agreed).** Each layer from the engine's messages to the
+      and no view showed a card under it (`analysis/gen-3/search-taught/scripts/xyz_seen.py`).
+    - **Everything else a player can tell and no view shows (looked for on 2026-12-22; agreed and
+      built the same day, below).** Each layer from the engine's messages to the
       arrays was read for what it drops, and what it drops counted at the two seats' 165,726
       decisions of the same 1,028 games (`analysis/gen-3/blind-spots/`; shares of decisions, then
       of games).
@@ -978,15 +980,33 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         remaining Deck card by card 0.03 ± 0.28. The other player's hidden cards, for scale,
         4.11 ± 0.44. A linear reading, of games where neither seat could act on what it was not
         shown: a floor.
-      - **Proposed:** one view of the network's own, as the kept one is, for networks trained from
-        nothing after the champions are read: the mark mended, and all of the above but the
-        seat's remaining Deck and the top of a Deck, which nothing speaks for. The pilots' view, the
-        bench's digest and every network before stay as they are, and none of it may enter what the
-        rule against repeated commands compares (`Trail::offered`). In a room of EDOPro the
-        refreshes give a shown card's type, attribute and status; what is attached, the materials,
-        the counters and the owner come by the messages alone, so the projection keeps them from
-        those. Its speed read before anything is trained with it. One run cannot tell a gain under
-        some 1.5 points.
+    - **Built (agreed on 2026-12-22): a view of the network's own that shows a player's whole
+      knowledge of the duel**, `train --seat-view full`, checkpoint format 21
+      ([commands.md](commands.md) says what it holds): the mark mended, the materials and all of the
+      above but the seat's remaining Deck and the top of a Deck, which nothing speaks for. It is for
+      networks trained from nothing once the champions are read. The pilots' view, the bench's
+      digest and every network before are as they were, to the bit where it was asked, and none of
+      it enters what the rule against repeated commands compares (`Trail::offered`). The input
+      before it is the tag `schema-3` of `native/ygo-model-input`.
+      - *Where it comes from:* the messages and the refreshes the seat is given, as in a room of
+        EDOPro: a shown card's type, attribute and status by the refreshes; what is attached, the
+        materials, the counters, the words and the owner by the messages alone, which an account of
+        the seat's own keeps (`seat/src/account.rs`). It is held to the engine's own word at every
+        decision (`crates/ygo-env/src/told_check.rs`): 178,277 decisions of 800 duels of the
+        tournament lists, nothing wrong, after four faults it found were mended. Two more were the
+        projection's, with Xyz materials: forgotten when their monster changed hands, and put under
+        another monster while theirs was being Summoned. No pilot's view reads them.
+      - *The zone a card goes to* is drawn by the seat at random, by no pilot and not by the
+        network, for which it would be a decision of noise alone; and not the first free one, which
+        would crowd one side of the field. So a network of this view owes nothing to a pilot.
+      - *Its cost in speed:* none (`tools/view_speed.py`: 21,470 decisions of 120 duels of the
+        tournament lists, the same in every seat). The library takes as long over a decision as
+        with what the seat keeps and its pilot beside it, +0.3% ± 0.6%: what the view adds, 8%, is
+        what the pilot took that such a seat does without. The 7M network answers a call of 512
+        decisions 15% ± 5% sooner and trains on one 10% ± 2% sooner, each card encoded once and
+        29.6 kB a decision in place of 40.3.
+      - One run cannot tell a gain under some 1.5 points, and two readings say to expect less: it is
+        taken because it is right, not for a gain measured.
 23. **A margin beside the result.**
     - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
       a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to

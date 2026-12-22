@@ -196,10 +196,11 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         choices=SEAT_VIEWS,
         default="shown",
         help=(
-            "what the network's seat is shown of the other player's cards: what a pilot is shown, "
-            "or what the seat keeps of them, the cards it was shown and can still tell apart "
-            "(format 20, experiments/2026-12-17-kept-cards-and-belief-head.md); a checkpoint keeps "
-            "it (default: shown)"
+            "what the network's seat is shown of a duel: what a pilot is shown; what the seat "
+            "keeps of the other player's cards as well, those it was shown and can still tell "
+            "apart (format 20, experiments/2026-12-17-kept-cards-and-belief-head.md); or all a "
+            "player can tell, with no pilot beside the seat, which draws the zones of its cards "
+            "(format 21, docs/gen-3-candidates.md, 22); a checkpoint keeps it (default: shown)"
         ),
     )
     parser.add_argument(

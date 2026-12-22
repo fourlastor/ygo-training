@@ -12,7 +12,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::edopro::{Event, Kept, Room};
+use crate::edopro::{Event, Kept, Room, SeatView};
 use crate::episode::{Environment, Episode, Setup};
 use crate::pack::{Array, Batch};
 use crate::pool::{Pool, Round, World};
@@ -745,14 +745,18 @@ pub type Asked = extern "C" fn(*const c_char) -> i32;
 
 #[derive(Deserialize)]
 struct Table {
-    /// The deck the caller plays, by policy id: its pilot sits alongside.
+    /// The deck the caller plays, by policy id: its pilot sits alongside,
+    /// but beside a seat that is shown all a player can tell.
     deck: String,
     /// The room to join.
     #[serde(default)]
     room: Option<Room>,
-    /// Or a trace of `edopro-bot` to feed the seat again.
+    /// Or a trace of `edopro-bot` to feed the seat again, and what the seat
+    /// is shown of it (a room says it itself).
     #[serde(default)]
     trace: Option<String>,
+    #[serde(default)]
+    view: SeatView,
 }
 
 /// Seat the caller in a room of EDOPro, or before a trace of one, and play:
@@ -784,7 +788,7 @@ pub unsafe extern "C" fn ygo_env_edopro(env: *mut Env, table: *const c_char, ask
                 serde_json::json!({"played": env.environment.edopro(&table.deck, room, &mut asking)?})
             }
             (None, Some(trace)) => {
-                let replayed = env.environment.edopro_replay(&table.deck, Path::new(trace), &mut asking)?;
+                let replayed = env.environment.edopro_replay(&table.deck, Path::new(trace), table.view, &mut asking)?;
                 serde_json::json!({"replayed": replayed})
             }
             _ => return Err("a table is a room or a trace: one of the two".into()),

@@ -23,19 +23,26 @@ from .schema import (
     ACTION_KIND_VOCAB,
     ACTION_SCALAR_COUNT,
     ACTION_SCALARS,
+    CARD_ARRAYS,
     CARD_COMPONENT_VOCAB,
+    CARD_FACT_COUNT,
     CARD_STATUS_COUNT,
     CATEGORY_COUNT,
     CONTEXT_COUNT,
     DECISION_KIND_VOCAB,
+    EFFECT_VOCAB,
     HINT_VOCAB,
     HISTORY_SCALAR_COUNT,
     HISTORY_SCALARS,
     LOCATION_VOCAB,
+    NOTE_KIND_VOCAB,
+    NOTE_SCALAR_COUNT,
     NUMERIC_COUNT,
+    OPTION_VOCAB,
     PHASE_VOCAB,
     POSITION_VOCAB,
     SCALAR_COUNT,
+    TOLD_SCALAR_COUNT,
 )
 
 # The environment's numbers for the two zones of the field.
@@ -64,6 +71,17 @@ ATTENDED_WIDTH = 96
 ATTENDED_LAYERS = 2
 ATTENDED_HEADS = 4
 
+# What a network that reads all a player can tell (`PolicyValueNet.seat_view`
+# ``full``, format 21) brings to its first layers beside the rest: an option
+# or a declaration, the kind of a note, and the notes of a decision, each read
+# to `NOTE_WIDTH` numbers and summed. A decision has some two notes, one in a
+# hundred more than eleven (300 duels between tournament lists, 2026-12-22):
+# the sum is divided by `NOTES_OVER`.
+OPTION_WIDTH = 16
+NOTE_KIND_WIDTH = 16
+NOTE_WIDTH = 64
+NOTES_OVER = 4.0
+
 # A table's gradient on a card is summed one of two ways (PyTorch's
 # `embedding_dense_backward`, measured on 2026-11-26): for this many rows looked
 # up or fewer, by a kernel that adds them a chunk at a time as they come; for
@@ -82,6 +100,14 @@ def _with_columns(layer: nn.Linear, at: int, count: int) -> nn.Linear:
         )
         wide.bias.copy_(layer.bias)
     return wide
+
+
+def _silent(inputs: int, outputs: int) -> nn.Linear:
+    """A layer that gives nothing until it learns: every weight 0, no bias.
+    Nothing is drawn."""
+    layer = nn.utils.skip_init(nn.Linear, inputs, outputs, bias=False)
+    nn.init.zeros_(layer.weight)
+    return layer
 
 
 def _with_columns_replaced(layer: nn.Linear, at: int, count: int, by: int) -> nn.Linear:
@@ -392,6 +418,16 @@ class PolicyValueNet(nn.Module):
     through `AttendedCards` in place of the plain mean of the cards. Under one
     seed it begins as the network that reads the plain mean, every other
     weight the same.
+
+    From format 21 (docs/gen-3-candidates.md, 22) it may be shown all a player
+    can tell: with ``seat_view`` ``full`` its input holds arrays of its own for
+    that (`schema.TOLD_ARRAY_SCHEMA`). What was done to a card and by it is read
+    by the one encoder of a card where it lies; a card reads the one it lies
+    under or holds to, and those under it or holding to it (`_holding`); a card
+    of the state that the question or an answer names is read as it is there
+    (`_named_cards`); and the state reads the notes the seat keeps (`_notes`).
+    What is read so begins at 0: under one seed the network begins as the one
+    shown what the seat keeps, every other weight the same.
     """
 
     def __init__(
@@ -424,10 +460,11 @@ class PolicyValueNet(nn.Module):
         self.effect_index = effect_index
         if seat_view not in SEAT_VIEWS:
             raise ValueError(f"A seat is shown one of {SEAT_VIEWS}, not {seat_view!r}")
-        # What the seat the network plays is shown of the other player's
-        # cards: what a pilot is shown, or what the seat keeps of them
-        # (`TrainerConfig.seat_view`). Nothing of the network depends on it;
-        # it is the view the network was trained on, and plays with.
+        # What the seat the network plays is shown: what a pilot is, or what
+        # the seat keeps of the other player's cards, on which nothing of the
+        # network depends, or all a player can tell, which it has weights for
+        # (`TrainerConfig.seat_view`). It is the view the network was trained
+        # on, and plays with.
         self.seat_view = seat_view
         if any(part not in LEAVE_OUT for part in leave_out):
             raise ValueError(f"A model leaves out only {', '.join(LEAVE_OUT)}, not {leave_out!r}")
@@ -563,10 +600,46 @@ class PolicyValueNet(nn.Module):
         if board_representation == "attended-mean":
             self.attended_cards = AttendedCards(card)
             self.state[0] = _with_columns_replaced(self.state[0], 0, card, ATTENDED_WIDTH)
+        # All a player can tell: its tables and the notes' layer drawn after
+        # every other weight, and what reads them, of the layers there are,
+        # by columns that begin at 0.
+        if self.reads_told:
+            self.told_effect_embedding = nn.Embedding(EFFECT_VOCAB, EFFECT_WIDTH)
+            self.option_embedding = nn.Embedding(OPTION_VOCAB, OPTION_WIDTH)
+            self.note_kind_embedding = nn.Embedding(NOTE_KIND_VOCAB, NOTE_KIND_WIDTH)
+            self.note_encoder = nn.Sequential(
+                nn.Linear(
+                    embedding_dim
+                    + NOTE_KIND_WIDTH
+                    + 4
+                    + 16
+                    + EFFECT_WIDTH
+                    + OPTION_WIDTH
+                    + NOTE_SCALAR_COUNT,
+                    NOTE_WIDTH,
+                ),
+                nn.ReLU(),
+            )
+            # What a card reads of the one it lies under or holds to, and of
+            # those that lie under it or hold to it.
+            self.holder = _silent(card, card)
+            self.held = _silent(card, card)
+            for layer, columns in (
+                (self.placed_card_encoder, CARD_FACT_COUNT),
+                (self.context_encoder, EFFECT_WIDTH),
+                (self.action, OPTION_WIDTH),
+                (self.state, NOTE_WIDTH + TOLD_SCALAR_COUNT),
+            ):
+                layer[0] = _with_columns(layer[0], layer[0].in_features, columns)
 
     @property
     def hides_identities(self) -> bool:
         return self.hide_identities > 0.0
+
+    @property
+    def reads_told(self) -> bool:
+        """Whether the network is shown all a player can tell (format 21)."""
+        return self.seat_view == "full"
 
     @staticmethod
     def effect_kinds(effect: Tensor) -> Tensor:
@@ -715,9 +788,15 @@ class PolicyValueNet(nn.Module):
         ]
 
     def _placed_cards(
-        self, tensor: dict[str, Tensor], prefix: str, described: Tensor | None = None
+        self,
+        tensor: dict[str, Tensor],
+        prefix: str,
+        described: Tensor | None = None,
+        facts: Tensor | None = None,
     ) -> Tensor:
-        """Encode the cards under ``prefix``, each where it lies and as it is."""
+        """Encode the cards under ``prefix``, each where it lies and as it is,
+        with ``facts``, what was done to it and by it, where the network is
+        shown that."""
         categories = tensor[f"{prefix}categories"]
         rows = self._rows(
             [
@@ -739,10 +818,101 @@ class PolicyValueNet(nn.Module):
                     ),
                     *rows[5:],
                     tensor[f"{prefix}status"],
+                    *(() if facts is None else (facts,)),
                 ),
                 dim=-1,
             )
         )
+
+    def _told_cards(
+        self, tensor: dict[str, Tensor], described: Tensor | None = None
+    ) -> tuple[Tensor, Tensor]:
+        """Of a network shown all a player can tell, every card of a decision,
+        each encoded once: the state's; and, behind a row of nothing, those
+        and the cards the question and the answers name that are none of them
+        (`_at_places`)."""
+        if "state_fact" not in tensor:
+            raise ValueError(
+                "A network shown all a player can tell is given a decision without it: its seat "
+                "is set up as its checkpoint says (`pool.seat_of`)"
+            )
+        width = tensor["state_card"].shape[1]
+        whole = {
+            f"placed_{name}": torch.cat((tensor[f"state_{name}"], tensor[f"named_{name}"]), dim=1)
+            for name in CARD_ARRAYS
+        }
+        # Nothing was done to a card that lies nowhere the seat is told of.
+        named = whole["placed_card"].shape[1] - width
+        facts = nn.functional.pad(tensor["state_fact"], (0, 0, 0, named))
+        cards = self._placed_cards(whole, "placed_", described, facts)
+        cards = self._holding(cards, tensor["hold_card"], tensor["hold_host"])
+        return cards[:, :width], nn.functional.pad(cards, (0, 0, 1, 0))
+
+    def _holding(self, cards: Tensor, holding: Tensor, hosts: Tensor) -> Tensor:
+        """The cards, each with what it reads of the one it lies under or
+        holds to, and of all that lie under it or hold to it: ``holding`` the
+        rows of those that do, counted from 1, and ``hosts`` of the ones they
+        do it to, or 0."""
+        rows = torch.arange(1, cards.shape[1] + 1, device=cards.device)
+        held = (holding.unsqueeze(-1) == rows).to(cards.dtype)
+        host = (hosts.unsqueeze(-1) == rows).to(cards.dtype)
+        return (
+            cards
+            + held.transpose(1, 2) @ self.holder(host @ cards)
+            + host.transpose(1, 2) @ self.held(held @ cards)
+        )
+
+    @staticmethod
+    def _at_places(cards: Tensor, place: Tensor, width: int) -> Tensor:
+        """The card at each ``place`` of a decision, of ``cards`` as
+        `_told_cards` gives them, ``width`` of them the state's: one of those
+        by its row counted from 1, below zero one of the others by its row
+        counted from 1, and nothing at 0."""
+        batch, count, size = cards.shape
+        row = torch.where(place < 0, width - place, place).flatten(1)
+        first = torch.arange(batch, device=place.device) * count
+        found = nn.functional.embedding(
+            row + first.unsqueeze(1), cards.reshape(batch * count, size)
+        )
+        return found.view(*place.shape, size)
+
+    def _named_cards(
+        self,
+        tensor: dict[str, Tensor],
+        part: str,
+        described: Tensor | None,
+        cards: tuple[Tensor, Tensor] | None,
+    ) -> Tensor:
+        """The cards the question or its answers name, by the ``part`` of the
+        input that names them: encoded as they lie, or, of a network shown all
+        a player can tell, found among ``cards``, its own (`_told_cards`)."""
+        if cards is None:
+            return self._placed_cards(tensor, f"{part}_", described)
+        state, placed = cards
+        return self._at_places(placed, tensor[f"{part}_place"], state.shape[1])
+
+    def _notes(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
+        """What the seat keeps in mind: its notes, each read, and their sum."""
+        notes = self.note_encoder(
+            torch.cat(
+                (
+                    self._identity(tensor["note_card"], described),
+                    *self._rows(
+                        [
+                            (self.note_kind_embedding, tensor["note_kind"]),
+                            (self.controller_embedding, tensor["note_controller"]),
+                            (self.location_embedding, tensor["note_location"]),
+                            (self.told_effect_embedding, tensor["note_effect"]),
+                            (self.option_embedding, tensor["note_option"]),
+                        ]
+                    ),
+                    tensor["note_scalars"],
+                ),
+                dim=-1,
+            )
+        )
+        kept = self._present(tensor["note_lengths"], notes.shape[1])
+        return (notes * kept.unsqueeze(-1)).sum(1) / NOTES_OVER
 
     def _history(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
         """The seat's own earlier answers, oldest first."""
@@ -785,14 +955,27 @@ class PolicyValueNet(nn.Module):
         return output[batch, lengths.clamp_min(1) - 1] * (lengths > 0).unsqueeze(-1)
 
     def encode_state(
-        self, tensor: dict[str, Tensor], described: Tensor | None = None
+        self,
+        tensor: dict[str, Tensor],
+        described: Tensor | None = None,
+        cards: tuple[Tensor, Tensor] | None = None,
     ) -> tuple[Tensor, Tensor, Tensor]:
-        """The state, the token of each of its cards, and which are on the field."""
+        """The state, the token of each of its cards, and which are on the
+        field: ``cards`` a decision's own where they are encoded already
+        (`_told_cards`)."""
         if described is None:
             described = self._descriptions()
-        board_tokens = self._placed_cards(tensor, "state_", described)
+        if self.reads_told and cards is None:
+            cards = self._told_cards(tensor, described)
+        board_tokens = (
+            self._placed_cards(tensor, "state_", described) if cards is None else cards[0]
+        )
         present = self._present(tensor["state_lengths"], board_tokens.shape[1])
-        context = self.context_encoder(self._placed_cards(tensor, "context_", described))
+        about = self._named_cards(tensor, "context", described, cards)
+        if self.reads_told:
+            effect = self.told_effect_embedding(tensor["context_effect"])
+            about = torch.cat((about, effect), dim=-1)
+        context = self.context_encoder(about)
         context = context * tensor["context_mask"].unsqueeze(-1)
 
         def read(part: str, width: int, reading: Callable[[], Tensor]) -> Tensor:
@@ -810,6 +993,11 @@ class PolicyValueNet(nn.Module):
                     tensor["scalars"],
                     context.flatten(1),
                     read("history", self.hidden_dim, lambda: self._history(tensor, described)),
+                    *(
+                        (self._notes(tensor, described), tensor["told_scalars"])
+                        if self.reads_told
+                        else ()
+                    ),
                 ),
                 dim=-1,
             )
@@ -887,13 +1075,14 @@ class PolicyValueNet(nn.Module):
         detach_value: bool = False,
     ) -> tuple[Tensor, Tensor, Tensor | None, Tensor, Tensor, Tensor]:
         described = self._descriptions()
-        state, board_tokens, board_mask = self.encode_state(tensor, described)
+        cards = self._told_cards(tensor, described) if self.reads_told else None
+        state, board_tokens, board_mask = self.encode_state(tensor, described, cards)
         scalars = tensor["action_scalars"]
         low, high = self._member_values(tensor["action_member_value"], state.dtype)
         members = self.action_member_encoder(
             torch.cat(
                 (
-                    self._placed_cards(tensor, "action_member_", described),
+                    self._named_cards(tensor, "action_member", described, cards),
                     low.unsqueeze(-1),
                     high.unsqueeze(-1),
                     tensor["action_member_order"].unsqueeze(-1),
@@ -907,16 +1096,18 @@ class PolicyValueNet(nn.Module):
             if self.effect_index == "kinds"
             else []
         )
+        option = [self.option_embedding(tensor["action_option"])] if self.reads_told else []
         action = self.action(
             torch.cat(
                 (
                     # An answer without a card has none to encode.
-                    self._placed_cards(tensor, "action_", described) * scalars[..., :1],
+                    self._named_cards(tensor, "action", described, cards) * scalars[..., :1],
                     self.action_kind_embedding(tensor["action_kind"]),
                     *effect,
                     scalars,
                     self._masked_mean(members, member_mask),
                     member_mask.sum(-1, keepdim=True).to(state.dtype) / 64.0,
+                    *option,
                 ),
                 dim=-1,
             )

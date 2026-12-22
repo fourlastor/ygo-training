@@ -40,7 +40,8 @@ made in `native/ygo-model-input` (`seat/src/view.rs`), see below.
 
 Three rules keep decisions that are not a network's to take away from it:
 
-- the zone a card goes to is the pilot's choice;
+- the zone a card goes to is the pilot's choice, or drawn at random by a seat
+  with no pilot (below);
 - a decision with a single answer takes it;
 - hand shuffling and the cancelling of a selection are never offered. Passing
   a chain window, answering no and finishing a selection are.
@@ -85,7 +86,8 @@ take the policies from its `[workspace.dependencies]`.
   from a card's row of the database, and the arrays (`pack`, `batch`). It
   depends on `serde` alone and builds on its own and for WebAssembly.
 - `seat` (`ygo-model-seat`): the view made from a seat's `Observation` and
-  `Decision`, the seat's own trail, and `Caller`, the policy of a seat whose
+  `Decision`, the seat's own trail, its account of all else a player can tell
+  of the duel (`account.rs`), and `Caller`, the policy of a seat whose
   decisions go to a closure. The seat at an EDOPro table (`edopro.rs`) is
   that policy with a closure that asks the trainer.
 
@@ -99,8 +101,10 @@ any decision outside its pool too (`Environment.pack`, `Environment.batch`).
 checkpoints, and `tests/test_packed.py` holds it, and what the input says of
 a card or a decision, to what the library builds.
 `native/ygo-model-input/input/vectors/decisions.json` holds what the
-library makes of some 130 decisions, which that repository tests itself
-against: `tools/model_input_vectors.py` writes the file, and
+library makes of some 130 decisions, and `told.json` beside it of some 60 of
+seats shown all a player can tell, which that repository tests itself
+against: `tools/model_input_vectors.py` writes the files (`--view full` the
+second), and
 `tests/test_model_input_vectors.py` fails when it is not what the library
 gives now. Until 2026-10-16 a Python reference (`packed.py`,
 `tensorize.py`, `card_features.py`) built the same arrays and the two were
@@ -155,6 +159,16 @@ The library builds, from one decision (`input/src/pack.rs` of
 Of the decks it holds only how many cards each pile has: the deck lists
 were dropped with format 15 (`experiments/2026-10-15-without-deck-lists.md`).
 
+That is what a pilot is shown. A network can be trained on more (`train
+--seat-view`, [commands.md](commands.md)): on what its seat keeps of the other
+player's cards, in the same arrays, or on all a player can tell of the duel,
+the cards under the Xyz monsters, what was done to each card and what was
+activated this turn among it. A decision of that last view holds each of its
+cards once, and the question, the answers and their members name them by their
+place, so it has arrays of its own (`schema.TOLD_ARRAY_SCHEMA`); no pilot sits
+beside such a seat. What a seat is shown is what its network's checkpoint says
+it was trained on.
+
 One encoder of a card where it lies serves the state, the context and the
 answers, so a target is seen with its current statistics wherever it is
 named. Card identities are two 16-bit components, without collisions. Battle
@@ -173,8 +187,10 @@ part of every checkpoint.
 
 The current checkpoint format is 15: format 14 (format 13 with the lead
 head) without the deck lists in the input. Checkpoints of earlier formats
-do not load; the revision before format 15, `05d27141`, runs them. A
-checkpoint records the input schema it was trained on and is refused when
+do not load; the revision before format 15, `05d27141`, runs them. Formats 16
+to 21 are networks that read more, or read it otherwise, than one of format 15
+([commands.md](commands.md)); a network that does none of it is still written
+in 15. A checkpoint records the input schema it was trained on and is refused when
 the runtime's differs.
 
 ## Training

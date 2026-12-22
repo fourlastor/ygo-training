@@ -35,9 +35,8 @@ CARD_ROWS = ("halves", "cards")
 # (`TrainerConfig.effect_index`).
 MEMBER_VALUES = ("whole", "levels")
 EFFECT_INDEXES = ("number", "kinds")
-# What a network's seat is shown of the other player's cards
-# (`TrainerConfig.seat_view`).
-SEAT_VIEWS = ("shown", "kept")
+# What a network's seat is shown of a duel (`TrainerConfig.seat_view`).
+SEAT_VIEWS = ("shown", "kept", "full")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -315,11 +314,15 @@ class TrainerConfig:
     # Either other than the first is a network of checkpoint format 18.
     member_values: str = "whole"
     effect_index: str = "number"
-    # What the network's seat is shown of the other player's cards
-    # (`PolicyValueNet.seat_view`, experiments/2026-12-17-kept-cards-and-belief-head.md):
-    # what a pilot is shown (`shown`), or from format 20 what the seat keeps
-    # of them, the cards it was shown and can still tell apart (`kept`,
-    # `SeatSetup::kept` in crates/ygo-env). The input's arrays are the same.
+    # What the network's seat is shown of a duel (`PolicyValueNet.seat_view`):
+    # what a pilot is shown (`shown`); from format 20 what the seat keeps of
+    # the other player's cards as well, those it was shown and can still tell
+    # apart (`kept`, `SeatSetup::kept` in crates/ygo-env,
+    # experiments/2026-12-17-kept-cards-and-belief-head.md), in the same
+    # arrays; or from format 21 all a player can tell, in arrays of its own
+    # beside those (`full`, `SeatSetup::full`, docs/gen-3-candidates.md, 22).
+    # No pilot sits beside a seat shown all of it, which draws the zones its
+    # cards go to.
     seat_view: str = "shown"
     # A measure's count (`evaluate-suite --count-kept`): at each of the
     # learner's decisions, what its kept view would name of the other
@@ -766,6 +769,16 @@ class TrainerConfig:
             raise ValueError(f"card_rows is one of {', '.join(CARD_ROWS)}, not {self.card_rows!r}")
         if self.seat_view not in SEAT_VIEWS:
             raise ValueError(f"seat_view is one of {', '.join(SEAT_VIEWS)}, not {self.seat_view!r}")
+        of_pilots = self.imitation_only_updates and not (self.teachers or self.copy_records)
+        if of_pilots and self.seat_view != "shown":
+            raise ValueError(
+                "a pilot's games teach a network shown what a pilot is, not seat_view "
+                f"{self.seat_view}"
+            )
+        if self.seat_view == "full" and self.teacher_imitation_weight:
+            raise ValueError(
+                "no pilot sits beside a seat_view full, for its answers to be imitated"
+            )
         if self.identity_codes is not None and self.card_rows != "cards":
             raise ValueError("identity_codes names the cards of a network of a row for each card")
         if self.member_values not in MEMBER_VALUES:

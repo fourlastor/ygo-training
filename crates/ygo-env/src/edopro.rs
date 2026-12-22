@@ -9,6 +9,8 @@
 //! policy and what it reads from the messages (that a selection begins, and
 //! that the other seat was asked one) are `ygo_model_seat::caller`, shared
 //! with whatever else seats a checkpoint at a table of EDOPro's protocol.
+//! A network trained on more than a pilot is given of a duel is shown that
+//! here as well ([`SeatView`]).
 //!
 //! The room is joined on a thread of its own.  The caller answers on the
 //! thread it called from, and is asked now and then whether to go on while
@@ -39,6 +41,21 @@ use crate::Result;
 /// How long nothing may happen before the caller is asked whether to go on.
 const STILL: Duration = Duration::from_millis(250);
 
+/// What the caller's seat is shown of a duel, as its network was trained.
+#[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum SeatView {
+    /// What a pilot is given.
+    #[default]
+    Shown,
+    /// With what the seat keeps of the other player's cards
+    /// ([`SeatSetup::kept`](crate::SeatSetup::kept)).
+    Kept,
+    /// All a player can tell, with no pilot beside the seat
+    /// ([`SeatSetup::full`](crate::SeatSetup::full)).
+    Full,
+}
+
 /// A room to join, and how.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(default)]
@@ -63,6 +80,8 @@ pub struct Room {
     pub tag: String,
     /// The seed of the pilot beside the seat: the time when left out.
     pub seed: Option<u64>,
+    /// What the seat is shown.
+    pub view: SeatView,
 }
 
 impl Default for Room {
@@ -80,6 +99,7 @@ impl Default for Room {
             log_dir: None,
             tag: "model".into(),
             seed: None,
+            view: SeatView::Shown,
         }
     }
 }
@@ -200,31 +220,41 @@ impl Observer for Watch {
 }
 
 /// The seats of a session: each duel a new one, its trail empty and the
-/// pilot beside it seeded anew.
+/// pilot beside it, where it has one, seeded anew.
 struct Seats {
     deck: String,
     db: Arc<dyn CardDatabase>,
+    view: SeatView,
     progress: Progress,
     requests: Sender<Request>,
     seed: u64,
 }
 
 impl Seats {
-    fn new(deck: &str, db: Arc<dyn CardDatabase>, requests: Sender<Request>, seed: Option<u64>) -> Result<Self> {
-        if registry::find(deck).is_none() {
+    fn new(
+        deck: &str,
+        db: Arc<dyn CardDatabase>,
+        view: SeatView,
+        requests: Sender<Request>,
+        seed: Option<u64>,
+    ) -> Result<Self> {
+        if view != SeatView::Full && registry::find(deck).is_none() {
             return Err(format!("no policy {deck:?}"));
         }
         let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
-        Ok(Seats { deck: deck.to_owned(), db, progress: Progress::default(), requests, seed: seed.unwrap_or_else(now) })
+        let progress = match view {
+            SeatView::Full => Progress::full(db.clone()),
+            SeatView::Shown | SeatView::Kept => Progress::default(),
+        };
+        Ok(Seats { deck: deck.to_owned(), db, view, progress, requests, seed: seed.unwrap_or_else(now) })
     }
 
     /// The policy of the seat is the caller of an episode, as
-    /// `Episode::settle` treats it, with the deck's pilot asked alongside:
-    /// its decisions go to the caller's thread.
+    /// `Episode::settle` treats it, with the deck's pilot asked alongside
+    /// where its view has one: its decisions go to the caller's thread.
     fn seat(&mut self) -> Seat {
         self.seed = self.seed.wrapping_add(1);
         self.progress.restart();
-        let pilot = registry::create_seeded(&self.deck, self.db.clone(), self.seed).expect("the deck has a pilot");
         let requests = self.requests.clone();
         let ask = move |shown: View| {
             let (reply, answer) = sync_channel(1);
@@ -232,7 +262,19 @@ impl Seats {
             // No answer when the caller has stopped: the session is ending.
             answer.recv().ok().filter(|_| asked)
         };
-        Seat::new(Box::new(Caller::new(pilot, Options::default(), self.progress.clone(), ask)), self.db.clone(), None)
+        let (options, progress) = (Options::default(), self.progress.clone());
+        let caller = match self.view {
+            SeatView::Full => Caller::alone(options, progress, ask),
+            SeatView::Shown | SeatView::Kept => {
+                let pilot = registry::create_seeded(&self.deck, self.db.clone(), self.seed);
+                Caller::new(pilot.expect("the deck has a pilot"), options, progress, ask)
+            }
+        };
+        let seat = Seat::new(Box::new(caller), self.db.clone(), None);
+        match self.view {
+            SeatView::Shown => seat,
+            SeatView::Kept | SeatView::Full => seat.keeping(),
+        }
     }
 
     fn watch(&self, log: Option<DuelLog>) -> Watch {
@@ -322,7 +364,7 @@ fn session(
         deck: list,
         go_first: room.go_first,
     };
-    let mut seats = Seats::new(deck, db, table.requests.clone(), room.seed)?;
+    let mut seats = Seats::new(deck, db, room.view, table.requests.clone(), room.seed)?;
     let stopped = || table.stopping.load(Ordering::SeqCst);
     let mut played = Vec::new();
     for duel in 1..=room.duels {
@@ -382,9 +424,15 @@ fn session(
 /// A trace of `edopro-bot` fed to the caller's seat: `edopro-bot --replay`,
 /// with the caller asked what a pilot was asked then.  What it answers is
 /// not played: the trace goes on as it was recorded.
-fn replay(table: Table<'_>, deck: &str, trace: &Path, db: Arc<dyn CardDatabase>) -> Result<Replayed> {
+fn replay(
+    table: Table<'_>,
+    deck: &str,
+    trace: &Path,
+    view: SeatView,
+    db: Arc<dyn CardDatabase>,
+) -> Result<Replayed> {
     let entries = read_trace(trace).map_err(|e| format!("{}: {e}", trace.display()))?;
-    let mut seats = Seats::new(deck, db, table.requests.clone(), Some(0))?;
+    let mut seats = Seats::new(deck, db, view, table.requests.clone(), Some(0))?;
     let mut watch = seats.watch(None);
     let mut seat: Option<Seat> = None;
     let mut pending: Option<Vec<u8>> = None;
@@ -497,10 +545,10 @@ impl Environment {
         serve(ask, move |table| session(table, room, deck, list, db, &cards))
     }
 
-    /// Feed a trace of `edopro-bot` to the seat of `deck`, `ask` deciding
-    /// what the caller of an episode decides.
-    pub fn edopro_replay(&self, deck: &str, trace: &Path, ask: &mut Ask<'_>) -> Result<Replayed> {
+    /// Feed a trace of `edopro-bot` to the seat of `deck`, shown it as
+    /// `view` says, `ask` deciding what the caller of an episode decides.
+    pub fn edopro_replay(&self, deck: &str, trace: &Path, view: SeatView, ask: &mut Ask<'_>) -> Result<Replayed> {
         let db = self.db.clone();
-        serve(ask, move |table| replay(table, deck, trace, db))
+        serve(ask, move |table| replay(table, deck, trace, view, db))
     }
 }

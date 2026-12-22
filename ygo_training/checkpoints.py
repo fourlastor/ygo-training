@@ -41,12 +41,17 @@ from .schema import model_policy_input_schema, schema_digest
 # (`seat_view` ``kept``, experiments/2026-12-17-kept-cards-and-belief-head.md),
 # whatever else it reads: its input's arrays are format 15's, filled from that
 # view, and no revision before it seats such a network as it was trained.
+# Format 21 (2026-12-22) is a network shown all a player can tell (`seat_view`
+# ``full``, docs/gen-3-candidates.md, 22), whatever else it reads: its input is
+# format 15's arrays, filled from that view, and those that hold the rest
+# (`schema.TOLD_ARRAY_SCHEMA`), and no revision before it makes them.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
 ANSWERS_FORMAT = 18
 ATTENDED_FORMAT = 19
 KEPT_FORMAT = 20
+FULL_FORMAT = 21
 LOADED_FORMATS = (
     FORMAT_VERSION,
     CARDS_FORMAT,
@@ -54,6 +59,7 @@ LOADED_FORMATS = (
     ANSWERS_FORMAT,
     ATTENDED_FORMAT,
     KEPT_FORMAT,
+    FULL_FORMAT,
 )
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
@@ -117,8 +123,9 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
-    if getattr(model, "seat_view", "shown") == "kept":
-        return KEPT_FORMAT
+    seen = {"kept": KEPT_FORMAT, "full": FULL_FORMAT}.get(getattr(model, "seat_view", "shown"))
+    if seen is not None:
+        return seen
     if getattr(model, "board_representation", "mean-pool") == "attended-mean":
         return ATTENDED_FORMAT
     if answer_reading(model) != ANSWER_READING:
@@ -130,9 +137,9 @@ def format_of(model: torch.nn.Module) -> int:
 
 
 def saved_seat_view(metadata: dict[str, Any]) -> str:
-    """What a checkpoint's network was trained to be shown of the other
-    player's cards (`PolicyValueNet.seat_view`): as its description says,
-    which says it only of what the seat keeps."""
+    """What a checkpoint's network was trained to be shown of a duel
+    (`PolicyValueNet.seat_view`): as its description says, which says it
+    only of one shown more than a pilot is."""
     return str(metadata.get("seat_view", "shown"))
 
 
@@ -278,8 +285,9 @@ def write(
         raise ValueError(
             f"Checkpoint metadata leaves out {metadata['leave_out']!r}, but the model {list(leave_out)!r}"
         )
+    view = str(getattr(model, "seat_view", "shown"))
     input_schema = model_policy_input_schema(
-        board_representation=board_representation, leave_out=leave_out
+        board_representation=board_representation, leave_out=leave_out, seat_view=view
     )
     supplied_schema = metadata.setdefault("policy_input_schema", input_schema)
     if supplied_schema != input_schema:
@@ -324,8 +332,7 @@ def write(
             f"Checkpoint metadata says the network reads an answer as "
             f"{saved_answer_reading(metadata)}, the model as {reading}"
         )
-    # And one trained on what its seat keeps; one shown what a pilot is, as before.
-    view = str(getattr(model, "seat_view", "shown"))
+    # And one shown more than a pilot is; one shown what a pilot is, as before.
     if view != "shown":
         metadata.setdefault("seat_view", view)
     if saved_seat_view(metadata) != view:
@@ -472,7 +479,9 @@ def load(
         raise ValueError("Checkpoint policy input schema digest mismatch")
     saved_leave_out = left_out(saved_metadata.get("leave_out", ()))
     expected_schema = model_policy_input_schema(
-        board_representation=str(saved_board_representation), leave_out=saved_leave_out
+        board_representation=str(saved_board_representation),
+        leave_out=saved_leave_out,
+        seat_view=saved_seat_view(saved_metadata),
     )
     if saved_schema != expected_schema:
         raise ValueError("Checkpoint policy input schema is incompatible with this runtime")

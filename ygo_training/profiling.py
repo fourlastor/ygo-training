@@ -254,6 +254,14 @@ def padded(arrays: dict[str, np.ndarray]) -> dict[str, tuple[float, float]]:
     if history is not None and steps is not None:
         lengths = history.reshape(decisions, -1)[:, 0].astype(np.float64)
         shares["history"] = (float(lengths.sum()), float(decisions * steps.shape[1]))
+    notes = arrays.get("note_lengths")
+    kinds = arrays.get("note_kind")
+    if notes is not None and kinds is not None:
+        shares["notes"] = (float(notes.sum()), float(decisions * kinds.shape[1]))
+    named = arrays.get("named_lengths")
+    alone = arrays.get("named_card")
+    if named is not None and alone is not None:
+        shares["named"] = (float(named.sum()), float(decisions * alone.shape[1]))
     members = arrays.get("action_member_mask")
     if members is not None:
         shares["members"] = (float(members.sum()), float(members.size))

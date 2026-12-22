@@ -45,7 +45,7 @@ from .model import PolicyValueNet
 from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
 from .orchestration import Coordinator, evaluation_assignments
 from .past_selves import PastSelves
-from .pool import DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
+from .pool import SHOWN, DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
 from .pool import evaluate_games as pooled_games
 from .profiling import GAMES, PASS
 from .rewards import OutcomeRewardModel
@@ -64,8 +64,18 @@ def teachers_places(count: int, device: str, resident: int) -> list[str]:
     return [device] * kept + ["cpu"] * (count - kept)
 
 
-# The arrays of the model's input that hold cards by their codes.
-CARD_ARRAYS = ("state_card", "context_card", "action_card", "action_member_card", "history_card")
+# The arrays of the model's input that hold cards by their codes: those of
+# every decision, or of the one or the other way a decision names its cards
+# (`schema.TOLD_ARRAY_SCHEMA`).
+CARD_ARRAYS = (
+    "state_card",
+    "context_card",
+    "action_card",
+    "action_member_card",
+    "history_card",
+    "named_card",
+    "note_card",
+)
 # How many decisions the critic values at once, without a gradient.
 CRITIC_CHUNK = 1024
 # The head that learns how cards work begins anew, and learns at the rate
@@ -227,6 +237,7 @@ class PpoTrainer(Trainer):
                 path = Path(named).resolve()
                 if path not in loaded:
                     teacher, saved = load_inference_model(path, device=self.device)
+                    self._shown_alike(teacher, path)
                     teacher.requires_grad_(False)
                     # Its fingerprint is of its tables whole, taken before
                     # they are kept to the rows duels read.
@@ -529,6 +540,16 @@ class PpoTrainer(Trainer):
             return codes
         return database_codes(self.root)
 
+    def _shown_alike(self, network: PolicyValueNet, path: Path) -> None:
+        """Refuse a network asked at the learner's own decisions, or whose
+        decisions the learner learns, that was trained on another view of
+        them than the learner is shown: a decision is kept as one seat saw it."""
+        if network.seat_view != self.config.seat_view:
+            raise ValueError(
+                f"{path} was trained on its seat shown {network.seat_view!r}, and the learner is "
+                f"shown {self.config.seat_view!r}: one does not learn from the other"
+            )
+
     def _frozen(
         self, named: str, device: str | None = None
     ) -> tuple[PolicyValueNet, dict[str, Any]]:
@@ -542,6 +563,7 @@ class PpoTrainer(Trainer):
         path = Path(named).resolve()
         where = device or self.device
         network, saved = load_inference_model(path, device=where)
+        self._shown_alike(network, path)
         torch.set_rng_state(drawn)
         network.requires_grad_(False)
         described = {
@@ -836,6 +858,7 @@ class PpoTrainer(Trainer):
             groups_over=self.calls.groups_over,
             grouped=self.config.pool_groups is not None,
             graphs=self.teacher_graphs,
+            view=self.config.seat_view,
         )
         failed = [graphs.failed for graphs in self.teacher_graphs.values() if graphs.failed]
         if self.teacher_graphs:
@@ -882,6 +905,7 @@ class PpoTrainer(Trainer):
             groups_over=self.calls.groups_over,
             grouped=self.config.pool_groups is not None,
             played=[list(game_found.answers) for game_found in found],
+            view=self.config.seat_view,
         )
         for game_found, trajectory in zip(found, trajectories, strict=True):
             named = (
@@ -928,6 +952,7 @@ class PpoTrainer(Trainer):
             groups_over=self.calls.groups_over,
             grouped=self.config.pool_groups is not None,
             played=[game["answers"] for game in games],
+            view=self.config.seat_view,
         )
         for game, trajectory in zip(games, trajectories, strict=True):
             if trajectory["digest"] != game["digest"]:
@@ -994,10 +1019,10 @@ class PpoTrainer(Trainer):
 
     def _learner_seat(self) -> dict[str, Any]:
         """The learner's seat's settings beyond the network that answers it:
-        the chain levers the run turns on, and what the seat keeps of the
-        other player's cards where the network is trained on it."""
+        the chain levers the run turns on, and what the seat is shown of the
+        duel, as the network is trained on it."""
         seat = {name: True for name in ("chain_pass", "chain_order") if getattr(self.config, name)}
-        return {**seat, **({"kept": True} if self.config.seat_view == "kept" else {})}
+        return {**seat, **SHOWN[self.config.seat_view]}
 
     def _streamed_games(
         self, blocks: Any, index: int, labels: bool
@@ -1102,7 +1127,8 @@ class PpoTrainer(Trainer):
         """Keep the cards of the table these decisions show with their
         identities among those trained on."""
         assert self._codes is not None and self._hidden is not None and self._trained is not None
-        codes = np.unique(np.concatenate([arrays[name].ravel() for name in CARD_ARRAYS]))
+        named = [arrays[name].ravel() for name in CARD_ARRAYS if name in arrays]
+        codes = np.unique(np.concatenate(named))
         place = np.searchsorted(self._codes, codes).clip(max=len(self._codes) - 1)
         place = place[self._codes[place] == codes]
         self._trained[place[~self._hidden[place]]] = True
@@ -1264,7 +1290,6 @@ class PpoTrainer(Trainer):
                     learner_list=learner_list,
                     chain_pass=self.config.chain_pass,
                     chain_order=self.config.chain_order,
-                    kept=self.config.seat_view == "kept",
                     count_kept=self.config.count_kept,
                     # By the pool's groups and from graphs where the run names
                     # them, as the teachers' games are; every duel together

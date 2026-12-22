@@ -229,7 +229,11 @@ still written in format 15, and both load. Format 17 (2026-12-12, for
 [Width and a card's row](experiments/2026-12-12-width-and-card-rows.md)) is a network
 that reads a card's identity as a row of its own for each card of its databases, its
 cards in its state, told more of a card or not; no array of the input changes, only a
-network built the same loads it, and no revision before it does. Every checkpoint named below is of format 13 or 14, reads
+network built the same loads it, and no revision before it does. Formats 18 to 20 likewise
+change no array: an answer's members read in levels or its effect as one of sixteen (18), the
+board read once its cards have read each other (19), what the seat keeps of the other player's
+cards shown (20). Format 21 (2026-12-22, [gen 3's candidates](docs/gen-3-candidates.md), 22) is
+a network shown all a player can tell, in arrays of its own. Every checkpoint named below is of format 13 or 14, reads
 the lists and does not load at format 15 or after; the revision before it,
 `05d27141`, runs them and the scripts that made them. Format 14 was
 format 13 with a head that predicts each answer's lead, the input

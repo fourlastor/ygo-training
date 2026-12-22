@@ -21,24 +21,39 @@ from tests.views import (
     batched,
     card,
     choice,
+    facts,
     hidden,
     library,
     named,
+    note,
     packed,
+    told,
     view,
 )
 from ygo_training.environment import DuelError
+from ygo_training.floor import signature
 from ygo_training.model import PolicyValueNet
 from ygo_training.schema import (
+    CARD_ARRAYS,
+    CARD_FACTS,
     CARD_STATUS,
     CATEGORY_COUNT,
     CONTEXT_SLOTS,
+    EFFECT_VOCAB,
     MAX_ACTION_MEMBERS,
     MAX_CARDS,
     MAX_HISTORY,
+    MAX_NOTES,
+    NAMING,
+    NOTE_KIND_VOCAB,
+    NOTE_SCALARS,
     NUMERIC_COUNT,
+    OPTION_VOCAB,
     PACKED_ARRAY_SCHEMA,
     SCALARS,
+    TOLD_ARRAY_SCHEMA,
+    TOLD_SCALARS,
+    cards_named,
     packed_policy_input_schema_digest,
     validate_packed_policy_input,
 )
@@ -75,6 +90,198 @@ def test_the_schema_refuses_what_it_does_not_describe():
     with pytest.raises(ValueError, match="dtype"):
         validate_packed_policy_input({**item, "scalars": item["scalars"].astype(np.float64)})
     assert len(packed_policy_input_schema_digest()) == 64
+
+
+def test_what_a_player_can_tell_is_in_arrays_of_its_own_after_the_others():
+    """Only of a view that tells it, and the arrays every view has are the
+    same with it or without."""
+    shown = {"cards": [card(), hidden()], "choices": [choice(ACTIVATE, named(0)), choice(PASS)]}
+    plain = packed(**shown)
+    item = packed(**shown, told=told(cards=[facts(turns=0, came=2), facts(turns=2, came=1)]))
+    validate_packed_policy_input(item, told=True)
+    assert list(item) == list(TOLD_ARRAY_SCHEMA)
+    both = [name for name in plain if name in item]
+    assert [name for name in item if name in plain] == both
+    for name in both:
+        np.testing.assert_array_equal(item[name], plain[name], err_msg=name)
+    # The rest of the plain decision's are of the cards it names, which the
+    # other gives by their places.
+    rest = {f"{part}_{name}" for part in NAMING for name in CARD_ARRAYS}
+    assert set(plain) - set(both) == rest
+    with pytest.raises(ValueError, match="extra"):
+        validate_packed_policy_input(item)
+    with pytest.raises(ValueError, match="missing"):
+        validate_packed_policy_input(plain, told=True)
+
+
+@pytest.mark.parametrize(
+    ("fields", "names"),
+    [
+        ({"turns": 0}, {"came_this_turn": 1}),
+        ({"turns": 4}, {"turns": 0.5}),
+        ({"turns": 90}, {"turns": 1}),
+        ({"came": 1}, {"set": 1}),
+        ({"came": 2}, {"normal_summoned": 1}),
+        ({"came": 3}, {"special_summoned": 1}),
+        ({"came": 4}, {"flip_summoned": 1}),
+        ({"summoned": True}, {"summoned_this_turn": 1}),
+        ({"turned": True}, {"turned_this_turn": 1}),
+        ({"negated": True}, {"negated": 1}),
+        ({"used": 1}, {"effects_used": 1 / 3}),
+        ({"foreign": True}, {"foreign": 1}),
+        ({"seen": True}, {"seen": 1}),
+        # As it is printed, a Tuner; and no Tuner now, the rest as printed.
+        ({"kind": 0x1021, "attribute": 0x20, "race": 0x200}, {}),
+        ({"kind": 0x21, "attribute": 0x20, "race": 0x200}, {"changed": 1}),
+        ({"words": 2}, {"words": 2 / 3}),
+        ({"count": 1}, {"turns_counted": 0.2}),
+        ({}, {}),
+    ],
+)
+def test_each_fact_of_a_card_is_the_number_its_name_says(fields, names):
+    item = packed(cards=[card(), card()], told=told(cards=[facts(), facts(**fields)]))
+    found = dict(zip(CARD_FACTS, item["state_fact"][1].tolist(), strict=True))
+    assert {name: value for name, value in found.items() if value} == pytest.approx(names)
+    assert not item["state_fact"][0].any()
+    assert not item["hold_card"].any() and not item["hold_host"].any()
+
+
+def test_a_card_says_which_it_lies_under_or_holds_to():
+    fact = {name: index for index, name in enumerate(CARD_FACTS)}
+    item = packed(
+        cards=[card(), card(TRAP, location=SPELL_TRAP_ZONE), card(location=8), card(location=8)],
+        told=told(cards=[facts(), facts(holds=0), facts(holds=0), facts(holds=0)]),
+    )
+    assert item["hold_card"].tolist() == [2, 3, 4] and item["hold_host"].tolist() == [1, 1, 1]
+    host = item["state_fact"][0]
+    assert host[fact["materials"]] == pytest.approx(2 / 5)
+    assert host[fact["cards_on_it"]] == pytest.approx(1 / 3)
+    assert item["state_fact"][1:, fact["on_a_card"]].tolist() == [1, 1, 1]
+
+
+def test_a_card_a_question_or_an_answer_names_says_its_place():
+    """Its row of the state's cards counted from 1, or below zero that of the
+    cards known by their code alone, each of which is given once; and 0 where
+    no card is named."""
+    item = packed(
+        cards=[card(), card(TRAP, location=SPELL_TRAP_ZONE, chained=True)],
+        chain=[{"code": TRAP, "controller": 0, "source": 1, "targets": []}],
+        acting=named(0),
+        choices=[
+            choice(TOGGLE, named(1, TRAP), members=[named(0), named(-1, SPELL)]),
+            choice(TOGGLE, named(-1, SPELL)),
+            # The place now holds another card.
+            choice(TOGGLE, named(0, SPELL)),
+            choice(TOGGLE, named(-1, SPELL, location=HAND)),
+            choice(PASS),
+        ],
+        told=told(cards=[facts(), facts()], links=[(TRAP << 20) + 2], words=(SPELL << 20) + 40),
+    )
+    assert item["action_place"].tolist() == [2, -1, -1, -2, 0]
+    assert item["action_member_place"].tolist() == [[1, -1], *[[0, 0]] * 4]
+    assert item["context_place"][SLOT["chain_last"]] == 2
+    assert item["context_place"][SLOT["acting"]] == 1
+    # The third of its effects; and a question asked in a card's own words
+    # is about that card, by the last of the places for its words.
+    assert item["context_effect"][SLOT["chain_last"]] == 3
+    assert item["context_place"][SLOT["subject"]] == -3
+    assert item["context_effect"][SLOT["subject"]] == EFFECT_VOCAB - 1
+    assert item["named_length"].tolist() == [3] and item["named_card"].tolist() == [SPELL] * 3
+    assert item["named_location"].tolist() == [named(-1, SPELL)["location"], HAND, 0]
+
+
+def test_the_cards_a_batch_names_are_read_alike_whatever_its_seats_are_shown():
+    """`cards_named`: a decision's own arrays, or the cards at its places."""
+    shown = {
+        "cards": [card(), hidden(), card(TRAP, location=SPELL_TRAP_ZONE, chained=True)],
+        "chain": [{"code": TRAP, "controller": 0, "source": 2, "targets": []}],
+        "acting": named(0),
+        "choices": [
+            choice(TOGGLE, named(2, TRAP), members=[named(0), named(-1, SPELL)]),
+            choice(TOGGLE, named(-1, SPELL, location=HAND, position=0)),
+            choice(TOGGLE, named(1, 0, controller=1)),
+            choice(PASS),
+        ],
+    }
+    known = told(cards=[facts(), facts(), facts()])
+    plain, full = view(**shown), view(**shown, told=known)
+    other = view(choices=[choice(ACTIVATE, named(0)), choice(PASS)])
+    expected = library().batch([other, plain])
+    for batch, row in (
+        (expected, 1),
+        (library().batch([view(told=told()), full]), 1),
+        (library().batch([full, other]), 0),
+        (library().batch([other, full, plain]), 1),
+        (library().batch([other, full, plain]), 2),
+    ):
+        for part in NAMING:
+            for name in CARD_ARRAYS:
+                key = f"{part}_{name}"
+                found = cards_named(batch, part, name)
+                assert found.dtype == expected[key].dtype and found.ndim == expected[key].ndim
+                np.testing.assert_array_equal(found[row], expected[key][1], err_msg=key)
+        # What tells the answers apart to the floor under the policy, as well.
+        for answer in range(len(shown["choices"])):
+            assert signature(batch, row, answer) == signature(expected, 1, answer)
+
+
+def test_what_is_kept_in_mind_stays_within_the_declared_numbers():
+    largest = 2**62
+    item = packed(
+        choices=[choice(TOGGLE, description=value) for value in (0, 1, largest)],
+        told=told(
+            notes=[
+                note(
+                    1 + index % 14, code=SPELL, description=2**20 - 1, value=largest, link=index % 3
+                )
+                for index in range(MAX_NOTES + 8)
+            ],
+            activated=[4, 40],
+            sum=8,
+            exact=True,
+            declares=1,
+        ),
+    )
+    validate_packed_policy_input(item, told=True)
+    assert item["note_length"][0] == MAX_NOTES
+    assert item["note_kind"].max() < NOTE_KIND_VOCAB
+    assert item["note_effect"].max() < EFFECT_VOCAB
+    assert 0 < max(item["note_option"].max(), item["action_option"].max()) < OPTION_VOCAB
+    assert np.abs(item["note_scalars"]).max() <= 1
+    scalars = dict(zip(TOLD_SCALARS, item["told_scalars"].tolist(), strict=True))
+    assert scalars == pytest.approx(
+        {
+            "own_activations": 0.4,
+            "opponent_activations": 1,
+            "sum_small": 0.5,
+            "sum_large": 0.001,
+            "sum_exact": 1,
+        }
+    )
+    # The oldest go first, and the last note is of the moment.
+    since = NOTE_SCALARS.index("notes_since")
+    assert item["note_scalars"][-1, since] == 0 < item["note_scalars"][0, since]
+
+
+def test_an_option_of_the_engine_s_and_a_declaration_each_have_a_number_of_their_own():
+    numbers = {
+        declares: packed(
+            choices=[choice(TOGGLE, description=value) for value in values],
+            told=told(declares=declares),
+        )["action_option"].tolist()
+        for declares, values in (
+            (0, [1_150, 1_160, 2_000]),
+            (1, [1 << bit for bit in range(26)]),
+            (2, [1 << bit for bit in range(7)]),
+            (3, [*range(13), 500, 1_000, 8_000]),
+        )
+    }
+    told_apart = [number for given in numbers.values() for number in given]
+    assert len(set(told_apart)) == len(told_apart)
+    assert min(told_apart) > 0 and max(told_apart) < OPTION_VOCAB
+    # An answer in a card's own words says which by its effect, as before.
+    item = packed(choices=[choice(TOGGLE, description=(SPELL << 20) + 3)], told=told())
+    assert item["action_option"].tolist() == [0]
 
 
 def test_a_hidden_card_has_a_place_and_no_identity():

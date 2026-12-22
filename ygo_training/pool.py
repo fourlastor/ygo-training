@@ -485,11 +485,23 @@ def _levers(seat: dict[str, Any]) -> dict[str, Any]:
     return {name: True for name in ("chain_pass", "chain_order") if seat.get(name)}
 
 
-def _view(network: Any) -> dict[str, Any]:
-    """What a held network's seat is shown of the other player's cards, as
-    it was trained (`PolicyValueNet.seat_view`): what the seat keeps of them
-    (`SeatSetup::kept`), or by default what a pilot is shown."""
-    return {"kept": True} if getattr(network, "seat_view", "shown") == "kept" else {}
+# How a caller's seat is set up to be shown each view a network is trained on
+# (`TrainerConfig.seat_view`, `SeatSetup` in crates/ygo-env): what a pilot is
+# shown; what the seat keeps of the other player's cards; or all a player can
+# tell, with no pilot beside the seat, which then draws the zones of its cards.
+SHOWN: dict[str, dict[str, Any]] = {"shown": {}, "kept": {"kept": True}, "full": {"full": True}}
+
+
+def view_of(network: Any) -> str:
+    """The view a network was trained on, and plays with
+    (`PolicyValueNet.seat_view`): what a pilot is shown, by default."""
+    return str(getattr(network, "seat_view", "shown"))
+
+
+def seat_of(network: Any) -> dict[str, Any]:
+    """The seat of a duel that ``network`` answers, shown what it was trained
+    on."""
+    return {"control": "caller", **SHOWN[view_of(network)]}
 
 
 def _held_rows(games: list[dict[str, Any]], places: list[int], players: list[int]) -> np.ndarray:
@@ -779,10 +791,10 @@ def _setups(
             # learner's chain levers: the windows they answer were never its
             # to answer, and are not in its seat either. It is shown what
             # the learner's seat is.
-            shown = {"kept": True} if seat.get("kept") else {}
+            shown = {name: True for name in ("kept", "full") if seat.get(name)}
             seats[1 - player] = {**seats[1 - player], **_levers(seat), **shown}
         elif str(game.get("other", "pilot")) == "checkpoint":
-            seats[1 - player] = {**seats[1 - player], **_view(held)}
+            seats[1 - player] = seat_of(held)
         seats[player] = seat
         setups.append(
             {
@@ -1798,6 +1810,7 @@ def taught_games(
     stacked: Any = None,
     played: list[list[int]] | None = None,
     scored: bool = False,
+    view: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, float]]:
     """The listed games (``schedules.rollout_games``) with a teacher, a
     network, in the learner's seat, the one of the deck it plays there
@@ -1835,15 +1848,27 @@ def taught_games(
     gave the decision's answers (``scores``, as many as it offers, on the
     processor): what a distillation holds the decision to
     (`tools/distill_record.py`).
+
+    The seats are shown ``view`` (`SHOWN`), what the network that learns from
+    the steps is shown: what the teachers were trained on, which is all they
+    can be shown, or with none of them what a pilot is, unless told.  Games
+    whose seats drew the zones of their cards play again only in such seats,
+    and those whose pilots placed them only beside a pilot.
     """
     import torch
 
     if scored and played is not None:
         raise ValueError("answers played again were scored when they were recorded")
+    views = {view_of(teacher) for teacher in teachers.values()}
+    if view is None:
+        view = min(views, default="shown")
+    if views - {view}:
+        raise ValueError(
+            f"seats shown {view!r} are played by teachers trained on {', '.join(sorted(views))}"
+        )
 
-    first = pool.submit(
-        _setups(learner, games, {"control": "caller"}, limit), keep=True, about=games
-    )
+    seat = {"control": "caller", **SHOWN[view]}
+    first = pool.submit(_setups(learner, games, seat, limit), keep=True, about=games)
     steps: list[list[dict[str, Any]]] = [[] for _ in games]
     ended: dict[int, dict[str, Any]] = {}
     asked = {"prompts": 0.0, "batches": 0.0, "max_batch": 0.0, "inference_seconds": 0.0}
@@ -1980,7 +2005,6 @@ def evaluate_games(
     chain_pass: bool = False,
     chain_order: bool = False,
     chain_withhold: int = 0,
-    kept: bool = False,
     count_kept: bool = False,
     grouped: bool = False,
     groups_over: int = 0,
@@ -1994,8 +2018,9 @@ def evaluate_games(
     with ``temperature`` the answer it draws at that temperature, each draw
     seeded by the game's seed and its place among that seat's decisions
     (`measured_draw_seed`), or with ``pilot`` is played by the pilot of its
-    deck.  The other seat is the
-    pilot of the deck there, or in a game that says so (``other`` is
+    deck.  A network's seat is shown what it was trained on (`seat_of`).  The
+    other seat is the pilot of the deck there, or in a game that says so
+    (``other`` is
     ``checkpoint``) the network ``held``, by its first choice too, or with
     ``held_temperature`` by the answer it draws at that temperature, each
     draw seeded by the game's seed and its place among that seat's decisions
@@ -2043,21 +2068,17 @@ def evaluate_games(
         seats[seat] = (
             {"control": "pilot"}
             if pilot
-            else {"control": "caller", "chain_pass": chain_pass, "chain_order": chain_order}
+            else {**seat_of(model), "chain_pass": chain_pass, "chain_order": chain_order}
         )
         if chain_withhold and not pilot:
             # The chain windows of the moments named, withheld from the learner's seat
             # (`SeatSetup::chain_withhold` in crates/ygo-env): a rule of ours, read at play.
             seats[seat]["chain_withhold"] = int(chain_withhold)
-        if kept and not pilot:
-            # A network trained on what its seat keeps of the other player's
-            # cards plays with it (`SeatSetup::kept`).
-            seats[seat]["kept"] = True
         if count_kept and not pilot:
             # What its kept view would name beyond what it is shown: a count.
             seats[seat]["count_kept"] = True
         if str(assignment.get("other", "pilot")) == "checkpoint":
-            seats[1 - seat].update(_view(held))
+            seats[1 - seat].update(seat_of(held))
         own = str(assignment.get("learner", learner))
         setup = {
             "seed": int(assignment["seed"]),

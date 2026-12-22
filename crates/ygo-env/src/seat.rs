@@ -10,12 +10,15 @@
 
 use std::sync::Arc;
 
+use ygo_model_seat::Account;
 use ygo_policies::cards::CardDatabase;
 use ygo_policies::model::{CardRef, CardView, Decision, Location, Observation, Position};
 use ygo_policies_ocgcore::decision::{self, Sequential, Step};
 use ygo_policies_ocgcore::{message, redact, wire, Message, Projection};
 
 use crate::follow::Follower;
+use crate::trail::Trail;
+use crate::view::View;
 use crate::Result;
 
 /// One player's view of the duel, rebuilt from the messages it is fed.
@@ -27,6 +30,9 @@ pub struct Table {
     /// Shown what the seat keeps of the other player's cards rather than
     /// what it is shown now ([`Projection::observation_kept`]).
     kept: bool,
+    /// What the seat can tell of the duel beyond what lies on the table,
+    /// where the table is a full one ([`Table::full`]).
+    account: Option<Account>,
     /// The messages fed, as the seat is given them: a test's account.
     #[cfg(test)]
     pub(crate) tap: Option<Vec<Message>>,
@@ -40,6 +46,7 @@ impl Table {
             projection: Projection::new(Some(seat)),
             selection_hint: 0,
             kept: false,
+            account: None,
             #[cfg(test)]
             tap: None,
         }
@@ -50,6 +57,69 @@ impl Table {
     /// trained on it, never a pilot's that plays.
     pub fn kept(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
         Table { kept: true, ..Table::new(db, seat) }
+    }
+
+    /// The same, with the account of all the seat can tell of the duel
+    /// (`ygo_model_seat::account`), for a network trained on that.  Its duel
+    /// forwards what a card is now (`ygo_policies_duel::Duel::refresh_with`,
+    /// `wire::query::CURRENT`).
+    pub fn full(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
+        Table { account: Some(Account::default()), ..Table::kept(db, seat) }
+    }
+
+    /// The step `asked` is at, the seat's, as a network trained on this table
+    /// is shown it: `open` are the choices it is offered ([`Trail::offered`]),
+    /// `trail` is the seat's, and `at` the step of the selection and the
+    /// answers given before it ([`Trail::stamp`]).
+    pub fn show(&self, asked: &Asked, open: &[usize], trail: &Trail, at: (usize, usize)) -> View {
+        self.view(&asked.observation, asked, open, trail, at, &self.projection)
+    }
+
+    /// The same decision as `sight` sees it from `observation`, its own with
+    /// nothing hidden.
+    pub fn show_whole(
+        &self,
+        sight: &Sight,
+        observation: &Observation,
+        asked: &Asked,
+        open: &[usize],
+        trail: &Trail,
+        at: (usize, usize),
+    ) -> View {
+        self.view(observation, asked, open, trail, at, &sight.projection)
+    }
+
+    fn view(
+        &self,
+        observation: &Observation,
+        asked: &Asked,
+        open: &[usize],
+        trail: &Trail,
+        at: (usize, usize),
+        projection: &Projection,
+    ) -> View {
+        let decision = asked.decision();
+        match &self.account {
+            Some(account) => account.view(observation, decision, open, trail, at, projection, &*self.db),
+            None => {
+                let mut shown = crate::view::view(observation, decision, open);
+                trail.stamp(&mut shown, observation, at.0, at.1);
+                shown
+            }
+        }
+    }
+
+    /// Whether no pilot is asked beside the seat, which draws the zones of
+    /// its cards itself ([`Trail::zone`]).
+    pub fn draws_zones(&self) -> bool {
+        self.account.is_some()
+    }
+
+    /// The seat answers the step `asked` is at with `choice`.
+    pub fn answered(&mut self, asked: &Asked, choice: usize) {
+        if let Some(account) = &mut self.account {
+            account.answered(&self.projection, asked.decision(), choice);
+        }
     }
 
     fn seen(&self, me: u8) -> Observation {
@@ -76,6 +146,9 @@ impl Table {
             follower.apply(&parsed, &self.projection);
         }
         self.projection.apply(&parsed);
+        if let Some(account) = &mut self.account {
+            account.heard(&visible, &parsed, &self.projection).map_err(failed)?;
+        }
         let Some(me) = self.projection.seat else { return Ok(None) };
         if let Message::Hint { kind: wire::hint::SELECTMSG, player, data } = &parsed {
             if *player == me {
@@ -106,6 +179,9 @@ impl Table {
             follower.apply(&update, &self.projection);
         }
         self.projection.apply(&update);
+        if let Some(account) = &mut self.account {
+            account.refreshed(&update, &self.projection).map_err(|e| e.to_string())?;
+        }
         Ok(())
     }
 
@@ -184,6 +260,11 @@ impl Sight {
     /// A refresh of the field, decoded once for both seats, unfiltered.
     pub fn update(&mut self, update: &Message) {
         self.projection.apply(update);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn projection(&self) -> &Projection {
+        &self.projection
     }
 
     /// The duel as `me` would see it with every card it knows shown, and

@@ -170,6 +170,39 @@ def test_the_seat_asks_the_caller_what_an_episode_asks_it(environment):
     assert "duel started" in notes
 
 
+def test_the_seat_is_shown_what_its_network_was_trained_on(environment):
+    """What the seat keeps adds nothing a view says; a network shown all a
+    player can tell is told it, with no pilot asked beside it."""
+    views = {}
+    for seen in ("shown", "kept", "full"):
+        room = Room()
+        asked: list[dict[str, Any]] = []
+
+        def answer(view: dict[str, Any], asked: list[dict[str, Any]] = asked) -> int:
+            asked.append(view)
+            return named(environment, view).index("EndTurn")
+
+        done = sit(
+            environment,
+            "blackwing",
+            answer,
+            room=room.settings(),
+            view=seen,
+            told=lambda note: None,
+        )
+        room.close()
+        assert done["played"][0]["decisions"] == 1
+        assert room.responses == [struct.pack("<i", TO_END)]
+        (views[seen],) = asked
+    assert views["kept"] == views["shown"]
+    told = views["full"].pop("told")
+    assert len(told["cards"]) == len(views["full"]["cards"]) and told["activated"] == [0, 0]
+    assert views["full"].pop("label") is None and views["full"].pop("pilot") is None
+    assert views["full"] == {
+        name: value for name, value in views["shown"].items() if name not in ("label", "pilot")
+    }
+
+
 def test_a_models_first_choice_is_played(environment):
     room = Room()
     model = PolicyValueNet(embedding_dim=8, hidden_dim=16).eval()

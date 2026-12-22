@@ -83,6 +83,60 @@ def choice(kind: int = PASS, card: dict[str, Any] | None = None, **fields: Any) 
     return {"kind": kind, "card": card, "members": [], "description": 0, **fields}
 
 
+def facts(**fields: Any) -> dict[str, Any]:
+    """What a player can tell of a card beyond what lies on the table: by
+    default nothing."""
+    return {
+        "turns": -1,
+        "came": 0,
+        "summoned": False,
+        "turned": False,
+        "negated": False,
+        "holds": -1,
+        "used": 0,
+        "foreign": False,
+        "seen": False,
+        "words": 0,
+        "count": 0,
+        "kind": 0,
+        "attribute": 0,
+        "race": 0,
+        **fields,
+    }
+
+
+def note(kind: int, **fields: Any) -> dict[str, Any]:
+    """Something a player keeps in mind, of the seat's own by default."""
+    return {
+        "kind": kind,
+        "controller": 0,
+        "code": 0,
+        "location": 0,
+        "description": 0,
+        "value": 0,
+        "link": 0,
+        "negated": False,
+        **fields,
+    }
+
+
+def told(**fields: Any) -> dict[str, Any]:
+    """What a player can tell beyond the rest of a :func:`view` (``told``):
+    by default nothing.  A view that holds it is one of a network shown all
+    a player can tell."""
+    return {
+        "cards": [],
+        "links": [],
+        "notes": [],
+        "activated": [0, 0],
+        "words": 0,
+        "sum": 0,
+        "exact": False,
+        "declares": 0,
+        **fields,
+    }
+
+
 def view(**fields: Any) -> dict[str, Any]:
     """A decision: by default two answers to an open chain window, no cards."""
     return {

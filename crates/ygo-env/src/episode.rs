@@ -150,6 +150,13 @@ pub struct SeatSetup {
     /// The pilot asked alongside it for a label is shown the same.
     #[serde(default)]
     pub kept: bool,
+    /// For a caller's seat: shown all a player can tell of the duel, what it
+    /// keeps of the other player's cards ([`SeatSetup::kept`]) and beyond
+    /// what lies on the table (`ygo_model_seat::account`), as a network
+    /// trained on it is ([`Table::full`]).  No pilot is asked beside it, and
+    /// it draws the zones its cards go to ([`Trail::zone`]).
+    #[serde(default)]
+    pub full: bool,
     /// For a caller's seat: at each decision it is shown, count what its kept
     /// view names of the other player's cards beyond what it is shown
     /// ([`KeptCount`], `Over::kept`): a reading's count, which shows the
@@ -619,10 +626,13 @@ impl Environment {
         };
         // A recorded duel runs the rules it was recorded with.
         let rules = [self.rules(&setup.decks[0]), self.rules(&setup.decks[1])];
-        let duel = match &record {
+        let mut duel = match &record {
             Some(record) => record.duel(&self.core)?,
             None => self.core.deal_ruled(&options, &lists, &rules)?,
         };
+        if setup.seats.iter().any(|seat| seat.full) {
+            duel.refresh_with(query::CURRENT);
+        }
         // Kept whatever the setup asks, for a duel the engine stops.
         let kept = match &record {
             Some(record) => Recorded { responses: Vec::new(), ..record.clone() },
@@ -640,19 +650,25 @@ impl Environment {
             if seat.handover && seat.control != Control::Record {
                 return Err(format!("seat {player} is handed over to a caller, and only a recorded seat is"));
             }
+            if (seat.kept || seat.full) && (seat.control != Control::Caller || seat.handover) {
+                return Err(format!("seat {player} keeps what it saw, and only a caller's seat does"));
+            }
             let id = seat.policy.as_deref().unwrap_or(self.pilot(&setup.decks[player]));
-            let pilot = if seat.control == Control::Pilot || (!seat.alone && seat.control != Control::Outside) {
+            let beside = !seat.alone && !seat.full && seat.control != Control::Outside;
+            let pilot = if seat.control == Control::Pilot || beside {
                 // The bench seeds seat `p` with `seed + p`.
                 let seed = setup.seed.wrapping_add(player as u64);
                 Some(registry::create_seeded(id, self.db.clone(), seed).ok_or_else(|| format!("no policy {id:?}"))?)
             } else {
                 None
             };
-            if seat.kept && (seat.control != Control::Caller || seat.handover) {
-                return Err(format!("seat {player} keeps what it saw, and only a caller's seat does"));
-            }
             let start = duel.start_message(player as u8);
-            let mut table = if seat.kept { Table::kept(self.db.clone(), player as u8) } else { Table::new(self.db.clone(), player as u8) };
+            let table = match (seat.full, seat.kept) {
+                (true, _) => Table::full,
+                (false, true) => Table::kept,
+                (false, false) => Table::new,
+            };
+            let mut table = table(self.db.clone(), player as u8);
             table.feed(&start, &mut [])?;
             let sight = if (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover) {
                 let mut sight = Sight::new(self.db.clone(), player as u8);
@@ -953,10 +969,11 @@ impl Episode<'_> {
         if let Some((lever, would)) = pending.lever.take() {
             self.seats[pending.player].levers.shown(lever, choice != would);
         }
-        let trail = &mut self.seats[pending.player].trail;
+        let seat = &mut self.seats[pending.player];
         let decision = pending.asked.decision();
-        trail.remember(&decision.choices[choice], self.options.history);
-        trail.note(decision, choice);
+        seat.trail.remember(&decision.choices[choice], self.options.history);
+        seat.trail.note(decision, choice);
+        seat.table.answered(&pending.asked, choice);
         pending.step += 1;
         if let Some(response) = pending.asked.answer(choice) {
             self.respond(response);
@@ -1331,8 +1348,8 @@ impl Episode<'_> {
                         count.add(pending.asked.observation.turn, seat.table.beyond());
                     }
                     pending.lever = lever;
-                    let mut shown = view::view(&pending.asked.observation, decision, &standing.open);
-                    seat.trail.stamp(&mut shown, &pending.asked.observation, pending.step, self.decisions);
+                    let at = (pending.step, self.decisions);
+                    let mut shown = seat.table.show(&pending.asked, &standing.open, &seat.trail, at);
                     shown.label = label.and_then(|label| standing.open.iter().position(|index| *index == label));
                     shown.pilot = shown.label;
                     if self.follow {
@@ -1371,8 +1388,8 @@ impl Episode<'_> {
                                 Vec::new()
                             };
                             let whole = self.whole_wanted.then(|| {
-                                let mut whole = view::view(&observation, decision, &standing.open);
-                                seat.trail.stamp(&mut whole, &observation, pending.step, self.decisions);
+                                let (asked, open) = (&pending.asked, &standing.open);
+                                let mut whole = seat.table.show_whole(sight, &observation, asked, open, &seat.trail, at);
                                 whole.label = shown.label;
                                 whole.pilot = shown.pilot;
                                 whole
@@ -1389,9 +1406,13 @@ impl Episode<'_> {
                         choice
                     }
                     (None, Some(label)) if standing.placement => label,
+                    _ if standing.placement && seat.table.draws_zones() => {
+                        seat.trail.zone(&pending.asked.observation, decision)
+                    }
                     _ => standing.open.first().copied().unwrap_or(0),
                 };
                 seat.trail.note(decision, choice);
+                seat.table.answered(&pending.asked, choice);
                 pending.step += 1;
                 if let Some(response) = pending.asked.answer(choice) {
                     break response;
@@ -1612,6 +1633,9 @@ mod kept_check;
 #[cfg(test)]
 #[path = "hidden_check.rs"]
 mod hidden_check;
+#[cfg(test)]
+#[path = "told_check.rs"]
+mod told_check;
 
 #[cfg(test)]
 mod tests {
@@ -1794,7 +1818,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],
@@ -1849,7 +1873,7 @@ mod tests {
 
     /// A duel of `decks` between two callers, dealt from `seed`.
     fn callers(seed: u64, decks: [&str; 2], whole: bool) -> super::Setup {
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
         super::Setup {
             seed,
             decks: decks.map(str::to_owned),

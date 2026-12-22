@@ -112,8 +112,12 @@ def test_a_kept_seat_plays_a_duel_and_only_a_caller_s_seat_keeps():
 
 @pytest.mark.integration
 @built
-def test_a_run_trained_on_what_its_seat_keeps_goes_on_and_is_measured_with_it(tmp_path):
-    """The measure names no view: it reads the checkpoint's."""
+@pytest.mark.parametrize(("seen", "written"), [("kept", 20), ("full", 21)])
+def test_a_run_trained_on_more_than_a_pilot_is_shown_goes_on_and_is_measured_with_it(
+    tmp_path, seen, written
+):
+    """What its seat keeps, or all a player can tell (`tests/test_full_view.py`).
+    The measure names no view: it reads the checkpoint's."""
     run = tmp_path / "run"
     common = ["--device", "cpu", "--workers", "2", "--pool-threads", "2", "--pool-slots", "2"]
     trained = [
@@ -137,7 +141,7 @@ def test_a_run_trained_on_what_its_seat_keeps_goes_on_and_is_measured_with_it(tm
         "--eval-every",
         "0",
         "--seat-view",
-        "kept",
+        seen,
         "--run",
         str(run),
     ]
@@ -147,11 +151,11 @@ def test_a_run_trained_on_what_its_seat_keeps_goes_on_and_is_measured_with_it(tm
         )
     for version in (0, 1):
         described = json.loads((run / "checkpoints" / f"model-{version:05d}.pt.json").read_text())
-        assert described["format_version"] == 20
-        assert described["seat_view"] == "kept"
+        assert described["format_version"] == written
+        assert described["seat_view"] == seen
     # Going on shown what a pilot is, the run is refused: its network was not.
     refused = subprocess.run(
-        [*[part for part in trained if part not in ("--seat-view", "kept")], "--continue"],
+        [*[part for part in trained if part not in ("--seat-view", seen)], "--continue"],
         cwd=ROOT,
         text=True,
         capture_output=True,

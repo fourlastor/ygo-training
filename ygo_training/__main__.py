@@ -958,8 +958,8 @@ def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     reading = saved_answer_reading(metadata)
     if reading != ANSWER_READING:
         built.update(reading)
-    # And one trained on what its seat keeps of the other player's cards
-    # plays with it (format 20).
+    # And one shown more than a pilot is plays with it: what its seat keeps of
+    # the other player's cards (format 20), or all a player can tell (format 21).
     if saved_seat_view(metadata) != "shown":
         built["seat_view"] = saved_seat_view(metadata)
     told = saved_card_options(metadata)

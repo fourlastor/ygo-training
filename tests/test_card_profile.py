@@ -50,6 +50,10 @@ def test_padding_is_told_along_each_dimension() -> None:
     assert shares["history"] == (2, 4)
     assert shares["members"] == (0, 16)
     assert shares["context"] == (1, 6)
+    # Of a network shown all a player can tell, the notes of its decisions.
+    assert "notes" not in shares
+    noted = {"note_lengths": np.array([3, 1]), "note_kind": np.zeros((2, 3), dtype=np.int64)}
+    assert padded(arrays | noted)["notes"] == (4, 6)
 
 
 class Parts(torch.nn.Module):
