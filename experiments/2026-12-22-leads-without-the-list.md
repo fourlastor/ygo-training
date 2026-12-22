@@ -1,11 +1,11 @@
 # The search's leads without the other player's list: do its large mistakes stand in worlds dealt from what the seat knows?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed and agreed:** 2026-12-22, once the search imitation from nothing
 ([its record](2026-12-21-search-imitation-from-nothing.md)) had read its gate and not passed it.
 
-**Last updated:** 2026-12-22 (built and tried; the marks fixed)
+**Last updated:** 2026-12-22 (read: the leads hold without the list)
 
 The question: a network search deals the worlds it tries its answers in from the other player's
 own hidden cards, so it knows their list, which its seat does not. At its large mistakes, is its
@@ -102,5 +102,62 @@ What it does not tell:
 
 ## Cost
 
-Some 59,500 plays to the end, 11 million decisions: about half an hour of the development
+Planned: some 59,500 plays to the end, 11 million decisions, about half an hour of the development
 machine's card beside the run there.
+
+## Read (2026-12-22)
+
+Played on the development machine at 846dd8be, 59,574 plays to the end, 8.0 million decisions, 16
+minutes beside the run there. Asked again, the network gave the search's first choice at every one
+of the 31,669 decisions of the 431 games. The readings: `analysis/gen-3/search-taught/leads/told.txt`
+(`tools/without_the_list.py report` on `held.json` there), and `beside.txt`
+(`scripts/leads_beside.py`).
+
+1. **The mark: the leads hold without the list.** At the 349 open mistakes the search's answer is
+   +17.24 ± 0.84 points ahead in worlds of the player's own list and +16.51 ± 0.92 in worlds of the
+   lists that fit: 0.96 ± 0.04 of the lead stands, four errors over the 0.8 of the mark.
+
+   | | Mistakes | The own list | The lists that fit | The share that stands |
+   |---|---|---|---|---|
+   | All | 631 | +18.78 ± 0.71 | +18.43 ± 0.72 | 0.98 ± 0.02 |
+   | **Open: the own list a half of the chance or less** | 349 | +17.24 ± 0.84 | +16.51 ± 0.92 | **0.96 ± 0.04** |
+   | Of them, a tenth or less | 171 | +15.39 ± 1.20 | +14.45 ± 1.24 | 0.94 ± 0.07 |
+   | 1 list fits | 249 | +20.53 ± 1.20 | the same worlds | 1 |
+   | 2 to 5 | 162 | +19.71 ± 1.35 | +19.53 ± 1.41 | 0.99 ± 0.04 |
+   | 6 to 30 | 148 | +17.73 ± 1.28 | +16.57 ± 1.34 | 0.93 ± 0.05 |
+   | More than 30 | 72 | +12.83 ± 1.58 | +12.50 ± 1.80 | 0.97 ± 0.15 |
+   | Turns 1 and 2 | 115 | +13.90 ± 1.44 | +13.53 ± 1.54 | 0.97 ± 0.08 |
+   | 3 and 4 | 162 | +19.11 ± 1.38 | +18.12 ± 1.40 | 0.95 ± 0.04 |
+   | 5 and 6 | 107 | +19.30 ± 1.75 | +18.84 ± 1.78 | 0.98 ± 0.05 |
+   | 7 to 9 | 107 | +19.48 ± 1.51 | +19.66 ± 1.45 | 1.01 ± 0.04 |
+   | 10 on | 140 | +21.50 ± 1.71 | +21.56 ± 1.70 | 1.00 ± 0.02 |
+   | Main Phase | 403 | +18.20 ± 0.89 | +17.31 ± 0.89 | 0.95 ± 0.03 |
+   | Chain windows | 202 | +20.46 ± 1.15 | +20.88 ± 1.16 | 1.02 ± 0.03 |
+   | Battle | 16 | +18.75 ± 4.73 | +18.36 ± 4.91 | 0.98 ± 0.03 |
+   | Yes or no | 10 | +8.75 ± 5.49 | +14.06 ± 5.02 | 1.61 ± 0.73 |
+
+2. **Beside, without a mark: no part of them says otherwise,** by lists, turn or kind. Nor does the
+   list tell which corrections were taken: of the 28 that `searched` took and `replayed` did not
+   0.97 ± 0.10 stands, of the 564 that neither took 0.97 ± 0.02.
+3. **Told after the run.** In the worlds dealt from a list not the player's own alone (9,591 worlds,
+   at 382 mistakes) 0.97 ± 0.05 stands. Picked by its judged lead, that lead was flattered by a
+   fifth: 23.8 points where it was judged, 18.8 in new worlds. One mistake's lead is told to some 9
+   points by 32 worlds; it reads at 10 or more at 65% of them both ways, and at 0 or under at 13%
+   from the own list and 15% from those that fit. The trial's share, 0.43 ± 0.25 on 40 mistakes of
+   the first two turns in 8 worlds, was the small sample's.
+4. **What the tool could not count.** At one mistake 4 of the 32 worlds of the lists that fit were
+   refused, all of one list: the other player's Wind-Up Zenmaines had Tour Guide From the
+   Underworld and Sangan under it as its materials, which the deal reads from the engine and no
+   view shows a seat. That holds for every Xyz monster of either player, and so for the network's
+   input ([gen 3's candidates](../docs/gen-3-candidates.md), 22).
+
+## Conclusion
+
+The leads hold without the list. What the search teaches at its large mistakes can be known from
+what the seat sees: its labels were fair, and dealing its worlds from the lists that fit would not
+make it a better teacher of them. What kept its corrections from new games is something else: how
+much the network can hold, how many and how varied the corrections are, or how they are taught.
+This does not tell which. By what the mark fixed, the larger network taught the same searched games
+is the next to weigh; it is not agreed. The large mistakes gen 3's networks share, most of them made
+by gen 2's champions too ([past selves](2026-12-15-past-selves-first-choice.md)), were not played
+here, but nothing in this reading makes the list their reason.

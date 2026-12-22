@@ -76,8 +76,9 @@ The question:
     thousand answers, and an update that holds them took four times as long.
   - That leaves **209 lists** from the collection. Of the 227, 102 placed in a top 8 and most
     of the rest in a top 16 or 32.
-  - 48 of the 227 run Xyz monsters (late 2011), which no deck of the pool does. The input
-    shows an Xyz monster's materials (`Location::Overlay`).
+  - 48 of the 227 run Xyz monsters (late 2011), which no deck of the pool does. The input has a
+    place for an Xyz monster's materials (`Location::Overlay`), but nothing fills it: a seat is
+    not shown them (found on 2026-12-22; this record said it was).
   - Checked against their sources on 2026-12-11: 23 lists drawn at random from 19 pages, on
     all 8 sites. Each was found on its page with every card and count as the page has it,
     and its placing as stated.

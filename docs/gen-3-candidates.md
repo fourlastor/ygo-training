@@ -473,12 +473,14 @@ smaller effect needs runs of more seeds.
      searched games alone, corrected and uncorrected, 32 passes through them, the trunk's
      confound removed; the gate at the held-out large mistakes as the start's, the rings only
      should it pass ([its record](../experiments/2026-12-21-search-imitation-from-nothing.md)).
-   - **Whether the search's leads need the other player's list (agreed on 2026-12-22).** The
-     search deals its worlds from the other player's own hidden cards, so it knows a list its
-     seat does not. Its answers at the held-out large mistakes played on again in worlds dealt
-     from every list that fits what the seat was shown: if the leads stand, the labels were fair;
-     if not, a search that teaches deals its worlds from the lists that fit
-     ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
+   - **Whether the search's leads need the other player's list (agreed and read on 2026-12-22:
+     they do not).** The search deals its worlds from the other player's own hidden cards, so it
+     knows a list its seat does not. Its answers at the held-out large mistakes played on again in
+     worlds dealt from every list that fits what the seat was shown: where the list is open 0.96 ±
+     0.04 of the lead stands, the mark 0.8. The labels were fair, and a search that teaches need
+     not deal its worlds from the lists that fit. What kept its corrections from new games is
+     something else; the larger network taught the same searched games is the next to weigh, not
+     agreed ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
@@ -909,6 +911,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       to be found. First, how often such a card is on the field at a decision.
     - A change of the input: a commit in `native/ygo-model-input` and in the projection,
       read on students taught on-policy or on a record of its own.
+    - **The cards under an Xyz monster (found on 2026-12-22, not agreed).** No view shows them,
+      nor how many there are, of either player: the projection keeps them with their monster
+      (`Card::materials`), and what builds a view goes through the hands, the piles and the zones
+      alone (`Projection::observed`), so nothing reaches the input at `Location::Overlay`. A person
+      sees both players'. They tell what the monster can still do: Utopia attacked with none under
+      it is destroyed, and Wind-Up Zenmaines stays on the field by giving one up. 105 of the 613
+      lists play one, no deck of the pool. In the 1,028 held-out games of the search-taught start
+      one is on the field in 153, at 6.9% of the two seats' decisions, the other player's at 2.9%,
+      and no view showed a card under it (`analysis/gen-3/search-taught/scripts/xyz_seen.py`). To
+      be shown each as a card in its place, with the monster it lies under, or as a number on the
+      monster.
 23. **A margin beside the result.**
     - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
       a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to
@@ -1280,13 +1293,13 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         EDOPro's second Master Rule, which differs from the first, the one the duels play,
         by one old ruling of ignition priority, and allows Xyz monsters, which the first
         forbids (`DUEL_MODE_MR1_FORB`). The pool holds none; the lists hold 11, from the
-        period's last weeks; the seat's view has a place for Xyz materials. Each format's
-        decks would outclass those of the year before, so formats would be mixed by
-        drawing a duel's two decks from the same format, never across them. Cards beyond
-        the game's list play as they are, as 52 of the lists' do; only naming them, where an
-        effect asks for a card's name, would need the names a seat may give widened
-        (`announce::nameable`, the game's cards since 2026-11-12). Each format still holds
-        few strong decks.
+        period's last weeks; the seat's view has a place for Xyz materials, which nothing
+        fills yet (22). Each format's decks would outclass those of the year before, so
+        formats would be mixed by drawing a duel's two decks from the same format, never
+        across them. Cards beyond the game's list play as they are, as 52 of the lists' do;
+        only naming them, where an effect asks for a card's name, would need the names a
+        seat may give widened (`announce::nameable`, the game's cards since 2026-11-12).
+        Each format still holds few strong decks.
       - Weaker decks for breadth beside the strong for play, at a share and in a seat to be
         read: a weak opponent rewards plays a strong one punishes (26).
       - A network that reads a card it never trained with, as format 16 tells a card's
