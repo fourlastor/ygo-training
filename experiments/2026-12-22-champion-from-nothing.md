@@ -2,9 +2,10 @@
 
 **Status:** FUTURE
 
-**Proposed:** 2026-12-22, from gen 3's candidates (31). Not agreed to run.
+**Agreed:** 2026-12-22, from gen 3's candidates (31), the day it was proposed.
 
-**Last updated:** 2026-12-22 (designed, its readings fixed before it runs; nothing built or queued)
+**Last updated:** 2026-12-22 (built and queued, X-Sabers on the CUDA machine and Heralds on the
+development machine, its readings fixed before it runs)
 
 The question: trained from nothing by gen 3's recipe on one deck, against the tournament lists,
 does a network come to play that deck better than the network that learns all 613 lists at once,
@@ -52,6 +53,10 @@ and after how many duels?
   with attention and the critic reads, so that `taken`'s own run is the comparison at no cost. Two
   seeds a deck, 2016 (`taken`'s own first weights) and 2020; 4,000 updates, 2.08 million duels, a
   quarter of `taken`'s; a checkpoint every 500.
+  - *One after the other, each by its ring, and not side by side.* A machine makes as many updates
+    either way: 897 an hour by a ring of four, 869 by four runs at once, timed from nothing on the
+    CUDA machine (`experiments/commands/ring-timing.sh`). By a ring each is made as `taken` was, and
+    the first is there to read in a quarter of the time.
 - **Its opponents by kind.** Each kind of deck has a share by the square root of its lists, and the
   lists of a kind are alike. X-Sabers go from 15% of the duels to 6%, the 34 kinds of four lists or
   fewer from 10% to 29%. Each kind alike, as gen 2 did it, would give those 34 more than half.
@@ -68,8 +73,8 @@ and after how many duels?
     third, and at 1,500 and 4,000 against all three; the continued at 500 against the third and at
     1,000 against all three.
   - `taken` at the same points, at 8,000 against the third and at 16,000 against all three. The five
-    other networks of every list at 16,000 as well, for how far apart two such networks lie with one
-    deck.
+    other networks of every list as well, at 4,000 and at 16,000, for how far apart two such networks
+    lie with one deck at either.
   - Told with each list alike, and with each kind at its share of the champion's duels. The readings
     are by the first, which is how the network of every list was trained, so that a champion gains
     nothing from being measured as it was trained.
@@ -80,18 +85,22 @@ and after how many duels?
 - **Opponents that get stronger, only if reading 4 asks for them.** `taken`'s own checkpoints held
   in the other seat, moved up as the champion passes them. The past selves would have to draw from
   another run's checkpoints, and in every duel; not built before it is called for.
-- **To build, once agreed:** the kinds of the lists and a champion's weights as a tool of their own,
-  the champion's options in `experiments/commands/from-nothing.sh`, the suites and the report. The
-  trainer needs no change: it takes these settings together, and past selves keep the champion's
-  deck in the seat that is learned.
+- **Built, with no change of the trainer:** the lists' kinds (`tools/deck_clusters.py kinds`,
+  `data/deck-clusters/tournament-lists-2011.json`) and a champion's duels by the square root of a
+  kind (`weights`, `roots`); the launcher, `experiments/commands/champion-from-nothing.sh`, over
+  `from-nothing.sh`, which now takes a file of pairings (`WEIGHTS`); and the report with the
+  readings below, `tools/champion_from_nothing_report.py`. Tried end to end at tiny scale on eight
+  lists: a champion stopped and gone on, past selves met with the champion's deck in the learned
+  seat, one continued, every measure and the report.
 
 ## Readings, fixed before it runs
 
-The error of each is its games' with the spread of runs: the champions' from their two pairs of
-seeds, not under 0.5 points a run; that of the networks of every list from the five at 16,000,
-which differ in a lever each and so rather overstate it. For one deck it should come to some ± 1 to
-1.5 points (those five lie about a point apart with one kind of deck): a difference of 3 points is
-told apart, one of 1 is not.
+The error of each is its games', by the lists' differences on the same deals, with the spread of
+runs at the points it compares, neither under 0.5 points a run: the champions' from their two pairs
+of seeds; that of the networks of every list, with the deck, from the five others, which differ in a
+lever each and so rather overstate it. For one deck it should come to some ± 1 to 1.5 points (those
+five lie about a point apart with one kind of deck): a difference of 3 points is told apart, one of
+1 is not.
 
 1. **What many decks at once cost.** Champion less `taken` after as many duels, at 4,000 updates,
    the three opponents alike, for each deck.
@@ -102,7 +111,8 @@ told apart, one of 1 is not.
 
    1,000 and 2,000 updates are its course. By the slope read from 500 to 4,000 updates (+0.6 ± 0.5
    points a doubling), more play of the deck alone would give the common one +1.1 ± 0.9 points and
-   the rare one +4.4 ± 3.6: to go by, without a mark.
+   the rare one +4.4 ± 3.6: to go by, without a mark. So too the champion less all six networks of
+   every list at 4,000, their mean: one run's luck weighs less there, each one's lever more.
 2. **Whether champions pay for their duels,** by the common deck. Eleven kinds hold 20 lists or
    more, 435 of the 613. They pay where either holds:
    - At 1,500 updates a champion of each costs what `taken` cost at 16,000, and the champion is over
@@ -111,9 +121,9 @@ told apart, one of 1 is not.
      16,000 by more than the 6 points that network would gain by then at the pace of its last
      doubling (+4.18 ± 0.51 on the lists).
 
-   Told with it: the update at which the champion passes `taken`'s end, and so how many champions
-   that network's duels would buy. The network of every list plays the other 178 lists as well, which
-   neither mark counts.
+   Told with it: the update at which the champion passes `taken`'s end, against the recipe's network,
+   and so how many champions that network's duels would buy. The network of every list plays the
+   other 178 lists as well, which neither mark counts.
 3. **How far apart two champions land,** from each deck's two seeds: how many champions a side a
    lever needs to be read on them. No mark; two pairs tell it roughly.
 4. **Whether a champion outgrows its opponents.** Its network playing the other lists less `taken`'s
@@ -122,7 +132,8 @@ told apart, one of 1 is not.
 5. **Where a champion should begin.** The continued at 1,000 updates less those from nothing at
    4,000, the decks and the three opponents alike. Under by two standard errors: from nothing,
    as agreed. Otherwise beginning from gen 3's own network of every list comes up for a decision: a
-   quarter of the duels a champion, once that network is made.
+   quarter of the duels a champion, once that network is made. All four continued begin from the
+   one network, whose own luck is in no error here.
 
 ## What it decides
 
@@ -148,7 +159,7 @@ By `taken`'s pace: on the CUDA machine the ring's four runs make an update each 
 | X-Sabers from nothing | 2 | 8.7 |
 | Heralds from nothing | 2 | 8.7 |
 | Both decks continued | 4 | 4.4 |
-| Measures, some 130 | | 2.5 |
+| Measures, some 160 | | 3 |
 
-About 24 hours of the CUDA machine, or some 14 with a deck on each machine. X-Sabers from nothing
-alone, with their measures, are some 10.
+About 25 hours of the CUDA machine; with a deck on each machine, its measures with it, some 13 of
+each.

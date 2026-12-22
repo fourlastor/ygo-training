@@ -925,7 +925,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       to be found. First, how often such a card is on the field at a decision.
     - A change of the input: a commit in `native/ygo-model-input` and in the projection,
       read on students taught on-policy or on a record of its own.
-    - **The cards under an Xyz monster (found on 2026-12-22, not agreed).** No view shows them,
+    - **The cards under an Xyz monster (found on 2026-12-22, to be shown once the champions from
+      nothing are read, agreed the same day).** Not before: the champions and the network of every
+      list they are read beside must see the same. Neither champion's deck plays an Xyz monster, and
+      some 16% of its duels meet a list that does. No view shows them,
       nor how many there are, of either player: the projection keeps them with their monster
       (`Card::materials`), and what builds a view goes through the hands, the piles and the zones
       alone (`Projection::observed`), so nothing reaches the input at `Location::Overlay`. A person
@@ -1378,8 +1381,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         against the lists they came from.
 
 31. **Champions of the lists: one deck at a time.**
-    - Noted on 2026-12-22, to take once the recipe is settled. A first test of it designed the same
-      day, not agreed to run ([its record](../experiments/2026-12-22-champion-from-nothing.md)).
+    - Noted on 2026-12-22, to take once the recipe is settled. A first test of it designed, agreed
+      and queued the same day ([its record](../experiments/2026-12-22-champion-from-nothing.md)).
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says

@@ -3324,6 +3324,49 @@ search already made is not made again, and a champion's is made once for
 both seeds. Beside each search, its games' searched and plain duels are
 recorded (`AT.records.jsonl`).
 
+### A champion from nothing on the tournament lists
+
+```sh
+uv run python tools/deck_clusters.py kinds data/decks/tournament-lists-2011 \
+  --output data/deck-clusters/tournament-lists-2011.json
+DECKS=tl-00151 bash experiments/commands/champion-from-nothing.sh
+DECKS=tl-00151 SEEDS=2016 PARTS="measure report" bash experiments/commands/champion-from-nothing.sh
+```
+
+trains one deck alone against the tournament lists, by the recipe of the
+network that learns them all, and reads it beside that network
+([the record](../experiments/2026-12-22-champion-from-nothing.md)).
+
+`kinds` clusters the lists by their cards: two lists are as like as the
+copies of the Main Deck they share over the larger Main Deck, joined by
+average linkage where they share half (`--like`). The 613 make 60 kinds,
+from 93 lists to one; the file is committed, held to the lists by
+`tests/test_deck_clusters.py`. `weights CLUSTERS DECK roots` shares a
+champion's duels by it: each kind by the square root of its lists, the
+lists of a kind alike.
+
+`champion-from-nothing.sh` makes, for each deck of `DECKS` and seed of
+`SEEDS`, a champion from nothing (`run`, 4,000 updates of its learner) and
+one continued from the network of every list (`continued`, 1,000 more from
+its 16,000th). Both are `from-nothing.sh`'s rings with that network's
+options (`NETWORK`) and `WEIGHTS`, a file of ordered pairings of the lists
+that takes the place of any two of them. `measure` plays the deck against
+each list, 16 games each, in one case of 9,808 games (some 70 seconds a
+measure with four at once, where a case a list took twenty minutes),
+every network on the same deals: the champions at their points, the
+network of every list at the same and at its end, five others of its kind
+at both ends, and the other seat, a stronger network playing the deck and
+the network read playing the lists. A network made on another machine is
+read from `BROUGHT` (`NAME-POINT.pt`); one that is in neither place is
+named at the end, and the part fails once all else is measured. `report`
+(`tools/champion_from_nothing_report.py`) takes the readings fixed before
+the runs; its `training` tells how a champion's duels went as it was
+trained, from its ring's rows.
+
+A machine a deck: the decks' folders in
+`analysis/gen-3/champion-from-nothing` are each other's neighbours and
+share nothing, so the two brought together are reported as one.
+
 ### A rented machine
 
 ```sh

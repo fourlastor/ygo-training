@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -102,6 +104,55 @@ def test_the_uniform_arm_meets_each_deck_alike() -> None:
     weights = tool.weights(found_clusters(), "a", "uniform")
     assert set(weights) == {"a>a", "a>b", "a>d", "a>e", "a>f"}
     assert all(w == pytest.approx(0.2) for w in weights.values())
+
+
+def test_by_roots_a_cluster_is_met_by_the_square_root_of_its_decks() -> None:
+    weights = tool.weights(found_clusters(), "a", "roots")
+    assert sum(weights.values()) == pytest.approx(1.0)
+    # Clusters of two decks met, one and two: a cluster of two is met not twice as often as the
+    # one alone but the square root of it, its decks alike.
+    pair = weights["a>a"] + weights["a>b"]
+    assert weights["a>a"] == pytest.approx(weights["a>b"])
+    assert pair == pytest.approx(math.sqrt(2) * weights["a>d"])
+    assert weights["a>e"] + weights["a>f"] == pytest.approx(pair)
+
+
+def test_lists_that_share_half_their_main_decks_are_a_kind() -> None:
+    decks = {
+        # Six of eight copies shared, then two of eight with the first two.
+        "tl-00001": Counter({1: 3, 2: 3, 3: 2}),
+        "tl-00002": Counter({1: 3, 2: 3, 4: 2}),
+        "tl-00003": Counter({5: 3, 6: 3, 3: 2}),
+        # As like the second as half, and not at all like the first: their mean is a quarter.
+        "tl-00004": Counter({4: 2, 1: 1, 2: 1, 7: 3, 8: 1}),
+        # A Deck of twice the cards holds all of the third's: half of the larger is shared.
+        "tl-00005": Counter({5: 3, 6: 3, 3: 2, 9: 3, 10: 3, 11: 2}),
+    }
+    found = tool.kinds(decks)
+    kinds = found["clusters"]
+    assert kinds["tl-00001"] == kinds["tl-00002"]
+    assert kinds["tl-00003"] == kinds["tl-00005"]
+    assert len(set(kinds.values())) == 3
+    # The largest first, by name where two are as large; none held out.
+    assert [kinds[name] for name in sorted(kinds)] == [1, 1, 2, 3, 2]
+    assert found["held"] == []
+    # Any likeness at all joins them, in time; only the same Deck does at 1.
+    assert len(set(tool.kinds(decks, 0.01)["clusters"].values())) == 1
+    assert len(set(tool.kinds(decks, 1.0)["clusters"].values())) == 5
+
+
+def test_the_tournament_lists_kinds_are_the_committed_ones() -> None:
+    from tournament_lists import main_decks
+
+    committed = json.loads(
+        (ROOT / "data/deck-clusters/tournament-lists-2011.json").read_text(encoding="utf8")
+    )
+    assert tool.kinds(main_decks(ROOT / "data/decks/tournament-lists-2011")) == committed
+    # The champions' two decks: of the largest kind, X-Sabers, and of a kind of two.
+    sizes = Counter(committed["clusters"].values())
+    assert len(sizes) == 60 and sum(sizes.values()) == 613
+    assert sizes[committed["clusters"]["tl-00151"]] == 93
+    assert sizes[committed["clusters"]["tl-25772"]] == 2
 
 
 def test_the_measure_plays_the_decks_met_and_more_games_against_those_held_out() -> None:

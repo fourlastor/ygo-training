@@ -322,6 +322,17 @@ def test_the_committed_lists_name_no_one() -> None:
         assert not listed["side"], path.name
 
 
+def test_a_main_deck_is_what_the_engine_deals_whatever_the_list_files_it_under(
+    tmp_path: Path,
+) -> None:
+    stardust_dragon = 44508094  # a Synchro Monster
+    (tmp_path / "tl-00001.ydk").write_text(
+        f"#main\n{DARK_MAGICIAN}\n{DARK_MAGICIAN_PRINTING}\n{stardust_dragon}\n"
+        f"#extra\n{MONSTER_REBORN}\n!side\n{MIND_CRUSH}\n"
+    )
+    assert tool.main_decks(tmp_path) == {"tl-00001": {DARK_MAGICIAN: 2, MONSTER_REBORN: 1}}
+
+
 @pytest.mark.skipif(not STAGED.is_dir(), reason="no lists staged on this machine")
 def test_the_lists_staged_are_the_committed_ones() -> None:
     staged = {path.name: path.read_bytes() for path in STAGED.glob("tl-*.ydk")}

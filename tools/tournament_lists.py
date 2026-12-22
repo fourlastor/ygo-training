@@ -84,6 +84,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from rogue_duelist_decks import (
     POLICIES,
+    TYPE_MONSTER,
     card_kinds,
     load_list,
     names_a_card,
@@ -93,6 +94,8 @@ from rogue_duelist_decks import (
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r"tl-(\d{5})")
+# A monster of the Extra Deck: Fusion, Synchro, Xyz or Link.
+OF_EXTRA_DECK = 0x40 | 0x2000 | 0x800000 | 0x4000000
 # The pool's own lists of the archetypes the tournament lists play, nearest them by archetype
 # rather than by staples or a shared engine (agreed on 2026-12-10 and 2026-12-11; Infernity,
 # the Frog deck game-0040 and the Dragon deck game-0232 with DuelingMeta's lists): where gen 1
@@ -492,6 +495,23 @@ def stage_unseen(
 def staged(folder: Path) -> list[str]:
     """The lists staged in FOLDER, by name."""
     return sorted(path.stem for path in folder.glob("tl-*.ydk") if NAME.fullmatch(path.stem))
+
+
+def main_decks(folder: Path, policies: Path = POLICIES) -> dict[str, Counter[int]]:
+    """The Main Deck of each list staged in FOLDER, its copies by card, a printing read as the
+    card it prints: every card the list names but those of the Extra Deck, whichever Deck it
+    names them in, as the engine deals it."""
+    kinds, alias = card_kinds(policies), aliases(policies)
+
+    def of_main(code: int) -> bool:
+        return not (kinds[code] & TYPE_MONSTER and kinds[code] & OF_EXTRA_DECK)
+
+    found = {}
+    for name in staged(folder):
+        main, extra = ydk_decks((folder / f"{name}.ydk").read_text(encoding="utf8"))
+        listed = _read(main + extra, lambda code: alias.get(code, code))
+        found[name] = Counter({code: copies for code, copies in listed.items() if of_main(code)})
+    return found
 
 
 def nearest(folder: Path, policies: Path = POLICIES) -> dict[str, Any]:

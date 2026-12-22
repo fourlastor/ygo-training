@@ -22,7 +22,10 @@
 # passed, so that a queue's job is a part of the run whatever its pace. With NEW_PINS=1, a run
 # that goes on does so across a move of the pins (ring.sh). With START, a ring with no
 # checkpoint begins from that checkpoint rather than from nothing, each of its runs (ring.sh's
-# START), its updates and points counted from there.
+# START), its updates and points counted from there. With WEIGHTS, a file of ordered pairings of
+# the lists with their weights (`train --self-play-weights`), the duels are those pairings by
+# their weights rather than any two of the lists: a champion's, its deck in one seat of each
+# (experiments/commands/champion-from-nothing.sh).
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -98,6 +101,7 @@ POINTS=${POINTS:-500 1000 2000 4000 8000 16000 32000 64000 128000 $FULL}
 STEP=${STEP:-$((500 / OF))}
 RATE=${RATE:-1e-4}
 START=${START:-}
+WEIGHTS=${WEIGHTS:-}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 DUELS=${DUELS:-520}
@@ -217,9 +221,17 @@ slots() {
   echo $(((((IN_FLIGHT + $1 - 1) / $1 + 1) / 2) * 2))
 }
 
+pairs=(--self-play-pairs all)
+if [ -n "$WEIGHTS" ]; then
+  if [ ! -f "$WEIGHTS" ]; then
+    echo "Missing $WEIGHTS, the weights of the duels' pairings" >&2
+    exit 1
+  fi
+  pairs=(--self-play-weights "$WEIGHTS")
+fi
 recipe=(
   --learner "$decks" --opponents "$OPPONENTS" --duels "$DUELS" --self-play-duels "$DUELS"
-  --self-play-pairs all --eval-every 0 --seed "$SEED" --workers "$WORKERS" --ppo-epochs 1
+  "${pairs[@]}" --eval-every 0 --seed "$SEED" --workers "$WORKERS" --ppo-epochs 1
   --rollout-estimates kept --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH"
   --inference-graphs 0 --pool-groups 2 --learning-rate "$RATE"
   --past-selves "$learner" --past-self-duels "$PAST_DUELS" --past-self-every "$PAST_EVERY"

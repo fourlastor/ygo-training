@@ -3,6 +3,7 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
 
     .venv/bin/python tools/deck_clusters.py counts OLD.json PAIRINGS.json --output COUNTS.json
     .venv/bin/python tools/deck_clusters.py clusters COUNTS.json --output CLUSTERS.json
+    .venv/bin/python tools/deck_clusters.py kinds LISTS --output CLUSTERS.json
     .venv/bin/python tools/deck_clusters.py weights CLUSTERS.json DECK ARM --output WEIGHTS.json
     .venv/bin/python tools/deck_clusters.py suite CLUSTERS.json DECK --output SUITE.json
     .venv/bin/python tools/deck_clusters.py cut-suite SUITE.json --games 4 --output CUT.json
@@ -41,9 +42,17 @@ its game Deck nearest the cluster's mean strength (not game-0195 or game-0484, w
 fill the engine's memory); and HELD decks of each cluster, drawn at random but not a
 test deck, held out of every champion's opponents.
 
+`kinds`: the tournament lists of the folder LISTS (tools/tournament_lists.py) by their
+cards, as such a file: two lists are as like as the copies of the Main Deck they share
+over the larger Main Deck, and the likest two clusters are joined, their likeness the
+mean over their lists' pairs, until none are as like as LIKE. Cluster 1 is the largest;
+none is held out (experiments/2026-12-22-champion-from-nothing.md).
+
 `weights`: a champion's duels against itself (`train --self-play-weights`), its deck
 in one seat and a deck of the pool in the other, none held out: by `clusters`, each
-cluster alike and each deck of a cluster alike; by `uniform`, each deck alike.
+cluster alike and each deck of a cluster alike; by `uniform`, each deck alike; by
+`roots`, between the two, each cluster by the square root of its decks and each deck
+of a cluster alike.
 
 `suite`: a champion's measure, its deck against every deck of the pool played by
 another network (`--opponent-checkpoint`): GAMES against each deck it met in
@@ -94,6 +103,7 @@ import argparse
 import json
 import math
 import random
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -102,6 +112,10 @@ import numpy as np
 # Decks whose fusion searches fill the engine's memory: never a test deck.
 HEAVY = {"game-0195", "game-0484"}
 ARMS = ("clusters", "uniform")
+# How a champion's duels are shared out: the arms' ways, and by the square root of a cluster.
+SHARES = (*ARMS, "roots")
+# Two tournament lists of one kind share half their Main Decks.
+LIKE = 0.5
 # The readings' marks, in points of a result.
 GAINS, DOES_NOT = 0.03, 0.01
 HOLDS, FAILS = 0.5, 0.25
@@ -276,6 +290,13 @@ def weights(found: dict[str, Any], deck: str, arm: str) -> dict[str, float]:
     elif arm == "uniform":
         total = sum(len(inside) for inside in members.values())
         each = {other: 1.0 / total for inside in members.values() for other in inside}
+    elif arm == "roots":
+        roots = sum(math.sqrt(len(inside)) for inside in members.values())
+        each = {
+            other: 1.0 / (roots * math.sqrt(len(inside)))
+            for inside in members.values()
+            for other in inside
+        }
     else:
         raise ValueError(f"no arm {arm}")
     return {f"{deck}>{other}": weight for other, weight in sorted(each.items())}
@@ -322,6 +343,62 @@ def cut_suite(measured: dict[str, Any], games: int) -> dict[str, Any]:
     if not 0 < games <= int(first["games"]):
         raise SystemExit(f"a cut plays from 1 to {first['games']} games, not {games}")
     return {**measured, "name": f"{measured['name']}-{games}", "cases": [{**first, "games": games}]}
+
+
+# The tournament lists' kinds.
+
+
+def kinds(decks: dict[str, Counter[int]], like: float = LIKE) -> dict[str, Any]:
+    """The lists of ``decks``, each its Main Deck's copies by card, clustered by them:
+    average linkage of the share of the larger Main Deck two lists have in common, until
+    no two clusters are as like as ``like``. The largest cluster is 1."""
+    if not 0.0 < like <= 1.0:
+        raise SystemExit(f"lists are as like as a share from 0 to 1, not {like}")
+    names = sorted(decks)
+    cards = sorted({card for deck in decks.values() for card in deck})
+    column = {card: at for at, card in enumerate(cards)}
+    copies = np.zeros((len(names), len(cards)), dtype=np.int64)
+    for row, name in enumerate(names):
+        for card, count in decks[name].items():
+            copies[row, column[card]] = count
+    size = copies.sum(1)
+    likeness = np.array(
+        [
+            np.minimum(copies[row], copies).sum(1) / np.maximum(size[row], size)
+            for row in range(len(names))
+        ]
+    )
+    # Never joined with itself, nor with a cluster joined to another before.
+    apart = -2.0
+    np.fill_diagonal(likeness, apart)
+    weight = np.ones(len(names))
+    label = np.arange(len(names))
+    while True:
+        one, two = np.unravel_index(likeness.argmax(), likeness.shape)
+        if likeness[one, two] < like:
+            break
+        joined = (weight[one] * likeness[one] + weight[two] * likeness[two]) / (
+            weight[one] + weight[two]
+        )
+        likeness[one] = likeness[:, one] = joined
+        likeness[one, one] = apart
+        likeness[two] = likeness[:, two] = apart
+        weight[one] += weight[two]
+        label[label == two] = one
+    inside: dict[int, list[str]] = {}
+    for name, cluster in zip(names, label.tolist(), strict=True):
+        inside.setdefault(cluster, []).append(name)
+    ordered = sorted(inside.values(), key=lambda lists: (-len(lists), lists[0]))
+    return {
+        "like": like,
+        "clusters": {
+            name: number
+            for name, number in sorted(
+                (name, number) for number, lists in enumerate(ordered, start=1) for name in lists
+            )
+        },
+        "held": [],
+    }
 
 
 # Champions of a cluster's decks.
@@ -1199,10 +1276,14 @@ def main() -> None:
     clustering.add_argument("--held", type=int, default=2)
     clustering.add_argument("--seed", type=int, default=2012)
     clustering.add_argument("--output", type=Path, required=True)
+    telling_kinds = commands.add_parser("kinds")
+    telling_kinds.add_argument("lists", type=Path)
+    telling_kinds.add_argument("--like", type=float, default=LIKE)
+    telling_kinds.add_argument("--output", type=Path, required=True)
     weighing = commands.add_parser("weights")
     weighing.add_argument("clusters", type=Path)
     weighing.add_argument("deck")
-    weighing.add_argument("arm", choices=ARMS)
+    weighing.add_argument("arm", choices=SHARES)
     weighing.add_argument("--output", type=Path, required=True)
     measuring = commands.add_parser("suite")
     measuring.add_argument("clusters", type=Path)
@@ -1293,6 +1374,17 @@ def main() -> None:
         sizes = np.bincount(list(found["clusters"].values()))
         print(f"{len(found['clusters'])} decks in {found['k']} clusters {sizes.tolist()}")
         print(f"test decks {found['test']}; held out {len(found['held'])}")
+    elif args.command == "kinds":
+        from tournament_lists import main_decks
+
+        found = kinds(main_decks(args.lists), args.like)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(found, indent=1) + "\n", encoding="utf8")
+        sizes = Counter(found["clusters"].values())
+        print(
+            f"{len(found['clusters'])} lists of {len(sizes)} kinds, "
+            f"{', '.join(str(count) for _, count in sorted(sizes.items()))}"
+        )
     elif args.command == "weights":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         args.output.write_text(json.dumps(weights(found, args.deck, args.arm)) + "\n")
