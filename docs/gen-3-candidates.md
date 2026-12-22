@@ -1378,8 +1378,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         against the lists they came from.
 
 31. **Champions of the lists: one deck at a time.**
-    - Noted on 2026-12-22, to take once the recipe is settled; nothing designed, nothing agreed
-      to run.
+    - Noted on 2026-12-22, to take once the recipe is settled. A first test of it designed the same
+      day, not agreed to run ([its record](../experiments/2026-12-22-champion-from-nothing.md)).
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says
@@ -1396,21 +1396,36 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       (15%), the five largest 46%, the ten largest 68%, 16 of a single list. Met each list alike,
       five kinds of deck would take almost half of a champion's duels, so its duels would be
       shared by cluster. Read in gen 2, where the clusters held 21 to 53 decks each: not told
-      apart from each deck alike (−0.02 ± 0.26). It costs nothing, and the lists are more uneven.
+      apart from each deck alike (−0.02 ± 0.26). It costs nothing, and the lists are more uneven:
+      each cluster alike would give the 34 of four lists or fewer, 10% of the lists, 57% of the
+      duels, so the design shares them by the square root of a cluster's lists (29%).
+    - **The network of every list learns the rarer kinds less.** From 500 to 16,000 updates five of
+      them gained 35 points against batch seven with the two largest kinds and 23 with the kinds of
+      a single list, +1.3 ± 0.5 points for each doubling of a kind's lists; at 16,000 they play the
+      first 32 points better than batch seven does, the last 11 (`analysis/gen-3/lists-clusters`,
+      read on 2026-12-22; a rare deck may also be a harder one). If a champion gains with a rare deck
+      and not with a common one, that network's own duels shared by kind is the lever to weigh, not
+      champions.
     - **Size counts for less**, as far as it was read: twice as wide, a champion was not told
       apart (+0.24 ± 0.22, [2026-11-25](../experiments/2026-11-25-wide-champions.md)), where a
       student of 256 champions kept 0.78 of their gains at 16M and 0.85 at 37M, taught the same
       duels. Champions at 7M, and the room for the network that holds them all.
-    - **It outgrows its opponents**, from nothing most of all: playing itself, its deck is in every
-      duel and each other list in one of 613, so the lists it meets are played ever worse than
-      its own. What gen 2 read, from a trained start:
+    - **It may outgrow its opponents**, from nothing most of all: playing itself, its deck is in
+      every duel and each other list in one of 613, so the lists it meets may be played ever worse
+      than its own. What gen 2 read, from a trained start:
+      - learning both seats, the network's play in the other one grew too, by 3.47 ± 0.21 points
+        over a run where its own deck gained 6.00 ± 0.22
+        ([2026-11-26](../experiments/2026-11-26-champion-other-seat.md));
       - an opponent some five points stronger, held, made no stronger champion in 960 updates
         (−0.21 ± 0.13, 8);
       - trained sixteen times as long against batch seven held, a champion went on gaining 1.75
         points a doubling against it, and was no harder to exploit: an exploiter gained +9.82 ±
         0.29 points against it, +7.35 ± 0.28 against itself at 960 (5).
 
-      Ways, none designed:
+      Ways, for once it is read to:
+      - The champion continued from gen 3's own network of every list rather than begun from nothing:
+        its opponents are played at that network's strength from the first duel. Built; in the design
+        as an arm beside.
       - The other seat played by gen 3's network of every list, held, taken from its own run from
         nothing: its checkpoints are kept every 125 updates of a run, each stronger than the one
         before, so the opponent moves up as the champion passes it. Holding a network in the other
@@ -1439,7 +1454,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         nothing land from each other is read first, and it says how many a lever needs.
     - **What to read first**: a champion from nothing against the network of every list after as
       many duels, on that deck's pairings, by the same recipe. That is what learning every deck at
-      once costs, read rather than supposed.
+      once costs, read rather than supposed. The design: a common deck and a rare one, two seeds
+      each, 4,000 updates, a quarter of that network's duels.
 
 ## An extension of a generation, not a priority
 
