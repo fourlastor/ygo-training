@@ -472,11 +472,16 @@ smaller effect needs runs of more seeds.
      point. With the every-answer arm, the search's answers set before the network twice,
      beside PPO's update and as a start, and neither moved the large mistakes past where PPO
      alone moves them.
-   - **The search imitation from nothing (agreed on 2026-12-21).** The one combination of the
-     start's students not tried: two fresh networks from seed 2016's weights taught the 20,000
-     searched games alone, corrected and uncorrected, 32 passes through them, the trunk's
-     confound removed; the gate at the held-out large mistakes as the start's, the rings only
-     should it pass ([its record](../experiments/2026-12-21-search-imitation-from-nothing.md)).
+   - **The search imitation from nothing (agreed on 2026-12-21; read on 2026-12-22: not
+     passed).** The one combination of the start's students not tried: two fresh networks from
+     seed 2016's weights taught the 20,000 searched games alone, corrected and uncorrected, 32
+     passes through them, the trunk's confound removed
+     ([its record](../experiments/2026-12-21-search-imitation-from-nothing.md)). At the held-out
+     large mistakes the search's answer first +2.22 ± 0.99 points more often, three standard
+     errors asked, a third of what it is in the games taught (+6.40 ± 1.19 and +6.63 ± 1.14), and
+     not told apart from the branches: the trunk was not what held the corrections off. What came
+     with them, again, was a softer distribution everywhere (−2.08 ± 0.35 at play where the
+     answers are drawn). No ring runs by it.
    - **Whether the search's leads need the other player's list (agreed and read on 2026-12-22:
      they do not).** The search deals its worlds from the other player's own hidden cards, so it
      knows a list its seat does not. Its answers at the held-out large mistakes played on again in
