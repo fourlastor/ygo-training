@@ -49,6 +49,11 @@ META = "meta_"
 SAMPLE = "sample_"
 
 
+def _named(deck: str | None) -> bytes | None:
+    """A deck's name as the library reads it, null for none."""
+    return None if deck is None else deck.encode()
+
+
 @dataclass
 class Round:
     """What a round leaves."""
@@ -291,12 +296,15 @@ class DuelPool:
         ):
             raise self._error("cannot forget those decisions")
 
-    def deal(self, duel: int, seed: int) -> None:
+    def deal(self, duel: int, seed: int, deck: str | None = None) -> None:
         """Deal a world of the decision ``duel`` waits on, from ``seed``, before the next
         round gives it its answer (``Pool::deal`` in ``crates/ygo-env``): what its seat cannot
-        see dealt again, to play on in another world.  A duel the world cannot be dealt for
-        ends there unanswered, as one the engine stops (its ``failure`` says why)."""
-        if self._lib.ygo_pool_deal(self._handle, int(duel), int(seed) & 0xFFFF_FFFF_FFFF_FFFF) != 0:
+        see dealt again, to play on in another world.  With ``deck`` the other player's cards
+        are dealt from that deck's list in place of their own (``Episode::deal_from``).  A duel
+        the world cannot be dealt for ends there unanswered, as one the engine stops (its
+        ``failure`` says why)."""
+        seed = int(seed) & 0xFFFF_FFFF_FFFF_FFFF
+        if self._lib.ygo_pool_deal(self._handle, int(duel), seed, _named(deck)) != 0:
             raise self._error(f"cannot deal a world for duel {duel}")
 
     def save(self, duel: int) -> None:
@@ -310,17 +318,29 @@ class DuelPool:
             raise self._error(f"cannot save the decision of duel {duel}")
 
     def resume(
-        self, duel: int, answer: int, world: int | None = None, release: bool = False
+        self,
+        duel: int,
+        answer: int,
+        world: int | None = None,
+        release: bool = False,
+        deck: str | None = None,
     ) -> None:
         """Take ``duel``, kept at its end, back to the decision it saved at the next round of
         its group and give it ``answer`` there, in a world dealt from ``world`` where there is
-        one (as :meth:`deal`); it comes in that round as a duel that was answered does. With
+        one (as :meth:`deal`, from ``deck``'s list where one is named); it comes in that round
+        as a duel that was answered does. With
         ``release`` its save point goes, and it plays on from there as any other duel."""
         dealt = world is not None
         seed = int(world) & 0xFFFF_FFFF_FFFF_FFFF if dealt else 0
         if (
             self._lib.ygo_pool_resume(
-                self._handle, int(duel), int(answer), int(dealt), seed, int(bool(release))
+                self._handle,
+                int(duel),
+                int(answer),
+                int(dealt),
+                seed,
+                int(bool(release)),
+                _named(deck),
             )
             != 0
         ):

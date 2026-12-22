@@ -27,3 +27,7 @@ ygo-policies-duel = { path = "../../native/ygo-policies/crates/ygo-policies-duel
 ygo-policies-search = { path = "../../native/ygo-policies/crates/ygo-policies-search" }
 # The client that joins a room of EDOPro, for the caller's seat there.
 ygo-policies-edopro = { path = "../../native/ygo-policies/crates/ygo-policies-edopro" }
+
+[build-dependencies]
+# What replaces a hidden card of a duel by another (`src/relist.cpp`).
+cc = "1"

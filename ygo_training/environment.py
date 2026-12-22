@@ -161,7 +161,12 @@ def _load(path: str) -> ctypes.CDLL:
         ctypes.c_size_t,
     ]
     lib.ygo_pool_begin.restype = ctypes.c_int32
-    lib.ygo_pool_deal.argtypes = [ctypes.c_void_p, ctypes.c_uint64, ctypes.c_uint64]
+    lib.ygo_pool_deal.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_uint64,
+        ctypes.c_uint64,
+        ctypes.c_char_p,
+    ]
     lib.ygo_pool_deal.restype = ctypes.c_int32
     lib.ygo_pool_save.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
     lib.ygo_pool_save.restype = ctypes.c_int32
@@ -172,6 +177,7 @@ def _load(path: str) -> ctypes.CDLL:
         ctypes.c_uint32,
         ctypes.c_uint64,
         ctypes.c_uint32,
+        ctypes.c_char_p,
     ]
     lib.ygo_pool_resume.restype = ctypes.c_int32
     lib.ygo_pool_release.argtypes = [ctypes.c_void_p, ctypes.c_uint64]

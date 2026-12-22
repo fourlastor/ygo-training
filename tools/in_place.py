@@ -60,6 +60,9 @@ def play_in_place(
     networks' chances, each by its own seed (`draw_seed`), the same draws for every answer played
     on from the decision. Its result is kept under the answer and the draw.
 
+    A decision's `lists`, where it has them, name for a world the deck whose list the other
+    player's cards are dealt from there in place of their own (`Episode::deal_from`).
+
     A game's plays, in the order of its decisions, are dealt in turn to up to `copies` duels of it
     (fewer where the pool holds fewer with every game's at once), each the game played again by
     its own answers, checked to come to each decision it has plays of. There it saves the decision
@@ -103,6 +106,9 @@ def play_in_place(
         if world is ACTUAL or drawn:
             return None
         return world_seed(int(games[task["game"]]["game"]["seed"]), task["engine_answer"], world)
+
+    def list_of(task: dict[str, Any], world: int | None) -> str | None:
+        return task.get("lists", {}).get(world)
 
     def started(duel: dict[str, Any], play: tuple[dict[str, Any], int, int | None]) -> None:
         duel["running"] = play
@@ -174,7 +180,7 @@ def play_in_place(
             task["results"][answer][world] = result(over, seat)
             if duel["queue"]:
                 task, answer, world = duel["queue"].popleft()
-                pool.resume(number, answer, seed_of(task, world))
+                pool.resume(number, answer, seed_of(task, world), deck=list_of(task, world))
                 started(duel, (task, answer, world))
             elif duel["cuts"]:
                 cut = duel["cut"]
@@ -216,7 +222,7 @@ def play_in_place(
                     pool.save(number)
                     seed = seed_of(task, world)
                     if seed is not None:
-                        pool.deal(number, seed)
+                        pool.deal(number, seed, list_of(task, world))
                     chosen[row] = answer
                     started(duel, (task, answer, world))
                     duel["cut"] = cut

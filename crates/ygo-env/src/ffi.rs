@@ -15,7 +15,7 @@ use serde::Deserialize;
 use crate::edopro::{Event, Kept, Room};
 use crate::episode::{Environment, Episode, Setup};
 use crate::pack::{Array, Batch};
-use crate::pool::{Pool, Round};
+use crate::pool::{Pool, Round, World};
 use crate::{view, Result};
 
 thread_local! {
@@ -405,17 +405,25 @@ pub unsafe extern "C" fn ygo_pool_begin(pool: *mut Pool, group: u32, answers: *c
     })
 }
 
+/// The world of `seed`, dealt from the list of the deck `list` names where it
+/// is not null.
+unsafe fn world_of(seed: u64, list: *const c_char) -> Result<World> {
+    let list = if list.is_null() { None } else { Some(read(list, "the list")?.to_owned()) };
+    Ok(World { seed, list })
+}
+
 /// Deal a world of the decision the pool's duel `duel` waits on, from
-/// `seed`, before the next round gives it its answer ([`Pool::deal`]).  0,
-/// or -1 on failure.
+/// `seed`, before the next round gives it its answer ([`Pool::deal`]): the
+/// other player's cards from the list of the deck `list` where it is not
+/// null.  0, or -1 on failure.
 ///
 /// # Safety
-/// `pool` comes from [`ygo_pool_open`].
+/// `pool` comes from [`ygo_pool_open`]; `list` is null or a NUL-ended text.
 #[no_mangle]
-pub unsafe extern "C" fn ygo_pool_deal(pool: *mut Pool, duel: u64, seed: u64) -> i32 {
+pub unsafe extern "C" fn ygo_pool_deal(pool: *mut Pool, duel: u64, seed: u64, list: *const c_char) -> i32 {
     guarded(-1, || {
         let pool = pool.as_mut().ok_or("pool is null")?;
-        pool.deal(duel as usize, seed)?;
+        pool.deal_world(duel as usize, world_of(seed, list)?)?;
         Ok(0)
     })
 }
@@ -437,11 +445,12 @@ pub unsafe extern "C" fn ygo_pool_save(pool: *mut Pool, duel: u64) -> i32 {
 
 /// Take the pool's duel `duel`, kept at its end, back to the decision it
 /// saved and give it `answer` there, in a world dealt from `world` where
-/// `dealt` is not 0, at the next round of its group; with `release` other
-/// than 0, its save point goes ([`Pool::resume`]).  0, or -1 on failure.
+/// `dealt` is not 0 (from the list `list` names, as [`ygo_pool_deal`]), at
+/// the next round of its group; with `release` other than 0, its save point
+/// goes ([`Pool::resume`]).  0, or -1 on failure.
 ///
 /// # Safety
-/// `pool` comes from [`ygo_pool_open`].
+/// `pool` comes from [`ygo_pool_open`]; `list` is null or a NUL-ended text.
 #[no_mangle]
 pub unsafe extern "C" fn ygo_pool_resume(
     pool: *mut Pool,
@@ -450,10 +459,12 @@ pub unsafe extern "C" fn ygo_pool_resume(
     dealt: u32,
     world: u64,
     release: u32,
+    list: *const c_char,
 ) -> i32 {
     guarded(-1, || {
         let pool = pool.as_mut().ok_or("pool is null")?;
-        pool.resume(duel as usize, answer, (dealt != 0).then_some(world), release != 0)?;
+        let world = if dealt != 0 { Some(world_of(world, list)?) } else { None };
+        pool.resume(duel as usize, answer, world, release != 0)?;
         Ok(0)
     })
 }

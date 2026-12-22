@@ -141,8 +141,8 @@ enum Command {
     Run {
         group: Option<usize>,
         queued: Vec<Queued>,
-        answers: Vec<(usize, u32, Option<u64>, bool)>,
-        resumes: Vec<(usize, u32, Option<u64>, bool)>,
+        answers: Vec<(usize, u32, Option<World>, bool)>,
+        resumes: Vec<(usize, u32, Option<World>, bool)>,
         releases: Vec<usize>,
         stops: Vec<usize>,
         spent: Vec<Shown>,
@@ -208,13 +208,23 @@ fn shown(environment: &Environment, entry: &Running, view: &View, whole: Option<
 /// The duels every thread draws from, where they are not dealt in advance.
 type Shared = Arc<Mutex<VecDeque<Queued>>>;
 
+/// A world to deal before a decision's answer: its seed, and the deck whose
+/// list the other player's hidden cards are dealt from in place of their own,
+/// where one is named ([`Episode::deal_from`]).
+#[derive(Clone, Debug)]
+pub struct World {
+    pub seed: u64,
+    pub list: Option<String>,
+}
+
 /// Give a waiting duel its answer, in the world of `world` dealt first where
 /// there is one.  A duel the world cannot be dealt for ends there,
 /// unanswered.
-fn given(entry: &mut Running, answer: u32, world: Option<u64>) -> Result<()> {
+fn given(environment: &Environment, entry: &mut Running, answer: u32, world: Option<&World>) -> Result<()> {
     let duel = entry.duel;
-    if let Some(seed) = world {
-        if !entry.episode.deal(seed).map_err(|e| format!("duel {duel}: {e}"))? {
+    if let Some(world) = world {
+        let list = world.list.as_deref().map(|deck| environment.deck(deck)).transpose()?;
+        if !entry.episode.deal_from(world.seed, list.as_ref(), false).map_err(|e| format!("duel {duel}: {e}"))? {
             return Ok(());
         }
     }
@@ -234,8 +244,8 @@ fn round<'a>(
     slots: usize,
     groups: usize,
     group: Option<usize>,
-    answers: &[(usize, u32, Option<u64>, bool)],
-    resumes: &[(usize, u32, Option<u64>, bool)],
+    answers: &[(usize, u32, Option<World>, bool)],
+    resumes: &[(usize, u32, Option<World>, bool)],
     releases: &[usize],
     stops: &[usize],
 ) -> Result<Report> {
@@ -277,7 +287,7 @@ fn round<'a>(
             }
             entry.saved = Some(entry.episode.save().map_err(|e| format!("duel {duel}: {e}"))?);
         }
-        given(entry, *answer, *world)?;
+        given(environment, entry, *answer, world.as_ref())?;
     }
     // Back to their saved decisions, answered there again.
     for (duel, answer, world, release) in resumes {
@@ -291,7 +301,7 @@ fn round<'a>(
         if *release {
             entry.saved = None;
         }
-        given(entry, *answer, *world)?;
+        given(environment, entry, *answer, world.as_ref())?;
     }
     let mut index = 0;
     loop {
@@ -458,7 +468,7 @@ pub struct Pool {
     held: usize,
     /// The worlds to deal before the next answers to waiting duels are
     /// given ([`Pool::deal`]): each its seed, by its duel.
-    worlds: HashMap<usize, u64>,
+    worlds: HashMap<usize, World>,
     /// The waiting duels whose decisions are saved before their answers
     /// ([`Pool::save`]); and the duels with a decision saved, from the round
     /// it was saved in until its save point goes.
@@ -473,7 +483,7 @@ pub struct Pool {
     /// point goes ([`Pool::resume`]), and those let go ([`Pool::release`]),
     /// at the next round of their groups.
     parked: HashMap<usize, (usize, usize)>,
-    resuming: Vec<(usize, u32, Option<u64>, bool)>,
+    resuming: Vec<(usize, u32, Option<World>, bool)>,
     releasing: Vec<usize>,
 }
 
@@ -608,10 +618,16 @@ impl Pool {
     /// there.  A duel the world cannot be dealt for ends there, unanswered,
     /// as one the engine stops.
     pub fn deal(&mut self, duel: usize, seed: u64) -> Result<()> {
+        self.deal_world(duel, World { seed, list: None })
+    }
+
+    /// [`Pool::deal`], from the list `world` names in place of the other
+    /// player's own.
+    pub fn deal_world(&mut self, duel: usize, world: World) -> Result<()> {
         if !self.waits(duel) || self.stopping.contains(&duel) {
             return Err(format!("duel {duel} does not wait for an answer"));
         }
-        self.worlds.insert(duel, seed);
+        self.worlds.insert(duel, world);
         Ok(())
     }
 
@@ -667,7 +683,7 @@ impl Pool {
     /// that round as a duel that was answered does.  With `release` its save
     /// point goes as it is taken back, and it plays on from there as any
     /// other duel, to its end.
-    pub fn resume(&mut self, duel: usize, answer: u32, world: Option<u64>, release: bool) -> Result<()> {
+    pub fn resume(&mut self, duel: usize, answer: u32, world: Option<World>, release: bool) -> Result<()> {
         if !self.kept_at_end(duel) {
             return Err(format!("duel {duel} is not kept at its end"));
         }
@@ -800,7 +816,7 @@ impl Pool {
     /// each with its answer.
     fn send(&mut self, group: Option<usize>, asked: &[usize], owners: &[(usize, usize)], answers: &[u32]) -> Result<()> {
         let threads = self.workers.len();
-        let mut given: Vec<Vec<(usize, u32, Option<u64>, bool)>> = vec![Vec::new(); threads];
+        let mut given: Vec<Vec<(usize, u32, Option<World>, bool)>> = vec![Vec::new(); threads];
         // A duel of the round whose play is dropped is not answered.
         let mut stops: Vec<Vec<usize>> = vec![Vec::new(); threads];
         for ((duel, (owner, _)), answer) in asked.iter().zip(owners).zip(answers) {
@@ -816,7 +832,7 @@ impl Pool {
         }
         // The duels kept at their ends that this round takes back or lets go.
         let ours = |of: usize| group.map_or(true, |group| group == of);
-        let mut resumes: Vec<Vec<(usize, u32, Option<u64>, bool)>> = vec![Vec::new(); threads];
+        let mut resumes: Vec<Vec<(usize, u32, Option<World>, bool)>> = vec![Vec::new(); threads];
         let mut releases: Vec<Vec<usize>> = vec![Vec::new(); threads];
         for resume in std::mem::take(&mut self.resuming) {
             let (thread, of) = self.parked[&resume.0];

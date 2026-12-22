@@ -31,6 +31,7 @@ mod ffi;
 pub mod follow;
 pub mod pack;
 pub mod pool;
+mod relist;
 pub mod seat;
 pub mod trail;
 pub mod view;

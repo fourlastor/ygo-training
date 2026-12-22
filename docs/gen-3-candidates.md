@@ -473,6 +473,12 @@ smaller effect needs runs of more seeds.
      searched games alone, corrected and uncorrected, 32 passes through them, the trunk's
      confound removed; the gate at the held-out large mistakes as the start's, the rings only
      should it pass ([its record](../experiments/2026-12-21-search-imitation-from-nothing.md)).
+   - **Whether the search's leads need the other player's list (agreed on 2026-12-22).** The
+     search deals its worlds from the other player's own hidden cards, so it knows a list its
+     seat does not. Its answers at the held-out large mistakes played on again in worlds dealt
+     from every list that fits what the seat was shown: if the leads stand, the labels were fair;
+     if not, a search that teaches deals its worlds from the lists that fit
+     ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

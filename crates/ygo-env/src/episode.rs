@@ -37,6 +37,7 @@ use crate::features::{self, Features};
 
 use crate::follow::{Follower, Label};
 use crate::pack::{self, Batch, Packed};
+use crate::relist::relist;
 use crate::seat::{Asked, Beyond, Sight, Table, NO_LEGAL_ANSWER};
 use crate::trail::{standing, Trail};
 use crate::view::{self, View};
@@ -594,7 +595,7 @@ impl Environment {
         &self.catalog
     }
 
-    fn deck(&self, id: &str) -> Result<Deck> {
+    pub(crate) fn deck(&self, id: &str) -> Result<Deck> {
         self.decks.get(id).cloned().ok_or_else(|| format!("no deck {id:?} in the pool"))
     }
 
@@ -680,6 +681,7 @@ impl Environment {
         let seats: [Seat; 2] = seats.try_into().map_err(|_| "a duel has two seats".to_owned())?;
         Ok(Episode {
             duel,
+            lists,
             seats,
             options: setup.options.clone(),
             limit: setup.limit,
@@ -846,6 +848,8 @@ impl Saved {
 /// the duel ends.
 pub struct Episode<'a> {
     duel: Duel<'a>,
+    /// The list each seat plays.
+    lists: [Deck; 2],
     seats: [Seat; 2],
     options: Options,
     limit: usize,
@@ -1044,6 +1048,21 @@ impl Episode<'_> {
     /// the duel ends there unanswered, as one the engine stops, with that as
     /// its failure.
     pub fn deal(&mut self, seed: u64) -> Result<bool> {
+        self.deal_from(seed, None, false)
+    }
+
+    /// Deal a world as [`Episode::deal`] does, but from another list than
+    /// the other player's own where one is given: their hidden cards, those
+    /// of their Extra Deck among them, are first replaced by the ones that
+    /// list would hide there, the list less every card of theirs the seat
+    /// knows where it is.  With `anew` every one of them is replaced, those
+    /// both lists hold too: the player's own list so dealt is the world
+    /// [`Episode::deal`] deals.
+    ///
+    /// Nor can a world be dealt from a list that is not theirs by what is
+    /// known: of another size, or without a card known to be theirs, or
+    /// with none left for a card they have Set.
+    pub fn deal_from(&mut self, seed: u64, list: Option<&Deck>, anew: bool) -> Result<bool> {
         let pending = self.pending.as_ref().ok_or("no decision waits to deal a world from")?;
         if pending.shown.is_none() || self.seats[pending.player].control != Control::Caller {
             return Err("a world is dealt from a caller's decision that waits for its answer".into());
@@ -1058,7 +1077,12 @@ impl Episode<'_> {
             self.cut_off("a world cannot be dealt: a face-down banished card the seat does not know".into());
             return Ok(false);
         }
-        let dealt = self.duel.snapshot().and_then(|root| {
+        let other = 1 - viewer;
+        let listed = match list {
+            Some(list) => relist(&mut self.duel, other as u8, &self.lists[other], list, &known, &monsters, anew).map(|_| ()),
+            None => Ok(()),
+        };
+        let dealt = listed.and_then(|()| self.duel.snapshot()).and_then(|root| {
             HiddenWorlds::with_known(known).with_monsters(monsters).restore(&mut self.duel, &root, viewer as u8, seed)
         });
         if let Err(failure) = dealt.and_then(|()| self.duel.reseed(seed ^ RESEEDED)) {
@@ -1821,5 +1845,178 @@ mod tests {
             assert_eq!(over.failure, None);
         }
         assert!(changed > 0, "no world dealt the other player another hand");
+    }
+
+    /// A duel of `decks` between two callers, dealt from `seed`.
+    fn callers(seed: u64, decks: [&str; 2], whole: bool) -> super::Setup {
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, count_kept: false };
+        super::Setup {
+            seed,
+            decks: decks.map(str::to_owned),
+            lists: [None, None],
+            seats: [caller.clone(), caller],
+            limit: 4096,
+            life_points: None,
+            record: None,
+            keep_record: false,
+            options: super::Options::default(),
+            whole,
+            whole_deck: if whole { 60 } else { 0 },
+            follow: false,
+            hidden: false,
+        }
+    }
+
+    /// One of a decision's answers, drawn from `state` by what each does: in
+    /// whatever order the engine offers them.
+    fn drawn(state: &mut u64, decision: &super::View) -> usize {
+        *state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let mut offered: Vec<(String, usize)> =
+            decision.choices.iter().enumerate().map(|(at, choice)| (serde_json::to_string(choice).unwrap(), at)).collect();
+        offered.sort();
+        offered[(*state >> 33) as usize % offered.len()].1
+    }
+
+    /// Whether a decision is of the kinds a search deals worlds from: a Main
+    /// or Battle Phase command, a chain window or a yes-or-no question.
+    fn searched(decision: &super::View) -> bool {
+        decision.step == 0 && (1..=4).contains(&decision.question.kind)
+    }
+
+    /// Every answer drawn from `state` from the decision that waits on, a
+    /// world dealt there or not: how the duel ends, but for its digest, which
+    /// tells the order the answers were offered in.
+    fn played_on(episode: &mut super::Episode, decision: &super::View, mut state: u64) -> (Option<u8>, u32, usize, Option<String>) {
+        if episode.over.is_none() {
+            episode.choose(drawn(&mut state, decision)).unwrap();
+        }
+        loop {
+            let event = episode.advance().unwrap();
+            if let Some(over) = event.over {
+                return (over.winner, over.turns, over.decisions, over.failure);
+            }
+            episode.choose(drawn(&mut state, &event.decision.unwrap())).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_world_of_the_other_players_own_list_is_the_world_dealt() {
+        // From the player's own list, and with every hidden card of theirs
+        // made anew: the same worlds, the duels played on in them the same to
+        // their ends.
+        let environment = environment();
+        let pairs = [["blackwing", "monarch"], ["monarch", "blackwing"]];
+        let (mut dealt, mut refused) = (0, 0);
+        for (seed, decks) in (1..=8).zip(pairs.into_iter().cycle()) {
+            let mut episode = environment.start(&callers(seed, decks, false)).unwrap();
+            let (mut state, mut asked) = (seed, 0u64);
+            while let Some(decision) = episode.advance().unwrap().decision {
+                asked += 1;
+                if asked % 13 == 0 && searched(&decision) {
+                    let saved = episode.save().unwrap();
+                    let own = episode.lists[1 - decision.player as usize].clone();
+                    let [plain, its_own, anew] = [(None, false), (Some(&own), false), (Some(&own), true)].map(|(list, anew)| {
+                        let could = episode.deal_from(1000 * seed + asked, list, anew).unwrap();
+                        let end = played_on(&mut episode, &decision, asked);
+                        episode.restore(&saved).unwrap();
+                        (could, end)
+                    });
+                    assert_eq!(its_own, plain, "duel {seed}, decision {asked}: its own list");
+                    if anew.0 {
+                        assert_eq!(anew, plain, "duel {seed}, decision {asked}: its own list made anew");
+                        dealt += 1;
+                    } else if plain.0 {
+                        // A card the engine will not move, it will not
+                        // replace; the world left it where it was.
+                        let failure = anew.1 .3.unwrap();
+                        assert!(failure.contains("would not replace"), "{failure}");
+                        refused += 1;
+                    }
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+            }
+        }
+        println!("{dealt} dealt, {refused} not");
+        assert!(dealt > 5 * refused, "{dealt} worlds dealt anew, {refused} not");
+    }
+
+    #[test]
+    fn a_world_of_another_list_holds_its_cards() {
+        // Of the pool's decks of the same size, those that could be the other
+        // player's by what is known: the deciding seat is shown the same, the
+        // other player's cards are the list's, and the duel plays on to its
+        // end.
+        let environment = environment();
+        let sizes = |deck: &super::Deck| (deck.main.len(), deck.extra.len());
+        let name = |code: u32| environment.core.printed(code).map_or(code, |card| if card.alias == 0 { code } else { card.alias });
+        // The cards of `these` that are not among `those`, by name.
+        let less = |these: Vec<u32>, those: Vec<u32>| {
+            let mut those: Vec<u32> = those.into_iter().map(name).collect();
+            these.into_iter().filter(|code| those.iter().position(|other| *other == name(*code)).map(|at| those.swap_remove(at)).is_none()).collect::<Vec<_>>()
+        };
+        // The decks of the commonest size, each seat playing some of them.
+        let decks: Vec<_> = environment.catalog().iter()
+            .map(|entry| (entry.id.as_str(), super::Deck { main: entry.main.clone(), extra: entry.extra.clone() })).collect();
+        let alike = decks.iter().map(|(_, deck)| decks.iter().filter(|(_, other)| sizes(other) == sizes(deck)).collect::<Vec<_>>())
+            .max_by_key(|alike| alike.len()).unwrap();
+        assert!(alike.len() > 5, "{} decks of one size", alike.len());
+        let (mut dealt, mut other_hands, mut whole_seen) = (0, 0, 0);
+        let mut refused = std::collections::BTreeMap::new();
+        for seed in 1..=6 {
+            let decks = [alike[seed as usize % alike.len()].0, alike[(2 * seed as usize + 1) % alike.len()].0];
+            let mut episode = environment.start(&callers(seed, decks, true)).unwrap();
+            let (mut state, mut asked) = (seed, 0u64);
+            while let Some(decision) = episode.advance().unwrap().decision {
+                asked += 1;
+                if asked > 40 {
+                    break;
+                }
+                if asked % 5 == 1 && searched(&decision) {
+                    let saved = episode.save().unwrap();
+                    let (viewer, other) = (decision.player as usize, 1 - decision.player as usize);
+                    for (_, list) in &alike {
+                        let (seen, held) = (episode.seats[viewer].table.observation(), hand(&episode, other, other as u8));
+                        if !episode.deal_from(100 * seed + asked, Some(list), false).unwrap() {
+                            // Not theirs by what is known, or a card the engine will not
+                            // replace, or will not move, as in a world of their own list.
+                            let failure = episode.over.as_ref().unwrap().failure.clone().unwrap();
+                            let why = ["does not hold the card", "has no card left for the Set card", "would not replace", "refused to swap"]
+                                .into_iter().find(|why| failure.contains(why));
+                            *refused.entry(why.unwrap_or_else(|| panic!("{failure}"))).or_insert(0) += 1;
+                            episode.restore(&saved).unwrap();
+                            continue;
+                        }
+                        assert_eq!(episode.seats[viewer].table.observation(), seen);
+                        let dealt_hand = hand(&episode, other, other as u8);
+                        assert_eq!(dealt_hand.len(), held.len());
+                        other_hands += usize::from(dealt_hand != held);
+                        // Every card of theirs, by the next decision of the seat with nothing hidden.
+                        episode.choose(drawn(&mut state.clone(), &decision)).unwrap();
+                        let event = episode.advance().unwrap();
+                        if let (Some(next), Some(whole)) = (&event.decision, &event.whole) {
+                            if next.player as usize == viewer {
+                                let of = |player: u8| whole.cards.iter().filter(|card| card.controller == player).map(|card| card.code).collect::<Vec<_>>();
+                                let listed = |deck: &super::Deck| deck.main.iter().chain(&deck.extra).copied().collect::<Vec<_>>();
+                                // But for those either player controls of the other's, and tokens.
+                                let (theirs, own) = (listed(list), listed(&episode.lists[viewer]));
+                                assert_eq!(less(less(theirs.clone(), of(1)), less(of(0), own.clone())), [0; 0]);
+                                let token = |code: &u32| environment.core.printed(*code).unwrap().kind & 0x4000 != 0;
+                                assert!(less(less(of(1), theirs), less(own, of(0))).iter().all(token));
+                                whole_seen += 1;
+                            }
+                        }
+                        dealt += 1;
+                        episode.restore(&saved).unwrap();
+                        assert!(episode.deal_from(100 * seed + asked, Some(list), false).unwrap());
+                        assert_eq!(played_on(&mut episode, &decision, asked).3, None);
+                        episode.restore(&saved).unwrap();
+                    }
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+            }
+        }
+        println!("{dealt} dealt, {other_hands} with another hand, {whole_seen} seen whole; refused: {refused:?}");
+        assert!(dealt > 50 && whole_seen > 20, "{dealt} worlds dealt, {whole_seen} seen whole");
+        assert!(other_hands > dealt / 2, "{other_hands} of {dealt} worlds dealt another hand");
     }
 }
