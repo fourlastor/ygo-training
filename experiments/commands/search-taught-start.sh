@@ -34,7 +34,8 @@
 # (experiments/2026-12-21-search-imitation-from-nothing.md): each begins from the initial weights
 # of SEED's run, not from the trunk, and goes through the searched games PASSES times
 # (`train --searched-passes`), in their order each time; `taught`, the teacher's own games from
-# nothing, is then the trunk itself and is not made.
+# nothing, is then the trunk itself and is not made. BRANCH_NETWORK, options of `train`, then
+# makes them another network than the trunk's 7M (experiments/2026-12-22-search-imitation-16m.md).
 #
 # measured. Each branch's last checkpoint at its first choice on the readings' suites, as the
 # recipe's points are measured (from-nothing.sh's measure, one run), into
@@ -50,7 +51,8 @@
 # clustered by game (READINGS/gate/told.txt). The same beside in games the branches were
 # taught, the chunks TAUGHT_CHUNKS (READINGS/gate/chunk-K). The branches asked are GATE_NAMES;
 # the networks BESIDE (LABEL=CHECKPOINT ...) are asked with them, told as BESIDE_PAIRS
-# (ARM=CONTROL ...) after the gate's own pairs.
+# (ARM=CONTROL ...) after the gate's own pairs, then the pairs BETWEEN (ARM=CONTROL:OTHER=CONTROL
+# ...), one pair's difference less the other's.
 #
 # rings. Each branch's last checkpoint, or for `teacher` the teacher, as the four runs of a ring
 # at the recipe (experiments/commands/from-nothing.sh with START: the entropy bonus at ENTROPY,
@@ -113,10 +115,13 @@ TAUGHT_CHUNKS=${TAUGHT_CHUNKS:-0 19}
 # through the searched games.
 FROM=${FROM:-trunk}
 PASSES=${PASSES:-1}
+# The options of `train` that make the network of a branch begun from nothing (none: the 7M).
+BRANCH_NETWORK=${BRANCH_NETWORK:-}
 # The branches the gate asks, and the networks asked beside them with the pairs they are told in.
 GATE_NAMES=${GATE_NAMES:-taught replayed searched}
 BESIDE=${BESIDE:-}
 BESIDE_PAIRS=${BESIDE_PAIRS:-}
+BETWEEN=${BETWEEN:-}
 # The share of the decisions at which the teacher asked again may leave the search's first
 # choice (a near tie read on another machine): past it, the positions are not the search's.
 APART=${APART:-0.005}
@@ -155,6 +160,10 @@ case $FROM in
     ;;
 esac
 [[ "$PASSES" =~ ^[1-9][0-9]*$ ]] || { echo "PASSES is 1 or more, not $PASSES" >&2; exit 2; }
+if [ "$FROM" != nothing ] && [ -n "$BRANCH_NETWORK" ]; then
+  echo "A branch from the trunk is the trunk's network: BRANCH_NETWORK is given FROM=nothing" >&2
+  exit 2
+fi
 
 asked() {
   [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]
@@ -316,7 +325,7 @@ trunk() {
 
 # branch NAME: the branch from the trunk's last checkpoint, or from nothing (FROM=nothing).
 branch() {
-  local name=$1 begin=() searched=() chunk
+  local name=$1 begin=() searched=() network=() chunk
   if [ "$FROM" = nothing ]; then
     if [ "$name" = taught ]; then
       echo "From nothing, taught is the trunk itself: a branch is replayed or searched" >&2
@@ -349,15 +358,23 @@ branch() {
     echo "$(date '+%H:%M') Asked to stop ($STOP_FILE): the branch $name does not go on"
     return 0
   fi
-  taught "$BRANCHES/$name" "$BRANCH_STEP" "$BRANCH_UPDATES" "${begin[@]}" -- "${searched[@]}"
+  # The network's options too at every launch: the trainer refuses to go on from a checkpoint of
+  # other widths than it is told.
+  read -ra network <<< "$BRANCH_NETWORK"
+  taught "$BRANCHES/$name" "$BRANCH_STEP" "$BRANCH_UPDATES" "${begin[@]}" -- "${searched[@]}" \
+    "${network[@]}"
 }
 
 # answers SEARCH AT: at each decision of the search SEARCH, the teacher and the caller's
 # `networks` asked from the position played again (AT/mistakes.json), refused where the teacher
 # asked again leaves the search's first choice at more than APART of them, or where they were
-# asked before a network it holds was made; then the caller's `pairs` told (AT/told.txt).
+# asked before a network it holds was made; then the caller's `pairs`, and the pairs BETWEEN, told
+# (AT/told.txt).
 answers() {
-  local search=$1 at=$2 network
+  local search=$1 at=$2 network between=() two
+  for two in $BETWEEN; do
+    between+=(--between "$two")
+  done
   mkdir -p "$at"
   if [ -f "$at/mistakes.json" ]; then
     for network in "${networks[@]}"; do
@@ -390,7 +407,7 @@ if apart > most * decisions:
     )
 EOF
   "$PYTHON" tools/every_answer.py told "$at/mistakes.json" "${pairs[@]}" --bar "$BAR" \
-    > "$at/told.txt"
+    "${between[@]}" > "$at/told.txt"
   cat "$at/told.txt"
 }
 

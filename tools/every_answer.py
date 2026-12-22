@@ -31,7 +31,10 @@ by the correction (the start's first choice's kind and the search's answer's) an
 answer itself; at the decisions the search kept, the share at which its first choice is another
 than the start's; beside, the chance under the floor there. With ``--also``, the outputs of other
 searches pooled, each game its own (experiments/2026-12-19-exploiters-and-the-search.md: a label
-names a network of the same part in each, such as a pairing's own exploiter).
+names a network of the same part in each, such as a pairing's own exploiter). With ``--between
+ARM=CONTROL:OTHER=CONTROL``, after the pairs, one pair's difference less another's at the same
+decisions, read the same way (experiments/2026-12-22-search-imitation-16m.md: what the corrections
+teach a wider network less what they teach the network of the first width).
 
 ``directed OUT ARM ... [--also OUT ...]``: whether each arm's departures from the start's first
 choice are aimed at the search's corrections (experiments/2026-12-21-exploiters-from-the-network.md).
@@ -48,7 +51,8 @@ less each, the error from the spread of the search's games.
     python tools/every_answer.py mistakes analysis/.../entropy/seed-2016/search/4000/network-screened.json \\
         --start runs/.../entropy/seed-2016/r3/checkpoints/model-00999.pt \\
         arm-5000=runs/.../branches/seed-2016/r3/checkpoints/model-01249.pt ... --to mistakes.json
-    python tools/every_answer.py told mistakes.json arm-5000=control-5000 ...
+    python tools/every_answer.py told mistakes.json arm-5000=control-5000 ... \\
+        --between arm-5000=control-5000:other-5000=its-control-5000
     python tools/every_answer.py directed mistakes.json itself-60 other-60 --also more.json
 """
 
@@ -358,7 +362,20 @@ def clustered(rows: list[tuple[Any, float]]) -> tuple[float, float]:
     return centre, math.sqrt(sum(s * s for s in sums.values()) * clusters / (clusters - 1)) / count
 
 
-def mistakes_told(paths: list[Path], pairs: list[str], bar: float) -> None:
+def of_label(label: str) -> Any:
+    """What a reading takes of a row for a network asked: a value of its answer there."""
+    return lambda row, value: value(row["asked"][label], row)
+
+
+def of_pair(pair: str) -> Any:
+    """The same for a pair ARM=CONTROL: the arm's value less its control's."""
+    arm, control = map(of_label, pair.split("=", 1))
+    return lambda row, value: arm(row, value) - control(row, value)
+
+
+def mistakes_told(
+    paths: list[Path], pairs: list[str], bar: float, between: list[str] | None = None
+) -> None:
     rows: list[dict[str, Any]] = []
     for number, path in enumerate(paths):
         found = json.loads(path.read_text(encoding="utf8"))
@@ -404,14 +421,11 @@ def mistakes_told(paths: list[Path], pairs: list[str], bar: float) -> None:
     answers = Counter(row["chosen_said"] for row in large if row.get("chosen_said"))
 
     def reading(
-        name: str, chosen: list[dict[str, Any]], arm: str, control: str, value: Any, scale: float
+        name: str, chosen: list[dict[str, Any]], arm: Any, control: Any, value: Any, scale: float
     ) -> str:
-        one = [(row["game"], value(row["asked"][arm], row)) for row in chosen]
-        other = [(row["game"], value(row["asked"][control], row)) for row in chosen]
-        less = [
-            (row["game"], value(row["asked"][arm], row) - value(row["asked"][control], row))
-            for row in chosen
-        ]
+        one = [(row["game"], arm(row, value)) for row in chosen]
+        other = [(row["game"], control(row, value)) for row in chosen]
+        less = [(row["game"], arm(row, value) - control(row, value)) for row in chosen]
         a, a_error = clustered(one)
         c, c_error = clustered(other)
         d, d_error = clustered(less)
@@ -421,11 +435,20 @@ def mistakes_told(paths: list[Path], pairs: list[str], bar: float) -> None:
             f"{scale * c_error:4.2f}  less {scale * d:+6.2f} ± {scale * d_error:4.2f} ({z:+.1f} s.e.)"
         )
 
+    told = []
     for pair in pairs:
         arm, control = pair.split("=", 1)
-        print(
-            f"\n{arm} less {control} (the arm's, the control's, the arm less the control; points of 100)"
+        title = f"{arm} less {control} (the arm's, the control's, the arm less the control; points of 100)"
+        told.append((title, of_label(arm), of_label(control)))
+    for two in between or []:
+        first, second = two.split(":", 1)
+        title = (
+            f"({first.replace('=', ' less ')}) less ({second.replace('=', ' less ')}) (the first "
+            "pair's difference, the second's, the first less the second; points of 100)"
         )
+        told.append((title, of_pair(first), of_pair(second)))
+    for title, arm, control in told:
+        print(f"\n{title}")
         print(f"  at the large mistakes ({len(large)}):")
         print(
             reading(
@@ -642,6 +665,13 @@ def main() -> None:
     reported.add_argument("pairs", nargs="+", help="ARM=CONTROL, two labels of the networks asked")
     reported.add_argument("--bar", type=float, default=10.0)
     reported.add_argument(
+        "--between",
+        action="append",
+        default=[],
+        metavar="ARM=CONTROL:OTHER=CONTROL",
+        help="one pair's difference less another's, told after the pairs",
+    )
+    reported.add_argument(
         "--also",
         type=Path,
         action="append",
@@ -669,7 +699,7 @@ def main() -> None:
     elif args.command == "directed":
         directed([args.found, *args.also], args.arms, args.bar)
     else:
-        mistakes_told([args.found, *args.also], args.pairs, args.bar)
+        mistakes_told([args.found, *args.also], args.pairs, args.bar, args.between)
 
 
 if __name__ == "__main__":

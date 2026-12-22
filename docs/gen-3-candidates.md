@@ -126,6 +126,10 @@ smaller effect needs runs of more seeds.
      a row each (15), the two widened together, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
      Its 16M cells still held on 2026-12-16: their cost, and the attention block's shape,
      which changes what a wider network would widen.
+   - **On the search's games first** (agreed on 2026-12-22): two students of 16M taught the
+     searched games the 7M students were taught, whether room is what keeps the search's
+     corrections from new games (6, [its record](../experiments/2026-12-22-search-imitation-16m.md)).
+     More there brings the 16M run from nothing back for a decision.
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -479,8 +483,13 @@ smaller effect needs runs of more seeds.
      worlds dealt from every list that fits what the seat was shown: where the list is open 0.96 ±
      0.04 of the lead stands, the mark 0.8. The labels were fair, and a search that teaches need
      not deal its worlds from the lists that fit. What kept its corrections from new games is
-     something else; the larger network taught the same searched games is the next to weigh, not
-     agreed ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
+     something else ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
+   - **The same searched games taught at 16M (agreed on 2026-12-22).** What is left to hold the
+     corrections off is the network's room and the number and variety of the games: 20,000 for
+     some 376,000 ordered pairings of the 613 lists. Two students twice as wide, corrected and
+     uncorrected, taught as the 7M students were; the mark what the corrections teach at 16M less
+     what they teach at 7M, at the large mistakes of two thousand games held out
+     ([its record](../experiments/2026-12-22-search-imitation-16m.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
@@ -1287,6 +1296,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       from the collection (the other 404 are DuelingMeta's, not read), the side decks hold
       61 cards their Main and Extra Decks do not, 17 of them outside the pool, in 560 of
       their 3,077 copies. Lists placed at events run out long before the cards do.
+    - **Strategies as well as cards, a limitation accepted** (2026-12-22). The lists hold 596 of
+      the 4,059 cards the game's list names, 15%, and what a network meets is their strategies
+      alone: it learns neither the other cards nor how to play against other kinds of decks. Fair
+      while the search is for a good recipe, not yet for a good generalist; what gen 3's readings
+      say of a recipe, they say of play among these decks.
     - Ways, none designed:
       - Later formats, not older: power creep makes the older ones weaker (made clear the
         same day). After the lists' year come the Xyz formats, to Pendulum's rules in 2014:
@@ -1357,6 +1371,56 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         on the decks judged, could screen candidates first. A first probe: the slots in
         which an archetype's lists differ, searched over the pool's cards, the variants
         against the lists they came from.
+
+31. **Champions of the lists: one deck at a time.**
+    - Noted on 2026-12-22, to take once the recipe is settled; nothing designed, nothing agreed
+      to run.
+    - Why. Learning many decks and pairings at once has been a large limit where it was read.
+      Gen 3's network plays 613 lists in both seats, some 376,000 ordered pairings, about 22 duels
+      each in 16,000 updates; a champion of one list has 613, some 800 duels each in 960 updates.
+      `fourteen-decks` won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
+      (12); a champion of gen 2 gained +5.44 ± 0.31 points with its deck in 960 updates
+      ([2026-11-16](../experiments/2026-11-16-champions-against-clusters.md)).
+    - **Its opponents' share, by cluster.** The lists gather on a few decks. Joined where they
+      share half their Main Decks (average linkage, read on 2026-12-22,
+      `analysis/gen-3/lists-clusters`), the 613 make 60 clusters: the largest, X-Sabers, 93 lists
+      (15%), the five largest 46%, the ten largest 68%, 16 of a single list. Met each list alike,
+      five kinds of deck would take almost half of a champion's duels, so its duels would be
+      shared by cluster. Read in gen 2, where the clusters held 21 to 53 decks each: not told
+      apart from each deck alike (−0.02 ± 0.26). It costs nothing, and the lists are more uneven.
+    - **Size counts for less.** Twice as wide, a champion was not told apart (+0.24 ± 0.22,
+      [2026-11-25](../experiments/2026-11-25-wide-champions.md)), where a student of 256 champions
+      kept 0.78 of their gains at 16M and 0.85 at 37M, taught the same duels. Champions at 7M, and
+      the room for the network that holds them all.
+    - **It outgrows its opponents.** One deck learns faster than the network that plays every
+      deck, and in time trains against weaker opponents than itself. What gen 2 read of it:
+      - an opponent some five points stronger, held, made no stronger champion in 960 updates
+        (−0.21 ± 0.13, 8);
+      - trained sixteen times as long against batch seven held, a champion went on gaining 1.75
+        points a doubling against it, and was no harder to exploit: an exploiter gained +9.82 ±
+        0.29 points against it, +7.35 ± 0.28 against itself at 960 (5).
+
+      So it is not a cost at a gen 2 champion's length, and may be one at a longer. The answer to
+      weigh is rounds: champions made, merged into one network of every list, and that network the
+      opponent of the next round's champions, so that the opponents grow with them.
+    - **The levers, read again on a champion.** A lever read from nothing on 613 lists says little
+      of one deck begun from a trained network. The one lever read in both places parted: an
+      entropy bonus of 0.03 gave +1.41 ± 0.33 points from nothing at 16,000 updates (6) and
+      −0.00 ± 0.19 on six champions, 0.05 costing them −1.27 ± 0.21
+      ([2026-12-03](../experiments/2026-12-03-entropy-bonus.md)).
+      - *Not to read again*: the network's shape and what it is shown (attention, a row a card,
+        an answer's members and effects, the kept view). A champion takes them from the network it
+        begins from.
+      - *To read again*, what acts on the training: the entropy bonus from a gen 3 network, less
+        sure than batch seven; the critic that sees the hidden cards, never read on one deck; the
+        opponents by cluster; exploiters among them (5); the search as a teacher, whose
+        corrections one deck's games would repeat more often.
+      - *Read on champions already, from batch seven*: the step, the width, the opponent's
+        strength, none of them a lever. Their start was surer than a gen 3 network's.
+      - *Cheaper and finer than from nothing.* Six champions continued from 960 updates to 1,920
+        tell apart some 0.4 points by two standard errors, 4.4 hours of the CUDA machine an arm;
+        one run from nothing against another tells 1.5, in 16 to 21 hours. An effect too small to
+        see from nothing could show here.
 
 ## An extension of a generation, not a priority
 

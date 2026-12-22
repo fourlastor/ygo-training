@@ -145,6 +145,68 @@ def test_searches_told_pooled_each_game_its_own(tmp_path):
     assert "Chain: Activate Mirror Force (2)" in pooled
 
 
+def test_a_pairs_difference_told_less_anothers(tmp_path):
+    """`told --between` reads one pair's difference less another's, decision by decision, the
+    error by the games (experiments/2026-12-22-search-imitation-16m.md)."""
+    # At four large mistakes of four games, whether each network's first choice is the search's
+    # answer, and the chance it gives it.
+    answers = {
+        "wide": ([1, 1, 1, 0], [0.9, 0.8, 0.6, 0.3]),
+        "wide-control": ([0, 0, 1, 0], [0.2, 0.2, 0.6, 0.2]),
+        "first": ([1, 0, 0, 0], [0.5, 0.2, 0.2, 0.1]),
+        "first-control": ([0, 0, 0, 0], [0.1, 0.1, 0.2, 0.2]),
+    }
+    rows = [
+        {
+            "game": game,
+            "before": 0,
+            "kind": "Idle",
+            "chosen": 1,
+            "first": 0,
+            "lead": 0.2,
+            "asked": {
+                "start": [0, 0.1, 0.9, 0.0],
+                **{
+                    label: [first[game], chance[game], 0.5, 0.0]
+                    for label, (first, chance) in answers.items()
+                },
+            },
+        }
+        for game in range(4)
+    ]
+    path = tmp_path / "mistakes.json"
+    path.write_text(
+        json.dumps(
+            {
+                "search": "one",
+                "searched_checkpoint": "network.pt",
+                "networks": {},
+                "games": 4,
+                "searched": 4,
+                "unplayed": 0,
+                "start_apart": 0,
+                "decisions": rows,
+            }
+        )
+    )
+    tool = [sys.executable, str(ROOT / "tools" / "every_answer.py"), "told", str(path)]
+    pairs = ["wide=wide-control", "first=first-control"]
+    plain = subprocess.run([*tool, *pairs], check=True, capture_output=True, text=True).stdout
+    told = subprocess.run(
+        [*tool, *pairs, "--between", ":".join(pairs)], check=True, capture_output=True, text=True
+    ).stdout
+    # The pairs are told as they are without it, and it comes after them.
+    assert told.startswith(plain)
+    between = told[len(plain) :]
+    assert "(wide less wide-control) less (first less first-control)" in between
+    # 1, 1, 0, 0 less 1, 0, 0, 0: a mean of a quarter over four games, its error a quarter.
+    first = next(line for line in between.splitlines() if "first choice the search's" in line)
+    assert "50.00 ± 28.87   25.00 ± 25.00  less +25.00 ± 25.00" in first
+    # 0.7, 0.6, 0.0, 0.1 less 0.4, 0.1, 0.0, -0.1.
+    chance = next(line for line in between.splitlines() if "the chance it gives the" in line)
+    assert "35.00" in chance and "10.00" in chance and "less +25.00" in chance
+
+
 def test_departures_weighed_to_the_large_mistakes_sureness(tmp_path):
     """`directed` (experiments/2026-12-21-exploiters-from-the-network.md): an arm's departures from
     the start at the decisions the search kept are weighed, band by band of the start's chance of
