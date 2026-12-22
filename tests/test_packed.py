@@ -56,6 +56,7 @@ from ygo_training.schema import (
     cards_named,
     packed_policy_input_schema_digest,
     validate_packed_policy_input,
+    with_cards_named,
 )
 
 STATUS = {name: index for index, name in enumerate(CARD_STATUS)}
@@ -220,9 +221,22 @@ def test_the_cards_a_batch_names_are_read_alike_whatever_its_seats_are_shown():
                 found = cards_named(batch, part, name)
                 assert found.dtype == expected[key].dtype and found.ndim == expected[key].ndim
                 np.testing.assert_array_equal(found[row], expected[key][1], err_msg=key)
+                np.testing.assert_array_equal(with_cards_named(batch)[key], found, err_msg=key)
         # What tells the answers apart to the floor under the policy, as well.
         for answer in range(len(shown["choices"])):
             assert signature(batch, row, answer) == signature(expected, 1, answer)
+
+
+def test_a_batch_is_given_with_the_cards_it_names_where_it_leaves_them_at_their_places():
+    """`with_cards_named`: what reads those arrays reads a batch of any view,
+    and one that has them is given back as it is."""
+    plain = view(choices=[choice(ACTIVATE, named(0)), choice(PASS)])
+    batch = library().batch([plain])
+    assert with_cards_named(batch) is batch
+    full = library().batch([view(told=told())])
+    named_too = with_cards_named(full)
+    assert set(full) < set(named_too) and set(batch) <= set(named_too)
+    assert all(named_too[name] is full[name] for name in full if name not in batch)
 
 
 def test_what_is_kept_in_mind_stays_within_the_declared_numbers():

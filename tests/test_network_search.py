@@ -602,10 +602,13 @@ def test_games_among_lists_are_drawn_as_training_draws_its_pairs(tmp_path, monke
     assert learner == games[0]["learner"] and str(tmp_path) in name
     # A game's own list is the learner's deck of its duel, in the seat the game gives it.
     for game in games[:2]:
-        setup = tool.setup_of("blackwing", game, 4096)
+        setup = tool.setup_of("blackwing", game, 4096, ("kept", "shown"))
         seat = game["learner_player"]
         assert setup["decks"][seat] == game["learner"]
         assert setup["decks"][1 - seat] == game["opponent"]
+        # Each seat is shown what its network was trained on, the learner's named first.
+        assert setup["seats"][seat] == {"control": "caller", "kept": True}
+        assert setup["seats"][1 - seat] == {"control": "caller"}
     with pytest.raises(SystemExit, match="--games"):
         tool.suite_games(argparse.Namespace(lists=tmp_path, games=None, seed=11))
 
@@ -664,6 +667,80 @@ def test_games_that_name_their_learners_deck_play_it_plain_searched_and_recorded
         assert (row["a"], row["b"]) == (game["learner"], game["opponent"])
         for which in ("search", "baseline"):
             assert row[which]["record"]["players"][seat] == f"Learner ({game['learner']})"
+
+
+def test_games_searched_in_seats_that_draw_their_zones_play_again_only_in_such_seats() -> None:
+    full, others = ("full", "full"), ("shown", "kept")
+    assert tool.views_again({"views": ["full", "full"]}, full) == ["full", "full"]
+    # A pilot places the cards of every other seat, whatever it is shown.
+    assert tool.views_again({"views": ["kept", "shown"]}, others) == ["shown", "kept"]
+    # A search from before its views were kept was one of seats shown what a pilot is.
+    assert tool.views_again({}, others) == ["shown", "kept"]
+    for found, views in (
+        ({"views": ["full", "full"]}, others),
+        ({"views": ["full", "shown"]}, ("shown", "full")),
+        ({}, full),
+    ):
+        with pytest.raises(SystemExit, match="do not play again in seats shown"):
+            tool.views_again(found, views)
+
+
+@pytest.mark.integration
+@needs_the_environment
+@pytest.mark.parametrize("seen", ["kept", "full"])
+def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_was_made_in(
+    seen, monkeypatch
+) -> None:
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.inference import scored
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    from every_answer import positions
+
+    model = held = network(3, seen)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 2, 52_000)
+    ]
+    with DuelPool(ROOT, threads=2, slots=4) as pool:
+        plain = evaluate_games(
+            pool, model, "cpu", learner="blackwing",
+            assignments=[{**game, "keep_record": True} for game in games], limit=4096, held=held,
+        )  # fmt: skip
+    args = argparse.Namespace(
+        candidates=3, stages=[2, 3], judge=2, kept=2, z=-math.inf, most=4, limit=4096
+    )
+    with Environment(ROOT) as environment:
+        with DuelPool(ROOT, threads=2, slots=64, groups=2) as pool:
+            ends, decisions, stats = tool.search_games(
+                pool, (model, held), held, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )  # fmt: skip
+        # Every game played on from a decision came to it, its zones the same, and every searched
+        # game is played again from its answers.
+        assert decisions and stats["strayed"] == 0 and stats["failed"] == stats["undealt"]
+        rows = tool.game_records(environment, ends, plain, "blackwing")
+        assert all(row["search"]["record"] is not None for row in rows)
+        # Each decision read again is the one searched: the network's first choice there is the
+        # search's, among as many answers.
+        found = {"views": [seen, seen], "decisions": decisions}
+        records = {row["index"]: row for row in rows}
+        again = list(positions(environment, found, records, seen))
+        assert len(again) == len(decisions)
+        for decision, view in again:
+            assert ("told" in view) == (seen == "full")
+            count = len(view["choices"])
+            assert count == decision["answers"]
+            scores = scored(model, environment, [view], "cpu")[0][0, :count]
+            assert int(scores.argmax()) == decision["first"]
+        # A network shown what a pilot is is asked at them only where a pilot placed the cards.
+        if seen == "full":
+            with pytest.raises(SystemExit, match="do not play again in seats shown"):
+                next(positions(environment, found, records, "shown"))
+        else:
+            assert len(list(positions(environment, found, records, "shown"))) == len(decisions)
 
 
 def test_a_searchs_records_are_written_where_asked_or_beside_it(tmp_path) -> None:

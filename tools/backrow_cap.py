@@ -130,7 +130,8 @@ def played(
     """The games played through ``pool`` to their end, the champion in each game's measured
     seat and the held network in the other, both at their first choice, the champion capped
     by ``cap``: how each duel ended and the bites in it."""
-    first = pool.submit([setup(game["learner"], game) for game in games], show=True)
+    networks = (champion, held)
+    first = pool.submit([setup(game["learner"], game, networks) for game in games], show=True)
     found: list[dict[str, Any]] = [{"over": None, "bites": 0} for _ in games]
     answers: Any = ()
     while True:

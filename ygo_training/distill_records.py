@@ -144,7 +144,8 @@ class RecordedPlay:
                 f"the duel of the deal {seed} ends with digest {digest} after {decisions} "
                 f"decisions, where its recorded game ends with {recorded.digest} after "
                 f"{recorded.decisions}: it was recorded with another engine, other scripts, "
-                "cards, pilots or networks"
+                "cards, pilots or networks, or in seats whose cards are placed otherwise "
+                "(--seat-view full)"
             )
 
 

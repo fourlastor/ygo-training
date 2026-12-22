@@ -498,6 +498,23 @@ def view_of(network: Any) -> str:
     return str(getattr(network, "seat_view", "shown"))
 
 
+def views_of(*networks: Any) -> tuple[str, ...]:
+    """The view each network plays with (`view_of`): those of a duel's seats,
+    for what sets it up without the networks at hand."""
+    return tuple(view_of(network) for network in networks)
+
+
+def one_view(*networks: Any) -> str:
+    """The view of networks that are asked at the same decisions, which has to
+    be one: a decision is shown as one seat is shown it."""
+    views = sorted(set(views_of(*networks)))
+    if len(views) != 1:
+        raise ValueError(
+            f"networks trained on different views ({', '.join(views)}) are asked at one decision"
+        )
+    return views[0]
+
+
 def seat_of(network: Any) -> dict[str, Any]:
     """The seat of a duel that ``network`` answers, shown what it was trained
     on."""

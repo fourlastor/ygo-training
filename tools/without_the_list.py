@@ -46,6 +46,7 @@ import sqlite3
 import sys
 import time
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from multiprocessing import get_context
 from pathlib import Path
 from typing import Any
@@ -155,21 +156,20 @@ class Lists:
 
 
 def _shown_along(
-    environment: Any, lists: Lists, row: dict[str, Any], kept: bool
+    environment: Any, lists: Lists, row: dict[str, Any], views: Sequence[str]
 ) -> dict[int, tuple[np.ndarray, int, int]] | None:
     """What a game's seat is shown of the other player's cards at each of its decisions, by the
-    answers given before it, the game played again by its recorded answers; with `kept`, the cards
-    it was shown before and can still tell apart too. None where the game does not come to its
-    digest: what a seat is offered can turn on what it is shown."""
+    answers given before it, the game played again by its recorded answers in seats shown VIEWS,
+    its own then the other's (`setup_of`); shown what it keeps, the cards it was shown before and
+    can still tell apart too. None where the game does not come to its digest: what a seat is
+    offered can turn on what it is shown."""
     from network_search import setup_of
 
     from ygo_training.environment import DuelError
 
     seat, own = int(row["seat"]), lists.place[str(row["b"])]
     game = {"learner_player": seat, "opponent": row["b"], "seed": row["seed"]}
-    setup = setup_of(str(row["a"]), game, 4096)
-    if kept:
-        setup["seats"][seat]["kept"] = True
+    setup = setup_of(str(row["a"]), game, 4096, views)
     along: dict[int, tuple[np.ndarray, int, int]] = {}
     given = 0
     with environment.start(setup) as episode:
@@ -187,10 +187,12 @@ def _shown_along(
     return along if event["over"]["digest"] == row["search"]["digest"] else None
 
 
-def _positions(job: tuple[list[dict[str, Any]], dict[int, set[int]]]) -> list[dict[str, Any]]:
+def _positions(
+    job: tuple[list[dict[str, Any]], dict[int, set[int]], Sequence[str]],
+) -> list[dict[str, Any]]:
     """At the decisions wanted of each game of a share, the lists that fit and the chance of each,
-    and how many fit the position alone."""
-    rows, wanted = job
+    and how many fit the position alone, as the seat was shown it in the search."""
+    rows, wanted, views = job
     os.nice(19)
     from ygo_training.environment import Environment
 
@@ -198,10 +200,13 @@ def _positions(job: tuple[list[dict[str, Any]], dict[int, set[int]]]) -> list[di
     with Environment(ROOT) as environment:
         for row in rows:
             index, own = int(row["index"]), lists.place[str(row["b"])]
-            along = _shown_along(environment, lists, row, kept=False)
+            along = _shown_along(environment, lists, row, views)
             if along is None:
-                raise SystemExit(f"game {index} does not play again")
-            kept = _shown_along(environment, lists, row, kept=True)
+                # No SystemExit, which would end a process of the pool and leave it waiting.
+                raise RuntimeError(f"game {index} does not play again")
+            # A seat shown more than a pilot is was shown what it keeps already.
+            more = ("kept", views[1])
+            kept = _shown_along(environment, lists, row, more) if views[0] == "shown" else along
             ever = np.zeros(len(lists.column), dtype=np.int64)
             for given, (now, spells, monsters) in along.items():
                 ever = np.maximum(ever, now)
@@ -225,11 +230,13 @@ def _positions(job: tuple[list[dict[str, Any]], dict[int, set[int]]]) -> list[di
 
 
 def positions(
-    path: Path, wanted: dict[int, set[int]], processes: int
+    path: Path, wanted: dict[int, set[int]], processes: int, views: Sequence[str]
 ) -> dict[tuple[int, int], dict[str, Any]]:
     lines = records_path(path).read_text().splitlines()
     rows = [row for row in map(json.loads, lines) if int(row["index"]) in wanted]
-    shares = [(rows[at::processes], wanted) for at in range(processes) if rows[at::processes]]
+    shares = [
+        (rows[at::processes], wanted, views) for at in range(processes) if rows[at::processes]
+    ]
     with get_context("spawn").Pool(len(shares)) as pool:
         found = [one for share in pool.map(_positions, shares) for one in share]
     return {(one["game"], one["before"]): one for one in found}
@@ -258,7 +265,8 @@ def play(args: argparse.Namespace) -> None:
     wanted: dict[int, set[int]] = defaultdict(set)
     for decision in mistakes:
         wanted[int(decision["game"])].add(int(decision["before"]))
-    fits = positions(args.search, wanted, args.processes)
+    views = found.get("views", ("shown", "shown"))
+    fits = positions(args.search, wanted, args.processes, views)
     names = Lists().names
     print(
         f"{len(mistakes)} large mistakes in {len(wanted)} games, their lists told in {time.perf_counter() - began:.0f} s",
@@ -268,7 +276,7 @@ def play(args: argparse.Namespace) -> None:
         0
     ].eval()
     order = sorted(wanted)
-    games = games_of(found, args.search, order)
+    games = games_of(found, args.search, order, (model, model))
     worlds = list(range(FIRST, FIRST + args.worlds))
     checks: Counter = Counter()
     stats: Counter = Counter()

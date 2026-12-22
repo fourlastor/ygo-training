@@ -46,7 +46,16 @@ from ygo_training.critic import SightedCritic
 from ygo_training.environment import Environment, library_path
 from ygo_training.graphs import WIDTHS, Graphs
 from ygo_training.model import NOTE_WIDTH, OPTION_WIDTH, PolicyValueNet
-from ygo_training.pool import SHOWN, DuelPool, _setups, seat_of, taught_games, view_of
+from ygo_training.pool import (
+    SHOWN,
+    DuelPool,
+    _setups,
+    one_view,
+    seat_of,
+    taught_games,
+    view_of,
+    views_of,
+)
 from ygo_training.ppo_trainer import PpoTrainer
 from ygo_training.schedules import rollout_games
 from ygo_training.schema import (
@@ -161,7 +170,7 @@ def test_a_checkpoint_shown_all_a_player_can_tell_is_format_21(tmp_path):
     for other in ("shown", "kept"):
         with pytest.raises(ValueError, match="checkpoints.saved_seat_view"):
             load(path, PolicyValueNet(seat_view=other))
-    with pytest.raises(ValueError, match="not exported"):
+    with pytest.raises(ValueError, match="--seat-view full.*not exported"):
         export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
     # A network of another view is described as it was before.
     for index, other in enumerate(("shown", "kept")):
@@ -211,6 +220,22 @@ def test_each_seat_of_a_duel_is_shown_what_its_network_was_trained_on():
     ):
         found = [setup["seats"] for setup in _setups("monarch", games, mine, 4096, held=held)]
         assert found == [[mine, mine], [mine, theirs], [mine, {"control": "pilot"}], [mine, mine]]
+
+
+def test_networks_asked_at_the_same_decisions_are_of_one_view():
+    """A decision is shown as one seat is shown it: two networks trained on
+    different views are never asked at the same one."""
+    shown, kept, full = (
+        PolicyValueNet(embedding_dim=8, hidden_dim=16, seat_view=seen)
+        for seen in ("shown", "kept", "full")
+    )
+    assert views_of(full, shown, kept, None) == ("full", "shown", "kept", "shown")
+    assert one_view(kept) == one_view(kept, kept) == "kept"
+    assert one_view(shown, None) == "shown"
+    with pytest.raises(
+        ValueError, match=r"different views \(full, kept\) are asked at one decision"
+    ):
+        one_view(kept, full, kept)
 
 
 def without(item: dict[str, Any]) -> dict[str, Any]:

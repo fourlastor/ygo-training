@@ -9,6 +9,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import pytest
+
 from tests.test_web_client_duels import needs_the_environment, network
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -133,14 +135,22 @@ def plain(row: dict) -> dict:
     return {key: value for key, value in row.items() if key not in ("attack", "end")}
 
 
+def test_two_networks_asked_at_the_same_decisions_are_of_one_view() -> None:
+    models = {"network": network(5, "kept"), "beside": network(6)}
+    with pytest.raises(ValueError, match="different views"):
+        tool.play_all(None, [], models, "cpu", 1)
+
+
 @needs_the_environment
-def test_duels_played_twice_alike(monkeypatch) -> None:
+@pytest.mark.parametrize("seen", ["shown", "full"])
+def test_duels_played_twice_alike(monkeypatch, seen) -> None:
     from ygo_training.environment import Environment
 
     monkeypatch.setenv("YGO_EXTRA_DECKS", str(tool.LISTS))
     environment = Environment(str(ROOT))
     names = list(environment.decks)
-    entries = tool.entries_home(names, 6, 61_000)
+    models = {"network": network(5, seen), "beside": network(6, seen)}
+    entries = tool.entries_home(names, 6, 61_000, models["network"])
     for entry in entries:
         entry["setup"]["limit"] = 1500
     assert [entry["kinds"] for entry in entries[:3]] == [
@@ -148,7 +158,6 @@ def test_duels_played_twice_alike(monkeypatch) -> None:
         ["list", "pool"],
         ["list", "game"],
     ]
-    models = {"network": network(5), "beside": network(6)}
     first = tool.play_all(environment, entries, models, "cpu", 4)
     again = tool.play_all(environment, [dict(entry) for entry in entries], models, "cpu", 2)
     by_index = {duel.entry["index"]: duel for duel in again}

@@ -33,6 +33,7 @@ from ygo_training.environment import CARDS_DATABASE, pool
 from ygo_training.evaluation_suite import load_evaluation_suite
 from ygo_training.orchestration import evaluation_assignments
 from ygo_training.pool import DuelPool, Round, evaluate_games
+from ygo_training.schema import cards_named
 
 DECKS = ROOT / "native" / "ygo-policies" / "decks"
 THIRTEEN = (
@@ -96,7 +97,7 @@ class Counts:
         self.counts: dict[tuple[str, str, str], list[int]] = defaultdict(lambda: [0, 0, 0, 0])
 
     def __call__(self, round_: Round, mine: np.ndarray, chosen: np.ndarray) -> None:
-        codes = round_.arrays["action_card"]
+        codes = cards_named(round_.arrays, "action")
         kinds = round_.arrays["action_kind"]
         questions = round_.arrays["decision_kind"].reshape(-1)
         for row in mine.tolist():

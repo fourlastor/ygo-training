@@ -154,12 +154,11 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
             "does not: it is not exported"
         )
     if model.seat_view != "shown":
-        # Nor a network trained on what its seat keeps (format 20): a seat
-        # elsewhere shows it what a pilot is shown.
+        # Nor a network trained on more than a pilot is shown (formats 20 and
+        # 21): a seat elsewhere shows it what a pilot is.
         raise ValueError(
-            f"{checkpoint} was trained on what its seat keeps of the other player's cards "
-            "(`train --seat-view kept`), which a seat elsewhere does not show it: it is not "
-            "exported"
+            f"{checkpoint} was trained on more than a pilot is shown (`train --seat-view "
+            f"{model.seat_view}`), which a seat elsewhere does not show it: it is not exported"
         )
     if model.board_representation == "attended-mean":
         # Nor a state whose cards have read each other first (format 19).

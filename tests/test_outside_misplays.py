@@ -35,14 +35,16 @@ def a_replay(environment: Environment) -> dict:
 
 @pytest.mark.integration
 @needs_the_environment
-def test_a_replay_plays_again_and_on_from_a_decision_with_either_answer() -> None:
-    model = network(3)
+@pytest.mark.parametrize("seen", ["shown", "kept", "full"])
+def test_a_replay_plays_again_and_on_from_a_decision_with_either_answer(seen: str) -> None:
+    model = network(3, seen)
     with Environment(ROOT) as environment:
         replay = a_replay(environment)
         views, over = tool.played(environment, model, replay)
         # Both seats recorded: the duel itself, the outside seat's decisions read whole.
         assert over["record"]["responses"] == replay["record"]["responses"]
         assert views and all(int(view["player"]) == 0 for view in views)
+        assert all(("told" in view) == (seen == "full") for view in views)
         departed = [
             view
             for view in views

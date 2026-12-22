@@ -1007,7 +1007,9 @@ fn a_seat_shown_all_a_player_can_tell_draws_its_own_zones_and_plays_the_same_aga
         let (shown, over) = shown_from(&mut environment.start(&duel).unwrap(), None, seed);
         assert_eq!(over.failure, None);
         assert!(shown.len() > 20, "{} decisions", shown.len() / 2);
-        let (again, repeated) = shown_from(&mut environment.start(&duel).unwrap(), None, seed);
+        // The same again, and where a setup leaves the zones to its networks.
+        let theirs = Setup { options: Options { delegate_placement: false, ..Options::default() }, ..duel };
+        let (again, repeated) = shown_from(&mut environment.start(&theirs).unwrap(), None, seed);
         assert_eq!(played(&over), played(&repeated));
         assert_eq!(shown, again);
         // The record holds the zones drawn: played again, it is the duel.
@@ -1058,10 +1060,50 @@ fn a_seat_shown_all_a_player_can_tell_goes_back_to_a_saved_decision_with_what_it
 }
 
 #[test]
-fn only_a_callers_seat_is_shown_more_than_a_pilot() {
+fn a_recorded_seat_shown_more_than_a_pilot_is_shown_what_the_caller_was_and_goes_on_as_it_would() {
     let environment = environment();
-    let handed = SeatSetup { handover: true, ..seat(Control::Record, true, false) };
-    for seat in [seat(Control::Pilot, false, false), seat(Control::Outside, true, false), handed] {
+    // But for the answers a duel played again knows of.
+    let shown = |views: &[View]| {
+        let mut views: Vec<_> = views.iter().map(|view| serde_json::to_value(view).unwrap()).collect();
+        views.iter_mut().for_each(|view| ["label", "chosen", "pilot"].iter().for_each(|own| view[*own] = serde_json::Value::Null));
+        views
+    };
+    for ((seed, ids), full) in DUELS.into_iter().flat_map(|duel| [(duel, false), (duel, true)]) {
+        let name = format!("seed {seed}, {ids:?}, full {full}");
+        let more = |control, observe, handover| SeatSetup { kept: !full, full, handover, ..seat(control, true, observe) };
+        let caller = more(Control::Caller, false, false);
+        let mut first = setup(seed, ids, [caller.clone(), caller]);
+        first.keep_record = true;
+        let (_, _, over) = play(&environment, &first, at_random(seed));
+        // Read whole: what each seat was shown, with the answer it gave.  A
+        // record tells the cards picked for a sum and not in which order, so
+        // the callers play the duel again by the answers it is read by.
+        let recorded = more(Control::Record, true, true);
+        let mut again = setup(seed, ids, [recorded.clone(), recorded]);
+        again.record = over.record.clone();
+        let (samples, _, end) = play(&environment, &again, |_| unreachable!());
+        assert_eq!(played(&end), played(&over), "{name}");
+        let given: Vec<usize> = samples.iter().map(|view| view.chosen.unwrap()).collect();
+        let mut answers = given.iter();
+        let (_, asked, end) = play(&environment, &first, |_| *answers.next().unwrap());
+        assert_eq!(played(&end), played(&over), "{name}");
+        assert_eq!(shown(&samples), shown(&asked), "{name}");
+        // Its record cut at a selection of the middle: both seats are callers
+        // from there, shown what they were, the zones they draw the same.
+        let middle = asked.len() / 2 + asked[asked.len() / 2..].iter().position(|decision| decision.step == 0).unwrap();
+        let record = again.record.as_mut().unwrap();
+        record["responses"].as_array_mut().unwrap().truncate(asked[middle].answer);
+        let mut left = given[middle..].iter();
+        let (_, later, end) = play(&environment, &again, |_| *left.next().unwrap());
+        assert_eq!(played(&end), played(&over), "{name}");
+        assert_eq!(shown(&later), shown(&asked[middle..]), "{name}");
+    }
+}
+
+#[test]
+fn neither_a_pilots_seat_nor_an_outside_one_is_shown_more_than_a_pilot() {
+    let environment = environment();
+    for seat in [seat(Control::Pilot, false, false), seat(Control::Outside, true, false)] {
         for (kept, full) in [(true, false), (false, true)] {
             let refused = SeatSetup { kept, full, ..seat.clone() };
             let control = seat.control;

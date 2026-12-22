@@ -47,6 +47,7 @@ from ygo_training.environment import CARDS_DATABASE, pool
 from ygo_training.evaluation_suite import load_evaluation_suite
 from ygo_training.orchestration import evaluation_assignments
 from ygo_training.pool import DuelPool, Round, evaluate_games
+from ygo_training.schema import cards_named
 
 AS_IT_IS = "as it is"
 GROUPS = {"never": NEVER, "trained": TRAINED, "own": OWN}
@@ -60,7 +61,7 @@ def barring(duels: DuelPool, codes: set[int]) -> Any:
     listed_codes = np.array(sorted(codes), dtype=np.int64)
 
     def forbid(round_: Round, mine: np.ndarray) -> np.ndarray:
-        cards = round_.arrays["action_card"][mine]
+        cards = cards_named(round_.arrays, "action")[mine]
         kinds = round_.arrays["action_kind"][mine]
         questions = round_.arrays["decision_kind"].reshape(-1)[mine]
         return (

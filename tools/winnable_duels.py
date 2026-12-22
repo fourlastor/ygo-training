@@ -109,9 +109,17 @@ def plain_games(
     """The games at both seats' first choices, as a measure plays them: each game's answers and
     end; and the learner's seat's decisions a search takes (`searchable`) with two answers or
     more among its CANDIDATES likeliest, each as it was met."""
+    from ygo_training.pool import views_of
+
     model, held = networks
+    views = views_of(model, held)
     played = [
-        {"game": game, "setup": setup_of(learner, game, args.limit), "answers": [], "over": None}
+        {
+            "game": game,
+            "setup": setup_of(learner, game, args.limit, views),
+            "answers": [],
+            "over": None,
+        }
         for game in games
     ]
     first = pool.submit([game["setup"] for game in played], show=True)

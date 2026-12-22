@@ -156,10 +156,14 @@ def seats_of(
     pilot: bool,
     against: str = "outside",
     itself: bool = False,
+    network: Any = None,
 ) -> list[dict[str, Any]]:
-    """The two seats of a duel: our side, played by the network (`caller`), the pilots or,
-    `itself`, the outside AI, and the other side in seat `outside`, played by the outside AI
-    or, `against` the pilots, by them. A list is played by the generic pilot."""
+    """The two seats of a duel: our side, played by the `network` (`caller`), shown what it was
+    trained on, the pilots or, `itself`, the outside AI, and the other side in seat `outside`,
+    played by the outside AI or, `against` the pilots, by them. A list is played by the generic
+    pilot."""
+    from ygo_training.pool import SHOWN, view_of
+
     if against not in AGAINST:
         raise ValueError(f"the other side is one of {AGAINST}, not {against!r}")
     if itself and against != "outside":
@@ -172,6 +176,7 @@ def seats_of(
             "alone": False,
             "observe": False,
             "handover": False,
+            **({} if pilot else SHOWN[view_of(network)]),
         }
     )
     if ours["list"] is not None and not itself:
@@ -237,7 +242,7 @@ def played(
 
     itself = ours_bridge is not None
     decks = [theirs, ours] if outside == 0 else [ours, theirs]
-    seats = seats_of(ours, theirs, outside, pilot, against, itself=itself)
+    seats = seats_of(ours, theirs, outside, pilot, against, itself=itself, network=model)
     setup = {
         "seed": seed,
         "decks": [deck["id"] for deck in decks],

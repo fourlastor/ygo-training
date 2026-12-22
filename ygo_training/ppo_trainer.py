@@ -916,7 +916,7 @@ class PpoTrainer(Trainer):
                 raise ValueError(
                     f"{named} plays again with digest {trajectory['digest']}, not "
                     f"{game_found.digest}: it was searched with another engine, other scripts, "
-                    "cards or pilots"
+                    "cards or pilots, or in seats whose cards are placed otherwise (--seat-view full)"
                 )
             steps = trajectory["steps"]
             if [int(step["chosen"]) for step in steps] != list(game_found.answers):
@@ -960,7 +960,7 @@ class PpoTrainer(Trainer):
                     f"the recorded game of seed {game['seed']} ({game['learner']} against "
                     f"{game['opponent']}) plays again with digest {trajectory['digest']}, not "
                     f"{game['digest']}: it was recorded with another engine, other scripts, "
-                    "cards or pilots"
+                    "cards or pilots, or in seats whose cards are placed otherwise (--seat-view full)"
                 )
         return trajectories, asked
 

@@ -48,7 +48,7 @@ def test_a_checkpoint_trained_on_what_its_seat_keeps_is_format_20(tmp_path):
     assert _told_as([path])["seat_view"] == "kept"
     with pytest.raises(ValueError, match="checkpoints.saved_seat_view"):
         load(path, PolicyValueNet())
-    with pytest.raises(ValueError, match="not exported"):
+    with pytest.raises(ValueError, match="--seat-view kept.*not exported"):
         export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
     # One shown what a pilot is says nothing of it, as before.
     shown = tmp_path / "model-00002.pt"

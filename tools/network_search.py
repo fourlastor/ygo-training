@@ -106,6 +106,7 @@ import math
 import sys
 import time
 from collections import Counter, deque
+from collections.abc import Sequence
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -263,15 +264,21 @@ def bin_of(chance: float) -> str:
 # The play.
 
 
-def setup_of(learner: str, game: dict[str, Any], limit: int, withhold: int = 0) -> dict[str, Any]:
+def setup_of(
+    learner: str, game: dict[str, Any], limit: int, views: Sequence[str], withhold: int = 0
+) -> dict[str, Any]:
     """A game's duel as an evaluation sets it up (`ygo_training.pool.evaluate_games`): the
-    learner's seat and the held checkpoint's, both asked; the learner's withholding the chain
+    learner's seat and the held checkpoint's, both asked, each shown what its network was trained
+    on, VIEWS in that order (`ygo_training.pool.views_of`); the learner's withholding the chain
     windows of the moments of WITHHOLD (`SeatSetup::chain_withhold` in crates/ygo-env). A game
     that names its own learner's deck plays it in place of LEARNER."""
+    from ygo_training.pool import SHOWN
+
     learner = str(game.get("learner", learner))
     seat = int(game["learner_player"])
     opponent = str(game["opponent"])
-    seats: list[dict[str, Any]] = [{"control": "caller"}, {"control": "caller"}]
+    mine, other = ({"control": "caller", **SHOWN[view]} for view in views)
+    seats: list[dict[str, Any]] = [mine, other] if seat == 0 else [other, mine]
     if withhold:
         seats[seat]["chain_withhold"] = int(withhold)
     return {
@@ -280,6 +287,20 @@ def setup_of(learner: str, game: dict[str, Any], limit: int, withhold: int = 0) 
         "seats": seats,
         "limit": int(limit),
     }
+
+
+def views_again(found: dict[str, Any], views: Sequence[str]) -> list[str]:
+    """VIEWS, those of the networks asked at a search's games played again by their answers, the
+    learner's then the other's, for `setup_of`. A seat shown all a player can tell draws the zones
+    of its cards itself, where a pilot places every other's: games searched in such seats play
+    again only in such seats, and any others only in others."""
+    searched = found.get("views", ["shown"] * len(views))
+    if [view == "full" for view in views] != [view == "full" for view in searched]:
+        raise SystemExit(
+            f"games searched in seats shown {' and '.join(searched)} do not play again in seats "
+            f"shown {' and '.join(views)}"
+        )
+    return list(views)
 
 
 # The moments of a turn whose chain windows the learner's seat may withhold (`moment` in
@@ -662,6 +683,8 @@ def search_games(
     decision is saved in each of them (`Pool::save` in crates/ygo-env), which plays an answer on
     from it in a world, goes back to it (`Pool::resume`) and plays the next, none played again from
     the deal; decided, each goes back to it a last time and plays on with the answer taken."""
+    from ygo_training.pool import views_of
+
     model, held = networks
     copies = int(getattr(args, "copies", 1))
     stages = [int(count) for count in args.stages]
@@ -672,7 +695,7 @@ def search_games(
     played = [
         {
             "game": game,
-            "setup": setup_of(learner, game, args.limit, withhold),
+            "setup": setup_of(learner, game, args.limit, views_of(*networks), withhold),
             "answers": [],
             "over": None,
             "duels": [],
@@ -1229,7 +1252,7 @@ def play(args: argparse.Namespace) -> None:
     from ygo_training.checkpoints import load_inference_model
     from ygo_training.edopro import describer
     from ygo_training.environment import Environment
-    from ygo_training.pool import DuelPool, evaluate_games
+    from ygo_training.pool import DuelPool, evaluate_games, one_view, views_of
 
     device = args.device
     model = load_inference_model(args.checkpoint, device=device)[0].eval()
@@ -1237,6 +1260,7 @@ def play(args: argparse.Namespace) -> None:
     compare = None
     if args.compare is not None:
         compare = load_inference_model(args.compare, device=device)[0].eval()
+        one_view(model, compare)
     name, learner, games = suite_games(args)
     shard = getattr(args, "shard", None)
     if shard is not None:
@@ -1311,6 +1335,9 @@ def play(args: argparse.Namespace) -> None:
         "z": args.z if screen is None else screen[1],
         "most": args.most,
         "withhold": list(args.withhold or []),
+        # What each seat was shown, the learner's then the other's: what plays a game again
+        # by its answers sets its seats up alike (`setup_of`).
+        "views": list(views_of(model, held)),
         "horizons": horizons_of(args),
         "to_the_end": bool(getattr(args, "to_the_end", False)),
         "screen": None

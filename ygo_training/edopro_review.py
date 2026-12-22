@@ -25,7 +25,7 @@ import struct
 import subprocess
 import sys
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +35,7 @@ from .checkpoints import load_inference_model
 from .edopro import PROCESSOR_THREADS, describer, sit
 from .environment import BUILD_COMMAND, POLICIES_DIRECTORY, DuelError, Environment
 from .inference import scored
+from .pool import SHOWN, view_of
 
 # A replay's header says what it holds (`ReplayHeader` in EDOPro's replay.h).
 COMPRESSED, TEAMS, PUZZLE, COUNTED, WIDE_FLAGS, EXTENDED = 0x1, 0x2, 0x8, 0x20, 0x100, 0x200
@@ -207,6 +208,7 @@ def decisions(
     record: dict[str, Any],
     decks: list[str | None],
     *,
+    views: Sequence[str] = ("shown", "shown"),
     stop: int | None = None,
     asked: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     shown: list[dict[str, Any]] | None = None,
@@ -214,9 +216,12 @@ def decisions(
     """The duel played once more as a recorded one: every decision either
     player took that a network would be asked, with the answer played
     (``chosen``), the pilot's of that player's deck where it has one
-    (``pilot``), and what ``asked`` adds to it.  ``stop`` ends a duel that
-    was not played to its end after its last answer.  The decisions as the
-    seats are shown them are added to ``shown``, in the same order."""
+    (``pilot``), and what ``asked`` adds to it.  ``views`` is what each seat
+    is shown: where a network is asked, what it was trained on
+    (``pool.view_of``), which with all a player can tell has no pilot
+    beside it.  ``stop`` ends a duel that was not played to its end after
+    its last answer.  The decisions as the seats are shown them are added
+    to ``shown``, in the same order."""
     describe = describer(environment)
     phases = {number: name for name, number in environment.vocabulary["phase"].items()}
     # A seat needs the name of a deck of the pool; its cards are the record's.
@@ -224,7 +229,10 @@ def decisions(
     setup = {
         "seed": int(record["seed"][0]) % 2**32,
         "decks": [deck or known for deck in decks],
-        "seats": [{"control": "record", "observe": True, "alone": deck is None} for deck in decks],
+        "seats": [
+            {**SHOWN[view], "control": "record", "observe": True, "alone": deck is None}
+            for deck, view in zip(decks, views, strict=True)
+        ],
         "record": record,
     }
     if stop is not None:
@@ -293,10 +301,16 @@ MOVED = 0.01
 
 
 def shown_in_a_room(
-    environment: Environment, trace: Path, deck: str, played: list[list[int]]
+    environment: Environment,
+    trace: Path,
+    deck: str,
+    played: list[list[int]],
+    *,
+    seat_view: str = "shown",
 ) -> list[dict[str, Any]]:
     """The decisions of a bot's seat as the room showed them: its trace is
-    fed to the seat again (``deck`` is the deck it played).
+    fed to the seat again (``deck`` is the deck it played, ``seat_view``
+    what it was shown).
 
     What a seat is shown follows from what it answered before, so each
     decision is given the answer the duel was played with: ``played`` holds
@@ -313,7 +327,7 @@ def shown_in_a_room(
         # answered somehow, and what was shown is set beside all the same.
         return given if given < len(view["choices"]) else 0
 
-    sit(environment, deck, answer, trace=trace, told=lambda note: None)
+    sit(environment, deck, answer, trace=trace, view=seat_view, told=lambda note: None)
     return views
 
 
@@ -579,7 +593,7 @@ def review(args: argparse.Namespace) -> None:
                 if name
                 else f"{player} plays no deck of the pool ({shared:.0%} of the nearest): no pilot is asked"
             )
-        asked = None
+        asked, view, views = None, "shown", ["shown", "shown"]
         if args.checkpoint is not None:
             if args.device == "cpu":
                 torch.set_num_threads(PROCESSOR_THREADS)
@@ -587,17 +601,21 @@ def review(args: argparse.Namespace) -> None:
             # The checkpoint is asked at the seats that play its own deck.
             seats = [name == args.learner for name in names]
             asked = checkpoint_asked(model, environment, seats, device=args.device)
+            view = view_of(model)
+            views = [view if asks else "shown" for asks in seats]
             heading.append(
                 f"{args.checkpoint.name} (after {payload.get('step')} updates) is asked where {args.learner} is played"
             )
         stop = None if again["winner"] is not None else len(record["responses"])
         shown: list[dict[str, Any]] = []
-        rows = decisions(environment, record, names, stop=stop, asked=asked, shown=shown)
+        rows = decisions(
+            environment, record, names, views=views, stop=stop, asked=asked, shown=shown
+        )
         fidelity: list[str] = []
         if args.trace is not None:
             # The bot's own seat: its trace says which, and plays its deck.
             played = [[row["chosen"] for row in rows if row["player"] == seat] for seat in (0, 1)]
-            room = shown_in_a_room(environment, args.trace, args.learner, played)
+            room = shown_in_a_room(environment, args.trace, args.learner, played, seat_view=view)
             seat = int(room[0]["player"]) if room else 0
             mine = [view for view in shown if int(view["player"]) == seat]
             found = beside(describer(environment), room, mine, asked)

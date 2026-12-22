@@ -51,16 +51,20 @@ def checkpoint_of(tmp_path: Path, model: torch.nn.Module) -> Path:
 
 @pytest.mark.integration
 @needs_the_environment
+@pytest.mark.parametrize("seen", ["shown", "kept", "full"])
 def test_a_duel_played_on_from_a_cut_is_the_persons_to_it_and_then_the_answer_named(
-    environment,
+    environment, seen
 ):
-    model = network(3)
+    model = network(3, seen)
     saved, record = saved_by_a_page(environment, model, seat=0)
     # Played whole with the person's seat handed over, it is the duel saved:
     # the person's answers as recorded, the network's as the checkpoint gives them.
     views, over = tool.played(environment, model, saved)
     assert over["record"]["responses"] == record["responses"]
     assert views and all(int(view["player"]) == 1 for view in views)
+    # The person's decisions are shown as the checkpoint, asked at them, was
+    # trained to be.
+    assert all(("told" in view) == (seen == "full") for view in views)
 
     found = tool.departures(environment, model, views)
     assert found, "the pilot and the network part at a command of the pilot's"
@@ -85,8 +89,9 @@ def test_a_duel_played_on_from_a_cut_is_the_persons_to_it_and_then_the_answer_na
 
 @pytest.mark.integration
 @needs_the_environment
-def test_a_duel_the_network_answered_alone_is_played_on_alone(environment):
-    model = network(3)
+@pytest.mark.parametrize("seen", ["shown", "full"])
+def test_a_duel_the_network_answered_alone_is_played_on_alone(environment, seen):
+    model = network(3, seen)
     saved, record = saved_by_a_page(environment, model, seat=1, alone=True)
     # The network places its own cards, as it did on the page: played whole, the duel saved.
     views, over = tool.played(environment, model, saved)
@@ -104,10 +109,11 @@ def test_a_duel_the_network_answered_alone_is_played_on_alone(environment):
 
 @pytest.mark.integration
 @needs_the_environment
-def test_every_reading_is_said(environment, tmp_path, capsys):
+@pytest.mark.parametrize("seen", ["shown", "full"])
+def test_every_reading_is_said(environment, tmp_path, capsys, seen):
     # A checkpoint is loaded at the network's own sizes.
     torch.manual_seed(5)
-    model = PolicyValueNet(board_representation="mean-pool").eval()
+    model = PolicyValueNet(board_representation="mean-pool", seat_view=seen).eval()
     saved, _ = saved_by_a_page(environment, model, seat=1)
     path = kept_as_a_file(tmp_path, saved)
     checkpoint = checkpoint_of(tmp_path, model)
@@ -121,6 +127,8 @@ def test_every_reading_is_said(environment, tmp_path, capsys):
     # The same checkpoint beside itself answers every decision alike.
     decisions = int(told[0].split()[0])
     assert f"the other checkpoint's in {decisions}" in told[0]
+    assert ("the pilot's answer in " in told[0]) == (seen == "shown")
+    assert ("no pilot beside it" in told[0]) == (seen == "full")
     assert " NET [" in said
     last = [line for line in said.splitlines() if " NET [" in line][-1]
     its = float(last.split(" ch=")[1].split()[0])
@@ -303,10 +311,11 @@ def test_a_game_alone_has_no_pilot_at_either_seat():
 
 @pytest.mark.integration
 @needs_the_environment
+@pytest.mark.parametrize("seen", ["shown", "full"])
 def test_a_persons_deal_played_again_in_the_pool_is_the_duel_the_network_plays_from_their_seat(
-    environment,
+    environment, seen
 ):
-    model = network(3)
+    model = network(3, seen)
     saved, _ = saved_by_a_page(environment, model, seat=1, alone=True)
     # The person's seat handed over at its first question: the network at both seats.
     _, over = tool.played(environment, model, saved, cut=0, answer="network")
@@ -326,9 +335,12 @@ def test_a_persons_deal_played_again_in_the_pool_is_the_duel_the_network_plays_f
             held=model,
         )
     assert alone["record"]["responses"] == over["record"]["responses"]
-    # Alone, the network places its own cards; with its pilot beside it, the pilot does.
-    assert any(asked.startswith("Place:") for asked in alone["learner_answers"])
+    # Alone, the network places its own cards; with its pilot beside it, the pilot does. One
+    # shown all a player can tell is asked for no zone either way: its seat draws them.
+    assert any(asked.startswith("Place:") for asked in alone["learner_answers"]) == (seen != "full")
     assert not any(asked.startswith("Place:") for asked in placed["learner_answers"])
+    if seen == "full":
+        assert placed["digest"] == alone["digest"]
 
 
 @pytest.mark.integration

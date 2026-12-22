@@ -283,9 +283,12 @@ class Duel:
 def play_all(
     environment: Any, entries: list[dict[str, Any]], models: dict[str, Any], device: str, width: int
 ) -> list[Duel]:
-    """Every duel to its end, `width` at once, each seat answered at its network's first choice."""
+    """Every duel to its end, `width` at once, each seat answered at its network's first choice.
+    The networks are of one view: each is asked at the other's measured decisions too."""
     from ygo_training.inference import scored
+    from ygo_training.pool import one_view
 
+    one_view(*models.values())
     queue, active, done = deque(entries), [], []
     began, decisions, reported = time.perf_counter(), 0, 0
     while queue or active:
@@ -340,9 +343,11 @@ def play_all(
     return done
 
 
-def entries_home(names: list[str], duels: int, seed: int) -> list[dict[str, Any]]:
+def entries_home(names: list[str], duels: int, seed: int, network: Any) -> list[dict[str, Any]]:
     """One seat on a tournament list, the other on a list, a pool's deck or a game's deck by turns,
-    the list's seat by turns too."""
+    the list's seat by turns too, `network` at both."""
+    from ygo_training.pool import seat_of
+
     lists = sorted(name for name in names if name.startswith("tl-"))
     pool = sorted(name for name in names if not name.startswith(("tl-", "game-", "rd-")))
     games = sorted(name for name in names if name.startswith("game-"))
@@ -362,7 +367,7 @@ def entries_home(names: list[str], duels: int, seed: int) -> list[dict[str, Any]
                 "setup": {
                     "seed": seed + index,
                     "decks": decks,
-                    "seats": [{"control": "caller"}, {"control": "caller"}],
+                    "seats": [seat_of(network), seat_of(network)],
                     "limit": LIMIT,
                 },
                 "players": ["network", "network"],
@@ -378,9 +383,10 @@ def kind_of(deck: str) -> str:
     return "list" if deck.startswith("tl-") else "game" if deck.startswith("game-") else "pool"
 
 
-def entries_searched(found_path: Path) -> list[dict[str, Any]]:
-    """A search's plain games: its deals, the network at the learner's seat."""
+def entries_searched(found_path: Path, networks: tuple[Any, Any]) -> list[dict[str, Any]]:
+    """A search's plain games: its deals, the first of `networks` at the learner's seat."""
     from tools.network_search import setup_of, suite_games
+    from ygo_training.pool import views_of
 
     found = json.loads(found_path.read_text())
     if found.get("withhold"):
@@ -411,7 +417,7 @@ def entries_searched(found_path: Path) -> list[dict[str, Any]]:
         entries.append(
             {
                 "index": index,
-                "setup": setup_of(learner, game, LIMIT, 0),
+                "setup": setup_of(learner, game, LIMIT, views_of(*networks)),
                 "players": players,
                 "decks": decks,
                 "kinds": [kind_of(deck) for deck in decks],
@@ -437,11 +443,12 @@ def play(args: argparse.Namespace) -> None:
         model, _ = load_inference_model(Path(path), device=args.device)
         models[name] = model.eval()
     if args.setting == "home":
-        entries = entries_home(list(environment.decks), args.duels, args.seed)
+        entries = entries_home(list(environment.decks), args.duels, args.seed, models["network"])
     else:
         if args.found is None:
             raise SystemExit("--found names the search whose plain games are played")
-        entries = entries_searched(args.found)[: args.duels]
+        networks = (models["network"], models["beside"])
+        entries = entries_searched(args.found, networks)[: args.duels]
     began = time.perf_counter()
     duels = play_all(environment, entries, models, args.device, args.width)
     duels.sort(key=lambda duel: duel.entry["index"])

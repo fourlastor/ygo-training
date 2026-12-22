@@ -98,7 +98,7 @@ from ygo_training.edopro import PROCESSOR_THREADS, describer
 from ygo_training.edopro_review import alike, checkpoint_asked, decisions, matched, reread
 from ygo_training.environment import Environment
 from ygo_training.inference import scored
-from ygo_training.pool import DuelPool, evaluate_games
+from ygo_training.pool import SHOWN, DuelPool, evaluate_games, one_view, seat_of, view_of
 
 COMMANDS = ("Idle", "Battle")
 # Two answers' playouts this far apart, of every so many, are marked.
@@ -184,8 +184,11 @@ def played(
     # card goes to included: so it answers here, at the person's seat too once it is theirs.
     alone = bool(saved.get("alone"))
     seats: list[dict[str, Any]] = [{}, {}]
-    seats[human] = {"control": "record", "handover": True, "observe": True, "alone": alone}
-    seats[network] = {"control": "caller", "alone": alone}
+    # The checkpoint answers at both seats after the cut: each is shown what it was trained on.
+    seats[human] = {
+        **SHOWN[view_of(model)], "control": "record", "handover": True, "observe": True, "alone": alone
+    }  # fmt: skip
+    seats[network] = {**seat_of(model), "alone": alone}
     setup: dict[str, Any] = {
         # The page makes its pilot with its policy seed and one more; an
         # episode makes a seat's pilot with this seed and the seat's number.
@@ -338,6 +341,7 @@ def beside(args: argparse.Namespace) -> None:
     torch.set_num_threads(PROCESSOR_THREADS)
     model, _ = load_inference_model(args.checkpoint, device="cpu")
     other = load_inference_model(args.other, device="cpu")[0] if args.other else None
+    view_shown = view_of(model) if other is None else one_view(model, other)
     with Environment(ROOT) as environment:
         for path in args.saved:
             saved = read(path)
@@ -357,7 +361,13 @@ def beside(args: argparse.Namespace) -> None:
             # A duel saved before its end is read to its last answer kept.
             stop = len(record["record"]["responses"]) if record["winner"] is None else None
             rows = decisions(
-                environment, record["record"], names, stop=stop, asked=asked, shown=shown
+                environment,
+                record["record"],
+                names,
+                views=[view_shown if seat else "shown" for seat in seats],
+                stop=stop,
+                asked=asked,
+                shown=shown,
             )
             if record["winner"] is None:
                 # A surrender or a game left: the save does not say which.
@@ -365,7 +375,7 @@ def beside(args: argparse.Namespace) -> None:
             else:
                 ended = f"{'the person' if record['winner'] == human else 'the network'} won"
             print(f"== {path.name}: {ended}, {record['turns']} turns")
-            told = with_other = with_pilot = 0
+            told = asked_pilot = with_other = with_pilot = 0
             for row, view in zip(rows, shown, strict=True):
                 said = row["said"][row["chosen"]]
                 if row["player"] == human:
@@ -382,12 +392,16 @@ def beside(args: argparse.Namespace) -> None:
                     line += f" | other: {row['said'][row['other']]}"
                 else:
                     with_other += 1
-                if row["pilot"] is not None and not alike(view, row["chosen"], row["pilot"]):
-                    line += f" | pilot: {row['said'][row['pilot']]}"
-                else:
-                    with_pilot += 1
+                if row["pilot"] is not None:
+                    asked_pilot += 1
+                    if alike(view, row["chosen"], row["pilot"]):
+                        with_pilot += 1
+                    else:
+                        line += f" | pilot: {row['said'][row['pilot']]}"
                 print(line)
-            summary = f"   {told} decisions of the network; the pilot's answer in {with_pilot}"
+            summary = f"   {told} decisions of the network; " + (
+                f"the pilot's answer in {with_pilot}" if asked_pilot else "no pilot beside it"
+            )
             if other is not None:
                 summary += f"; the other checkpoint's in {with_other}"
             print(summary)
@@ -409,7 +423,14 @@ def stopped(args: argparse.Namespace) -> None:
                 print(f"== {path.name}: played to its end, passed over")
                 continue
             stop = len(record["record"]["responses"])
-            rows = decisions(environment, record["record"], names, stop=stop, asked=asked)
+            rows = decisions(
+                environment,
+                record["record"],
+                names,
+                views=[view_of(model)] * 2,
+                stop=stop,
+                asked=asked,
+            )
             decks = [name or "a deck that is no list of the pool" for name in names]
             print(
                 f"== {path.name}: stopped at turn {record['turns']}, the person "

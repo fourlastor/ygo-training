@@ -40,7 +40,7 @@ use crate::pack::{self, Batch, Packed};
 use crate::relist::relist;
 use crate::seat::{Asked, Beyond, Sight, Table, NO_LEGAL_ANSWER};
 use crate::trail::{standing, Trail};
-use crate::view::{self, View};
+use crate::view::View;
 use crate::Result;
 
 /// A deck of the pool, under the id of the policy written for it.
@@ -144,13 +144,15 @@ pub struct SeatSetup {
     /// EDOPro's, read in experiments (2026-12-12); 0 withholds none.
     #[serde(default)]
     pub chain_withhold: u32,
-    /// For a caller's seat: shown what it keeps of the other player's cards,
-    /// those it was shown and can still tell apart, as a network trained on
-    /// it is ([`Table::kept`], experiments/2026-12-17-kept-cards-and-belief-head.md).
-    /// The pilot asked alongside it for a label is shown the same.
+    /// For a caller's seat, or a recorded one whose decisions a network is
+    /// asked at or that is handed over to one: shown what it keeps of the
+    /// other player's cards, those it was shown and can still tell apart, as
+    /// a network trained on it is ([`Table::kept`],
+    /// experiments/2026-12-17-kept-cards-and-belief-head.md).  The pilot
+    /// asked alongside it for a label is shown the same.
     #[serde(default)]
     pub kept: bool,
-    /// For a caller's seat: shown all a player can tell of the duel, what it
+    /// For the same seats: shown all a player can tell of the duel, what it
     /// keeps of the other player's cards ([`SeatSetup::kept`]) and beyond
     /// what lies on the table (`ygo_model_seat::account`), as a network
     /// trained on it is ([`Table::full`]).  No pilot is asked beside it, and
@@ -650,8 +652,8 @@ impl Environment {
             if seat.handover && seat.control != Control::Record {
                 return Err(format!("seat {player} is handed over to a caller, and only a recorded seat is"));
             }
-            if (seat.kept || seat.full) && (seat.control != Control::Caller || seat.handover) {
-                return Err(format!("seat {player} keeps what it saw, and only a caller's seat does"));
+            if (seat.kept || seat.full) && !matches!(seat.control, Control::Caller | Control::Record) {
+                return Err(format!("seat {player} keeps what it saw, and only a caller's seat does, or a recorded one"));
             }
             let id = seat.policy.as_deref().unwrap_or(self.pilot(&setup.decks[player]));
             let beside = !seat.alone && !seat.full && seat.control != Control::Outside;
@@ -680,6 +682,10 @@ impl Environment {
             seats.push(Seat {
                 table,
                 control: seat.control,
+                options: Options {
+                    delegate_placement: setup.options.delegate_placement || seat.full,
+                    ..setup.options.clone()
+                },
                 pilot,
                 observe: seat.observe,
                 handover: seat.handover,
@@ -699,7 +705,6 @@ impl Environment {
             duel,
             lists,
             seats,
-            options: setup.options.clone(),
             limit: setup.limit,
             answers,
             kept,
@@ -728,6 +733,9 @@ impl Environment {
 struct Seat {
     table: Table,
     control: Control,
+    /// What is kept from its network: the setup's, but that a seat that draws
+    /// its zones ([`Table::draws_zones`]) is asked for none.
+    options: Options,
     /// Plays a pilot's seat; is asked alongside a caller's or a recorded one.
     pilot: Option<Box<dyn Policy>>,
     observe: bool,
@@ -812,6 +820,7 @@ impl Seat {
         Ok(Seat {
             table: self.table.clone(),
             control: self.control,
+            options: self.options.clone(),
             pilot,
             observe: self.observe,
             handover: self.handover,
@@ -867,7 +876,6 @@ pub struct Episode<'a> {
     /// The list each seat plays.
     lists: [Deck; 2],
     seats: [Seat; 2],
-    options: Options,
     limit: usize,
     /// The recorded answers each seat has yet to give.
     answers: [VecDeque<Vec<u8>>; 2],
@@ -971,7 +979,7 @@ impl Episode<'_> {
         }
         let seat = &mut self.seats[pending.player];
         let decision = pending.asked.decision();
-        seat.trail.remember(&decision.choices[choice], self.options.history);
+        seat.trail.remember(&decision.choices[choice], seat.options.history);
         seat.trail.note(decision, choice);
         seat.table.answered(&pending.asked, choice);
         pending.step += 1;
@@ -1052,16 +1060,18 @@ impl Episode<'_> {
     /// (`ygo_policies_search::worlds::HiddenWorlds`): the order of its own
     /// Deck, and the other player's Deck, hand, Set Spells and Traps and the
     /// Set monsters the seat does not know, each from the cards that can be
-    /// there; a card the seat's view knows stays where it is.  The engine's
-    /// chance from here is drawn again as well, both from `seed`.  Both seats
-    /// are shown the field as it is dealt, which shows the deciding seat the
-    /// same, its decision waiting as it was.
+    /// there; a card the seat's view knows stays where it is, and the cards it
+    /// keeps of a hand shuffled since ([`Table::kept`]) stay in that hand.
+    /// The engine's chance from here is drawn again as well, both from `seed`.
+    /// Both seats are shown the field as it is dealt, which shows the deciding
+    /// seat the same, its decision waiting as it was.
     ///
     /// Only a duel played on from one of its decisions to look ahead is
     /// dealt: it is no longer the duel of its seed and answers, and its
     /// record does not play again.  `false` where the world cannot be dealt
     /// (a face-down banished card the seat does not know, which a world
-    /// leaves where it is; too few cards to deal; a swap the engine refuses):
+    /// leaves where it is; too few cards to deal; a card the seat keeps of a
+    /// hand that does not hold it; a swap the engine refuses):
     /// the duel ends there unanswered, as one the engine stops, with that as
     /// its failure.
     pub fn deal(&mut self, seed: u64) -> Result<bool> {
@@ -1089,12 +1099,23 @@ impl Episode<'_> {
         let banished = observation.cards.iter().any(|card| {
             card.at.location == Location::Banished && !card.position.face_up && card.code.is_none()
         });
-        let (known, monsters) = (known_slots(observation), unknown_set_monsters(observation, viewer as u8));
+        let (mut known, monsters) = (known_slots(observation), unknown_set_monsters(observation, viewer as u8));
         if banished {
             self.cut_off("a world cannot be dealt: a face-down banished card the seat does not know".into());
             return Ok(false);
         }
         let other = 1 - viewer;
+        if self.seats[viewer].table.keeps() {
+            let hand = match held_slots(&self.duel, observation, other as u8) {
+                Ok(hand) => hand,
+                Err(failure) => {
+                    self.cut_off(format!("a world cannot be dealt: {failure}"));
+                    return Ok(false);
+                }
+            };
+            known.retain(|(player, place, _)| (*player, *place) != (other as u8, u32::from(location::HAND)));
+            known.extend(hand.into_iter().map(|sequence| (other as u8, u32::from(location::HAND), sequence)));
+        }
         let listed = match list {
             Some(list) => relist(&mut self.duel, other as u8, &self.lists[other], list, &known, &monsters, anew).map(|_| ()),
             None => Ok(()),
@@ -1252,7 +1273,7 @@ impl Episode<'_> {
             Control::Pilot => loop {
                 let pilot = seat.pilot.as_mut().expect("a pilot's seat has its pilot");
                 let choice = ask(pilot.as_mut(), &pending.asked);
-                report(seat, pending, &self.options, self.decisions, choice, Some(choice), &mut self.samples, &mut self.levered);
+                report(seat, pending, self.decisions, choice, Some(choice), &mut self.samples, &mut self.levered);
                 if let Some(response) = pending.asked.answer(choice) {
                     break response;
                 }
@@ -1312,7 +1333,7 @@ impl Episode<'_> {
                         Some((path, _)) if walked == 0 => Some(path[0]),
                         _ => None,
                     };
-                    report(seat, pending, &self.options, self.decisions, choice, pilot, &mut self.samples, &mut self.levered);
+                    report(seat, pending, self.decisions, choice, pilot, &mut self.samples, &mut self.levered);
                     walked += 1;
                     if let Some(response) = pending.asked.answer(choice) {
                         if !pending.asked.same(&response, &recorded) {
@@ -1326,7 +1347,7 @@ impl Episode<'_> {
             }
             Control::Caller => loop {
                 let decision = pending.asked.decision();
-                let standing = seat.trail.offered(&pending.asked.observation, decision, &self.options);
+                let standing = seat.trail.offered(&pending.asked.observation, decision, &seat.options);
                 let label = seat.pilot.as_mut().map(|pilot| ask(pilot.as_mut(), &pending.asked));
                 // A chain window a lever answers: answered by the lever where
                 // the seat's setup turns it on, otherwise shown and the
@@ -1531,6 +1552,38 @@ fn known_slots(observation: &Observation) -> Vec<(u8, u32, u32)> {
         .collect()
 }
 
+/// Where the cards of `player`'s hand lie that a seat keeping what it was
+/// shown knows.  Of a hand shuffled since, it cannot tell which is which: it
+/// is shown them on any of the hand's cards
+/// (`Projection::observation_kept`), and what a world leaves where it is are
+/// the cards themselves.  One shown where it lies is that one.
+fn held_slots(duel: &Duel, observation: &Observation, player: u8) -> Result<Vec<u32>> {
+    let hand = u32::from(location::HAND);
+    let shown: Vec<(u32, u32)> = (observation.cards.iter())
+        .filter(|card| card.at.location == Location::Hand && card.at.controller == player)
+        .filter_map(|card| Some((card.at.sequence, card.code?)))
+        .collect();
+    if shown.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut lie = (0..duel.count(player, hand)?)
+        .map(|sequence| Ok(queried_code(&duel.card(query::CODE, player, hand, sequence)?)))
+        .collect::<Result<Vec<_>>>()?;
+    let (there, elsewhere): (Vec<_>, Vec<_>) =
+        shown.into_iter().partition(|(sequence, code)| lie.get(*sequence as usize) == Some(&Some(*code)));
+    let mut slots: Vec<u32> = there.into_iter().map(|(sequence, _)| sequence).collect();
+    for sequence in &slots {
+        lie[*sequence as usize] = None;
+    }
+    for (_, code) in elsewhere {
+        let at = lie.iter().position(|card| *card == Some(code));
+        let at = at.ok_or_else(|| format!("the seat keeps {code} of a hand that does not hold it"))?;
+        lie[at] = None;
+        slots.push(at as u32);
+    }
+    Ok(slots)
+}
+
 /// The other player's face-down monsters a seat's view does not know, by
 /// zone: a world deals each again from the monsters that could be Set there.
 fn unknown_set_monsters(observation: &Observation, viewer: u8) -> Vec<u32> {
@@ -1594,7 +1647,6 @@ fn ask(pilot: &mut dyn Policy, asked: &Asked) -> usize {
 fn report(
     seat: &mut Seat,
     pending: &mut Pending,
-    options: &Options,
     decisions: usize,
     choice: usize,
     pilot: Option<usize>,
@@ -1603,27 +1655,31 @@ fn report(
 ) {
     let decision = pending.asked.decision();
     // A seat to be handed over keeps its trail as a caller's: the positions
-    // it gave commands at, and only what a caller would be asked remembered.
+    // it gave commands at, only what a caller would be asked remembered, and
+    // how many zones were drawn.
     let standing = if seat.handover {
-        seat.trail.offered(&pending.asked.observation, decision, options)
+        seat.trail.offered(&pending.asked.observation, decision, &seat.options)
     } else {
-        standing(decision, options)
+        standing(decision, &seat.options)
     };
     if standing.real {
         if let Some(chosen) = standing.open.iter().position(|index| *index == choice) {
             if seat.observe {
-                let mut shown = view::view(&pending.asked.observation, decision, &standing.open);
-                seat.trail.stamp(&mut shown, &pending.asked.observation, pending.step, decisions);
+                let mut shown = seat.table.show(&pending.asked, &standing.open, &seat.trail, (pending.step, decisions));
                 shown.label = Some(chosen);
                 shown.chosen = Some(chosen);
                 shown.pilot = pilot.and_then(|pilot| standing.open.iter().position(|index| *index == pilot));
                 samples.push(shown);
                 levered.push(matches!(lever(decision, &pending.message, &standing.open), Some((Lever::Pass, _))));
             }
-            seat.trail.remember(&decision.choices[choice], options.history);
+            seat.trail.remember(&decision.choices[choice], seat.options.history);
         }
     }
+    if seat.handover && standing.placement && seat.table.draws_zones() {
+        seat.trail.zone(&pending.asked.observation, decision);
+    }
     seat.trail.note(decision, choice);
+    seat.table.answered(&pending.asked, choice);
     pending.step += 1;
 }
 
@@ -1905,6 +1961,64 @@ mod tests {
     /// or Battle Phase command, a chain window or a yes-or-no question.
     fn searched(decision: &super::View) -> bool {
         decision.step == 0 && (1..=4).contains(&decision.question.kind)
+    }
+
+    #[test]
+    fn a_world_leaves_a_hand_the_cards_the_deciding_seat_keeps_of_it() {
+        // A seat that keeps what it was shown is shown the cards it knows of
+        // a hand shuffled since on any of its cards: the hand of a world holds
+        // those cards all the same, wherever they lie in it.
+        let environment = environment();
+        let pairs = [["blackwing", "monarch"], ["monarch", "blackwing"], ["blackwing", "blackwing"]];
+        let (mut kept, mut elsewhere, mut changed) = (0, 0, 0);
+        for (seed, decks) in (1..=18).zip(pairs.into_iter().cycle()) {
+            let mut setup = callers(seed, decks, false);
+            for seat in &mut setup.seats {
+                (seat.kept, seat.full) = (seed % 2 == 0, seed % 2 == 1);
+            }
+            let mut episode = environment.start(&setup).unwrap();
+            let (mut state, mut asked) = (seed, 0u64);
+            while let Some(decision) = episode.advance().unwrap().decision {
+                asked += 1;
+                let (viewer, other) = (decision.player as usize, 1 - decision.player);
+                let seen = episode.seats[viewer].table.observation();
+                let known: Vec<(usize, u32)> = (seen.cards.iter())
+                    .filter(|card| card.at.location == super::Location::Hand && card.at.controller == other)
+                    .filter_map(|card| Some((card.at.sequence as usize, card.code?)))
+                    .collect();
+                if searched(&decision) && !known.is_empty() && asked % 3 == 0 {
+                    kept += 1;
+                    let theirs = in_hand(&episode, other);
+                    elsewhere += usize::from(known.iter().any(|(at, code)| theirs[*at] != *code));
+                    let saved = episode.save().unwrap();
+                    if episode.deal(1000 * seed + asked).unwrap() {
+                        let mut dealt = in_hand(&episode, other);
+                        assert_eq!(dealt.len(), theirs.len());
+                        changed += usize::from(dealt != theirs);
+                        for (_, code) in &known {
+                            let at = dealt.iter().position(|card| card == code);
+                            dealt.swap_remove(at.unwrap_or_else(|| panic!("duel {seed}, decision {asked}: {code} is not in the hand dealt")));
+                        }
+                        assert_eq!(episode.seats[viewer].table.observation(), seen, "duel {seed}, decision {asked}");
+                        assert_eq!(played_on(&mut episode, &decision, asked).3, None);
+                    } else {
+                        let failure = episode.advance().unwrap().over.and_then(|over| over.failure).unwrap();
+                        assert!(!failure.contains("of a hand that does not hold it"), "duel {seed}, decision {asked}: {failure}");
+                    }
+                    episode.restore(&saved).unwrap();
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+            }
+        }
+        assert!(kept > 50 && elsewhere > 10 && changed > 20, "{kept} hands of known cards, {elsewhere} shuffled since, {changed} dealt anew");
+    }
+
+    /// The cards of `player`'s hand as the engine holds them, by their places.
+    fn in_hand(episode: &super::Episode, player: u8) -> Vec<u32> {
+        let hand = u32::from(super::location::HAND);
+        (0..episode.duel.count(player, hand).unwrap())
+            .map(|at| super::queried_code(&episode.duel.card(super::query::CODE, player, hand, at).unwrap()).unwrap())
+            .collect()
     }
 
     /// Every answer drawn from `state` from the decision that waits on, a

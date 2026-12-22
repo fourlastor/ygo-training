@@ -14,6 +14,7 @@ import torch
 from ygo_training.edopro_review import checkpoint_asked
 from ygo_training.environment import Environment, library_path
 from ygo_training.model import PolicyValueNet
+from ygo_training.pool import seat_of
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
@@ -45,9 +46,9 @@ def environment():
         yield opened
 
 
-def network(seed: int) -> PolicyValueNet:
+def network(seed: int, seat_view: str = "shown") -> PolicyValueNet:
     torch.manual_seed(seed)
-    return PolicyValueNet(embedding_dim=8, hidden_dim=16).eval()
+    return PolicyValueNet(embedding_dim=8, hidden_dim=16, seat_view=seat_view).eval()
 
 
 def saved_by_a_page(
@@ -60,16 +61,18 @@ def saved_by_a_page(
     limit: int = 150,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """A duel as the page plays and saves one, and the record it is made
-    from: the network in `seat` with its deck's pilot alongside, or answering
-    alone, the zones its cards go to included; a pilot in the other, stopped
-    part of the way as a save is taken, after `limit` answers."""
+    from: the network in `seat`, shown what it was trained on, with its deck's
+    pilot alongside, or answering alone, the zones its cards go to included
+    (one shown all a player can tell has no pilot either way, and its seat
+    draws them); a pilot in the other, stopped part of the way as a save is
+    taken, after `limit` answers."""
     decks = DECKS if seat == 0 else DECKS[::-1]
     asked = checkpoint_asked(model, environment, [player == seat for player in (0, 1)])
     setup = {
         "seed": seed,
         "decks": decks,
         "seats": [
-            {"control": "caller", "alone": alone} if player == seat else {"control": "pilot"}
+            {**seat_of(model), "alone": alone} if player == seat else {"control": "pilot"}
             for player in (0, 1)
         ],
         "keep_record": True,
@@ -176,9 +179,9 @@ def test_what_was_found_is_said():
 
 @pytest.mark.integration
 @needs_the_environment
-@pytest.mark.parametrize("seat", [0, 1])
-def test_the_trainers_seat_gives_the_answers_a_page_kept(environment, seat):
-    model = network(3)
+@pytest.mark.parametrize(("seat", "shown"), [(0, "shown"), (1, "shown"), (1, "kept"), (0, "full")])
+def test_the_trainers_seat_gives_the_answers_a_page_kept(environment, seat, shown):
+    model = network(3, shown)
     saved, record = saved_by_a_page(environment, model, seat=seat)
     # The page hosts the rules the trainer deals a duel with.
     assert (record["flags"], record["start_lp"], record["start_hand"], record["draw_count"]) == (
@@ -197,7 +200,7 @@ def test_the_trainers_seat_gives_the_answers_a_page_kept(environment, seat):
 
     # Another network does not give those answers: its seat answers
     # otherwise, or the other player's answers no longer fit.
-    another = tool.again(environment, network(4), saved)
+    another = tool.again(environment, network(4, shown), saved)
     assert "left" in another or another["differing"]
 
     # The seat that plays another deck than the checkpoint's is not it.
@@ -206,9 +209,9 @@ def test_the_trainers_seat_gives_the_answers_a_page_kept(environment, seat):
 
 @pytest.mark.integration
 @needs_the_environment
-@pytest.mark.parametrize("seat", [0, 1])
-def test_a_duel_the_network_answered_alone_is_played_again_alone(environment, seat):
-    model = network(3)
+@pytest.mark.parametrize(("seat", "shown"), [(0, "shown"), (1, "shown"), (0, "kept"), (1, "full")])
+def test_a_duel_the_network_answered_alone_is_played_again_alone(environment, seat, shown):
+    model = network(3, shown)
     saved, _ = saved_by_a_page(environment, model, seat=seat, alone=True)
 
     # The file names the network's deck: the deck asked for is not read.
@@ -216,7 +219,7 @@ def test_a_duel_the_network_answered_alone_is_played_again_alone(environment, se
 
     assert "left" not in found and found["differing"] == []
     assert found["alone"] and found["answers"] > found["decisions"] > 10
-    another = tool.again(environment, network(4), saved)
+    another = tool.again(environment, network(4, shown), saved)
     assert "left" in another or another["differing"]
 
     # A file whose deck is not the cards its network played is not it.

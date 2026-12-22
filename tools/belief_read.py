@@ -132,7 +132,7 @@ def play(args: argparse.Namespace) -> None:
 
     from ygo_training.belief_head import BeliefHead
     from ygo_training.checkpoints import beside, load_inference_model
-    from ygo_training.pool import DuelPool, _setups
+    from ygo_training.pool import DuelPool, _setups, seat_of
 
     torch.set_num_threads(args.torch_threads)
     model, _ = load_inference_model(args.checkpoint, device=args.device)
@@ -154,7 +154,7 @@ def play(args: argparse.Namespace) -> None:
     if run.get("pair_weights") or run.get("learner_seat") is not None:
         raise SystemExit("A run dealt by weights or with a fixed seat: not read here")
     games = held(run, args.duels)
-    setups = _setups(run["learners"][0], games, {"control": "caller"}, args.limit, hidden=True)
+    setups = _setups(run["learners"][0], games, seat_of(model), args.limit, hidden=True)
     # Of each group and each span of turns: the hidden cards, and each guess's summed loss.
     cards = np.zeros((len(GROUPS), len(SPANS)))
     summed = np.zeros((len(GUESSES), len(GROUPS), len(SPANS)))

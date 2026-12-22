@@ -180,7 +180,7 @@ def labels(args: argparse.Namespace) -> None:
     from ygo_training.environment import Environment
     from ygo_training.evaluation_suite import load_evaluation_suite
     from ygo_training.orchestration import evaluation_assignments
-    from ygo_training.pool import DuelPool
+    from ygo_training.pool import DuelPool, views_of
 
     found = json.loads(args.search.read_text(encoding="utf8"))
     device = args.device
@@ -210,8 +210,10 @@ def labels(args: argparse.Namespace) -> None:
     limit = int(args.limit)
 
     started = time.perf_counter()
+    views = views_of(model, held)
     played = [
-        {"game": game, "setup": setup_of(learner, game, limit), "over": None} for game in games
+        {"game": game, "setup": setup_of(learner, game, limit, views), "over": None}
+        for game in games
     ]
     searched_in = [0] * len(played)
     departed: dict[int, str] = {}
@@ -304,6 +306,7 @@ def labels(args: argparse.Namespace) -> None:
         "search": str(args.search),
         "checkpoint": found["checkpoint"],
         "opponent": found["opponent"],
+        "view": views[0],
         "games": len(played),
         "departed": {str(place): why for place, why in sorted(departed.items())},
         "decisions": len(rows),
@@ -363,6 +366,16 @@ def label_of(
     }
 
 
+def shown_as_labelled(labels: Path, *networks: Any) -> None:
+    """Refuses networks not trained on the view the labels' decisions were shown in, the searched
+    network's (`pool.view_of`): what a pilot is, where the labels do not say."""
+    from ygo_training.pool import one_view
+
+    view = json.loads((labels / "labels.json").read_text(encoding="utf8")).get("view", "shown")
+    if one_view(*networks) != view:
+        raise SystemExit(f"{labels} holds decisions shown as {view!r}, not {one_view(*networks)!r}")
+
+
 def loaded(out: Path) -> list[dict[str, Any]]:
     with gzip.open(out / "labels.jsonl.gz", "rt", encoding="utf8") as read:
         return [json.loads(line) for line in read]
@@ -404,6 +417,7 @@ def fit(args: argparse.Namespace) -> None:
     # whose backward the card computes only in training mode; it is told so as the trainer's
     # updates tell it, and read in play's.
     model, _ = load_inference_model(args.checkpoint, device=args.device)
+    shown_as_labelled(args.labels, model)
     optimizer = torch.optim.Adam(model.parameters(), lr=float(args.rate))
     rng = np.random.default_rng(int(args.seed))
     log: list[dict[str, Any]] = []
@@ -506,6 +520,7 @@ def read(args: argparse.Namespace) -> None:
     rows = loaded(args.labels)
     fitted = load_inference_model(args.fitted, device=args.device)[0].eval()
     unfitted = load_inference_model(args.unfitted, device=args.device)[0].eval()
+    shown_as_labelled(args.labels, fitted, unfitted)
     now: list[int] = []
     fitted_chance: list[float] = []
     before: list[int] = []

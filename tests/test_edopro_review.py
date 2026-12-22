@@ -11,8 +11,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import torch
 
 from tests.views import ACTIVATE, PASS, SPELL, SPELL_TRAP_ZONE, choice, named, view
+from ygo_training.checkpoints import save
 from ygo_training.edopro_review import (
     _fidelity,
     alike,
@@ -257,6 +259,28 @@ def test_a_kept_duel_tells_who_answered_and_is_set_beside_the_pilots(environment
         assert 0.0 <= row["chances"] <= 1.0
     assert {row["kind"] for row in rows} >= {"Idle", "Chain"}
 
+    # A checkpoint trained on all a player can tell is shown it at its seat,
+    # with no pilot beside it; the other player's decisions are what they were.
+    told = PolicyValueNet(embedding_dim=8, hidden_dim=16, seat_view="full").eval()
+    shown: list[dict[str, Any]] = []
+    more = decisions(
+        environment,
+        again["record"],
+        ["blackwing", "monarch"],
+        views=["full", "shown"],
+        asked=checkpoint_asked(told, environment, [True, False]),
+        shown=shown,
+    )
+    assert [
+        ("told" in view, row["pilot"] is None) for view, row in zip(shown, more, strict=True)
+    ] == [(row["player"] == 0, row["player"] == 0) for row in more]
+    assert [row for row in more if row["player"] == 1] == second
+    played_ = ("player", "turn", "phase", "said", "chosen", "kind")
+    assert [[row[key] for key in played_] for row in more] == [
+        [row[key] for key in played_] for row in rows
+    ]
+    assert all("model" in row for row in more if row["player"] == 0)
+
 
 @pytest.mark.integration
 @needs_the_environment
@@ -321,6 +345,43 @@ def test_the_command_writes_the_review(environment, tmp_path, capsys):
     assert (
         stem.with_suffix(".review.txt").read_text().startswith("_LastReplay.yrp: Alice went first")
     )
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_review_shows_a_checkpoint_what_it_was_trained_on(environment, tmp_path, capsys):
+    duel = as_edopro_keeps_it(played(environment)["record"])
+    duel["responses"] = duel["responses"][:80]
+    replay = tmp_path / "_LastReplay.yrp"
+    replay.write_bytes(as_yrp(duel))
+    model = PolicyValueNet(seat_view="full")
+    checkpoint = tmp_path / "model-00001.pt"
+    save(checkpoint, model, torch.optim.Adam(model.parameters()), 1, {})
+    args = Namespace(
+        replay=replay,
+        root=ROOT,
+        device="cpu",
+        checkpoint=checkpoint,
+        learner="blackwing",
+        player=None,
+        decks=None,
+        trace=None,
+        output=tmp_path / "reviews",
+    )
+
+    review(args)
+
+    rows = json.loads((tmp_path / "reviews/duel-1791651189.decisions.json").read_text())
+    # Asked where its deck is played, where no pilot is; the other seat's pilot is asked as ever.
+    assert {("model" in row, row["pilot"] is None) for row in rows if row["player"] == 0} == {
+        (True, True)
+    }
+    assert {("model" in row, row["pilot"] is None) for row in rows if row["player"] == 1} == {
+        (False, False)
+    }
+    said = capsys.readouterr().out.splitlines()
+    line = next(line for line in said if line.startswith("Alice  ") and "%" in line)
+    assert line.split()[2] == "-"
 
 
 def test_a_file_that_is_not_there_is_said(tmp_path):

@@ -15,7 +15,9 @@ again, the engine's chance going on as it would. Four ways:
   itself-first   the searching checkpoint in both seats from the decision on, at first choice;
   itself-drawn   the searching checkpoint in both seats, drawing, as its training plays.
 
-A search whose held checkpoint is the searching one is played the first two ways alone.
+A search whose held checkpoint is the searching one is played the first two ways alone. One of
+two checkpoints trained on different views (`pool.one_view`) is refused: the searching one would
+be asked in the other seat at decisions shown as it never learned them.
 
 Every play is made in place (tools/in_place.py): each game's searched duel played again by its
 answers, as the search's records keep them, and kept where it comes to their digest. A search made
@@ -70,6 +72,7 @@ from network_search import (
     result,
     setup_of,
     suite_games,
+    views_again,
     withheld_moments,
 )
 
@@ -129,10 +132,16 @@ def windows_of(label: str, found: dict[str, Any], bar: float, kept: int) -> list
     return windows
 
 
-def games_of(found: dict[str, Any], path: Path, wanted: list[int]) -> list[dict[str, Any]]:
-    """The games of a search's windows: each duel's setup, and its searched duel's answers where
-    its records keep them (None where they do not, found by `prepared`), with how it ended."""
+def games_of(
+    found: dict[str, Any], path: Path, wanted: list[int], networks: tuple[Any, Any]
+) -> list[dict[str, Any]]:
+    """The games of a search's windows: each duel's setup, its seats shown what ``networks``, the
+    learner's and the other's, were trained on, and its searched duel's answers where its records
+    keep them (None where they do not, found by `prepared`), with how it ended."""
+    from ygo_training.pool import views_of
+
     withhold = withheld_moments(argparse.Namespace(withhold=found.get("withhold") or []))
+    views = views_again(found, views_of(*networks))
     ends = {int(game["index"]): game for game in found["games"]}
     searched: dict[int, dict[int, dict[str, Any]]] = defaultdict(dict)
     for decision in found["decisions"]:
@@ -176,7 +185,7 @@ def games_of(found: dict[str, Any], path: Path, wanted: list[int]) -> list[dict[
         games.append(
             {
                 "game": game,
-                "setup": setup_of(deck, game, LIMIT, withhold),
+                "setup": setup_of(deck, game, LIMIT, views, withhold),
                 "answers": answers,
                 "searched": searched[index],
                 "digest": digest,
@@ -315,7 +324,7 @@ def play(args: argparse.Namespace) -> None:
     import torch
 
     from ygo_training.checkpoints import load_inference_model
-    from ygo_training.pool import DuelPool
+    from ygo_training.pool import DuelPool, one_view
 
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "4")))
     named = dict(given.split("=", 1) for given in args.network)
@@ -342,6 +351,7 @@ def play(args: argparse.Namespace) -> None:
             )
             model = load_inference_model(checkpoint, device=args.device)[0].eval()
             held = model if itself else load_inference_model(opponent, device=args.device)[0].eval()
+            one_view(model, held)
             windows = windows_of(label, found, args.bar, args.kept)
             if args.limit:
                 windows = [
@@ -350,7 +360,7 @@ def play(args: argparse.Namespace) -> None:
                     for window in [w for w in windows if w["role"] == role][: args.limit]
                 ]
             wanted = sorted({window["game"] for window in windows})
-            games = games_of(found, path, wanted)
+            games = games_of(found, path, wanted, (model, held))
             place_of = {index: place for place, index in enumerate(wanted)}
             stats: dict[str, Any] = {}
             started = time.perf_counter()

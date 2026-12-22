@@ -1005,6 +1005,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         what the pilot took that such a seat does without. The 7M network answers a call of 512
         decisions 15% ± 5% sooner and trains on one 10% ± 2% sooner, each card encoded once and
         29.6 kB a decision in place of 40.3.
+      - *What plays or reads a network's games* seats it as it was trained: the search and its
+        readings, the exploiters' departures, the saved and the recorded duels, which until then
+        seated or read every network as one shown what a pilot is. A world dealt in a search now
+        leaves in the other player's hand the cards a seat remembers of it; it could take them out,
+        for a network of `--seat-view kept` as well. No search recorded used either.
+      - *What cannot teach it:* the games recorded until now, the searched ones and the champions'.
+        A pilot placed their cards, and they do not play again in seats that draw their zones: what
+        teaches such a network by its answers has to be played by networks of its own view.
       - One run cannot tell a gain under some 1.5 points, and two readings say to expect less: it is
         taken because it is right, not for a gain measured.
 23. **A margin beside the result.**

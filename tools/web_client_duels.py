@@ -53,6 +53,7 @@ from ygo_training.checkpoints import load_inference_model
 from ygo_training.edopro import PROCESSOR_THREADS
 from ygo_training.edopro_review import checkpoint_asked, matched, reread
 from ygo_training.environment import DuelError, Environment
+from ygo_training.pool import seat_of
 
 # The rules the page hosts every duel with: OCGCore's flags of Master Rule 1,
 # 8000 Life Points, a hand of five, one card drawn a turn.
@@ -130,7 +131,7 @@ def again(
         # A seat needs the name of a deck of the pool; its cards are the record's.
         "decks": [name or min(environment.decks) for name in names],
         "seats": [
-            {"control": "caller", "alone": alone}
+            {**seat_of(model), "alone": alone}
             if seat == network
             else {"control": "record", "alone": True}
             for seat in (0, 1)

@@ -191,6 +191,11 @@ impl Table {
         self.seen(self.projection.seat.unwrap_or(0))
     }
 
+    /// Whether the seat is shown what it keeps of the other player's cards.
+    pub fn keeps(&self) -> bool {
+        self.kept
+    }
+
     /// The other player's cards the seat's kept view names and its own view
     /// does not, now ([`Beyond`]): what the kept view would tell it, whichever
     /// it is shown.

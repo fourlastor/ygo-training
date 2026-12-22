@@ -389,6 +389,18 @@ def cards_named(arrays: Mapping[str, Any], part: str, name: str = "card") -> Any
     return (found if given is None else np.where(at == 0, given, found)).astype(state.dtype)
 
 
+def with_cards_named(arrays: Mapping[str, Any]) -> Mapping[str, Any]:
+    """A batch with every card its questions and answers name given beside
+    them, as it is to a seat shown less than all a player can tell
+    (`cards_named`): for what reads decisions by those arrays, whatever their
+    seats are shown. A batch of none shown all of it is given back as it is."""
+
+    if not any(f"{part}_place" in arrays for part in NAMING):
+        return arrays
+    named = {f"{part}_{name}": (part, name) for part in NAMING for name in CARD_ARRAYS}
+    return {**arrays, **{array: cards_named(arrays, *of) for array, of in named.items()}}
+
+
 def validate_packed_policy_input(packed: Mapping[str, Any], *, told: bool = False) -> None:
     """Fail clearly when a packed record does not satisfy the declared schema:
     with ``told`` that of a seat shown all a player can tell."""

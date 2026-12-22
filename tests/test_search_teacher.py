@@ -1,10 +1,23 @@
+import json
 import math
 import sys
 from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
-from search_teacher import bucket_of, half_of, outcome, rules, share, shares, stopped
+from search_teacher import (
+    bucket_of,
+    half_of,
+    outcome,
+    rules,
+    share,
+    shares,
+    shown_as_labelled,
+    stopped,
+)
 
 
 def choice(code: int, kind: int = 1, description: int = 0) -> dict:
@@ -59,6 +72,19 @@ def test_the_fit_stops_when_enough_of_the_left_decisions_take_the_searchs_answer
     assert stopped(["search"] * 9 + ["first"], 0.9)
     assert not stopped(["search"] * 8 + ["first", "other"], 0.9)
     assert stopped([], 0.9)
+
+
+def test_labels_teach_only_a_network_shown_what_the_searched_one_was(tmp_path):
+    kept, plain = SimpleNamespace(seat_view="kept"), SimpleNamespace(seat_view="shown")
+    (tmp_path / "labels.json").write_text(json.dumps({"view": "kept"}))
+    shown_as_labelled(tmp_path, kept, kept)
+    with pytest.raises(SystemExit, match="shown as 'kept', not 'shown'"):
+        shown_as_labelled(tmp_path, plain)
+    with pytest.raises(ValueError, match="different views"):
+        shown_as_labelled(tmp_path, kept, plain)
+    # Labels that do not say are of a network shown what a pilot is.
+    (tmp_path / "labels.json").write_text(json.dumps({"checkpoint": "a.pt"}))
+    shown_as_labelled(tmp_path, plain)
 
 
 def test_the_records_rules():

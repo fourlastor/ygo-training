@@ -68,7 +68,7 @@ from ygo_training.environment import CARDS_DATABASE, Environment, pool
 from ygo_training.model import MONSTER_ZONE, SPELL_TRAP_ZONE
 from ygo_training.orchestration import evaluation_assignments
 from ygo_training.pool import DuelPool, Round, evaluate_games
-from ygo_training.schema import ACTION_SCALARS, CONTEXT_SLOTS, SCALARS
+from ygo_training.schema import ACTION_SCALARS, CONTEXT_SLOTS, SCALARS, with_cards_named
 
 FOURTEEN = f"{THIRTEEN},cyber"
 DIRECT, FACE_DOWN, WEAKER, EVEN, PLANNED, ARMED, STRONGER, UNKNOWN = (
@@ -406,7 +406,7 @@ class Attacks:
         self._watching: dict[int, Watch] = {}
 
     def __call__(self, round_: Round, mine: np.ndarray, chosen: np.ndarray) -> None:
-        arrays = round_.arrays
+        arrays = with_cards_named(round_.arrays)
         questions = arrays["decision_kind"].reshape(-1)
         for row in mine.tolist():
             duel = int(round_.duel[row])
@@ -503,7 +503,7 @@ class Bar:
         self.battles = battles
 
     def __call__(self, round_: Round, mine: np.ndarray) -> np.ndarray:
-        arrays = round_.arrays
+        arrays = with_cards_named(round_.arrays)
         questions = arrays["decision_kind"].reshape(-1)
         barred = np.zeros((len(mine), arrays["action_kind"].shape[1]), dtype=bool)
         for place, row in enumerate(mine.tolist()):

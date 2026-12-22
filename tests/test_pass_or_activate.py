@@ -1,7 +1,7 @@
 """`tools/pass_or_activate.py` and the drawn plays of `tools/in_place.py`: a search's windows, a
-window's lead and its error with a game's windows together, the reading; through the pool, drawn
-plays the same however a game's plays are dealt to its duels, each with its result, the draws not
-all alike."""
+window's lead and its error with a game's windows together, the reading; two networks of different
+views refused; through the pool, drawn plays the same however a game's plays are dealt to its duels,
+each with its result, the draws not all alike."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
+import torch
 
 from tests.test_web_client_duels import needs_the_environment, network
 
@@ -233,8 +234,33 @@ def test_among_the_lists_reads_one_network_against_itself(capsys, tmp_path: Path
         tool.among(argparse.Namespace(networks=[f"one={suite},{lists}"], cards=3))
 
 
-@pytest.fixture(scope="module")
-def drawn_plays():
+@needs_the_environment
+def test_two_networks_of_different_views_are_refused(tmp_path: Path) -> None:
+    from ygo_training.checkpoints import save
+
+    for name, view in (("searching", "kept"), ("held", "shown")):
+        model = network(5, view)
+        save(tmp_path / f"{name}.pt", model, torch.optim.Adam(model.parameters()), 1, {})
+    found = tmp_path / "search.json"
+    found.write_text(
+        json.dumps(
+            {
+                "checkpoint": str(tmp_path / "searching.pt"),
+                "opponent": str(tmp_path / "held.pt"),
+                "games": [],
+                "decisions": [],
+            }
+        ),
+        encoding="utf8",
+    )
+    asked = {"searches": [f"one={found}"], "to": str(tmp_path / "out.json"), "network": []}
+    given = {"draws": 1, "kept": 1, "bar": 10.0, "limit": None, "copies": 1, "device": "cpu"}
+    with pytest.raises(ValueError, match="different views"):
+        tool.play(argparse.Namespace(**asked, **given, threads=1, slots=2))
+
+
+@pytest.fixture(scope="module", params=["shown", "full"])
+def drawn_plays(request):
     from winnable_duels import plain_games
 
     from ygo_training.edopro import describer
@@ -243,7 +269,7 @@ def drawn_plays():
     from ygo_training.pool import DuelPool
 
     # One untrained network at both seats of a mirror: its chances spread, its draws apart.
-    model = held = network(5)
+    model = held = network(5, request.param)
     games = [
         {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 4, 61_000)
     ]

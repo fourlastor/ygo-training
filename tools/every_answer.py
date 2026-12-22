@@ -189,13 +189,15 @@ def pace(rings: list[Path], control: Path, after: int, skip: int, until: int | N
         )
 
 
-def positions(environment: Any, found: dict[str, Any], records: dict[int, Any]) -> Any:
-    """Each decision the search searched, its position played again from its game's deal by the
-    searched duel's answers to its place among them (its ``before``), each game played once for
-    all its decisions: (decision, view), the view None where the duel ended first."""
-    from network_search import setup_of, withheld_moments
+def positions(environment: Any, found: dict[str, Any], records: dict[int, Any], view: str) -> Any:
+    """Each decision the search searched, as a seat shown VIEW is shown it, its position played
+    again from its game's deal by the searched duel's answers to its place among them (its
+    ``before``), each game played once for all its decisions: (decision, view), the view None
+    where the duel ended first."""
+    from network_search import setup_of, views_again, withheld_moments
 
     withhold = withheld_moments(argparse.Namespace(withhold=found.get("withhold") or []))
+    views = views_again(found, (view, found.get("views", ("shown", "shown"))[1]))
     by_game: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for decision in found["decisions"]:
         by_game[int(decision["game"])].append(decision)
@@ -205,6 +207,7 @@ def positions(environment: Any, found: dict[str, Any], records: dict[int, Any]) 
             str(row["a"]),
             {"learner_player": row["seat"], "opponent": row["b"], "seed": row["seed"]},
             4096,
+            views,
             withhold,
         )
         answers = row["search"]["answers"]
@@ -218,6 +221,8 @@ def positions(environment: Any, found: dict[str, Any], records: dict[int, Any]) 
                 if event["decision"] is None:
                     continue
                 while at < len(wanted) and int(wanted[at]["before"]) == given:
+                    if len(event["decision"]["choices"]) != int(wanted[at]["answers"]):
+                        raise SystemExit(f"game {game} does not come to its decision {given}")
                     yield wanted[at], event["decision"]
                     at += 1
                 episode.choose(int(answers[given]))
@@ -260,6 +265,7 @@ def mistakes(args: argparse.Namespace) -> None:
 
     from ygo_training.checkpoints import load_inference_model
     from ygo_training.environment import Environment
+    from ygo_training.pool import one_view
 
     found = json.loads(args.search.read_text(encoding="utf8"))
     records = {
@@ -318,7 +324,7 @@ def mistakes(args: argparse.Namespace) -> None:
         buffer.clear()
 
     with Environment(ROOT) as environment:
-        for decision, view in positions(environment, found, records):
+        for decision, view in positions(environment, found, records, one_view(*models)):
             if view is None:
                 unplayed += 1
                 continue

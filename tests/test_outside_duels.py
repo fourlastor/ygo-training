@@ -9,6 +9,7 @@ import itertools
 import json
 import math
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Self
 
 import pytest
@@ -106,6 +107,12 @@ def test_against_the_pilots_the_other_side_is_a_pilot_seat() -> None:
         "policy": "generic",
     }
     assert seats[1]["control"] == "pilot" and seats[1]["policy"] == "generic"
+    # A network is shown what it was trained on, a pilot in its seat what any pilot is.
+    keeps = SimpleNamespace(seat_view="kept")
+    shown = tool.seats_of(listed, listed, 1, pilot=False, against="pilot", network=keeps)
+    assert shown == [{**seats[0], "kept": True}, seats[1]]
+    piloted = tool.seats_of(listed, listed, 1, pilot=True, against="pilot")
+    assert tool.seats_of(listed, listed, 1, True, "pilot", network=keeps) == piloted
     # A deck of the pool is played by its own pilot; against the outside AI, as before.
     assert "policy" not in tool.seats_of(pooled, pooled, 0, pilot=True, against="pilot")[0]
     outside = tool.seats_of(pooled, listed, 0, pilot=True)

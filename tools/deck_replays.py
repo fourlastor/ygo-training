@@ -81,6 +81,7 @@ def played(
     from ygo_training import checkpoints
     from ygo_training.environment import Environment
     from ygo_training.inference import scored
+    from ygo_training.pool import seat_of
 
     environment = Environment(str(ROOT))
     models = {}
@@ -136,14 +137,17 @@ def played(
         """How many of the wall stand in Defense on the side of a view."""
         return sum(card["code"] == wall and card["position"] in defense for card in field(view))
 
-    caller = {"control": "caller"}
+    # A network's seat is shown what the network was trained on; where the pilots' answers are
+    # given instead, the seat is one they are asked beside.
+    asked = {name: seat_of(models.get(name)) for name in ("network", "other")}
     games = []
     for rival in against:
         for deal in range(first_deal, first_deal + deals):
             for seat in (0, 1):
-                seats = [caller, caller]
-                if pilots:
-                    seats[1 - seat] = {"control": "pilot"}
+                rival_seat = {"control": "pilot"} if pilots else asked["other"]
+                seats = (
+                    [asked["network"], rival_seat] if seat == 0 else [rival_seat, asked["network"]]
+                )
                 setup = {
                     "seed": FIRST_SEED + deal,
                     "decks": [deck, rival] if seat == 0 else [rival, deck],

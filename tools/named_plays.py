@@ -83,6 +83,7 @@ def played(
     row for every decision of its seat, and one for how each game ended."""
     from ygo_training.edopro import describer
     from ygo_training.inference import scored
+    from ygo_training.pool import seat_of
 
     describe = describer(environment)
     phases = {number: name for name, number in environment.vocabulary["phase"].items()}
@@ -93,7 +94,7 @@ def played(
             setup = {
                 "seed": seed + index,
                 "decks": [LEARNER, opponent] if seat == 0 else [opponent, LEARNER],
-                "seats": [{"control": "caller"} if player == seat else other for player in (0, 1)],
+                "seats": [seat_of(model) if player == seat else other for player in (0, 1)],
             }
             game = f"{opponent}-{index}"
             with environment.start(setup) as episode:

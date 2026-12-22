@@ -39,6 +39,7 @@ from ygo_training.edopro import CARDS_DATABASE, describer
 from ygo_training.edopro_review import alike
 from ygo_training.environment import Environment
 from ygo_training.inference import scored
+from ygo_training.pool import SHOWN, view_of
 
 COMMANDS = ("Idle", "Battle")
 APART = 6
@@ -82,7 +83,13 @@ def played(
         record["responses"] = record["responses"][:cut]
     outside = int(replay["outside"])
     seats = [
-        {"control": "record", "handover": True, "observe": player == outside, "alone": True}
+        {
+            **SHOWN[view_of(model)],
+            "control": "record",
+            "handover": True,
+            "observe": player == outside,
+            "alone": True,
+        }
         for player in (0, 1)
     ]
     setup = {

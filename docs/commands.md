@@ -2643,7 +2643,10 @@ refuse it.
 `train --seat-view VIEW` says what the network's seat is shown of a duel
 (`PolicyValueNet.seat_view`): what a pilot is, `shown`, unless said. A
 checkpoint keeps it, and everything that seats one shows it that: a run's
-games, a suite, a held opponent, a past self, a teacher, a room of EDOPro.
+games, a suite, a held opponent, a past self, a teacher, a room of EDOPro, a
+search, a recorded or a saved duel it is asked at or played on from, and the
+tools that play or read its games. Networks asked at the same decisions have to be
+of one view (`pool.one_view`), or are refused.
 
 - **`kept`**, checkpoint format 20: of the other player's cards also those the
   seat was shown and can still tell apart
@@ -2673,10 +2676,11 @@ games, a suite, a held opponent, a past self, a teacher, a room of EDOPro.
 
   Not the seat's own remaining Deck, nor a known top of a Deck. No pilot sits
   beside such a seat: it draws the zones of its cards itself, each as likely
-  (`Trail::zone`), so nothing of a pilot's answers can be taught with it
+  (`Trail::zone`), whatever the duel's options say of them, so nothing of a pilot's answers can be taught with it
   (`--teacher-imitation-weight`, a pilot's games in `--imitation-only-updates`),
   and the pilots' copies are for other views. Games whose zones a pilot placed
-  play again only beside a pilot, and those of a full seat only in such seats.
+  play again only beside a pilot, and those of a full seat only in such seats:
+  a search keeps its seats' views (`views`), and what reads it refuses others.
   A decision holds each of its cards once, and names it elsewhere by its place
   (`schema.TOLD_ARRAY_SCHEMA`), which the network reads as it reads the arrays
   of the other views. Under one seed it begins with every weight a network of
