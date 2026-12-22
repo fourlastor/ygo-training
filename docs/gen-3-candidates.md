@@ -1375,6 +1375,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 31. **Champions of the lists: one deck at a time.**
     - Noted on 2026-12-22, to take once the recipe is settled; nothing designed, nothing agreed
       to run.
+    - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
+      28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
+      of every deck, so what was read on them is of one deck *and* of a trained start, and says
+      less here.
     - Why. Learning many decks and pairings at once has been a large limit where it was read.
       Gen 3's network plays 613 lists in both seats, some 376,000 ordered pairings, about 22 duels
       each in 16,000 updates; a champion of one list has 613, some 800 duels each in 960 updates.
@@ -1388,39 +1392,49 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       five kinds of deck would take almost half of a champion's duels, so its duels would be
       shared by cluster. Read in gen 2, where the clusters held 21 to 53 decks each: not told
       apart from each deck alike (−0.02 ± 0.26). It costs nothing, and the lists are more uneven.
-    - **Size counts for less.** Twice as wide, a champion was not told apart (+0.24 ± 0.22,
-      [2026-11-25](../experiments/2026-11-25-wide-champions.md)), where a student of 256 champions
-      kept 0.78 of their gains at 16M and 0.85 at 37M, taught the same duels. Champions at 7M, and
-      the room for the network that holds them all.
-    - **It outgrows its opponents.** One deck learns faster than the network that plays every
-      deck, and in time trains against weaker opponents than itself. What gen 2 read of it:
+    - **Size counts for less**, as far as it was read: twice as wide, a champion was not told
+      apart (+0.24 ± 0.22, [2026-11-25](../experiments/2026-11-25-wide-champions.md)), where a
+      student of 256 champions kept 0.78 of their gains at 16M and 0.85 at 37M, taught the same
+      duels. Champions at 7M, and the room for the network that holds them all.
+    - **It outgrows its opponents**, from nothing most of all: playing itself, its deck is in every
+      duel and each other list in one of 613, so the lists it meets are played ever worse than
+      its own. What gen 2 read, from a trained start:
       - an opponent some five points stronger, held, made no stronger champion in 960 updates
         (−0.21 ± 0.13, 8);
       - trained sixteen times as long against batch seven held, a champion went on gaining 1.75
         points a doubling against it, and was no harder to exploit: an exploiter gained +9.82 ±
         0.29 points against it, +7.35 ± 0.28 against itself at 960 (5).
 
-      So it is not a cost at a gen 2 champion's length, and may be one at a longer. The answer to
-      weigh is rounds: champions made, merged into one network of every list, and that network the
-      opponent of the next round's champions, so that the opponents grow with them.
-    - **The levers, read again on a champion.** A lever read from nothing on 613 lists says little
-      of one deck begun from a trained network. The one lever read in both places parted: an
-      entropy bonus of 0.03 gave +1.41 ± 0.33 points from nothing at 16,000 updates (6) and
-      −0.00 ± 0.19 on six champions, 0.05 costing them −1.27 ± 0.21
-      ([2026-12-03](../experiments/2026-12-03-entropy-bonus.md)).
-      - *Not to read again*: the network's shape and what it is shown (attention, a row a card,
-        an answer's members and effects, the kept view). A champion takes them from the network it
-        begins from.
-      - *To read again*, what acts on the training: the entropy bonus from a gen 3 network, less
-        sure than batch seven; the critic that sees the hidden cards, never read on one deck; the
-        opponents by cluster; exploiters among them (5); the search as a teacher, whose
-        corrections one deck's games would repeat more often.
-      - *Read on champions already, from batch seven*: the step, the width, the opponent's
-        strength, none of them a lever. Their start was surer than a gen 3 network's.
-      - *Cheaper and finer than from nothing.* Six champions continued from 960 updates to 1,920
-        tell apart some 0.4 points by two standard errors, 4.4 hours of the CUDA machine an arm;
-        one run from nothing against another tells 1.5, in 16 to 21 hours. An effect too small to
-        see from nothing could show here.
+      Ways, none designed:
+      - The other seat played by gen 3's network of every list, held, taken from its own run from
+        nothing: its checkpoints are kept every 125 updates of a run, each stronger than the one
+        before, so the opponent moves up as the champion passes it. Holding a network in the other
+        seat is built (`train --self-play-held`); moving it up is not.
+      - Rounds, once a champion passes the last of them: champions made, merged into one network
+        of every list, and that network the opponent of the next round's champions.
+    - **The levers, for one deck.** Read from nothing on 613 lists; what carries over to one deck
+      from nothing is not known, and differs by what a lever changes.
+      - *The network's shape*, chosen anew by a champion from nothing: to be read again. A shape's
+        reading has changed with the number of decks before. The board as its cards was ahead on
+        both single decks made from fresh weights, 53.7% ± 0.4% for Blackwing and 52.5% ± 0.5%
+        for Cyber after twice the training ([2026-11-09](../experiments/2026-11-09-network-screen.md)),
+        where two runs of one recipe lay some 2 points apart, and level on fourteen decks, 49.85%
+        ± 0.14% (1). So attention, −0.46 ± 0.75 on the lists, is the first to read again.
+      - *What acts on the training*: the readings from nothing are the better guide, better than
+        those of gen 2's champions. An entropy bonus of 0.03 gave +1.41 ± 0.33 points from nothing
+        (6) and −0.00 ± 0.19 on six champions continued from batch seven
+        ([2026-12-03](../experiments/2026-12-03-entropy-bonus.md)). The two differ in the start as
+        well as in the decks, so they do not say which made the difference; from nothing the bonus
+        stays. The critic that sees the hidden cards was never read on one deck, and the search as
+        a teacher would find one deck's positions coming back more often.
+      - *How finely a champion tells.* Continued from 960 updates to 1,920, six champions tell
+        apart some 0.4 points, 4.4 hours of the CUDA machine an arm. Made from fresh weights, two
+        runs of one recipe lay 1.9 ± 0.4 points apart head to head
+        ([2026-10-24](../experiments/2026-10-24-four-decks.md)). So how far two champions from
+        nothing land from each other is read first, and it says how many a lever needs.
+    - **What to read first**: a champion from nothing against the network of every list after as
+      many duels, on that deck's pairings, by the same recipe. That is what learning every deck at
+      once costs, read rather than supposed.
 
 ## An extension of a generation, not a priority
 
