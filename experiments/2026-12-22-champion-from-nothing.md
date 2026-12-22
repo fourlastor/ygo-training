@@ -222,8 +222,9 @@ What it does not tell: whether a champion plays the other lists of its kind; wha
 
 ## Cost
 
-By `taken`'s pace: on the CUDA machine the ring's four runs make an update each in 15.7 seconds, so
-4,000 of the learner's take 4.4 hours; on the development machine in 17.4.
+By the pace of the arms from nothing over their first 4,000 updates of the learner: on the CUDA
+machine the ring's four runs made an update each in 15.7 seconds (`taken`), 4.4 hours in all; on the
+development machine in some 13.6 (`kept`, `rows`), 3.8 hours. By the CUDA machine's:
 
 | Part | Runs | Hours |
 | --- | --- | --- |
@@ -234,9 +235,9 @@ By `taken`'s pace: on the CUDA machine the ring's four runs make an update each 
 | Searches, four a deck, and the others asked at them | 8 | 6 |
 
 About 31 hours of the CUDA machine; with a deck on each machine, its measures and its searches with
-it, some 17 of each. A search with either deck plays some 40 million decisions, by 24 games of each
-tried on another network at 4,000 updates: 0.7 hours on the CUDA machine, 0.9 on the development
-machine.
+it, some 16 of each. By 24 games of each deck tried on another network at 4,000 updates, a search
+plays some 40 million decisions with the X-Sabers, 0.7 hours on the CUDA machine, and some 34 million
+with the Heralds, 0.75 on the development machine.
 
 A deck's first champion is searched as soon as it is measured, with `taken` at its end; the second
 champion and `taken` at 4,000 once all else is made.
