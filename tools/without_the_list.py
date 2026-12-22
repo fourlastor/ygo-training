@@ -26,7 +26,7 @@ tools/pass_or_activate.py).
 
     YGO_EXTRA_DECKS=LISTS .venv/bin/python tools/without_the_list.py play SEARCH.json --to OUT.json \\
         [--checkpoint CHECKPOINT] [--worlds 32] [--bar 10] [--limit N] [--threads 6] \\
-        [--slots 256] [--copies 8] [--processes 8] [--device cuda]
+        [--slots 256] [--copies 8] [--processes 8] [--device cuda] [--card-share SHARE]
     .venv/bin/python tools/without_the_list.py report OUT.json [OUT.json ...] \\
         [--students MISTAKES.json --uptake ONE LESS]
 
@@ -242,6 +242,9 @@ def play(args: argparse.Namespace) -> None:
     from ygo_training.pool import DuelPool
 
     torch.set_num_threads(int(os.environ.get("OMP_NUM_THREADS", "4")))
+    if args.card_share is not None:
+        # Beside a run on the same card, which must not find it full.
+        torch.cuda.set_per_process_memory_fraction(args.card_share)
     began = time.perf_counter()
     found = json.loads(args.search.read_text())
     if found["checkpoint"] != found["opponent"]:
@@ -510,6 +513,7 @@ def main() -> None:
     playing.add_argument("--copies", type=int, default=COPIES)
     playing.add_argument("--processes", type=int, default=8)
     playing.add_argument("--device", default="cuda")
+    playing.add_argument("--card-share", type=float, help="the most of the card's memory to hold")
     playing.set_defaults(run=play)
     reporting = commands.add_parser("report")
     reporting.add_argument("found", type=Path, nargs="+")
