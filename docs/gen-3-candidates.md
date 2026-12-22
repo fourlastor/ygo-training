@@ -908,7 +908,7 @@ even (57%, 37% for the attack): no reason it was shown, only a comparison it had
 Of the ladder's fifteen decks `37m-record` was taught one, and it gave batch seven's answer
 at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 
-22. **What lingers on a card.**
+22. **What lingers on a card, and what else no view shows.**
     - The input gives a card's current ATK and DEF, and nothing of an effect that ends
       with the turn or acts at its End Phase. A monster whose ATK was doubled until the End
       Phase, to be destroyed then (Limiter Removal), reads as any monster of that ATK. The
@@ -939,6 +939,54 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       and no view showed a card under it (`analysis/gen-3/search-taught/scripts/xyz_seen.py`). To
       be shown each as a card in its place, with the monster it lies under, or as a number on the
       monster.
+    - **Everything else a player can tell and no view shows (looked for on 2026-12-22; proposed to
+      be shown with the materials, not agreed).** Each layer from the engine's messages to the
+      arrays was read for what it drops, and what it drops counted at the two seats' 165,726
+      decisions of the same 1,028 games (`analysis/gen-3/blind-spots/`; shares of decisions, then
+      of games).
+      - *Shown wrong:* the mark of a chained card. The engine names the card before its cost is
+        paid, so one that leaves the field or the hand as its own cost keeps its old place in the
+        view: the mark falls on another card that lies there now (0.4%, 30%), and the link has
+        lost its card's place in all such cases (2.3%, 65%).
+      - *In the duel:* which cards each player activated this turn (the other player: 32%, 99%),
+        and with them the effects that last. 13 cards leave one on a player and the engine says
+        nothing of it, in 380 of the 613 lists (Sangan, Trap Stun); 14 say so and the view drops it
+        (Pot of Duality, Cold Wave). Which of its effects a chained card used, and whether it was
+        negated (2.9%, 74%). What was declared, chosen or rolled (1.4%, 25%).
+      - *On a card:* whether it was Set, Summoned or turned this turn (64%, all) and how long it
+        has lain there (a Set card of the other player's, two turns or more: 31%, 88%); its effects
+        negated (7.3%, 47%); whose it is where another controls it (4.6%, 33%); what it is attached
+        to or holds (2.3%, 16%); its type, attribute or kind where they are not the printed ones
+        (2.1%, 6.5%); words or a count on it or on a player (8.3%, 68%); whether the other player
+        has seen it, in the hand or face-down (15%, 94%).
+      - *Its own remaining Deck*, at every decision (the lists were dropped on 2026-10-15), and a
+        known top of a Deck (0.5%, 10%).
+      - Nothing is kept from its answers: of the engine's questions with more than one answer, only
+        the zone a card goes to does not reach the network.
+      - **What they are worth, read two ways, is little.** At the search's 631 large mistakes, each
+        against the other decisions of its game and kind, any of the first ten gaps counted is there
+        at 177, 170 ± 9 expected. Ahead of what is expected: a monster of the other player's
+        Summoned this turn (101, 69 ± 6), one that used its effect this turn (56, 41 ± 5), materials
+        of the other player's (26, 18 ± 3), a card of the network's own under the other player's
+        control (21, 14 ± 3), a hand card the other player has seen (105, 85 ± 7); some twenty were
+        asked, and a sharp moment is not told from a blind one. Of who wins, beyond the network's
+        own value, at 107,762 decisions of 17,991 searched games (log loss 0.402, in thousandths,
+        in games left out of the fit): the cards activated this turn 1.06 ± 0.18, their number
+        0.29 ± 0.11, how long the Set cards have lain 0.22 ± 0.09, what was Summoned this turn
+        0.16 ± 0.07, all the counts together 0.65 ± 0.14; the materials, the negated, the attached,
+        the words and what the other player has seen, nothing told apart from 0; the seat's own
+        remaining Deck card by card 0.03 ± 0.28. The other player's hidden cards, for scale,
+        4.11 ± 0.44. A linear reading, of games where neither seat could act on what it was not
+        shown: a floor.
+      - **Proposed:** one view of the network's own, as the kept one is, for networks trained from
+        nothing after the champions are read: the mark mended, and all of the above but the
+        seat's remaining Deck and the top of a Deck, which nothing speaks for. The pilots' view, the
+        bench's digest and every network before stay as they are, and none of it may enter what the
+        rule against repeated commands compares (`Trail::offered`). In a room of EDOPro the
+        refreshes give a shown card's type, attribute and status; what is attached, the materials,
+        the counters and the owner come by the messages alone, so the projection keeps them from
+        those. Its speed read before anything is trained with it. One run cannot tell a gain under
+        some 1.5 points.
 23. **A margin beside the result.**
     - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
       a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to
