@@ -124,7 +124,8 @@ machine at 47ec3d5b. The teacher asked again gave the search's first choice at e
 the four sets of games. The readings: `analysis/gen-3/search-taught/fresh-16m/gate/new.txt` (the
 two held-out thousands together), `gate/taught.txt` (chunks 0 and 19), each set's own `told.txt`,
 `gate/pass-activate.txt` and `gate/by-likeness.txt` (`scripts/by_likeness_16m.py`), and at play
-`fresh-16m/students-play.txt`.
+`fresh-16m/students-play.txt`. The two students' checkpoints were deleted the same day, once
+read; their logs and metrics stay under `runs/gen-3/search-taught/fresh-16m`.
 
 1. **The mark: not told apart in new games.** At the 1,342 large mistakes of the two held-out
    sets, at 32 passes, `searched` takes the search's answer first more often than `replayed` by
