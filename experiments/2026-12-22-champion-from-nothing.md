@@ -206,6 +206,15 @@ how large, how soon and of what kind the answers above are. The errors are the g
     ceiling; one still rising, that the comparison was cut short, and the same champions go on from
     where they stand (`LAST=8000`, some 4.4 hours each).
 
+11. **Whether two seeds learn the same play.** Added on 2026-12-23, before a champion was measured, and
+    asking nothing new of either machine: from reading 8's answers, how often the two champions of a
+    deck make the same first choice at the same decisions, at all of them and at the large mistakes,
+    beside a champion with `taken` and with those continued. Two seeds of one recipe over every list
+    did at 89.3% of the decisions at 4,000 updates and at 77.8% of the large mistakes, more at each
+    doubling ([2026-12-13](2026-12-13-dials-second-seed.md)). Two champions much less alike than that
+    have each kept what their seed gave them: luck would be driving what a champion learns, and the
+    recipe, its exploration first, would come up for a decision.
+
 ## What it decides
 
 - **Champions pay:** gen 3 goes by champions. Its levers are read on them, attention first, with as

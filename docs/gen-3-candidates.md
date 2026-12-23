@@ -1553,6 +1553,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         runs of one recipe lay 1.9 ± 0.4 points apart head to head
         ([2026-10-24](../experiments/2026-10-24-four-decks.md)). So how far two champions from
         nothing land from each other is read first, and it says how many a lever needs.
+      - *Luck is made small, not picked* (agreed on 2026-12-23). A recipe is judged by runs from
+        different seeds landing near each other, in points and in the play they learn, never by its
+        best run: keeping the better of two gains half their gap for twice the training. The two
+        seeds a deck are this test's; gen 3's champions are made once each, one clearly under its
+        like made again. The networks of every list come together as they train: two seeds of one
+        recipe make the same first choice at 85.1% of the same decisions at 500 updates and 89.3%
+        at 4,000, where one seed under two recipes tells no more than nothing shared (85.2%, 85.1%).
+        On single decks they stood up to 7 points apart without the larger entropy bonus
+        ([2026-12-13](../experiments/2026-12-13-dials-second-seed.md)).
     - **What to read first**: a champion from nothing against the network of every list after as
       many duels, on that deck's pairings, by the same recipe. That is what learning every deck at
       once costs, read rather than supposed. The design: a common deck and a rare one, two seeds

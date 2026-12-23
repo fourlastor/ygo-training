@@ -6,7 +6,8 @@
 had paid at 4,000 updates from seed B's start, and agreed the same day beside
 [the long run of both dials](2026-12-13-both-dials-long-run.md), on the development machine.
 
-**Last updated:** 2026-12-14 (read beside reading 3: seed B's start slows after 1,000 updates where seed
+**Last updated:** 2026-12-23 (read beside: two seeds of one recipe come to play alike as they
+train, and one seed's trace is gone by 4,000 updates); 2026-12-14 (read beside reading 3: seed B's start slows after 1,000 updates where seed
 2012's does not, in the decks where the dials gained most; both runs made to 4,000 updates and read: the dials pay from seed 2012
 too, at every point from 1,000 updates, +1.44 ± 0.32 points at 4,000, and take the chain windows'
 collapse away there as from seed B's start; plain from seed 2012 stands 1.37 ± 0.30 points over seed
@@ -127,6 +128,43 @@ the same draws; every verdict holds as well with the decks resampled but the one
    - The likeliest reading of one run of each start: seed B's start met something in those decks
      after 1,000 updates that seed 2012's did not, and the dials took seed B's start past it. That
      fits the dials' smaller gain from seed 2012.
+
+## Read beside on 2026-12-23: whether two seeds learn the same play
+
+How much of what a network learns is its seed's luck, asked of the networks at hand: no mark, no
+training and no new game. The four are each recipe from each seed: plain (seed B, plain-2012) and
+both dials ([the long run's](2026-12-13-both-dials-long-run.md) at 4,000 updates and before, and
+this record's). Each was asked its first choice at the same 34,899 decisions, those the search
+searched in the entropy arm's 514 games at 4,000 updates (`tools/every_answer.py mistakes`;
+`analysis/gen-3/from-nothing/dials/seeds-over-time.txt`, from `../seeds_over_time.py`). How often two
+of them make the same choice, % ± the games' standard error:
+
+| Updates | One recipe, two seeds | One seed, two recipes | Neither the same |
+| --- | --- | --- | --- |
+| 500 | 85.1 ± 0.3 | 86.5 ± 0.3 | 84.2 ± 0.3 |
+| 1,000 | 86.6 ± 0.3 | 85.9 ± 0.3 | 83.6 ± 0.4 |
+| 2,000 | 87.2 ± 0.3 | 85.5 ± 0.3 | 85.1 ± 0.3 |
+| 4,000 | 89.3 ± 0.2 | 85.2 ± 0.3 | 85.1 ± 0.3 |
+
+1. **The seed's trace fades, the recipe's grows.** At 500 updates two networks are alike by their
+   seed first; at 4,000 by their recipe alone, one seed making them no more alike than nothing
+   shared. Two seeds of one recipe come closer at every doubling, and at 4,000 are as alike as a run
+   is to itself a doubling before (88.0% ± 0.2).
+2. **So at the large mistakes.** At the entropy arm's 378 (the search's answer judged ten points or
+   more ahead), two seeds of one recipe play the same answer at 68.9%, 70.1%, 71.2% and
+   77.8% ± 1.5, from 500 to 4,000; two recipes from one seed at 79.4%, falling to 70.8% ± 1.9. Each
+   of the four plays that arm's own mistake at 72% to 75% of them and the search's answer at 10% to
+   11%: these mistakes are the recipes', not a seed's bad luck, and a luckier run has them too.
+3. **On one deck luck weighs more than over all.** On the readings' deals, seed 2012 less seed 2016
+   deck by deck, 17 decks: the spread left once the games' error is taken out is 3.1, 2.6, 1.6 and 2.2
+   points a deck for plain, at 500 to 4,000, X-Saber the widest at 4,000 (+7.0 ± 1.4); 2.0, 2.6, 1.9
+   and 1.2 for both dials, X-Saber −0.2 ± 1.4 there and Infernity the widest (+4.6 ± 1.3)
+   (`dials/seeds-by-deck.txt`). With the decks drawn again, the dials' spread at 4,000 is the smaller
+   in 88% of the draws: a hint that more exploration leaves less to luck, not told apart.
+
+It rests on one pair of seeds a recipe, on decisions from one network's games, and on networks of
+every list to 4,000 updates. A champion of one deck, which meets mostly itself, may keep more of its
+seed: [the champions from nothing](2026-12-22-champion-from-nothing.md) have two seeds a deck.
 
 ## Conclusion
 
