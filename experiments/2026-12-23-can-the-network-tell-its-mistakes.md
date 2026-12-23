@@ -8,7 +8,8 @@ measurement: no player is trained.
 
 **Last updated:** 2026-12-23 (read whole and closed: nothing that looks at the position alone tells the
 large mistakes from the rule; nearly half of what they cost lies in what the same network would do next,
-most of it in the same turn)
+most of it in the same turn. Asked after: the search's answers pay against other networks opposite as
+well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots)
 
 The question: at the moment a network makes a large mistake, does what it works from hold what tells
 that decision from the many where the same answer is right? If it does, the policy does not use what
@@ -398,6 +399,35 @@ the same at the decisions like them right by as much. Networks of the same train
   37.9% (+5.2 ± 1.5), below that no more often than the arms'. Right decisions are kept better at every
   level (1.7% turned wrong against 2.5%).
 
+### Asked after: is it the opponent?
+
+The search plays its answers on with this network in both seats, so that a better play might be one only
+because the search knows how this opponent answers. The other seat was given to other players, the
+seat's own answers still this network's: 899 of the search's 33,942 changed answers drawn at random,
+each and the first choice it replaces played on in four fresh worlds to the end. The pilots are the
+list's own kind's in half of the play-outs, the general one in the rest. The judge had given the changed
+answers +8.7 points each. In points of winning:
+
+| The seat's own answers by | The other seat's by | First choice | The search's | Gained | In log odds |
+| --- | --- | --- | --- | --- | --- |
+| this network | this network | 47.5 | 56.5 | +9.0 ± 0.9 | 0.36 ± 0.04 |
+| this network | the same run at 32,000 | 45.5 | 54.2 | +8.7 ± 0.9 | 0.35 ± 0.03 |
+| this network | batch seven | 56.3 | 64.0 | +7.6 ± 0.8 | 0.32 ± 0.04 |
+| this network | gen 2's 37M | 55.1 | 62.3 | +7.2 ± 0.8 | 0.30 ± 0.04 |
+| this network | hand-written pilots | 72.1 | 77.1 | +5.0 ± 0.8 | 0.26 ± 0.04 |
+| gen 2's 37M | gen 2's 37M | 51.1 | 54.6 | +3.4 ± 0.8 | 0.14 ± 0.03 |
+
+- **It is not, against any network.** 80 to 97% of what the search's answers gain stands with another
+  network opposite, and the judge is confirmed: fresh worlds give +0.3 ± 0.8 more than it did.
+- **Against the pilots a bit over half stands,** 4.1 ± 1.0 points less. The network wins 72% of those
+  duels at its first choice already, which leaves less to gain; in log odds, where that does not count,
+  it is 0.10 ± 0.05 less, about a quarter. The answers may lean a little towards an opponent that
+  plays as the network does.
+- **Who plays the seat's own answers on counts for more than who sits opposite:** with gen 2's 37M in
+  both seats +3.4, where with it opposite alone +7.2.
+- Those judged ten points or more ahead (+23.6) gain +20.9 ± 1.7 with this network opposite, +17.4 to
+  +18.5 with the others and +10.0 ± 1.4 with the pilots.
+
 ## What it says
 
 - **Nearly half of what a large mistake costs lies in what the same network would do with the better
@@ -413,6 +443,8 @@ the same at the decisions like them right by as much. Networks of the same train
   failed for this reason is not shown.
 - **Playing on tells them, and within a turn or two.** The search does no more than that, and reads the
   same network's value there.
+- **They are not mistakes against itself alone.** What the search's answers gain stands at 80 to 97% with
+  another network opposite and at a bit over half with hand-written pilots.
 - **What is known to move them is more of the plain training,** slowly: half a unit of the log odds in
   16,000 updates, where the median one lacks four; as fast where the better play is hardly ever tried as
   where it is tried often. So no more exploring is asked for, as PPO's own credit said before
