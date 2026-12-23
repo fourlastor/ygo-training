@@ -75,3 +75,37 @@ What each would point to:
 - *Not at the state but in the input:* the network loses it on the way: how it reads the board.
 - *In neither:* what the network is not shown, or more games than there are to learn it from. How the
   number grows with the games taught tells the two apart.
+
+## Why not? Three measures more (agreed on 2026-12-23, their readings fixed before any was read)
+
+The first two readings said that it is not in there and that little is to be had of it (told below). Three
+reasons are left: the network is not shown something, one look is too little to work it out, or it has
+met too few such positions. On the same games, no player trained:
+
+4. **Does any finished network see them?** Those at hand that read the same input, asked at the 5,505
+   mistakes and the 26,515 decisions like them where the usual answer was right by as much: how often
+   their first choice is the search's answer at the first (*finds*), and how often it is that same
+   answer at the second, where it is wrong (*errs*). The lineage's own: the same run at other points and
+   the other arms at 16,000 updates, one with attention across the cards among them. And networks from
+   elsewhere: gen 2's student, 37M weights, taught by 512 champions, which takes some 46% from a network
+   from nothing of 16,000 updates on lists neither trained on; batch seven's of 37M and of 16M.
+   - *The lineage's own mistakes:* gen 2's student finds the answer at 40% or more, and errs no more than
+     ten points above the lineage's arms.
+   - *Any network's:* it finds it at no more than ten points above the arms.
+   - *Between.*
+5. **Does another shape read more from the same games?** The trained network's encoding of each card,
+   before they are averaged, with the answers, the question and the history, read by a network taught
+   the search's leads of 13,000 games: every card weighed alike, as the network does it (*averaged*);
+   the cards and the answers related to one another by attention, in one, two and four layers
+   (*related*); four layers of two and a half times the width (*bigger*). Read on the 4,025 others.
+   - *The shape is the limit:* a related or a bigger one tells five points more of the pairs right by as
+     much than the averaged one, and by two standard errors, or gains a point a game where it is followed.
+   - *It is not:* none tells two points more.
+   - *Between.*
+6. **Is it what the network is not shown?** The same decisions shown as the champions' networks see
+   them (`kept`) and with all a player can tell (`full`), 99% of the games playing again with a pilot
+   placing the cards as they were placed, in a build of the library for this alone. A network of the
+   champions' shape taught the leads from nothing on each, two seeds a view.
+   - *It is:* the full view tells three points more of the pairs, and by two standard errors.
+   - *It is not:* under one and a half points more, and two standard errors above it under five.
+   - *Between.*
