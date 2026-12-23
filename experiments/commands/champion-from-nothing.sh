@@ -11,7 +11,8 @@
 # takes (NETWORK, TAKEN's own options) and one change more, who meets whom. The deck is in one seat
 # of every duel and one of the lists in the other: each kind of deck by the square root of its
 # lists, the lists of a kind alike (KINDS, from tools/deck_clusters.py kinds;
-# RUNS/DECK/weights.json). A checkpoint every 500 updates of the learner.
+# RUNS/DECK/weights.json). A checkpoint every 500 updates of the learner. One that has made its
+# updates goes on from there to a larger LAST.
 #
 # continued. For each seed the same champion begun from TAKEN's network after TAKEN_LAST updates
 # (RUNS/DECK/continued-SEED), for CONTINUED_LAST more, its points counted from there.
@@ -24,6 +25,8 @@
 #   - TAKEN's network at POINTS and TAKEN_POINTS;
 #   - five other networks of every list at LAST and TAKEN_LAST (EVERY), for how far apart two such
 #     networks lie with one deck;
+#   - THIRD itself, against the two others (recipe/FURTHER, its updates): the network of every list
+#     further on than TAKEN's;
 # then the other seat, THIRD playing the deck and the network read playing the lists (other-seat):
 # the champions at their end, TAKEN's network at LAST and TAKEN_LAST; and TAKEN's at TAKEN_LAST in
 # both seats, drawing its answers as in training (itself-drawn). Beside them, how each champion's
@@ -85,6 +88,7 @@ declare -A every=(
   [attention]=$FROM_NOTHING/arms-entropy-0.03/attention/seed-2016
 )
 EVERY=${EVERY-seed-b both-dials entropy rows attention}
+FURTHER=${FURTHER-32000}
 BROUGHT=${BROUGHT:-$HOME/ygo-training/inbox/champion-from-nothing}
 BATCH_SEVEN=${BATCH_SEVEN:-runs/expanded-pool/batch-seven-mean/3840.pt}
 STUDENT=${STUDENT:-runs/gen2-students-512/37m/student-mean/8192.pt}
@@ -302,6 +306,12 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
       for point in $LAST $TAKEN_LAST; do
         read_at "$deck" "$name" "$point" "$(every_list "$name" "$point")" "$WHOLE"
       done
+    done
+    for opponent in batch-seven student; do
+      if [ -n "$FURTHER" ] && there "$THIRD" && there "${held[$opponent]}"; then
+        played "$OUT/$deck/recipe/$FURTHER/$opponent" "$suite" "$THIRD" \
+          --opponent-checkpoint "${held[$opponent]}"
+      fi
     done
   done
   all_done

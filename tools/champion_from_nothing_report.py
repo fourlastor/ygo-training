@@ -13,7 +13,8 @@ its deck won, against the latest network in the other seat and against its past 
 OUT/DECK/NETWORK/POINT/OPPONENT.json: NETWORK after POINT updates playing DECK against each of
 the lists, which OPPONENT plays. NETWORK is a champion from nothing (`nothing-SEED`), one
 continued from the network of every list (`continued-SEED`, its points counted from there), that
-network (`taken`), or one of the other networks of every list (OTHERS). Beside them `other-seat`,
+network (`taken`), one of the other networks of every list (OTHERS), or the recipe's at 32,000 updates
+itself (FURTHER), against the two others alone. Beside them `other-seat`,
 the recipe's network at 32,000 updates playing DECK and NETWORK the lists, and `itself-drawn`,
 `taken` in both seats, drawing its answers as in training.
 
@@ -55,11 +56,24 @@ Told beside them without a mark, noted before any champion was made:
    mistakes of one, how often another network plays the same answer, the search's or a third.
 9. The common deck and the rare one: the rare deck's gain less the common deck's.
 10. Whether it is still rising at END: its gain at each doubling of its updates, beside `taken`'s.
+11. Whether two seeds learn the same play: how often the two champions of a deck make the same first
+   choice at the decisions of `taken`'s search (`asked.json`), all of them and its large mistakes,
+   beside a champion and `taken`. Noted on 2026-12-23, before a champion was measured.
+
+And one with a mark, fixed on 2026-12-23 before a champion went on past END:
+
+12. Whether a champion gone on goes past the network of every list or levels off with it: at each of
+   LONGER, less `taken` at LAST. Over by ERRORS errors: past it. By more than MARGINS: champions so
+   long pay, by the rule of reading 2. A champion alone is taken to lie no closer about than a
+   network of every list does with the deck. Told with it: its lead after as many duels, at END and
+   at LONGER; its play of the lists there; and the network of every list further on, by the two
+   opponents it is not.
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import sys
@@ -81,12 +95,20 @@ OTHERS = ("seed-b", "both-dials", "entropy", "rows", "attention")
 WAYS = ("nothing", "continued")
 POINTS = (500, 1000, 1500, 2000, 3000, 4000)
 CONTINUED_POINTS = (500, 1000)
-TAKEN_POINTS = (*POINTS, 8000, 16000)
 EARLY, END, CONTINUED_END, LAST = 1500, 4000, 1000, 16000
+# Where a champion gone on past END is read, and every point it and `taken` are measured at.
+LONGER = (8000, 16000)
+ALL_POINTS = (*POINTS, 6000, 8000, 12000, 16000)
+# The network of every list further on: the recipe's own at 32,000, the run of `entropy` gone on.
+FURTHER = ("recipe", 32000)
+FURTHER_FROM = ("entropy", LAST)
 WINDOW = 500
 ERRORS = 2.0
 FLOOR = 0.5
 MARGIN = 6.0
+# As MARGIN at END, for champions gone on: what `taken` would gain, at the pace of its last doubling,
+# in the duels of one so long for each of the eleven common kinds.
+MARGINS = {8000: 10.0, 16000: 14.0}
 # The levers a number of champions a side is told for, in points.
 LEVERS = (1.0, 2.0)
 # The duels of an update, and the updates an hour a ring of four makes of its learner's on the CUDA
@@ -232,6 +254,50 @@ def a_side(run: float, lever: float) -> int:
     return math.ceil(2 * (ERRORS * run / lever) ** 2 - 1e-9)
 
 
+def gone_on(
+    deck: Deck, champions: dict[str, float], others: dict[int, float]
+) -> dict[str, Any] | None:
+    """The champions from nothing gone on past END (reading 12), less `taken`'s end at each of
+    LONGER; none where none has. CHAMPIONS and OTHERS: how far apart champions land, and networks
+    of every list with the deck."""
+    end = deck.alike(TAKEN, LAST)
+    runs = [run for run in deck.runs("nothing") if any(deck.alike(run, at) for at in LONGER)]
+    if not runs or not end:
+        return None
+    two = [opponent for opponent in OPPONENTS if opponent != THIRD]
+
+    def by_two(network: str, point: int) -> Shares | None:
+        found = [read for one in two if (read := deck.against(network, point, one))]
+        return mean_of(found) if len(found) == len(two) else None
+
+    further, before = by_two(*FURTHER), by_two(*FURTHER_FROM)
+    told: dict[str, Any] = {"end": {}, "lead": {}, "lists": {}, "less further": {}}
+    if further and before:
+        told["further"] = over_lists(less(further, before))
+    for point in (END, *LONGER):
+        ours = [read for run in runs if (read := deck.alike(run, point))]
+        if not ours:
+            continue
+        # A network of every list at LONGER lies about as those at LAST do.
+        theirs = others[END if point == END else LAST]
+        alone = max(champions[f"nothing {END}"], others[LAST])
+        apart = of_runs(alone, len(ours), theirs)
+        if level := deck.alike(TAKEN, point):
+            told["lead"][point] = compared(ours, [level], apart)
+        seats = [read for run in runs if (read := deck.playing_the_lists(run, point))]
+        if seats and (level := deck.playing_the_lists(TAKEN, point)):
+            told["lists"][point] = compared(seats, [level], apart)
+        if point not in LONGER:
+            continue
+        found = compared(ours, [end], apart)
+        found["past"] = found["difference"] >= ERRORS * found["error"]
+        found["pays"] = found["difference"] > MARGINS[point]
+        told["end"][point] = found
+        if further and (at := [read for run in runs if (read := by_two(run, point))]):
+            told["less further"][point] = compared(at, [further], apart)
+    return told
+
+
 def readings(decks: list[Deck], common: str) -> dict[str, Any]:
     told: dict[str, Any] = {"champions": {}, "every list": {}}
 
@@ -325,6 +391,9 @@ def readings(decks: list[Deck], common: str) -> dict[str, Any]:
             found = compared(list(ours.values()), [taken], runs)
             found["under"] = len(ours) > 1 and found["difference"] <= -ERRORS * found["error"]
             told.setdefault("outgrows", {})[name] = found
+        # 12. Whether one gone on goes past the network of every list.
+        if longer := gone_on(deck, told["champions"], lists_apart):
+            told.setdefault("longer", {})[name] = longer
     told["champions a side"] = {
         lever: a_side(told["champions"][f"nothing {END}"], lever) for lever in LEVERS
     }
@@ -457,6 +526,54 @@ def whose(path: Path) -> dict[str, Any]:
     }
 
 
+def alike_at(path: Path) -> dict[str, Any]:
+    """At the decisions of a search of `taken`, how often two networks make the same first choice, in
+    points: at all of them, and at its large mistakes. By what the two are; each share the mean of
+    the pairs there are."""
+    rows = json.loads(path.read_text(encoding="utf8"))["decisions"]
+    asked = [label for label in (rows[0]["asked"] if rows else {}) if label != "start"]
+    ways = {way: sorted(one for one in asked if one.startswith(f"{way}-")) for way in WAYS}
+    pairs = {
+        "the two from nothing": list(itertools.combinations(ways["nothing"], 2)),
+        "the two continued": list(itertools.combinations(ways["continued"], 2)),
+        f"one from nothing and `{TAKEN}`": [(one, TAKEN) for one in ways["nothing"]],
+        f"one continued and `{TAKEN}`": [(one, TAKEN) for one in ways["continued"]],
+        f"another of every list and `{TAKEN}`": [(one, TAKEN) for one in asked if one in OTHERS],
+    }
+    large = [
+        row
+        for row in rows
+        if row["chosen"] != row["first"] and row["lead"] is not None and 100 * row["lead"] >= LARGE
+    ]
+
+    def said(row: dict[str, Any], network: str) -> int:
+        return row["first"] if network == TAKEN else row["asked"][network][0]
+
+    def share(some: list[dict[str, Any]], of: list[tuple[str, str]]) -> tuple[float, float] | None:
+        if not some:
+            return None
+        mean, error = clustered(
+            [
+                (
+                    row["game"],
+                    sum(said(row, one) == said(row, other) for one, other in of) / len(of),
+                )
+                for row in some
+            ]
+        )
+        return 100 * mean, 100 * error
+
+    return {
+        "decisions": len(rows),
+        "large": len(large),
+        "pairs": {
+            name: {"all": share(rows, of), "large": share(large, of)}
+            for name, of in pairs.items()
+            if of
+        },
+    }
+
+
 def seats(kind: list[str], by: Shares, updates: int, champion: bool) -> float:
     """The seats that held a deck of a kind over so many updates. Its champion's: one of every duel,
     and of the other seats the share BY gives the kind's lists. Among every list: either seat of a
@@ -475,7 +592,7 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
         name = deck.name
         of_kind = [other for other in deck.by if clusters[other] == clusters[name]]
         runs = deck.runs("nothing")
-        course = {point: deck.champions("nothing", point, THIRD) for point in POINTS}
+        course = {point: deck.champions("nothing", point, THIRD) for point in ALL_POINTS}
         course = {point: at for point, at in course.items() if at}
         end = deck.against(TAKEN, LAST, THIRD)
         if course and end:
@@ -488,17 +605,19 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
                 for run in runs
                 if any(run in at for at in course.values())
             }
+            # Together at the points that each of them has, one gone on further or not.
+            whole = {point: at for point, at in course.items() if len(at) == len(by_run)}
             told.setdefault("fast", {})[name] = {
                 "seeds": by_run,
                 "together": passes(
                     [
                         (point, over_lists(mean_of(list(at.values())))[0])
-                        for point, at in course.items()
+                        for point, at in whole.items()
                     ],
                     level,
                 ),
                 "from": min(course),
-                "to": max(course),
+                "to": max(whole or course),
             }
             told.setdefault("far", {})[name] = {
                 "course": {
@@ -513,7 +632,7 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
         # The gain of each doubling, of the champions measured at both its points.
         taken = {
             point: {TAKEN: read}
-            for point in TAKEN_POINTS
+            for point in ALL_POINTS
             if (read := deck.against(TAKEN, point, THIRD))
         }
         rising = {
@@ -565,6 +684,8 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
                 },
             }
             told.setdefault("search", {})[name] = found
+        if (path := deck.folder / TAKEN / str(LAST) / "asked.json").is_file():
+            told.setdefault("seeds alike", {})[name] = alike_at(path)
     for against, by_deck in gains.items():
         if common in by_deck and rare in by_deck:
             (one, one_error), (other, other_error) = (
@@ -589,10 +710,11 @@ def table(deck: Deck, lists: int, kind: int) -> list[str]:
             + f"{'the three':>16}{'other seat':>12}"
         ),
     ]
-    rows = [(run, point) for run in deck.runs("nothing") for point in POINTS]
+    rows = [(run, point) for run in deck.runs("nothing") for point in ALL_POINTS]
     rows += [(run, point) for run in deck.runs("continued") for point in CONTINUED_POINTS]
-    rows += [(TAKEN, point) for point in TAKEN_POINTS]
+    rows += [(TAKEN, point) for point in ALL_POINTS]
     rows += [(name, point) for name in OTHERS for point in (END, LAST)]
+    rows.append(FURTHER)
     for network, point in rows:
         reads = [deck.against(network, point, opponent) for opponent in OPPONENTS]
         reads.append(deck.alike(network, point))
@@ -755,6 +877,48 @@ def lines_of(told: dict[str, Any], decks: list[Deck], common: str, rare: str) ->
             lines.append(f"  the decks alike: {signed(found)}; {verdict}")
     else:
         lines.append(NOT_YET)
+    lines += [
+        "",
+        (
+            f"12. Whether a champion gone on goes past the network of every list: less `{TAKEN}`"
+            f" at {LAST:,}."
+        ),
+    ]
+    for name, found in told.get("longer", {}).items():
+        lines += longer_lines(f"  {name}, {called.get(name, 'a deck')}", found)
+    lines += [] if told.get("longer") else [NOT_YET]
+    return lines
+
+
+def longer_lines(named: str, found: dict[str, Any]) -> list[str]:
+    """Reading 12 of a deck."""
+    lines = []
+    for point, one in found["end"].items():
+        most = one["difference"] + ERRORS * one["error"]
+        if one["past"]:
+            verdict = "PAST IT"
+        elif point < LAST:
+            verdict = "not past it yet"
+        else:
+            verdict = f"LEVEL WITH IT: at most {most:+.1f}" if most > 0 else "UNDER IT"
+        pays = "they pay" if one["pays"] else "they do not pay"
+        lines.append(
+            f"{named}, at {point:,}: {signed(one)}; {verdict}; champions so long, over"
+            f" {MARGINS[point]:+.0f}: {pays}"
+        )
+
+    def course(of: dict[int, dict[str, float]]) -> str:
+        return ", ".join(f"{point:,} {signed(one)}" for point, one in of.items())
+
+    lines.append(f"    its lead after as many duels: {course(found['lead'])}")
+    if found["lists"]:
+        lines.append(f"    its play of the lists, less `{TAKEN}`'s: {course(found['lists'])}")
+    if "further" in found:
+        mean, error = found["further"]
+        lines.append(
+            f"    the network of every list from {LAST:,} to {FURTHER[1]:,}, by batch seven and gen"
+            f" 2: {mean:+.2f} ± {error:.2f}; the champion less it: {course(found['less further'])}"
+        )
     return lines
 
 
@@ -876,6 +1040,20 @@ def beside_lines(told: dict[str, Any], decks: list[Deck], common: str, rare: str
                 )
                 lines.append(f"    {f'`{whom}`' if whom == TAKEN else 'champion'}: {told_so}")
     lines += [] if told.get("rising") else [NOT_YET]
+    lines += [
+        "",
+        (
+            "11. Whether two seeds learn the same play: the same first choice, at every decision of"
+            f" `{TAKEN}`'s search\n    and at its large mistakes."
+        ),
+    ]
+    for name, found in told.get("seeds alike", {}).items():
+        lines.append(f"{named(name)}: {found['decisions']:,} decisions, {found['large']:,} large")
+        for title, there in found["pairs"].items():
+            lines.append(
+                f"    {title:38}{share_of(there['all']):>14}{share_of(there['large']):>14}"
+            )
+    lines += [] if told.get("seeds alike") else [NOT_YET]
     return lines
 
 

@@ -4,9 +4,11 @@
 
 **Agreed:** 2026-12-22, from gen 3's candidates (31), the day it was proposed.
 
-**Last updated:** 2026-12-22 (built and queued, X-Sabers on the CUDA machine and Heralds on the
-development machine, its readings fixed before it runs; five readings without a mark added the
-same day, before any champion was made, the search on the champions among them)
+**Last updated:** 2026-12-23 (each deck's first champion goes on to 16,000 updates before a second is
+made, its reading fixed before it does: 12. Built and queued on 2026-12-22, X-Sabers on the CUDA
+machine and Heralds on the development machine, its readings fixed before it runs; five readings
+without a mark added the same day, before any champion was made, the search on the champions among
+them)
 
 The question: trained from nothing by gen 3's recipe on one deck, against the tournament lists,
 does a network come to play that deck better than the network that learns all 613 lists at once,
@@ -205,7 +207,6 @@ how large, how soon and of what kind the answers above are. The errors are the g
     beside `taken`'s to 16,000, against the recipe's network. A curve gone flat tells a champion's
     ceiling; one still rising, that the comparison was cut short, and the same champions go on from
     where they stand (`LAST=8000`, some 4.4 hours each).
-
 11. **Whether two seeds learn the same play.** Added on 2026-12-23, before a champion was measured, and
     asking nothing new of either machine: from reading 8's answers, how often the two champions of a
     deck make the same first choice at the same decisions, at all of them and at the large mistakes,
@@ -214,6 +215,34 @@ how large, how soon and of what kind the answers above are. The errors are the g
     doubling ([2026-12-13](2026-12-13-dials-second-seed.md)). Two champions much less alike than that
     have each kept what their seed gave them: luck would be driving what a champion learns, and the
     recipe, its exploration first, would come up for a decision.
+
+## Each deck's first champion gone on, its reading fixed before it does
+
+Agreed on 2026-12-23, once the common deck's first champion was measured at 4,000 updates and before
+the rare deck's was: each goes on to 8,000 updates and then to 16,000, `taken`'s own length, before a
+second champion of either deck is made. At 4,000 the first stood 10.3 points over `taken` after as
+many duels and 2.6 under its end, and against the recipe's network its last doubling gave 9.2 points
+where `taken`'s last gave 4.1. Whether it goes past that network or levels off with it no second seed
+tells, and a longer run does. The champions continued with the first seed are made between the two
+doublings; the second champions, and what waits on them, follow.
+
+12. **Whether a champion goes past the network of every list or levels off with it.** At 8,000 updates
+    (4.16 million duels, half of `taken`'s) and at 16,000 (as many), less `taken` at 16,000, the
+    three opponents alike, each deck by itself.
+    - *Past it:* over by two standard errors.
+    - *Level with it:* not over at 16,000 updates, told with the most it could still be.
+    - *Whether champions so long pay,* by the rule of reading 2: one for each of the eleven common
+      kinds costs 88,000 of that network's updates at 8,000 each and 176,000 at 16,000, in which it
+      would gain some 10 and 14 points at the pace of its last doubling. Over by more than that.
+
+    A champion alone is taken to lie no closer about than a network of every list does with the deck,
+    so that its error stands before a second one is made.
+
+    Told with it, without a mark: its lead after as many duels at 4,000, 8,000 and 16,000, whether one
+    deck alone learns faster to the end or only at first; its play of the other lists there, as in
+    reading 4, whether weaker opponents are what holds it back; and the network of every list further
+    on, the recipe's at 32,000 updates with the deck, against batch seven and gen 2's student, the
+    two of the three that it is not.
 
 ## What it decides
 
@@ -225,9 +254,13 @@ how large, how soon and of what kind the answers above are. The errors are the g
 - **The rare deck alone gains:** what the network of every list lacks is play of its rare decks. Its
   own duels shared by kind would give it that with no champion, and is the lever to weigh.
 - **Neither gains:** many decks at once is not what holds gen 3 back, or by less than this can tell.
+- **By the first champions gone on (12).** Past that network's end, and rising where it flattens: one
+  deck at a time goes where every list at once does not in as many duels, and champions come up again
+  for gen 3 even where reading 2 finds them too dear. Level with it: many decks at once costs time
+  alone, and the duels are better spent on the network of every list.
 
 What it does not tell: whether a champion plays the other lists of its kind; what a merge loses (gen
-2's network kept 0.875 of its champions' gains); and what comes after 4,000 updates.
+2's network kept 0.875 of its champions' gains); and what comes after 16,000 updates.
 
 ## Cost
 
@@ -250,3 +283,6 @@ with the Heralds, 0.75 on the development machine.
 
 A deck's first champion is searched as soon as it is measured, with `taken` at its end; the second
 champion and `taken` at 4,000 once all else is made.
+
+The first champions gone on, by their own first 4,000 updates: from 4,000 to 16,000 some 13.2 hours of
+the CUDA machine for the X-Sabers and 11.7 of the development machine for the Heralds.

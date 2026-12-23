@@ -212,11 +212,11 @@ def test_a_reading_with_nothing_measured_says_so(tmp_path: Path) -> None:
     marked, beside = text.split("The readings, in points")[1].split("Told beside them")
     sections = marked.rstrip().split("\n\n")[1:]
     assert [tool.NOT_YET.strip() in section for section in sections] == [
-        True, False, True, True, True
+        True, False, True, True, True, True
     ]  # fmt: skip
     # Beside: how fast and how far are told, no search, no other deck, no doubling.
     assert [tool.NOT_YET.strip() in section for section in beside.rstrip().split("\n\n")[1:]] == [
-        False, False, True, True, True
+        False, False, True, True, True, True
     ]  # fmt: skip
     assert told["pay"][COMMON][tool.EARLY]["difference"] == pytest.approx(2.0)
     # The networks of every list are read all the same, how far apart they lie.
@@ -307,6 +307,84 @@ def test_a_doubling_is_read_on_the_champions_measured_at_both_its_points(tmp_pat
         path.unlink()
     told, _ = tool.report(tmp_path, KINDS, COMMON, RARE)
     assert told["beside"]["rising"][COMMON]["champion"][4000][0] == pytest.approx(3.0)
+
+
+def gone_on(out: Path, course: dict[int, float], further: float | None = None) -> None:
+    """One champion of the common deck gone on, by point, and the network of every list further on
+    against the two opponents it is not."""
+    for point, rate in course.items():
+        for opponent in tool.OPPONENTS:
+            measure(out / COMMON / f"nothing-2016/{point}/{opponent}.json", COMMON, rate)
+    for opponent in ("batch-seven", "student"):
+        if further is not None:
+            measure(out / COMMON / f"recipe/32000/{opponent}.json", COMMON, further)
+
+
+def test_a_champion_gone_on_past_the_network_of_every_list(tmp_path: Path) -> None:
+    measured(tmp_path, COMMON, {}, {4000: 45.0, 8000: 51.0, 16000: 55.0})
+    gone_on(tmp_path, {4000: 55.0, 8000: 58.0, 16000: 70.0}, 60.0)
+    for name, point, rate in (("nothing-2016", 8000, 40.0), ("taken", 8000, 44.0)):
+        measure(tmp_path / COMMON / f"{name}/{point}/other-seat.json", COMMON, rate)
+    told, text = tool.report(tmp_path, KINDS, COMMON, RARE)
+    found = told["longer"][COMMON]
+    # Over the end of that network by three points with half its duels, and by fifteen with as many.
+    assert {point: one["difference"] for point, one in found["end"].items()} == pytest.approx(
+        {8000: 3.0, 16000: 15.0}
+    )
+    assert [(one["past"], one["pays"]) for one in found["end"].values()] == [
+        (True, False),
+        (True, True),
+    ]
+    # A champion alone lies about as those networks do with the deck, half a point about it.
+    apart = told["every list"][COMMON][tool.LAST]
+    assert apart == pytest.approx(math.sqrt(0.3))
+    assert found["end"][16000]["error"] == pytest.approx(apart * math.sqrt(2))
+    assert {point: one["difference"] for point, one in found["lead"].items()} == pytest.approx(
+        {4000: 10.0, 8000: 7.0, 16000: 15.0}
+    )
+    # In the other seat a share of the lists' own: 60 of 100 less 56.
+    assert found["lists"][8000]["difference"] == pytest.approx(4.0)
+    # `entropy` lies half a point under at its end; it goes on to 60.
+    assert found["further"][0] == pytest.approx(5.5)
+    assert {point: one["difference"] for point, one in found["less further"].items()} == (
+        pytest.approx({8000: -2.0, 16000: 10.0})
+    )
+    assert "at 8,000: +3.00 ± 0.77 (its games ± 0.00); PAST IT; champions so long, over +10" in text
+    # The readings of the first 4,000 updates stay by them, and those beside go on.
+    assert told["pay"][COMMON]["to"] == 4000
+    assert told["pay"][COMMON]["passes"] is None
+    assert told["beside"]["fast"][COMMON]["to"] == 16000
+    assert told["beside"]["rising"][COMMON]["champion"][16000][0] == pytest.approx(12.0)
+    assert json.loads(json.dumps(told))
+
+
+@pytest.mark.parametrize(
+    ("end", "verdict"), [(55.5, "LEVEL WITH IT: at most +2.0"), (50.0, "UNDER IT")]
+)
+def test_a_champion_gone_on_and_no_further_than_it(
+    tmp_path: Path, end: float, verdict: str
+) -> None:
+    measured(tmp_path, COMMON, {}, {4000: 45.0, 16000: 55.0})
+    gone_on(tmp_path, {4000: 52.0, 8000: 54.0, 16000: end})
+    told, text = tool.report(tmp_path, KINDS, COMMON, RARE)
+    found = told["longer"][COMMON]
+    assert not found["end"][16000]["past"] and not found["end"][16000]["pays"]
+    assert verdict in text and "not past it yet" in text
+    # What is not measured beside it is not told: no lead at 8,000, nothing further on.
+    assert list(found["lead"]) == [4000, 16000]
+    assert "further" not in found and "further on" not in text.split("12. Whether")[1]
+
+
+def test_a_second_champion_not_gone_on_leaves_the_pairs_course_where_both_are(
+    tmp_path: Path,
+) -> None:
+    measured(tmp_path, COMMON, {2000: (44.0, 46.0), 4000: (48.0, 50.0)}, {4000: 45.0, 16000: 52.0})
+    gone_on(tmp_path, {8000: 56.0})
+    told, text = tool.report(tmp_path, KINDS, COMMON, RARE)
+    fast = told["beside"]["fast"][COMMON]
+    assert fast["together"] is None and fast["to"] == 4000
+    assert fast["seeds"]["nothing-2016"] == pytest.approx(4000 * math.sqrt(2))
+    assert "not by 4,000 updates; by seed 2016 at 5,657, 2020 not yet" in text
 
 
 def test_the_rare_decks_gain_less_the_common_ones(tmp_path: Path) -> None:
@@ -451,6 +529,36 @@ def test_what_the_search_finds_in_a_champion_and_whose_mistakes_they_are(tmp_pat
     assert "at the 3 large mistakes of taken 16000" in text
     assert "2 of every list" in text
     # What is written beside the report.
+    assert json.loads(json.dumps(told["beside"]))
+
+
+def test_two_seeds_are_read_at_the_decisions_of_the_network_of_every_list(tmp_path: Path) -> None:
+    measured(tmp_path, COMMON, {}, {4000: 45.0, 16000: 50.0})
+    asked(
+        tmp_path / COMMON / "taken/16000/asked.json",
+        {
+            "nothing-2016": [0, 2, 1, 1],
+            "nothing-2020": [0, 2, 1, 0],
+            "continued-2016": [0, 0, 1, 0],
+            "rows": [0, 0, 0, 0],
+        },
+        [(0, None), (0, 0.30), (1, 0.20), (1, 0.05)],
+    )
+    told, text = tool.report(tmp_path, KINDS, COMMON, RARE)
+    found = told["beside"]["seeds alike"][COMMON]
+    assert (found["decisions"], found["large"]) == (4, 2)
+    shares = {
+        name: tuple(None if pair is None else pair[0] for pair in (one["all"], one["large"]))
+        for name, one in found["pairs"].items()
+    }
+    # One continued alone makes no pair of them; that network's own first choice is the answer 0.
+    assert shares == {
+        "the two from nothing": pytest.approx((75.0, 100.0)),
+        "one from nothing and `taken`": pytest.approx((37.5, 0.0)),
+        "one continued and `taken`": pytest.approx((75.0, 50.0)),
+        "another of every list and `taken`": pytest.approx((100.0, 100.0)),
+    }
+    assert "4 decisions, 2 large" in text
     assert json.loads(json.dumps(told["beside"]))
 
 
