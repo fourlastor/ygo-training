@@ -524,7 +524,7 @@ smaller effect needs runs of more seeds.
      So no better critic, no other λ and no more exploring is asked for by these mistakes: the
      network does not tell the exceptions from the rule. It unlearns some of them later, slowly.
    - **What is left to try at them,** by cost: what the network is not shown (22, its first
-     training agreed on 2026-12-23,
+     training agreed and put off on 2026-12-23,
      [its record](../experiments/2026-12-23-champion-with-the-full-view.md); the count at the
      mistakes says to expect little); more of such positions to train on, duels begun where a
      search found a large mistake and played on by the network, PPO's own credit teaching them and
@@ -1056,9 +1056,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         teaches such a network by its answers has to be played by networks of its own view.
       - One run cannot tell a gain under some 1.5 points, and two readings say to expect less: it is
         taken because it is right, not for a gain measured.
-      - *Its first training,* agreed on 2026-12-23 before the champions are all read: the X-Saber
-        champion from nothing again, one seed, with this view and nothing else changed, for whether
-        its search finds fewer large mistakes
+      - *Its first training,* agreed on 2026-12-23 and put off the same day, until it is understood
+        why the networks do not tell their large mistakes from the rule (6): the X-Saber champion
+        from nothing again, one seed, with this view and nothing else changed, for whether its
+        search finds fewer large mistakes
         ([its record](../experiments/2026-12-23-champion-with-the-full-view.md)). The champions of
         that test and the network they are read beside all see the same still.
 23. **A margin beside the result.**

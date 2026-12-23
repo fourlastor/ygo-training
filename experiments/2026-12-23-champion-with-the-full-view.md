@@ -5,8 +5,9 @@
 **Agreed:** 2026-12-23, the day it was proposed, once PPO's own credit was read to point at the
 search's answers while the networks move away from them.
 
-**Last updated:** 2026-12-23 (designed, built and queued on the CUDA machine, ahead of the common
-deck's run to 16,000 updates; its readings fixed before it runs)
+**Last updated:** 2026-12-23 (designed and built, its readings fixed; put off the same day, until it
+is understood why the networks do not tell their large mistakes from the rule
+([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)). The view is wanted in any case)
 
 The question: the X-Saber champion from nothing leaves its search 0.75 large mistakes a game, and so
 does the network of every list with that deck. Does the same champion leave fewer where its network
