@@ -1,12 +1,16 @@
 # Does PPO's own credit point at the search's answers?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-23, from an observation made outside the repository on the first search of a
 champion from nothing. A measurement: it trains nothing.
 
 **Last updated:** 2026-12-23 (designed, its readings fixed before it was built; built; one more thing
-told beside, before the plays were read)
+told beside, before the plays were read; the common deck's two networks read)
+
+**Result:** yes, in both networks. The search's answers are the better ones in the network's own play,
+and PPO's credit says so, by some 80% of what they are worth. What keeps the network from them is
+neither the estimate nor its λ.
 
 The question: at the decisions a network's search calls large mistakes, when the network draws the
 search's answer in the duels it learns from, does the advantage PPO computes for it say that it is
@@ -140,3 +144,89 @@ What each would point to:
 
 Its limit: the positions are of duels against the recipe's network at its first choice, up to the
 decision, not of the network's own duels; what it does from there is its training's.
+
+## Results
+
+The common deck, X-Sabers (2026-12-23, the tool at b01e443c on a fifth of the development machine's
+card, 14 minutes a network). Seven of 744 games played again did not come to their recorded digest:
+the pilot beside a seat that is shown the kept view places its cards by it, and the other seat of the
+search was shown less. Their 14 decisions are left out.
+
+**Both readings are the same in both networks.** The search's answer less the first choice, in points:
+
+| | The champion at 4,000 | `taken` at 16,000 |
+| --- | --- | --- |
+| Large mistakes | 454 | 453 |
+| Judged by the search | +26.9 | +25.1 |
+| T, how the duels end in its own play | +11.3 ± 1.3 | +9.3 ± 1.2 |
+| E, what PPO is told at λ = 0.95 | +9.1 ± 0.8 | +7.5 ± 0.7 |
+| E of T | 0.80 ± 0.05 | 0.81 ± 0.06 |
+| At 200 decisions kept, the likeliest other answer: T | −4.3 ± 1.5 | −5.8 ± 1.4 |
+| The same: E | −4.4 ± 0.9 | −4.3 ± 0.9 |
+
+1. **They are mistakes in its own play:** T is above zero by 8.7 and 7.8 standard errors.
+2. **The estimate points right:** E is above zero by 11 and by 10, and over half of T.
+
+The advantage itself is +2.7 ± 0.9 and +1.8 ± 0.9 for the search's answer and −6.4 ± 0.9 and −5.7 ±
+0.9 for the first choice. The draws' noise taken out, the credit favours the search's answer at 71% and
+69% of these decisions, as the duels' ends do (69% and 66%): in the others the hidden cards of that
+one duel make the network's own choice the better.
+
+Beside them:
+
+- **By kind** the share told is alike: the Main Phase 0.78 and 0.81, chain windows 0.82 and 0.80.
+- **By λ.** The shorter ones tell less of the lead and are clearer of the duel's luck. How many draws
+  of the answer at one decision its mean takes to stand two standard errors from none:
+
+  | λ | The lead, champion and `taken` | One draw strays by | Draws |
+  | --- | --- | --- | --- |
+  | 0 | +0.2, −1.2 | 3.5, 2.7 | 915, never |
+  | 0.5 | +2.0, +1.0 | 3.8, 3.0 | 14, 38 |
+  | 0.8 | +5.1, +4.1 | 5.9, 5.4 | 5, 7 |
+  | 0.9 | +7.3, +6.1 | 9.4, 9.0 | 7, 9 |
+  | 0.95 | +9.1, +7.5 | 14.3, 13.8 | 10, 14 |
+  | 0.98 | +10.3, +8.5 | 22.0, 21.5 | 18, 26 |
+  | 1 | +11.3, +9.3 | 37.7, 38.2 | 45, 68 |
+
+- **When the head sees it.** At the seat's next transaction not at all (+0.2 ± 0.5, −1.2 ± 0.5), at the
+  fifth 63% of the lead, at the tenth 84% and 90%.
+- **The luck of a duel does not single these decisions out.** At the decisions kept the answers differ
+  by half as much under the same luck, and there the network is right.
+- **What the step makes of it.** It moves the odds the search's way too, by +1.13 ± 0.18 and +0.82 ±
+  0.15 points, with +0.12 of the entropy bonus: the weighing by the chances does not turn it round. But
+  it is nearly all where the network still draws the answer. Both networks, by its chance:
+
+  | The chance of the search's answer | Of the mistakes | T | Of the push on the odds |
+  | --- | --- | --- | --- |
+  | under 1% | 41%, 41% | +11.6 ± 2.1, +11.5 ± 1.9 | 1%, 7% |
+  | 1% to 5% | 22%, 21% | +11.9 ± 2.5, +9.9 ± 2.5 | 9%, 14% |
+  | 5% or more | 38%, 38% | +10.5 ± 2.0, +6.5 ± 2.1 | 90%, 79% |
+
+- **Early and late mistakes**, asked after the readings: whether an earlier play weighs more on a duel
+  and gets less of the credit. Both networks together:
+
+  | The duel's turn | Of the 907 mistakes | T | E of T |
+  | --- | --- | --- | --- |
+  | 1 and 2 | 12% | +9.4 ± 2.2 | 0.68 ± 0.11 |
+  | 3 and 4 | 25% | +8.8 ± 1.7 | 0.77 ± 0.08 |
+  | 5 to 8 | 37% | +11.5 ± 1.4 | 0.85 ± 0.06 |
+  | 9 on | 27% | +10.3 ± 1.7 | 0.82 ± 0.06 |
+
+  The credit thins out for the earlier ones, by little (0.74 ± 0.07 to turn 4, 0.84 ± 0.04 after it).
+  They do not cost more: with under ten of the seat's transactions to come a mistake costs +20.6 ± 3.2
+  points, with forty or more +6.9 ± 1.1, though the search, which plays on at first choice, judges
+  the two alike (28.2 and 25.0). Nor are they more common: 36% of the mistakes fall in the first four
+  turns, and 38% of the decisions.
+
+## What it says
+
+- **The estimate and its λ are not what is wrong.** A critic that sees better or another λ would tell
+  the network at these decisions what it is told already.
+- **The lesson is there and not learned.** Two things may hold it: at four mistakes in ten the answer is
+  never drawn, so nothing is told of it; at the others the push is there, and something else is
+  stronger. Rarity by itself is not a likely cause. After 500 updates four other networks gave these
+  answers 18.8% on average, and two of them, whose training keeps them less sure, still gave 5.9% at
+  the median after 4,000 against 0.1% and made the mistakes as often (73.3% and 75.0%).
+- **What it was while the network moved toward them** is asked of the same run's earlier networks
+  ([credit along the run](2026-12-23-credit-along-the-run.md)).
+- **The rare deck's two searches** are read alike where a difference would matter.
