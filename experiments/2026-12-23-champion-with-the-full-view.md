@@ -6,8 +6,9 @@
 search's answers while the networks move away from them.
 
 **Last updated:** 2026-12-23 (designed and built, its readings fixed; put off the same day, until it
-is understood why the networks do not tell their large mistakes from the rule
-([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)). The view is wanted in any case)
+was understood why the networks do not tell their large mistakes from the rule, which has been read
+since: not for want of this view ([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)). The
+view is wanted in any case)
 
 The question: the X-Saber champion from nothing leaves its search 0.75 large mistakes a game, and so
 does the network of every list with that deck. Does the same champion leave fewer where its network
@@ -31,9 +32,12 @@ is shown all a player can tell of the duel?
   (`analysis/gen-3/blind-spots/large-mistakes-within-a-game.txt`). Some twenty were asked one by one;
   most are there no more often than expected, among them what the other player activated this turn
   (171, 177 ± 10) and the age of their Set cards. Those that are: a monster of theirs Summoned this
-  turn (101, 69 ± 6), one whose effect was used this turn (56, 41 ± 5), their Xyz materials (26,
-  18 ± 3). Were every one above its expectation a mistake made for want of it, that would be a tenth
-  of the mistakes at most, and what this run can tell is a fifth.
+  turn (101, 69 ± 6), one whose effect was used this turn (56, 41 ± 5), their Xyz materials (26, 18 ±
+  3). Were every one above its expectation a mistake made for want of it, that would be a tenth of
+  the mistakes at most, and what this run can tell is a fifth. Read since, on searched games: taught
+  the search's leads, a network tells the mistakes from the rule no better with this view than with
+  the champions', −0.3 ± 0.9 points of a hundred from nothing and +0.7 ± 0.4 from a trained one
+  ([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)).
 - **Why it is run all the same.** That count finds only what is missing at the decision itself, and
   not what a network shown it all along would have learned to look at. Gen 3 is to take the view
   whatever is read here, as it is right and costs no speed, and this is its first training. And the

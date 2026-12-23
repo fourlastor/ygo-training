@@ -523,12 +523,25 @@ smaller effect needs runs of more seeds.
      the usual answer was right ([its record](../experiments/2026-12-23-credit-along-the-run.md)).
      So no better critic, no other λ and no more exploring is asked for by these mistakes: the
      network does not tell the exceptions from the rule. It unlearns some of them later, slowly.
-   - **What is left to try at them,** by cost: what the network is not shown (22, its first
-     training agreed and put off on 2026-12-23,
-     [its record](../experiments/2026-12-23-champion-with-the-full-view.md); the count at the
-     mistakes says to expect little); more of such positions to train on, duels begun where a
-     search found a large mistake and played on by the network, PPO's own credit teaching them and
-     no label (not designed); and a network that thinks longer before it answers.
+   - **Why the networks do not tell them (read on 2026-12-23).** Asked on 18,008 searched games, no
+     player trained ([its record](../experiments/2026-12-23-can-the-network-tell-its-mistakes.md)).
+     Of a mistake and a decision like it that was right by as much, the policy's odds pick the
+     mistake 69% of the time, all its layers hold 74%, and nothing else that looks at the position
+     alone does better: other shapes taught the search's leads, all a player can tell (22), a
+     pilot's rules (68%). They are any network's: gen 2's student and batch seven make three
+     quarters of them too. Nearly half of what they cost lies in what the network itself would do
+     with the better play, most of that in the rest of the turn: with another network playing on it
+     is gone, where a right decision is right whoever plays on. It makes those plays once the first
+     is made for it. Where they are likely is known: a tenth of the decisions holds 55% of what the
+     search gains.
+   - **What is left to try at them:** duels begun at such decisions and played on by the network,
+     for more of the lessons that move them in as many duels, PPO's own credit teaching them and no
+     label (not designed); a network that takes several passes before it answers; and more of the
+     plain training. That moves the odds the right way by half a unit in 16,000 updates, where the
+     median mistake lacks four, and as fast where the better play is tried under once in a thousand
+     as where one time in three: forcing it to be tried is not what is wanting. The full view is
+     wanted for its own sake, not for these (its champion, put off on 2026-12-23:
+     [its record](../experiments/2026-12-23-champion-with-the-full-view.md)).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
