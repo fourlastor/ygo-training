@@ -1342,6 +1342,11 @@ What it decides: the student at 8,192 updates is gen 2's network
 (`runs/gen2-students-512/37m/student-mean/8192.pt`). The longer measure of reading 2 tells
 how it stands against `37m-record`, and changes nothing of that.
 
+Of these runs the CUDA machine keeps, from 2026-12-23, the student's checkpoints after 2,048,
+4,096 and 8,192 updates with its means, and the last checkpoint and the mean of each of the 512
+champions. The checkpoints between them, which nothing read, were deleted: 604 GB with those of
+`95m` ([2026-12-05](2026-12-05-width-ceiling.md)).
+
 ### The student's sureness: results (read on 2026-12-12)
 
 Read on the development machine's processor as fixed above

@@ -493,6 +493,14 @@ def train(args: argparse.Namespace) -> None:
         schedule_origin = repository.schedule_origin() if args.continue_run else start
         if args.continue_run:
             trainer.set_training_schedule_index(start - schedule_origin)
+    kept_at = None
+    if args.keep_checkpoints_at:
+        if args.keep_checkpoints != 1 or args.keep_checkpoints_from or config.past_selves:
+            raise ValueError(
+                "--keep-checkpoints-at names the checkpoints a run keeps: it does not go with "
+                "--keep-checkpoints, --keep-checkpoints-from or the learner's past selves"
+            )
+        kept_at = {schedule_origin + updates - 1 for updates in args.keep_checkpoints_at}
     # A run's critic, where it has one: begun as the value head of the model
     # as it now is, or as it was kept beside the checkpoint a run goes on from.
     trainer.begin_critic(resume if args.continue_run else None)
@@ -856,13 +864,12 @@ def train(args: argparse.Namespace) -> None:
             # The updates this process has made, for a start again (`started_again`).
             args.updates_made = place
             logger.log(record)
-            # The checkpoint a failed duel was played with is kept, to play it again.
             repository.thin(
                 version,
                 every=args.keep_checkpoints,
                 first=start,
-                keep=any(not report.get("evaluated") for report in failed),
                 kept_from=args.keep_checkpoints_from,
+                at=kept_at,
             )
             played_with = checkpoint
             if _stops(args, trainer) and version + 1 < start + args.updates:

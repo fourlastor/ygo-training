@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -119,21 +119,31 @@ class RunRepository:
         return checkpoint
 
     def thin(
-        self, version: int, *, every: int, first: int, keep: bool = False, kept_from: int = 0
+        self,
+        version: int,
+        *,
+        every: int,
+        first: int,
+        kept_from: int = 0,
+        at: Collection[int] | None = None,
     ) -> None:
         """With ``version`` just written, remove the checkpoint before it
-        unless it closes a run of ``every`` updates at ``kept_from`` or
-        after, or ``keep`` says the update played a duel the engine stopped:
-        that checkpoint plays it again (``failed-duels.jsonl``).
+        unless it is one of the versions ``at`` names or, where it names
+        none, closes a run of ``every`` updates at ``kept_from`` or after.
 
-        A long run then keeps one checkpoint in ``every`` from ``kept_from``
-        on, and its latest, to go on from.  Nothing written before this
-        invocation began, at ``first``, is touched.
+        A long run then keeps those, and its latest, to go on from.  Nothing
+        written before this invocation began, at ``first``, is touched.  No
+        checkpoint is kept for a duel the engine stopped: its record plays
+        it again (``failed-duels.jsonl``).
         """
         previous = version - 1
-        if previous < first or keep:
+        if previous < first:
             return
-        if (every > 1 and (previous + 1) % every) or previous < kept_from:
+        if at is not None:
+            kept = previous in at
+        else:
+            kept = previous >= kept_from and (every <= 1 or (previous + 1) % every == 0)
+        if not kept:
             self.checkpoint(previous).unlink(missing_ok=True)
             # What is kept beside it, where the run keeps anything.
             for kind in KEPT_BESIDE:

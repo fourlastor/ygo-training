@@ -24,8 +24,9 @@
 # seat playing one of a champion's decks, the divergence from that champion's answers
 # (tools/deck_clusters.py distill-teachers), at every other the divergence from START's,
 # at DISTILL_WEIGHT times a transaction's weight; PPO's policy loss at POLICY_LOSS_WEIGHT,
-# none for distillation alone; a checkpoint every STEP. Stopped (the card's memory), it
-# goes on from its last checkpoint, TRIES times at most. A student of other widths than
+# none for distillation alone. It keeps the checkpoints the measure's means read and its
+# latest (`train --keep-checkpoints-at`), no others. Stopped (the card's memory), it goes
+# on from its last checkpoint, TRIES times at most. A student of other widths than
 # START's (WIDTHS, the train flags that name them, its start in RUNS/student.start, as
 # tools/widen_checkpoint.py makes one) is built at them; the teachers and START are each
 # read at their own. TRAIN_ARGS are further train flags, as `--frozen-play first`
@@ -39,10 +40,10 @@
 # decision of a deck without a champion is still held to START.
 #
 # measure. Into OUT, the other seat played by START at its first choice, the same deals
-# for every network: the student's mean of its last MEAN_KEPT checkpoints at each of
-# POINTS on the taught clusters' decks (BEFORE's suites, beside BEFORE's start and
-# champion); and on a deck of each other cluster (tools/deck_clusters.py others,
-# DRAWN_GAMES against each deck of the pool) by START, the student and the merge.
+# for every network: the student's mean of its last MEAN_KEPT checkpoints, STEP updates
+# apart, at each of POINTS on the taught clusters' decks (BEFORE's suites, beside
+# BEFORE's start and champion); and on a deck of each other cluster (tools/deck_clusters.py
+# others, DRAWN_GAMES against each deck of the pool) by START, the student and the merge.
 # MEASURE_AT_ONCE at a time, each with MEASURE_THREADS threads, its duels taken forward
 # by MEASURE_GROUPS groups (`evaluate-suite --pool-groups`; one, as ever, unless named).
 # A quarter of the games (experiments/2026-12-02-student-measure-budget.md): MEASURE_GAMES
@@ -163,8 +164,8 @@ for cluster in $TAUGHT; do
   fi
 done
 for point in $POINTS; do
-  if (((FIRST + point) % STEP)); then
-    echo "POINTS name checkpoints the run keeps, not $point" >&2
+  if ((point - (MEAN_KEPT - 1) * STEP <= FROM_POINT)); then
+    echo "The mean at $point reads checkpoints from before the student begins" >&2
     exit 1
   fi
 done
@@ -257,7 +258,7 @@ student() {
   arguments=(
     --device "$DEVICE" --workers "$WORKERS" --pool-threads "$THREADS"
     --run "$RUNS/student" --learner "$decks" --opponents "$THIRTEEN" --duels "$DUELS"
-    --eval-every 0 --keep-checkpoints "$STEP" --seed "$SEED" --ppo-epochs 1
+    --eval-every 0 --seed "$SEED" --ppo-epochs 1
     --pool-slots "$FAST_SLOTS" --rollout-estimates kept
     --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH" --inference-graphs 0 --pool-groups 2
     --self-play-duels "$DUELS" --self-play-weights "$RUNS/student.weights.json"
@@ -277,6 +278,14 @@ student() {
       return 1
     fi
   fi
+  # The checkpoints the means read, by the run's own updates.
+  local point back
+  arguments+=(--keep-checkpoints-at)
+  for point in $POINTS; do
+    for ((back = MEAN_KEPT - 1; back >= 0; back--)); do
+      arguments+=($((point - back * STEP - begun)))
+    done
+  done
   for ((try = 1; try <= TRIES; try++)); do
     if ! ls "$RUNS/student"/checkpoints/model-*.pt > /dev/null 2>&1; then
       "${python[@]}" -m ygo_training train "${arguments[@]}" --resume "$from" \

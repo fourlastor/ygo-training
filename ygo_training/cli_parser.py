@@ -454,6 +454,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--keep-checkpoints-at",
+        type=int,
+        nargs="+",
+        metavar="UPDATES",
+        help=(
+            "keep the checkpoints after these numbers of the run's own updates, and "
+            "the latest, in place of --keep-checkpoints: those a run is read at"
+        ),
+    )
+    parser.add_argument(
         "--stop-file",
         type=Path,
         help=(

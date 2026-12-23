@@ -688,7 +688,7 @@ def _train(tmp_path, run, *arguments):
     return [json.loads(row) for row in run.metrics_path.read_text().splitlines()]
 
 
-def test_a_duel_the_engine_stops_is_kept_with_the_run_and_so_is_its_checkpoint(
+def test_a_duel_the_engine_stops_is_kept_with_the_run_and_not_its_checkpoint(
     tmp_path, monkeypatch, capsys
 ):
     monkeypatch.setattr("ygo_training.__main__.PpoTrainer", _Trainer)
@@ -703,12 +703,33 @@ def test_a_duel_the_engine_stops_is_kept_with_the_run_and_so_is_its_checkpoint(
     ]
     assert kept == [{"version": 1, "played_with": str(run.checkpoint(0)), **report}]
     assert "update 1: the engine stopped duel 495 (a script failed)" in capsys.readouterr().err
-    # Thinned, the run keeps one checkpoint in ten and its latest, and the
-    # one the failed duel was played with.
-    assert sorted(path.name for path in run.checkpoint_dir.glob("*.pt")) == [
-        "model-00000.pt",
-        "model-00002.pt",
-    ]
+    # Thinned, the run keeps one checkpoint in ten and its latest: the failed
+    # duel is played again from its record, not from the network it was played with.
+    assert sorted(path.name for path in run.checkpoint_dir.glob("*.pt")) == ["model-00002.pt"]
+
+
+def test_a_run_keeps_the_checkpoints_after_the_updates_it_is_told(tmp_path, monkeypatch):
+    monkeypatch.setattr("ygo_training.__main__.PpoTrainer", _Trainer)
+    run = RunRepository(tmp_path / "run")
+
+    def kept(repository):
+        return sorted(int(path.stem[-5:]) for path in repository.checkpoint_dir.glob("*.pt"))
+
+    _train(tmp_path, run, "--updates", "5", "--keep-checkpoints-at", "1", "3")
+    assert kept(run) == [0, 2, 4]
+    # A run begun from another's checkpoint counts its own updates, and goes on counting them.
+    branch = RunRepository(tmp_path / "branch")
+    begun = ["--resume", str(run.checkpoint(4))]
+    _train(tmp_path, branch, *begun, "--updates", "3", "--keep-checkpoints-at", "2", "5")
+    assert kept(branch) == [6, 7]
+    _train(tmp_path, branch, "--continue", "--updates", "3", "--keep-checkpoints-at", "2", "5")
+    assert kept(branch) == [6, 7, 9, 10]
+    with pytest.raises(ValueError, match="does not go with"):
+        _train(
+            tmp_path,
+            RunRepository(tmp_path / "both"),
+            *["--updates", "1", "--keep-checkpoints-at", "1", "--keep-checkpoints", "4"],
+        )
 
 
 def test_a_run_goes_on_across_a_move_of_the_pins_only_when_told(tmp_path, monkeypatch):

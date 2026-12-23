@@ -11,8 +11,8 @@
 # before. The champions' measures (MEASURED) linked as the distillation reads them, into
 # BEFORE (many-teachers.sh, its before part).
 #
-# run. Each arm's student, UPDATES updates, a checkpoint every STEP, each going on from its
-# last checkpoint where it stops (experiments/commands/champions-distilled.sh).
+# run. Each arm's student, UPDATES updates, its checkpoints at POINTS kept, each going on
+# from its last checkpoint where it stops (experiments/commands/champions-distilled.sh).
 #
 # measure. Each arm's checkpoint at each of POINTS on the control's deals: the sixteen decks'
 # suites (BEFORE), and the control's sixteen decks of the rest, their suites and the start's
@@ -28,7 +28,6 @@ PARTS=${PARTS:-before run measure report}
 ARMS=${ARMS:-first drawn}
 UPDATES=${UPDATES:-512}
 POINTS=${POINTS:-256 512}
-STEP=${STEP:-16}
 THREADS=${THREADS:-8}
 DEVICE=${DEVICE:-cuda}
 DUELS=${DUELS:-520}
@@ -69,7 +68,7 @@ fi
 student() {
   env PARTS=distill DISTILL_PARTS="$2" TEACHERS_FILE="$TEACHERS_FILE" RUNS="$SINGLE" \
     MEASURED="$MEASURED" BEFORE="$BEFORE" STUDENT_RUNS="$RUNS/$1" STUDENT_OUT="$OUT/$1" \
-    UPDATES="$UPDATES" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
+    UPDATES="$UPDATES" POINTS="$POINTS" STUDENT_THREADS="$THREADS" \
     DUELS="$DUELS" MEASURE_AT_ONCE="$MEASURE_AT_ONCE" TRAIN_ARGS="--frozen-play $1" \
     DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/many-teachers.sh"
 }

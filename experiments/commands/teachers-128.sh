@@ -18,7 +18,7 @@
 # BEFORE (experiments/commands/many-teachers.sh, its before part).
 #
 # run. The students in ARMS, at once, each with THREADS threads for its duels: UPDATES
-# updates, a checkpoint kept every STEP. Each goes on from its last checkpoint where it
+# updates, its checkpoints at POINTS kept. Each goes on from its last checkpoint where it
 # stops (experiments/commands/champions-distilled.sh).
 #
 # measure. Each student measured at POINTS on the 128 decks' suites and on a deck of each
@@ -36,7 +36,6 @@ FINGERPRINT=${FINGERPRINT:-931b8905226fd4de697d05cb1c365445f07fe051b065d11bb9347
 ARMS=${ARMS:-standard wide}
 UPDATES=${UPDATES:-4096}
 POINTS=${POINTS:-2048 4096}
-STEP=${STEP:-16}
 THREADS=${THREADS:-8}
 SINGLE=${SINGLE:-runs/cluster-champions}
 MEASURED=${MEASURED:-analysis/many-teachers/champions}
@@ -66,7 +65,7 @@ student() {
   [ "$arm" != wide ] || widths=$WIDE_WIDTHS
   env PARTS=distill DISTILL_PARTS="$parts" TEACHERS_FILE="$TEACHERS_FILE" RUNS="$SINGLE" \
     MEASURED="$MEASURED" BEFORE="$BEFORE" STUDENT_RUNS="$RUNS/$arm" STUDENT_OUT="$OUT/$arm" \
-    UPDATES="$UPDATES" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
+    UPDATES="$UPDATES" POINTS="$POINTS" STUDENT_THREADS="$THREADS" \
     WIDTHS="$widths" START="$START" DEVICE="$DEVICE" PYTHON="$PYTHON" \
     bash "$here/many-teachers.sh"
 }

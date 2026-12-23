@@ -126,3 +126,6 @@ past it gives a fifth of a point for a much longer training.
 
 Its rest of the pool, 0.35 points under `37m-record`'s and not told apart, is the one reading
 that went the other way. It rests on sixteen decks.
+
+From 2026-12-23 the CUDA machine keeps `95m`'s checkpoints after 2,048 and 4,096 updates and its
+means alone: those between, which nothing read, were deleted.

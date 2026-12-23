@@ -602,7 +602,8 @@ An error that is not the engine's, in the messages read, still stops it.
 
 - **A run keeps each in `failed-duels.jsonl`** beside `metrics.jsonl`, one
   line a duel: the update (`version`) and the checkpoint its games were
-  played with (`played_with`, which thinning then keeps); the game as the
+  played with (`played_with`, kept only where the run keeps it for itself:
+  the record below plays the duel again without it); the game as the
   update dealt it (`episode_index`, `seed` its deal, `learner`, `opponent`,
   `learner_player`, `other`) and the update's `rollout_seed`, which draw the
   network's answers again; the `setup` it was submitted as; what the engine
@@ -681,6 +682,13 @@ the `N` of `--eval-every` and the checkpoints kept are those evaluated.
 `VERSION` on: before it the run keeps only its latest, to go on from. A
 champion so keeps only what its mean of its last checkpoints reads
 (`experiments/commands/cluster-champions.sh`, `KEEP_FROM`).
+`--keep-checkpoints-at UPDATES...` keeps, in their place, the checkpoints
+after those numbers of the run's own updates and the latest: those the run
+is read at. A student of many champions so keeps its points alone
+(`experiments/commands/champions-distilled.sh`). Until 2026-12-23 it kept
+one in 16, and every run kept one more for each duel the engine stopped,
+which that duel's record plays again without: 262 GB for 8,192 updates at
+37M, 630 checkpoints of which the measure read two.
 
 ## `evaluate-suite`
 

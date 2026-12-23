@@ -32,9 +32,9 @@
 # BEFORE (experiments/commands/many-teachers.sh, its before part).
 #
 # run. The students of ARMS, at once, each with THREADS threads for its duels: UPDATES
-# updates of DUELS duels, IN_FLIGHT of them in flight, a checkpoint kept every STEP, to
-# LAST at most in this job (a job of the queue is a part of it), each going on from its
-# last checkpoint (experiments/commands/champions-distilled.sh).
+# updates of DUELS duels, IN_FLIGHT of them in flight, the checkpoints at POINTS kept and
+# the latest, to LAST at most in this job (a job of the queue is a part of it), each going
+# on from its last checkpoint (experiments/commands/champions-distilled.sh).
 #
 # With FROM naming the RUNS of students before, each student of ARMS goes on from where its
 # namesake there stood after FROM_POINT updates, its checkpoint and optimizer's state, its
@@ -63,7 +63,6 @@ ARMS=${ARMS:-16m}
 UPDATES=${UPDATES:-4096}
 LAST=${LAST:-$UPDATES}
 POINTS=${POINTS:-2048 4096}
-STEP=${STEP:-16}
 DUELS=${DUELS:-520}
 IN_FLIGHT=${IN_FLIGHT:-$((2 * DUELS))}
 THREADS=${THREADS:-8}
@@ -143,7 +142,7 @@ student() {
   arm "$1"
   env PARTS=distill DISTILL_PARTS="$2" TEACHERS_FILE="$TEACHERS_FILE" RUNS="$SINGLE" \
     MEASURED="$MEASURED" BEFORE="$BEFORE" STUDENT_RUNS="$RUNS/$1" STUDENT_OUT="$OUT/$1" \
-    UPDATES="$LAST" POINTS="$POINTS" STEP="$STEP" STUDENT_THREADS="$THREADS" \
+    UPDATES="$LAST" POINTS="$POINTS" STUDENT_THREADS="$THREADS" \
     DUELS="$DUELS" IN_FLIGHT="$IN_FLIGHT" MEASURE_AT_ONCE="$MEASURE_AT_ONCE" \
     MEASURE_THREADS="$MEASURE_THREADS" MEASURE_GROUPS="$MEASURE_GROUPS" WIDTHS="$widths" \
     MEASURE_GAMES="$MEASURE_GAMES" REST_PER_CLUSTER="$REST_PER_CLUSTER" \
