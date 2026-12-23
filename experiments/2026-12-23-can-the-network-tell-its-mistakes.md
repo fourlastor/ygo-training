@@ -10,7 +10,8 @@ measurement: no player is trained.
 large mistakes from the rule; nearly half of what they cost lies in what the same network would do next,
 most of it in the same turn. Asked after: the search's answers pay against other networks opposite as
 well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots; and
-persons punished batch seven's mistakes about as hard as it would itself)
+persons punished batch seven's mistakes about as hard as it would itself. A person's duels from both
+plays are being read)
 
 The question: at the moment a network makes a large mistake, does what it works from hold what tells
 that decision from the many where the same answer is right? If it does, the policy does not use what
@@ -452,6 +453,25 @@ what the network's value says of it two turns on.
   games to say.
 - It says what the mistakes cost against persons. What the better answer would have gained against them
   no recorded game shows.
+
+### Asked after: does the better answer hold against a person?
+
+Being read. What no recorded game shows, a person can: seated across from the network in duels under
+way, from right after its own play or right after the search's, and not told which. The person plays a
+Blackwing list, a deck they know, against the network the games were searched with. Of the positions
+judged 40 points or more apart that left something to play, twenty where the real cards turn a loss
+into a win were taken, judged again in 64 fresh worlds: ten are handed out after its own play, where it
+wins 27% of those worlds against itself, and ten after the search's, 74%. Three more are practice.
+
+Fixed on 2026-12-23 before the first of the twenty is played, the three of practice won by the person:
+
+- *By who wins:* the network's share from the search's play less its share from its own, +47 ± 18 points
+  if the search is right about this person, 0 if the play does not matter.
+- *By how the duels stand two turns on,* as in the persons' games above, for a person who wins nearly
+  all whatever the play: what the network's value says of them from the search's play less from its
+  own, as a share of the same difference in its own play-outs from those positions. A duel over by then
+  counts as it ended. *It holds:* two standard errors over nothing. *It does not:* under half, and two
+  standard errors under the whole. *Otherwise* not told.
 
 ## What it says
 
