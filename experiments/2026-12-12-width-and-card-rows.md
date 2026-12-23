@@ -186,7 +186,11 @@ same deals, in points of winning chance, ± the games' standard error
   runs; at most 1.2 GB of the card allocated a run, against 0.8 for seed B's (the queue's
   expandable segments keep a run's cache near it: the probe's own, without them, held
   2.7 GB at its first update). A ring of four is bound by its passes: some 220 to 330
-  updates of the learner an hour, its 16,000 in two to three days of the card.
+  updates of the learner an hour, its 16,000 in two to three days of the card. The probe ran
+  beside a ring at work. In the search imitation at 16M
+  ([2026-12-22](2026-12-22-search-imitation-16m.md)), two students at once and nothing else on the
+  card, a pass took 5.3 seconds against the 7M students' 4.7: a 16M ring is to be timed again,
+  alone, before these hours are weighed.
 - **`rows`** runs at seed B's pace, some 850 updates an hour alone, under a day.
 - **Two rings at once.** `16m` and `rows` together, through one MPS server, the second
   begun three minutes after the first, so that their first updates, which ready each

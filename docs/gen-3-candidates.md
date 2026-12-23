@@ -126,10 +126,14 @@ smaller effect needs runs of more seeds.
      a row each (15), the two widened together, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
      Its 16M cells still held on 2026-12-16: their cost, and the attention block's shape,
      which changes what a wider network would widen.
-   - **On the search's games first** (agreed on 2026-12-22): two students of 16M taught the
-     searched games the 7M students were taught, whether room is what keeps the search's
-     corrections from new games (6, [its record](../experiments/2026-12-22-search-imitation-16m.md)).
-     More there brings the 16M run from nothing back for a decision.
+   - **On the search's games first** (agreed on 2026-12-22; read on 2026-12-23: room is not what
+     keeps the search's corrections from new games): two students of 16M taught the searched games
+     the 7M students were taught (6, [its record](../experiments/2026-12-22-search-imitation-16m.md)).
+     The corrections carry to new games as little as at 7M (+0.15 ± 0.91 points more), so the 16M
+     run from nothing is not brought back by it and stays held. Beside, each imitates its teacher
+     more closely than its 7M twin, 0.7 to 0.8 ± 0.2 points at play. A pass took a tenth longer
+     than at 7M, two students at once, where the probe behind the two to three days had three
+     times: a 16M ring is to be timed again, alone, before its hours are weighed.
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -489,12 +493,17 @@ smaller effect needs runs of more seeds.
      0.04 of the lead stands, the mark 0.8. The labels were fair, and a search that teaches need
      not deal its worlds from the lists that fit. What kept its corrections from new games is
      something else ([its record](../experiments/2026-12-22-leads-without-the-list.md)).
-   - **The same searched games taught at 16M (agreed on 2026-12-22).** What is left to hold the
-     corrections off is the network's room and the number and variety of the games: 20,000 for
-     some 376,000 ordered pairings of the 613 lists. Two students twice as wide, corrected and
-     uncorrected, taught as the 7M students were; the mark what the corrections teach at 16M less
-     what they teach at 7M, at the large mistakes of two thousand games held out
-     ([its record](../experiments/2026-12-22-search-imitation-16m.md)).
+   - **The same searched games taught at 16M (agreed on 2026-12-22; read on 2026-12-23: the games
+     are the limit, not the room).** What was left to hold the corrections off was the network's
+     room and the number and variety of the games: 20,000 for some 376,000 ordered pairings of the
+     613 lists. Two students twice as wide, corrected and uncorrected, taught as the 7M students
+     were ([its record](../experiments/2026-12-22-search-imitation-16m.md)). At the large mistakes
+     of the games taught the corrections move the first choice +10.65 ± 0.94 points at 16M against
+     +6.51 ± 0.82 at 7M; at those of two thousand games held out +1.56 ± 0.67 against +1.42 ± 0.72,
+     not told apart. Decks with many lists alike, so with more of the taught play, keep no more of
+     them in new games. With the labels, the trunk, the passes and now the width read, what is
+     left of this way of teaching the search's answers is more games; whether PPO on one deck
+     teaches them is read in the champions from nothing (31).
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the

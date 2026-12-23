@@ -1,13 +1,13 @@
 # The search imitation at 16M: the same searched games, a network twice as wide
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed and agreed:** 2026-12-22, once [the search's leads](2026-12-22-leads-without-the-list.md)
 were found to hold without the other player's list: the labels were fair, so something else kept
 the corrections from new games.
 
-**Last updated:** 2026-12-22 (designed, built and tried at tiny scale; its readings fixed before
-it runs)
+**Last updated:** 2026-12-23 (read: in new games not told apart from 7M; in the games taught the
+wider network keeps more of the corrections)
 
 The question: taught the same searched games as many times, does a network twice as wide carry
 more of the search's corrections to games it never saw than the 7M network did?
@@ -116,3 +116,82 @@ PPO, where the wider network would also choose what it plays.
   16M costs some three times as much, so some 22 seconds an update and 8 hours.
 - The gate and the measures: 26 networks asked over four sets of games where the 7M's asked 16 over
   three, then each student measured, some two hours.
+
+## Read (2026-12-23)
+
+The second held-out thousand, the two students, the gate and their measures ran on the CUDA
+machine at 47ec3d5b. The teacher asked again gave the search's first choice at every decision of
+the four sets of games. The readings: `analysis/gen-3/search-taught/fresh-16m/gate/new.txt` (the
+two held-out thousands together), `gate/taught.txt` (chunks 0 and 19), each set's own `told.txt`,
+`gate/pass-activate.txt` and `gate/by-likeness.txt` (`scripts/by_likeness_16m.py`), and at play
+`fresh-16m/students-play.txt`.
+
+1. **The mark: not told apart in new games.** At the 1,342 large mistakes of the two held-out
+   sets, at 32 passes, `searched` takes the search's answer first more often than `replayed` by
+   +1.56 ± 0.67 points at 16M and +1.42 ± 0.72 at 7M: +0.15 ± 0.91 more at 16M. The most that
+   twice the width could still add is 2.0 points. From the fourth pass to the sixteenth the course
+   leans the other way, no point of it told apart. The second thousand games also bring the 7M
+   pair's own figure down, from +2.22 ± 0.99 on the first alone.
+2. **The games taught: more at 16M.** At the 1,352 large mistakes of chunks 0 and 19, +10.65 ±
+   0.94 at 16M against +6.51 ± 0.82: +4.14 ± 1.09, 3.8 standard errors, growing from the fourth
+   pass on.
+
+   | `searched` less `replayed`, the search's answer first, points | 1 pass | 2 | 4 | 8 | 16 | 32 |
+   |---|---|---|---|---|---|---|
+   | New games, 16M | −0.52 ± 0.55 | +0.60 ± 0.64 | +0.30 ± 0.63 | −0.30 ± 0.65 | +0.60 ± 0.65 | +1.56 ± 0.67 |
+   | New games, 7M | −0.37 ± 0.53 | +0.07 ± 0.63 | +1.49 ± 0.70 | +1.27 ± 0.72 | +2.09 ± 0.69 | +1.42 ± 0.72 |
+   | New games, 16M less 7M | −0.15 ± 0.81 | +0.52 ± 0.83 | −1.19 ± 0.95 | −1.56 ± 0.90 | −1.49 ± 0.93 | **+0.15 ± 0.91** |
+   | Games taught, 16M | +0.52 ± 0.59 | +1.78 ± 0.61 | +3.11 ± 0.71 | +3.77 ± 0.75 | +6.51 ± 0.78 | +10.65 ± 0.94 |
+   | Games taught, 7M | +1.11 ± 0.59 | +1.85 ± 0.59 | +1.41 ± 0.65 | +2.59 ± 0.65 | +3.11 ± 0.72 | +6.51 ± 0.82 |
+   | Games taught, 16M less 7M | −0.59 ± 0.80 | −0.07 ± 0.81 | +1.70 ± 0.92 | +1.18 ± 0.92 | +3.40 ± 0.96 | **+4.14 ± 1.09** |
+
+3. **What the two say together: the wider network has the lessons by heart.** By the reading
+   fixed before it ran, the number and the variety of the games are the limit, which neither
+   width nor passes answer. New games keep a fifth of what the corrections teach in the games
+   taught at 7M and a seventh at 16M.
+4. **The gate, beside: passed at neither width.** `searched` over `replayed` on the two sets
+   together by 2.3 standard errors at 16M and 2.0 at 7M, of the three asked; at the decisions the
+   search kept, another first choice than the teacher's +0.33 ± 0.07 and +0.38 ± 0.07 points more
+   often, within the limit.
+5. **Beside, without a mark.**
+   - *The chance of the search's answer.* In new games +1.87 ± 0.29 points at 16M and +2.14 ±
+     0.27 at 7M (−0.27 ± 0.34 more at 16M); in the games taught +9.93 ± 0.36 and +6.24 ± 0.30
+     (+3.70 ± 0.35). On the first held-out thousand the search's answer is under 0.1% at 4.1% of
+     the large mistakes for `searched` and 14.6% for `replayed`, at 7M 4.4% and 14.1%; the chain
+     windows answered at 99.9% or more are 21.2% and 31.1%, at 7M 19.1% and 29.7%. Twice the
+     width softens the distribution as much and moves the choice as little.
+   - *The wider network imitates its teacher more closely.* `replayed` leaves the teacher's first
+     choice at 5.85 ± 0.11% of the held-out decisions the search kept, at 7M 6.19 ± 0.11%
+     (−0.33 ± 0.07).
+   - *At play* the same: less its 7M twin, the seven suites alike at the first choice,
+     `replayed` +0.71 ± 0.22 points and `searched` +0.79 ± 0.23; drawn, the four suites alike,
+     +1.44 ± 0.38 and +1.97 ± 0.37. Both stay under the teacher, a 7M network (−1.40 ± 0.23 and
+     −1.62 ± 0.23). At 16M `searched` less `replayed` is −0.21 ± 0.22 at the first choice and
+     −1.55 ± 0.35 drawn, as at 7M: the corrections win no games.
+   - *Decks alike carry a correction no further.* In new games, the third of the mistakes where
+     the most lists are like the seat's own (56 to 109 of the 613) less the third where the
+     fewest are (1 to 25): −0.41 ± 1.67 points at 16M, +1.82 ± 1.90 at 7M. A rough reading, but a
+     deck with several times the taught play of decks like it is not seen to keep more of its
+     corrections in new games, so that more games of the same kind are not shown to be the
+     answer either.
+6. **What it cost.** The held-out thousand 2.7 hours, the students 4.5 at 12.6 seconds an update,
+   the gate and the measures 1.3. A pass at 16M took 5.3 seconds against 4.7 at 7M, two students
+   at once, not the three times expected from the width record's probe, which was taken beside a
+   ring at work. What a ring of 16M costs is to be timed again, alone, before its hours are
+   weighed.
+
+## Conclusion
+
+Twice the width is not seen to carry the search's corrections further into new games: it learns
+the games taught better, 11 of a hundred large mistakes against 7, and new games no better, under 2
+at either width, with 2 more at most. By the readings fixed before it ran the games are the limit,
+not the network's room, and the 16M network from nothing is not brought back; it stays held. What
+twice the width does give is a closer imitation of the teacher, 0.7 points at play, as gen 2's
+wider students kept more of their champions.
+
+With the labels fair ([2026-12-22](2026-12-22-leads-without-the-list.md)), the trunk and the
+passes read ([2026-12-21](2026-12-21-search-imitation-from-nothing.md)) and the width read here,
+what is left is the games themselves: from 20,000 of them a correction is learned as that
+position's answer far more than as a rule for others. Whether PPO on one deck teaches such answers
+where these lessons did not is what the champions from nothing read
+([2026-12-22](2026-12-22-champion-from-nothing.md), what the search still finds in them).

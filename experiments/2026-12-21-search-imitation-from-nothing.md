@@ -219,4 +219,6 @@ mistakes past where PPO alone does. The labels were fair: the leads hold where t
 know the other player's list, 0.96 ± 0.04 of them
 ([2026-12-22](2026-12-22-leads-without-the-list.md)). What is left to hold the corrections off is
 the network's room, or the number and variety of the games: the same games taught to a network
-twice as wide tell the first ([2026-12-22](2026-12-22-search-imitation-16m.md), agreed).
+twice as wide tell the first ([2026-12-22](2026-12-22-search-imitation-16m.md)). Read on
+2026-12-23: the wider network keeps more of the corrections in the games taught and no more in
+new ones, so the games are the limit.
