@@ -107,7 +107,13 @@ smaller effect needs runs of more seeds.
      ([its record](../experiments/2026-12-21-attention-with-sighted-critic.md)): `taken` and
      `taken-sighted` from seed B's network to 16,000, `taken-sighted` on the development machine
      and `taken` on the CUDA machine; the critic built for a ring and for duels in flight, which
-     the recipe has, at 2.37 times `taken`'s time an update.
+     the recipe has.
+   - **Read with it on 2026-12-23: not told apart; neither is taken.** `taken-sighted` less
+     `taken` at 16,000 updates +0.75 ± 0.75 points, each suite alike with the spread of runs; it
+     led at 1,000 and 2,000 and no longer at 4,000. The critic explains 0.038 more of the duels'
+     results than its network's own head, what the offline cap predicted, and the network plays
+     no better for it, at 1.65 times a plain arm's time an update. `taken` less the entropy arm,
+     −0.16 ± 0.75: the changes gen 3 takes cost nothing at play together.
    - **Read** as a student taught from the record, beside `16m-record`.
 2. **Width.**
    - `16m` kept 0.79 of the 256 champions' gains at 4,096 updates.
@@ -153,7 +159,8 @@ smaller effect needs runs of more seeds.
        the worlds its search plays.
    - **Against:** heads beside the policy have not paid here.
      - A head of how cards work: +0.3 ± 0.2 ([2026-09-08](../experiments/2026-09-08-engine-transition-prediction.md)).
-     - A critic that sees the hidden cards: +0.1 ± 0.2 ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)).
+     - A critic that sees the hidden cards: +0.1 ± 0.2 ([2026-10-22](../experiments/2026-10-22-privileged-critic.md)),
+       and with the cards attending +0.75 ± 0.75, not told apart ([2026-12-21](../experiments/2026-12-21-attention-with-sighted-critic.md)).
    - **Read** as a student taught from the record. Its targets come from the duel, as the
      sighted critic's view does (`whole`).
    - **Agreed from nothing on 2026-12-17** with 4: a head of the other player's hidden cards
@@ -1600,6 +1607,8 @@ recipe settles (agreed on 2026-12-12). It was read from nothing before the searc
   ([the value's cap](../experiments/2026-12-15-value-cap-offline.md), 2026-12-16), the hidden
   cards add nothing to one mean on little data, where that critic stood, and 0.044 of r² to
   two layers of attention at 300,000 duels: its reading was its shape's and its data's.
-  Noted on 2026-12-20 as an arm with attention (1).
+  With attention, from nothing on gen 3's recipe: +0.75 ± 0.75 at 16,000 updates, not told
+  apart ([2026-12-21](../experiments/2026-12-21-attention-with-sighted-critic.md), read on
+  2026-12-23; 1).
 - **The search as a teacher:** not one, by its gate
   ([2026-11-30](../experiments/2026-11-30-search-teacher-gate.md)).

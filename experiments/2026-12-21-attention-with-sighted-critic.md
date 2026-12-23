@@ -1,12 +1,13 @@
 # Attention with the critic that sees the hidden cards, beside the changes gen 3 takes
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed and agreed:** 2026-12-21; once its cost was read, `taken-sighted` on the development
 machine and `taken` on the CUDA machine. Noted in gen 3's candidates on 2026-12-20 (item 1), where it waited for
 [the search-taught start](2026-12-19-search-taught-start.md), read on 2026-12-21: it does not pay.
 
-**Last updated:** 2026-12-21 (agreed; the critic built for a ring and duels in flight, tried; its
+**Last updated:** 2026-12-23 (read: not told apart at 16,000 updates, neither is taken);
+2026-12-21 (agreed; the critic built for a ring and duels in flight, tried; its
 cost read on the card, 2.37 times `taken`'s an update; run as designed, an arm on each machine)
 
 The question: on gen 3's recipe with the changes it takes (the kept view, a row each, an
@@ -120,5 +121,66 @@ Whatever its verdict, `taken` is the run of the changes gen 3 takes together.
 - `taken`: as the entropy arm, some 20 hours of the CUDA machine's card, more by the kept view's
   packing; its measures some hours more.
 - `taken-sighted`: read before it ran, 2.37 times `taken`'s time an update on the development
-  machine, some 46 hours for its 4,000 updates a run; attention alone took 1.45 times the entropy
+  machine, some 46 hours for its 4,000 updates a run (it took 34.5, reading 5); attention alone took 1.45 times the entropy
   arm's time an update on the CUDA machine, its 4,000 updates a run in 28.4 hours.
+
+## Read (2026-12-23)
+
+`taken` made its 4,000 updates a run on the CUDA machine and `taken-sighted` its own on the
+development machine, both at e715b1cd, each measured where it ran.
+
+1. **The verdict: not told apart.** At 16,000 updates `taken-sighted` stands +0.75 ± 0.75 points
+   from `taken`, each suite alike with the spread of runs. Pairing by pairing on the same deals, in
+   points of winning chance, ± the games' standard error alone:
+
+   | Updates | Pilots | Batch seven | Student | Champions | Lists | Each suite alike |
+   |---|---|---|---|---|---|---|
+   | 500 | +0.35 ± 0.76 | +0.58 ± 0.70 | −0.32 ± 0.67 | +0.51 ± 0.68 | +1.08 ± 0.51 | +0.44 ± 0.30 |
+   | 1,000 | +0.13 ± 0.78 | +1.75 ± 0.72 | +3.33 ± 0.75 | +3.07 ± 0.73 | +1.41 ± 0.52 | +1.94 ± 0.32 |
+   | 2,000 | +1.17 ± 0.72 | +1.06 ± 0.72 | +2.08 ± 0.71 | +2.14 ± 0.71 | +0.79 ± 0.54 | +1.45 ± 0.31 |
+   | 4,000 | −0.93 ± 0.77 | −1.64 ± 0.75 | +0.37 ± 0.67 | −0.32 ± 0.69 | +0.35 ± 0.53 | −0.44 ± 0.31 |
+   | 8,000 | −0.87 ± 0.77 | +0.58 ± 0.72 | +0.93 ± 0.76 | +0.43 ± 0.73 | +0.02 ± 0.52 | +0.22 ± 0.32 |
+   | 16,000 | +0.95 ± 0.72 | +0.48 ± 0.78 | +0.74 ± 0.78 | +0.52 ± 0.80 | +1.07 ± 0.51 | +0.75 ± 0.33 |
+
+   It led at 1,000 and 2,000 updates, by 2.6 and 1.9 times the error of one run against one, and no
+   longer at 4,000. A gain of some two points at 16,000 is not ruled out; one is not seen.
+2. **The changes gen 3 takes together: they cost nothing at play and are not seen to gain.** `taken`
+   less the entropy arm stands +0.19, −0.40, −0.31, +0.04, +0.16 and **−0.16** ± 0.75 points at 500
+   to 16,000 updates, never told apart. At 16,000 `taken` wins 61.8% ± 1.3 against the pilots, 45.3%
+   ± 1.2 against batch seven, 41.6% ± 1.2 against gen 2's student, 41.1% ± 1.1 against its champions
+   and 62.6% ± 0.5 on the lists. `taken-sighted`: 62.7%, 45.8%, 42.3%, 41.7% and 63.7%. Both reached
+   the pilots by 2,000 updates and passed them by 4,000; neither has reached batch seven.
+3. **The value in training: the critic explains what the offline cap said it would.** The share of the
+   duels' results explained in an update's games, the four runs' mean:
+
+   | The learner's updates | Entropy arm | `taken` | `taken-sighted`, its own head | Its critic |
+   |---|---|---|---|---|
+   | to 500 | 0.269 | 0.269 | 0.256 | 0.297 |
+   | 500 to 1,000 | 0.306 | 0.305 | 0.295 | 0.332 |
+   | 1,000 to 2,000 | 0.311 | 0.310 | 0.301 | 0.332 |
+   | 2,000 to 4,000 | 0.319 | 0.317 | 0.303 | 0.333 |
+   | 4,000 to 8,000 | 0.322 | 0.321 | 0.311 | 0.341 |
+   | 8,000 to 16,000 | 0.326 | 0.326 | 0.314 | 0.352 |
+
+   Over the last 8,000 updates the critic stands 0.038 over its own network's head, where some 0.04
+   was predicted, and 0.026 over `taken`'s. Its own head stands 0.012 under `taken`'s, each on its
+   own network's games.
+4. **Drawn, without a verdict:** −0.85, −0.96 and −0.76 ± 0.79 points at 4,000, 8,000 and 16,000,
+   each suite alike with the spread of runs: the other way from the first choice, and no more told
+   apart.
+5. **What it costs.** An update of `taken-sighted` took 31.0 seconds a run over its whole length, 34.5
+   hours for its 4,000, some 460 updates of the learner an hour; a plain arm on the same machine
+   (`rows`) 18.8 seconds, so 1.65 times; `taken` on the CUDA machine 17.8. The trial's 2.37 times and
+   46 hours, over the first 30 updates of a run from nothing, were too high. At its peak a run took
+   1.86 GB of the card against 0.79.
+
+## Conclusion
+
+Neither is taken: not told apart from the run without them at 16,000 updates, at 1.65 times the time
+an update. The critic does what it was built for: seeing the hidden cards, it explains 0.04 more of
+the duels' results than the network's own value. The network taught with it does not play better for
+it, as attention's better value did not show at play either
+([2026-12-16](2026-12-16-attention-from-nothing.md)). So at this many duels, over 613 lists, what
+the network knows of who is winning is not seen to be what holds its play back. The critic stays
+built for rings and duels in flight (`train --critic`), the attention block as it is (format 19), and
+gen 3 goes on with the changes `taken` carries.
