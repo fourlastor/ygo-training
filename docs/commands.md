@@ -3430,13 +3430,15 @@ at both ends, and the other seat, a stronger network playing the deck and
 the network read playing the lists. A network made on another machine is
 read from `BROUGHT` (`NAME-POINT.pt`); one that is in neither place is
 named at the end, and the part fails once all else is measured. `search`
-searches the champions at their end and the network of every list at
-`SEARCHED_TAKEN` (its 16,000th update and its 4,000th), each playing the
+searches the champions at each point of `SEARCHED` (their end alone where
+it is not given) and the network of every list at `SEARCHED_TAKEN` (its
+16,000th update and its 4,000th), each playing the
 deck on the measure's own deals, one game against each list
 (`tools/network_search.py --screen`), an hour or so a network; `ask` then
 asks every other network at each decision searched what it would play
-there (`tools/every_answer.py mistakes`), which tells whose mistakes the
-search mends; a game that is another duel in one network's seat, its
+there (`tools/every_answer.py mistakes`, `AT_ONCE` searches at a time), a
+champion at each point it has come to (`ASKED_AT`), which tells whose
+mistakes the search mends; a game that is another duel in one network's seat, its
 pilot placing a card elsewhere, is left out for all of them, and how many
 is said. `report` (`tools/champion_from_nothing_report.py`) takes the
 readings fixed before the runs and those told beside them without a mark;

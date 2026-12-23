@@ -249,6 +249,38 @@ on them, follow.
     on, the recipe's at 32,000 updates with the deck, against batch seven and gen 2's student, the
     two of the three that it is not.
 
+**The same champions searched further on.** Agreed on 2026-12-23, once the common deck's first
+champion was searched at 4,000 updates and before the rare deck's was: each is searched again at
+8,000 updates and at 16,000, as reading 8 searches it, on the same deals, once it is measured there.
+The first search left as much in the champion as in `taken` at its end (+16.6 ± 2.0 points against
++17.5 ± 1.9; judged, 21.3 ± 1.2 a game against 19.9 ± 1.1; 0.75 large mistakes a game each), where
+the champion won 3.6 ± 2.3 points less at its first choice; at the large mistakes of either the other
+makes the same one 68% to 69% of the time, as other networks of every list do (65% to 70%). What is
+asked is whether that lasts once a champion is the stronger of the two. To go by, the recipe's
+network left 10.3 points less for 14.0 more won at its first choice, from 2,000 to 32,000 updates,
+and the rare deck's champion stands 13.8 ± 1.4 over `taken`'s end at 4,000 already:
+
+- *about as much less as that:* its duels made it stronger, as more duels of every list would have;
+- *as much as in `taken`:* the mistakes stand in a far better player, and playing one deck does not
+  mend them;
+- *far less:* one deck's duels teach the answers the search finds.
+
+Each search is asked of the same champion at its other points too: whether it still makes, further
+on, the large mistakes it made at 4,000.
+
+13. **Which deck leaves the search more to find.** Supposed on 2026-12-23, before the rare deck was
+    searched: the Heralds are the simpler to play, and the search finds less with them, whoever plays
+    them. Told: the rare deck's gain, lead judged and large mistakes a game less the common deck's,
+    with the decisions searched a game and the lead judged a hundred of them, as a deck can leave less
+    because its duels ask less often or because its answers are easier. The two champions are the pair
+    to go by: at 4,000 updates each has held its deck in as many seats, 2.10 and 2.21 million, where
+    `taken` has held an X-Saber deck in 2.52 million and a Herald deck in 0.05, and what the search
+    finds in `taken` with the Heralds is also what it has not had the duels to learn. What their
+    training tells already points both ways: a duel with the Heralds asks 124 decisions of its two
+    seats at 4,000 updates and one with the X-Sabers 158, but the difference is at the chain windows
+    (33 and 69), the Main and the Battle Phase asking as much (64 and 60), and in the Main Phase the
+    Heralds' champion is the less sure of its answer (an entropy of 0.91 against 0.79).
+
 ## What it decides
 
 - **Champions pay:** gen 3 goes by champions. Its levers are read on them, attention first, with as
@@ -290,4 +322,5 @@ A deck's first champion is searched as soon as it is measured, with `taken` at i
 champion and `taken` at 4,000 once all else is made.
 
 The first champions gone on, by their own first 4,000 updates: from 4,000 to 16,000 some 13.2 hours of
-the CUDA machine for the X-Sabers and 11.7 of the development machine for the Heralds.
+the CUDA machine for the X-Sabers and 11.7 of the development machine for the Heralds. Their two
+further searches, some two hours of each machine with the others asked at them.

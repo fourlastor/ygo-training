@@ -1482,7 +1482,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       end, and what the search still finds in a champion: as much as in the network of every list,
       and the mistakes they share do not come of learning many decks at once. Each deck's first
       champion goes on to 16,000 updates, that network's own length, before a second is made
-      (agreed on 2026-12-23): whether it goes past that network or levels off with it.
+      (agreed on 2026-12-23): whether it goes past that network or levels off with it. It is
+      searched again at 8,000 and at 16,000, and the two decks' searches are read side by side.
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says

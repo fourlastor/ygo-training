@@ -53,12 +53,17 @@ Told beside them without a mark, noted before any champion was made:
    measures): what it wins at its first choice and searched, the lead of the answers the search
    took, judged in fresh worlds, and its large mistakes, those judged LARGE points or more behind.
    And whose mistakes they are (tools/every_answer.py mistakes, `asked.json` beside): at the large
-   mistakes of one, how often another network plays the same answer, the search's or a third.
+   mistakes of one, how often another network plays the same answer, the search's or a third. The
+   first champions at LONGER too, beside the same champion at END (added on 2026-12-23, the common
+   deck's searched at END and the rare one's not yet).
 9. The common deck and the rare one: the rare deck's gain less the common deck's.
 10. Whether it is still rising at END: its gain at each doubling of its updates, beside `taken`'s.
 11. Whether two seeds learn the same play: how often the two champions of a deck make the same first
    choice at the decisions of `taken`'s search (`asked.json`), all of them and its large mistakes,
    beside a champion and `taken`. Noted on 2026-12-23, before a champion was measured.
+13. Which deck leaves the search more to find, whoever plays it: what 8 tells, the rare deck's less
+   the common one's, for `taken` and for the champions, with the decisions searched a game and the
+   lead judged a hundred of them. Noted on 2026-12-23, before the rare deck was searched.
 
 And one with a mark, fixed on 2026-12-23 before a champion went on past END:
 
@@ -76,6 +81,7 @@ import argparse
 import itertools
 import json
 import math
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -129,8 +135,13 @@ OF_A_SEARCH = {
     "large": "large mistakes",
     "windows": "chain windows",
     "passed": "pass, activate",
+    "asked": "decisions",
 }
-IN_POINTS = ("won", "searched", "gain", "lead")
+IN_POINTS = ("won", "searched", "gain", "lead", "asked")
+# What is told of the two decks' searches, side by side.
+OF_A_DECK = ("won", "gain", "lead", "large", "asked", "each")
+# A champion asked at a search's decisions: how it began, its seed, and its updates where not its end.
+ASKED = re.compile(r"(nothing|continued)-(\d+)(?:-(\d+))?")
 Shares = dict[str, float]
 
 
@@ -429,6 +440,8 @@ class Searched:
     def __init__(self, path: Path) -> None:
         found = json.loads(path.read_text(encoding="utf8"))
         self.games: dict[int, dict[str, float]] = {}
+        # Each decision searched: its game, and the lead judged of the answer taken, in points.
+        self.decisions: list[tuple[int, float]] = []
         for game in found["games"]:
             if game["plain"] is None or game["searched"] is None:
                 continue
@@ -439,9 +452,16 @@ class Searched:
                 "searched": searched,
                 "gain": searched - won,
             }
-        for decision, lead in judged_leads(found["decisions"]):
+        judged = {id(decision): lead for decision, lead in judged_leads(found["decisions"])}
+        for decision in found["decisions"]:
             told = self.games.get(int(decision["game"]))
-            if told is None or decision["chosen"] == decision["first"]:
+            if told is None:
+                continue
+            told["asked"] += 1
+            left = decision["chosen"] != decision["first"] and id(decision) in judged
+            lead = judged[id(decision)] if left else 0.0
+            self.decisions.append((int(decision["game"]), 100 * lead))
+            if not left:
                 continue
             told["lead"] += 100 * lead
             if 100 * lead < LARGE:
@@ -462,19 +482,36 @@ class Searched:
         }
 
 
-def searches_less(ours: list[Searched], theirs: Searched) -> dict[str, tuple[float, float]]:
-    """The mean of our searches less theirs, game by game on the deals all of them came to an end
-    on, with those games' error."""
-    shared = set(theirs.games).intersection(*(one.games for one in ours))
+def searches_less(ours: list[Searched], theirs: list[Searched]) -> dict[str, tuple[float, float]]:
+    """The mean of our searches less the mean of theirs, game by game on the deals all of them came
+    to an end on, with those games' error."""
+    shared = set.intersection(*(set(one.games) for one in (*ours, *theirs)))
+
+    def mean(some: list[Searched], game: int, name: str) -> float:
+        return sum(one.games[game][name] for one in some) / len(some)
+
     return {
         name: centre_and_error(
-            [
-                sum(one.games[game][name] for one in ours) / len(ours) - theirs.games[game][name]
-                for game in sorted(shared)
-            ]
+            [mean(ours, game, name) - mean(theirs, game, name) for game in sorted(shared)]
         )
         for name in OF_A_SEARCH
     }
+
+
+def found_with(some: list[Searched]) -> dict[str, tuple[float, float]]:
+    """What the search finds with a deck, the mean of SOME, the searches of networks that play it, on
+    the deals all of them came to an end on: OF_A_DECK, `each` the lead judged a hundred decisions
+    searched."""
+    shared = set.intersection(*(set(one.games) for one in some))
+    told = {
+        name: centre_and_error(
+            [sum(one.games[game][name] for one in some) / len(some) for game in sorted(shared)]
+        )
+        for name in OF_A_DECK
+        if name != "each"
+    }
+    mean, error = clustered([row for one in some for row in one.decisions if row[0] in shared])
+    return {**told, "each": (100 * mean, 100 * error)}
 
 
 def whose(path: Path) -> dict[str, Any]:
@@ -532,11 +569,23 @@ def alike_at(path: Path) -> dict[str, Any]:
     the pairs there are."""
     rows = json.loads(path.read_text(encoding="utf8"))["decisions"]
     asked = [label for label in (rows[0]["asked"] if rows else {}) if label != "start"]
-    ways = {way: sorted(one for one in asked if one.startswith(f"{way}-")) for way in WAYS}
+    ways: dict[str, list[str]] = {way: [] for way in WAYS}
+    further: dict[int, list[str]] = defaultdict(list)
+    for label in sorted(asked):
+        if (named := ASKED.fullmatch(label)) is None:
+            continue
+        if named[3] is None:
+            ways[named[1]].append(label)
+        else:
+            further[int(named[3])].append(label)
     pairs = {
         "the two from nothing": list(itertools.combinations(ways["nothing"], 2)),
         "the two continued": list(itertools.combinations(ways["continued"], 2)),
         f"one from nothing and `{TAKEN}`": [(one, TAKEN) for one in ways["nothing"]],
+        **{
+            f"at {point:,} and `{TAKEN}`": [(one, TAKEN) for one in further[point]]
+            for point in sorted(further)
+        },
         f"one continued and `{TAKEN}`": [(one, TAKEN) for one in ways["continued"]],
         f"another of every list and `{TAKEN}`": [(one, TAKEN) for one in asked if one in OTHERS],
     }
@@ -588,6 +637,7 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
     """What is told without a mark, by deck; CLUSTERS the kind of each list."""
     told: dict[str, Any] = {"kinds": len(set(clusters.values()))}
     gains: dict[str, dict[str, list[Shares]]] = {}
+    by_player: dict[str, dict[str, dict[str, tuple[float, float]]]] = defaultdict(dict)
     for deck in decks:
         name = deck.name
         of_kind = [other for other in deck.by if clusters[other] == clusters[name]]
@@ -660,10 +710,18 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
         searches = {
             (network, point): Searched(path)
             for network, point in [
-                *((run, END) for run in runs),
+                *((run, point) for run in runs for point in (END, *LONGER)),
                 *((TAKEN, point) for point in (END, LAST)),
             ]
             if (path := deck.folder / network / str(point) / "search.json").is_file()
+        }
+        champions = {
+            point: {
+                run: one
+                for (run, updates), one in searches.items()
+                if run != TAKEN and updates == point
+            }
+            for point in (END, *LONGER)
         }
         if searches:
             found = {
@@ -671,11 +729,23 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
                     f"{network} {point}": {**one.told(), "games": len(one.games)}
                     for (network, point), one in searches.items()
                 },
+                # The champions at each point less that network, at as many updates and at its end.
                 "less": {
-                    point: searches_less(ours, searches[TAKEN, point])
-                    for point in (END, LAST)
-                    if (TAKEN, point) in searches
-                    and (ours := [one for (whom, _), one in searches.items() if whom != TAKEN])
+                    f"{point} less {TAKEN} {theirs}": searches_less(
+                        list(ours.values()), [searches[TAKEN, theirs]]
+                    )
+                    for point, ours in champions.items()
+                    for theirs in (END, LAST)
+                    if ours and point <= theirs and (TAKEN, theirs) in searches
+                },
+                # Those gone on less the same champions at END.
+                "grown": {
+                    f"{point} less its {END}": searches_less(
+                        [champions[point][run] for run in both],
+                        [champions[END][run] for run in both],
+                    )
+                    for point in LONGER
+                    if (both := sorted(set(champions[point]) & set(champions[END])))
                 },
                 "whose": {
                     f"{network} {point}": whose(path)
@@ -684,6 +754,19 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
                 },
             }
             told.setdefault("search", {})[name] = found
+            for player, some in (
+                *(
+                    (f"champions at {point:,}", list(champions[point].values()))
+                    for point in champions
+                ),
+                *(
+                    (f"`{TAKEN}` at {point:,}", [searches[TAKEN, point]])
+                    for point in (END, LAST)
+                    if (TAKEN, point) in searches
+                ),
+            ):
+                if some:
+                    by_player[player][name] = found_with(some)
         if (path := deck.folder / TAKEN / str(LAST) / "asked.json").is_file():
             told.setdefault("seeds alike", {})[name] = alike_at(path)
     for against, by_deck in gains.items():
@@ -694,6 +777,19 @@ def beside(decks: list[Deck], clusters: dict[str, int], common: str, rare: str) 
             told.setdefault("rare less common", {})[against] = {
                 "difference": one - other,
                 "games": math.hypot(one_error, other_error),
+            }
+    for player, by_deck in by_player.items():
+        if common in by_deck and rare in by_deck:
+            told.setdefault("by deck", {})[player] = {
+                "rare": by_deck[rare],
+                "common": by_deck[common],
+                "less": {
+                    name: (
+                        by_deck[rare][name][0] - by_deck[common][name][0],
+                        math.hypot(by_deck[rare][name][1], by_deck[common][name][1]),
+                    )
+                    for name in OF_A_DECK
+                },
             }
     return told
 
@@ -998,8 +1094,8 @@ def beside_lines(told: dict[str, Any], decks: list[Deck], common: str, rare: str
 
         for network, values in found["networks"].items():
             lines.append(row(network, str(values["games"]), values))
-        for point, values in found["less"].items():
-            lines.append(row(f"less {TAKEN} {point}", "", values, "+"))
+        for title, values in (*found["less"].items(), *found["grown"].items()):
+            lines.append(row(title, "", values, "+"))
         for network, asked in found["whose"].items():
             large = f"at the {asked['large']} large mistakes of {network}"
             lines.append(f"    {large:46}{'the same':>14}{'the search':>14}{'where kept':>14}")
@@ -1054,6 +1150,29 @@ def beside_lines(told: dict[str, Any], decks: list[Deck], common: str, rare: str
                 f"    {title:38}{share_of(there['all']):>14}{share_of(there['large']):>14}"
             )
     lines += [] if told.get("seeds alike") else [NOT_YET]
+    lines += [
+        "",
+        (
+            "13. Which deck leaves the search more to find, by who plays it: as in 8, and the lead"
+            " judged a hundred\n    decisions searched."
+        ),
+    ]
+    titles = {**OF_A_SEARCH, "each": "a hundred"}
+    if told.get("by deck"):
+        lines.append(f"    {'':22}" + "".join(f"{titles[key]:>16}" for key in OF_A_DECK))
+    for player, there in told.get("by deck", {}).items():
+        lines.append(f"  {player}")
+        for title, values, sign in (
+            (rare, there["rare"], ""),
+            (common, there["common"], ""),
+            ("the rare one less it", there["less"], "+"),
+        ):
+            cells = "".join(
+                f"{share_of(values[key], key != 'large', sign or '+' * (key == 'gain')):>16}"
+                for key in OF_A_DECK
+            )
+            lines.append(f"    {title:22}{cells}")
+    lines += [] if told.get("by deck") else [NOT_YET]
     return lines
 
 
