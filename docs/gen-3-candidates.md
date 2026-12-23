@@ -513,6 +513,22 @@ smaller effect needs runs of more seeds.
      them in new games. With the labels, the trunk, the passes and now the width read, what is
      left of this way of teaching the search's answers is more games; whether PPO on one deck
      teaches them is read in the champions from nothing (31).
+   - **PPO's own credit is not what is wrong (read on 2026-12-23).** At the large mistakes of
+     two searches the network played on as its training plays, from the search's answer and from
+     its own first choice: the advantage PPO computes says the search's answer is the better, by
+     0.8 of what the duels' ends say
+     ([its record](../experiments/2026-12-23-credit-at-the-mistakes.md)). It said so on the way
+     as well, at 500, 1,000 and 2,000 updates of a run that moved to the mistakes all the while;
+     what moved the odds was not the credit there, and it moved them as much at decisions where
+     the usual answer was right ([its record](../experiments/2026-12-23-credit-along-the-run.md)).
+     So no better critic, no other λ and no more exploring is asked for by these mistakes: the
+     network does not tell the exceptions from the rule. It unlearns some of them later, slowly.
+   - **What is left to try at them,** by cost: what the network is not shown (22, its first
+     training agreed on 2026-12-23,
+     [its record](../experiments/2026-12-23-champion-with-the-full-view.md); the count at the
+     mistakes says to expect little); more of such positions to train on, duels begun where a
+     search found a large mistake and played on by the network, PPO's own credit teaching them and
+     no label (not designed); and a network that thinks longer before it answers.
 7. **Training on the decisions with the largest advantages.**
    - **What Ataraxos does.** It trains only on the quarter of its moves with the largest
      advantages, each over 0.01. It took this from a study of self-driving that did the
@@ -526,6 +542,13 @@ smaller effect needs runs of more seeds.
    - **The λ.** Ataraxos's advantages use λ 0.5 and its outcomes 0.8; ours use 0.95 for
      both. Over some twenty transactions, a large advantage may be more the duel's luck
      than the decision's. So an arm may need the shorter λ for the filter alone.
+   - **At the large mistakes, read offline on 2026-12-23**, on the plays of the two probes of
+     PPO's credit (6), six networks from 500 to 16,000 updates. A bar that a quarter of the draws
+     at ordinary decisions pass is passed by 37% to 46% of those at the mistakes, and what passes
+     holds 78% to 93% of PPO's push toward the search's answer there: a decision trained on
+     carries about twice the push. At the ordinary decisions the push toward the usual answer
+     stays as it was. So it may teach more for the time of a pass, and does not tell these
+     positions from the others. The shorter λ for the bar changes little (33% to 44%).
    - **Read** on the step fork's design.
 8. **The opponent.**
    - Left open on 2026-11-27: batch seven held, as in gen 2, or the gen 2 student.
