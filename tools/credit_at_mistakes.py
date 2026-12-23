@@ -26,6 +26,14 @@ to the recorded digest.
         --to OUT.json [--draws 16] [--kept 200] [--bar 10] [--threads 6] [--slots 256] \\
         [--device cpu]
     .venv/bin/python tools/credit_at_mistakes.py report OUT.json [OUT.json ...]
+
+Another network than the searched one plays on where its checkpoint is given behind the search,
+LABEL=SEARCH.json@CHECKPOINT: an earlier or a later one of the same run, at the decisions the
+searched one's search picked (experiments/2026-12-23-credit-along-the-run.md). `along` reads such
+networks in the order they were given: what the credit said while the run moved toward its mistakes,
+and whether the odds of the two answers moved as it said (`pull`).
+
+    .venv/bin/python tools/credit_at_mistakes.py along OUT.json [OUT.json ...] --searched LABEL
 """
 
 from __future__ import annotations
@@ -108,9 +116,20 @@ def points(value: float) -> float:
 # The plays.
 
 
-def decisions_of(label: str, found: dict[str, Any], bar: float, kept: int) -> list[dict[str, Any]]:
+def parsed(given: str) -> tuple[str, Path, Path | None]:
+    """A search as it is given, LABEL=SEARCH.json, and the network that plays on where it is not the
+    searched one, @CHECKPOINT."""
+    label, rest = given.split("=", 1)
+    search, _, checkpoint = rest.partition("@")
+    return label, Path(search), Path(checkpoint) if checkpoint else None
+
+
+def decisions_of(
+    label: str, found: dict[str, Any], bar: float, kept: int, drawn_by: str | None = None
+) -> list[dict[str, Any]]:
     """A search's decisions to be played on: every large mistake, with the search's answer, and KEPT
-    of those where it kept the first choice, drawn, with the likeliest other candidate."""
+    of those where it kept the first choice, drawn, with the likeliest other candidate: the same
+    ones wherever DRAWN_BY is the same, the label where it is not given."""
     leads = {id(decision): lead for decision, lead in judged_leads(found["decisions"])}
     mistakes, others = [], []
     for decision in found["decisions"]:
@@ -121,7 +140,7 @@ def decisions_of(label: str, found: dict[str, Any], bar: float, kept: int) -> li
                 mistakes.append((decision, int(decision["chosen"]), leads[id(decision)]))
         elif rest := {answer: chance for answer, chance in chances.items() if answer != first}:
             others.append((decision, max(rest, key=lambda answer: rest[answer]), None))
-    rng = np.random.default_rng(SEED + zlib.crc32(label.encode()))
+    rng = np.random.default_rng(SEED + zlib.crc32((drawn_by or label).encode()))
     count = min(kept, len(others))
     drawn = sorted(rng.choice(len(others), size=count, replace=False).tolist()) if count else []
     return [
@@ -259,7 +278,8 @@ def played_on(
         for draw, answer in enumerate(own):
             for given in {decision["first"], decision["other"], answer}:
                 plan.append((task, given, draw))
-        decision.update(own=own, value=asked["value"], chances=asked["chances"])
+        odds = float(asked["scores"][decision["other"]] - asked["scores"][decision["first"]])
+        decision.update(own=own, value=asked["value"], chances=asked["chances"], odds=odds)
         tasks.append((decision, task))
     stats: Counter = Counter()
     play_in_place(
@@ -294,12 +314,12 @@ def play(args: argparse.Namespace) -> None:
     began = time.perf_counter()
     with DuelPool(ROOT, threads=args.threads, slots=args.slots) as pool:
         for given in args.searches:
-            label, path = given.split("=", 1)
-            path = Path(path)
+            label, path, another = parsed(given)
             found = json.loads(path.read_text(encoding="utf8"))
-            checkpoint = ROOT / found["checkpoint"]
+            checkpoint = ROOT / (another or found["checkpoint"])
             network = load_inference_model(checkpoint, device=args.device)[0].eval()
-            decisions = decisions_of(label, found, args.bar, args.kept)
+            drawn_by = str(found["checkpoint"]) if another else None
+            decisions = decisions_of(label, found, args.bar, args.kept, drawn_by)
             if args.limit:
                 decisions = [
                     decision
@@ -332,16 +352,18 @@ def play(args: argparse.Namespace) -> None:
                 decision["failed"] = games[decision.pop("place")]["failed"]
             out["searches"][label] = {
                 "search": str(path),
-                "checkpoint": str(found["checkpoint"]),
+                "checkpoint": str(another or found["checkpoint"]),
+                "searched": str(found["checkpoint"]),
                 "checks": dict(checks),
                 "stats": dict(stats),
                 "seconds": seconds,
             }
             out["decisions"].extend(decisions)
-    out["seconds"] = time.perf_counter() - began
-    args.to.parent.mkdir(parents=True, exist_ok=True)
-    args.to.write_text(json.dumps(out) + "\n", encoding="utf8")
-    print(f"written {args.to} in {out['seconds']:.0f} s", flush=True)
+            # Written after each network: those done can be read while the rest play.
+            out["seconds"] = time.perf_counter() - began
+            args.to.parent.mkdir(parents=True, exist_ok=True)
+            args.to.write_text(json.dumps(out) + "\n", encoding="utf8")
+            print(f"written {args.to} at {out['seconds']:.0f} s", flush=True)
 
 
 # The report.
@@ -626,17 +648,190 @@ def told_of(label: str, decisions: list[dict[str, Any]], search: dict[str, Any])
 
 
 def report(args: argparse.Namespace) -> None:
+    searches, decisions = read(args.outputs)
+    lines = ["Does PPO's own credit point at the search's answers?"]
+    for label, search in searches.items():
+        lines += told_of(label, decisions, search)
+    print("\n".join(lines))
+
+
+# Along a run.
+
+
+# The odds of the two answers are held within a thousand to one either way.
+FAR = math.log(1000.0)
+
+
+def said_of(decision: dict[str, Any], measure: Measure) -> tuple[float, float]:
+    """The other answer's lead over the first choice at a decision, the mean of its draws, and the
+    variance that mean owes to the draws."""
+    leads = [other - first for other, first, _ in pairs(decision, measure)]
+    if len(leads) < 2:
+        return math.nan, math.nan
+    return sum(leads) / len(leads), float(np.var(leads, ddof=1)) / len(leads)
+
+
+def fitted(rows: np.ndarray) -> np.ndarray:
+    """Of rows of a change of the odds, the credit, the credit's own noise and the odds it started
+    from: by how much a point of credit moved the odds between decisions that started alike, what
+    the credit moved in all, what moved them where it said nothing, and how closely the change goes
+    with the credit. The draws' noise is taken out of the credit's spread."""
+    change, credit, noise, start = rows.T
+    x, y, z = credit - credit.mean(), change - change.mean(), start - start.mean()
+    count = len(rows) - 1
+    xx = float(x @ x) / count - float(noise.mean())
+    zz, xz = float(z @ z) / count, float(x @ z) / count
+    xy, zy = float(x @ y) / count, float(z @ y) / count
+    left = xx * zz - xz * xz
+    slope = (xy * zz - zy * xz) / left
+    carried = slope * float(credit.mean())
+    # What is left of either once the odds it started from are taken out.
+    own, moved = xx - xz * xz / zz, float(y @ y) / count - zy * zy / zz
+    close = (xy - xz * zy / zz) / math.sqrt(own * moved) if own > 0 and moved > 0 else math.nan
+    return np.array([slope, carried, float(change.mean()) - carried, close])
+
+
+def pull(rows: list[tuple[Any, float, float, float, float]]) -> tuple[np.ndarray, np.ndarray]:
+    """`fitted` of rows with the game before each, and its standard errors, a game left out at a
+    time."""
+    games: dict[Any, list[int]] = {}
+    for place, row in enumerate(rows):
+        games.setdefault(row[0], []).append(place)
+    table = np.array([row[1:] for row in rows], dtype=np.float64)
+    without = np.array([fitted(np.delete(table, places, axis=0)) for places in games.values()])
+    spread = ((without - without.mean(axis=0)) ** 2).sum(axis=0)
+    return fitted(table), np.sqrt(spread * (len(games) - 1) / len(games))
+
+
+def before(points_told: list[tuple[tuple[float, float], tuple[float, float]]]) -> str:
+    """What the networks before the searched one say, by the marks fixed on 2026-12-23: of each, how
+    far the search's answer is ahead in its own play and in its credit, with their errors."""
+    kinds = []
+    for (worth, worth_error), (credit, credit_error) in points_told:
+        if credit > 3 * credit_error:
+            kinds.append("credit right")
+        elif credit > 2 * credit_error:
+            kinds.append("weak")
+        elif worth > 3 * worth_error:
+            kinds.append("credit at fault")
+        elif worth <= 2 * worth_error:
+            kinds.append("mistake right")
+        else:
+            kinds.append("weak")
+    verdicts = {
+        "credit right": "other lessons pull it away",
+        "credit at fault": "its estimate misled it",
+        "mistake right": "the mistake was right for a weaker player",
+    }
+    for kind, verdict in verdicts.items():
+        if 2 * kinds.count(kind) > len(kinds):
+            return f"{verdict} ({', '.join(kinds)})"
+    return f"mixed ({', '.join(kinds)})"
+
+
+def read(outputs: list[Path]) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]]:
+    """The searches of several outputs, in their order, and all their decisions."""
     decisions: list[dict[str, Any]] = []
     searches: dict[str, dict[str, Any]] = {}
-    for path in args.outputs:
+    for path in outputs:
         found = json.loads(Path(path).read_text(encoding="utf8"))
         if set(found["searches"]) & set(searches):
             raise SystemExit(f"{path} holds a search told already")
         searches.update(found["searches"])
         decisions += found["decisions"]
-    lines = ["Does PPO's own credit point at the search's answers?"]
-    for label, search in searches.items():
-        lines += told_of(label, decisions, search)
+    return searches, decisions
+
+
+def along(args: argparse.Namespace) -> None:
+    searches, decisions = read(args.outputs)
+    labels = list(searches)
+    if args.searched not in labels:
+        raise SystemExit(f"{args.searched} is not among {', '.join(labels)}")
+    told: dict[str, dict[tuple[str, int, int], dict[str, Any]]] = {label: {} for label in labels}
+    for decision in decisions:
+        if decision["failed"] is None:
+            key = (decision["role"], decision["game"], decision["before"])
+            told[decision["label"]][key] = decision
+    common = sorted(set.intersection(*(set(some) for some in told.values())))
+    ends, credit = by_return(1.0), by_return(TRAINED)
+    lines = [f"Along the run, at the decisions of {args.searched}'s search:"]
+    for role, name in (("mistake", "large mistakes"), ("kept", "kept decisions")):
+        keys = [key for key in common if key[0] == role]
+        if not keys:
+            continue
+        lines += [
+            "",
+            f"  The {len(keys)} {name}: the other answer against {args.searched}'s first choice",
+            (
+                f"    {'':10}{'chance of the other':>22}{'of the first':>14}{'plays the other':>17}"
+                f"{'the first':>11}{'T, the ends':>15}{'E, as PPO':>15}{'push on odds':>15}"
+            ),
+        ]
+        points_told = []
+        for label in labels:
+            some = [told[label][key] for key in keys]
+            others = sorted(d["chances"][d["other"]] for d in some)
+            firsts = [d["chances"][d["first"]] for d in some]
+            best = [int(np.argmax(d["chances"])) for d in some]
+            worth, credited = (clustered(rows_of(some, m))[:2] for m in (ends, credit))
+            rows = [
+                ((label, d["game"]), one[0] - one[1])
+                for d in some
+                if (one := pushes(d, credit)) is not None
+            ]
+            if role == "mistake" and labels.index(label) < labels.index(args.searched):
+                points_told.append((worth, credited))
+            lines.append(
+                f"    {label:10}{sum(others) / len(others):>14.1%},{others[len(others) // 2]:>7.1%}"
+                f"{sum(firsts) / len(firsts):>14.1%}"
+                f"{sum(b == d['other'] for b, d in zip(best, some, strict=True)) / len(some):>17.1%}"
+                f"{sum(b == d['first'] for b, d in zip(best, some, strict=True)) / len(some):>11.1%}"
+                f"{said(worth):>15}{said(credited):>15}{said(clustered(rows), 2):>15}"
+            )
+        if points_told:
+            lines.append(f"  1. {before(points_told).upper()}")
+        # The two long stretches, before the searched network and after it, then each step.
+        at = labels.index(args.searched)
+        stretches = [
+            (first, last) for first, last in ((0, at), (at, len(labels) - 1)) if last - first > 1
+        ] + [(step, step + 1) for step in range(len(labels) - 1)]
+        lines += [
+            (
+                "  How the odds of the other answer moved (natural logarithm), by how much 10 points of"
+                " credit moved them between\n  decisions that started alike, what the credit moved in"
+                " all, what moved them where it said nothing:"
+            ),
+            (
+                f"    {'':18}{'moved':>15}{'10 points move':>17}{'the credit':>15}{'the rest':>15}"
+                f"{'goes with it':>15}"
+            ),
+        ]
+        for first, last in stretches:
+            rows = []
+            for key in keys:
+                on_the_way = [said_of(told[label][key], credit) for label in labels[first:last]]
+                start, end = (
+                    max(-FAR, min(FAR, told[labels[place]][key]["odds"])) for place in (first, last)
+                )
+                count = len(on_the_way)
+                mean = sum(one for one, _ in on_the_way) / count
+                noise = sum(one for _, one in on_the_way) / count**2
+                if not math.isnan(mean):
+                    rows.append((key[1], end - start, mean, noise, start))
+            moved = clustered([(game, change) for game, change, *_ in rows])[:2]
+            (slope, carried, rest, close), errors = pull(rows)
+            lines.append(
+                f"    {labels[first] + ' to ' + labels[last]:18}{said(moved, 2):>15}"
+                f"{said((10 * slope, 10 * errors[0]), 2):>17}{said((carried, errors[1]), 2):>15}"
+                f"{said((rest, errors[2]), 2):>15}{said((close, errors[3]), 2):>15}"
+            )
+            if role == "mistake" and (first, last) == (0, at):
+                follows = "does" if slope > 3 * errors[0] else "may"
+                follows = "does not" if slope <= 2 * errors[0] else follows
+                elsewhere = (
+                    " and something else pulls to the mistake" if rest < -3 * errors[2] else ""
+                )
+                lines.append(f"  2. THE CREDIT {follows.upper()} MOVE THE ODDS{elsewhere.upper()}")
     print("\n".join(lines))
 
 
@@ -646,7 +841,7 @@ def main() -> None:
     )
     commands = parser.add_subparsers(dest="what", required=True)
     playing = commands.add_parser("play")
-    playing.add_argument("searches", nargs="+", metavar="LABEL=SEARCH.json")
+    playing.add_argument("searches", nargs="+", metavar="LABEL=SEARCH.json[@CHECKPOINT]")
     playing.add_argument("--to", type=Path, required=True)
     playing.add_argument("--draws", type=int, default=16)
     playing.add_argument("--kept", type=int, default=200)
@@ -660,6 +855,10 @@ def main() -> None:
     told = commands.add_parser("report")
     told.add_argument("outputs", nargs="+")
     told.set_defaults(handled=report)
+    moving = commands.add_parser("along")
+    moving.add_argument("outputs", nargs="+", type=Path)
+    moving.add_argument("--searched", required=True, metavar="LABEL")
+    moving.set_defaults(handled=along)
     args = parser.parse_args()
     args.handled(args)
 

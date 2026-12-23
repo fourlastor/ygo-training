@@ -66,6 +66,22 @@ def test_the_decisions_of_a_search() -> None:
     assert [d["role"] for d in tool.decisions_of("a", found, 10.0, 0)] == ["mistake"]
 
 
+def test_another_network_plays_on_from_the_same_decisions() -> None:
+    assert tool.parsed("a=b/search.json") == ("a", Path("b/search.json"), None)
+    assert tool.parsed("a=b.json@runs/x/model-1.pt") == (
+        "a",
+        Path("b.json"),
+        Path("runs/x/model-1.pt"),
+    )
+    found = {"decisions": [searched(g, 0, 0, None, {0: 0.6, 1: 0.4}) for g in range(200)]}
+
+    def drawn(label: str, by: str | None) -> list[int]:
+        return [d["game"] for d in tool.decisions_of(label, found, 10.0, 20, by)]
+
+    assert drawn("500", "the search") == drawn("1000", "the search") != drawn("1000", None)
+    assert drawn("champion", None) == drawn("champion", "champion")
+
+
 def test_a_return_is_the_trainers_advantage_with_the_value_added() -> None:
     drawn = random.Random(3)
     for count in (0, 1, 2, 7, 30):
@@ -195,6 +211,70 @@ def test_the_report_tells_both(capsys, tmp_path: Path) -> None:
     assert "THE ESTIMATE POINTS RIGHT" in told and "MISTAKES IN ITS OWN PLAY" in told
     with pytest.raises(SystemExit, match="told already"):
         tool.report(argparse.Namespace(outputs=[str(path), str(path)]))
+
+
+def test_what_moved_the_odds() -> None:
+    """The credit's part and the rest are found again, through the draws' noise and where the odds
+    started."""
+    drawn = np.random.default_rng(5)
+    rows = []
+    for game in range(3_000):
+        start = drawn.normal(-1, 2)
+        # The better the credit the likelier the answer was already.
+        true = 6 + 4 * start + drawn.normal(0, 12)
+        noise = 36.0
+        change = -0.5 + 0.03 * true - 0.4 * (start + 1) + drawn.normal(0, 1)
+        rows.append((game, change, true + drawn.normal(0, noise**0.5), noise, start))
+    (slope, carried, rest, close), errors = tool.pull(rows)
+    assert slope == pytest.approx(0.03, abs=4 * errors[0]) and errors[0] < 0.003
+    assert carried == pytest.approx(0.03 * 2, abs=0.05)
+    assert rest == pytest.approx(-0.5, abs=0.1)
+    assert close == pytest.approx(0.36 / (0.36**2 + 1) ** 0.5, abs=0.06)
+
+
+def test_what_the_networks_before_say() -> None:
+    right, level, behind = (9.0, 1.0), (0.5, 1.0), (-6.0, 1.0)
+    assert tool.before([(right, right)] * 3).startswith("other lessons pull it away")
+    assert tool.before([(right, level), (right, behind), (right, right)]).startswith(
+        "its estimate misled it"
+    )
+    assert tool.before([(level, level), (behind, behind), (right, right)]).startswith(
+        "the mistake was right for a weaker player"
+    )
+    assert tool.before([(level, level), (right, right), (right, level)]).startswith("mixed")
+
+
+def test_along_a_run_is_read_at_the_decisions_all_its_networks_played(
+    capsys, tmp_path: Path
+) -> None:
+    import json
+
+    rng = np.random.default_rng(2)
+    decisions = []
+    ahead = rng.normal(20, 10, 40).clip(-20, 40).round(-1)
+    for step, label in enumerate(("500", "1000", "4000")):
+        for role in ("mistake", "kept"):
+            for each in mistakes(list(ahead), list(ahead)):
+                odds = float(rng.normal(-1 - step, 0.5))
+                decisions.append(
+                    {**each, "label": label, "role": role, "before": 3, "odds": odds}
+                    | ({"judged": None} if role == "kept" else {})
+                )
+    decisions[0]["failed"] = "not the recorded digest"
+    paths = [tmp_path / "before.json", tmp_path / "after.json"]
+    for path, some in zip(paths, (("500", "1000"), ("4000",)), strict=True):
+        its = [decision for decision in decisions if decision["label"] in some]
+        path.write_text(
+            json.dumps({"searches": {k: {} for k in some}, "decisions": its}), encoding="utf8"
+        )
+    tool.along(argparse.Namespace(outputs=paths, searched="4000"))
+    told = capsys.readouterr().out
+    assert "The 39 large mistakes" in told and "The 40 kept decisions" in told
+    assert "1. OTHER LESSONS PULL IT AWAY (CREDIT RIGHT, CREDIT RIGHT)" in told
+    assert "SOMETHING ELSE PULLS TO THE MISTAKE" in told
+    assert "500 to 4000" in told and "1000 to 4000" in told
+    with pytest.raises(SystemExit, match="is not among"):
+        tool.along(argparse.Namespace(outputs=paths, searched="8000"))
 
 
 @needs_the_environment
