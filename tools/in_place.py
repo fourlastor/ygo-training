@@ -1,6 +1,7 @@
 """Answers played on from decisions planned in advance, in place, as the network search plays its
 answers on (`Pool::save` and `Pool::resume` in crates/ygo-env), none from the deal: the plays of
-`tools/winnable_duels.py`, `tools/exploiter_departures.py` and `tools/pass_or_activate.py`.
+`tools/winnable_duels.py`, `tools/exploiter_departures.py`, `tools/pass_or_activate.py` and
+`tools/credit_at_mistakes.py`.
 
 A game is first played to its end, its answers kept; the decisions to play on from are then known,
 each by its place among the game's answers (`cut`) and what the engine asked there. Every tool that
@@ -21,7 +22,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from network_search import ACTUAL, UNDEALT, first_choices, result, scores_of, world_seed
+from network_search import (
+    ACTUAL,
+    UNDEALT,
+    first_choices,
+    result,
+    scores_and_values_of,
+    scores_of,
+    world_seed,
+)
 
 # The pool's group the plays are made in: the first, or a pool's one group.
 GROUP = 0
@@ -47,6 +56,7 @@ def play_in_place(
     copies: int = COPIES,
     group: int = GROUP,
     drawn: bool = False,
+    valued: bool = False,
 ) -> None:
     """Each of `plan` (a searched decision, an answer, a world) played on from its decision in
     place, as the network search plays an answer on (`Pool::save` and `Pool::resume` in
@@ -59,6 +69,11 @@ def play_in_place(
     nothing is dealt again, and after the answer given both seats draw their answers from their
     networks' chances, each by its own seed (`draw_seed`), the same draws for every answer played
     on from the decision. Its result is kept under the answer and the draw.
+
+    Where the plays are `valued`, each keeps beside its result, under the answer and the world in
+    its decision's `values`, what the searching network's value says at the first decision of each
+    later transaction of its seat, in their order: what the trainer's advantage of that answer is
+    made of (`prepare_samples` in ygo_training/optimization.py).
 
     A decision's `lists`, where it has them, name for a world the deck whose list the other
     player's cards are dealt from there in place of their own (`Episode::deal_from`).
@@ -94,6 +109,10 @@ def play_in_place(
                     "queue": deque(),
                     "running": None,
                     "cut": None,
+                    # The transaction of the decision played on from, and the one the play is in.
+                    "at": None,
+                    "transaction": None,
+                    "values": [],
                     "strayed": False,
                 }
             )
@@ -113,20 +132,35 @@ def play_in_place(
     def started(duel: dict[str, Any], play: tuple[dict[str, Any], int, int | None]) -> None:
         duel["running"] = play
         duel["drawn"] = 0
+        duel["transaction"] = duel["at"]
+        duel["values"] = []
 
-    def answers_of(network: Any, round_: Any, rows: list[int]) -> Any:
+    def answers_of(network: Any, round_: Any, rows: list[int], own: int = 0) -> Any:
         """The answers of `rows` of a round: drawn where their duel plays a drawn play, at the
-        first choices otherwise (a duel played again to another decision goes on so to its end)."""
-        if not drawn:
+        first choices otherwise (a duel played again to another decision goes on so to its end).
+        Of the first `own` of them, the searching seat's of valued plays, the values are kept."""
+        if not drawn and not own:
             return first_choices(network, round_.arrays, rows, device)
         if not rows:
             return np.zeros(0, dtype=np.int64)
+        asked = np.asarray(rows, dtype=np.int64)
+        if own:
+            scores, worth = scores_and_values_of(network, round_.arrays, asked, device)
+            for row, value in zip(rows[:own], worth[:own].tolist(), strict=True):
+                duel = by_number[int(round_.duel[row])]
+                transaction = int(round_.transaction[row])
+                if duel["running"] is not None and transaction != duel["transaction"]:
+                    duel["transaction"] = transaction
+                    duel["values"].append(value)
+        else:
+            scores = scores_of(network, round_.arrays, asked, device)
+        answers = scores.argmax(-1)
+        if not drawn:
+            return answers
         import torch
 
         from ygo_training.inference import _sample_with_seeds
 
-        scores = scores_of(network, round_.arrays, np.asarray(rows, dtype=np.int64), device)
-        answers = scores.argmax(-1)
         drawing, seeds = [], []
         for at, row in enumerate(rows):
             duel = by_number[int(round_.duel[row])]
@@ -155,6 +189,8 @@ def play_in_place(
         duel["running"] = None
         for task, answer, world in left:
             task["results"][answer][world] = None
+            if valued:
+                task["values"][answer][world] = None
         return len(left)
 
     going = len(duels)
@@ -178,6 +214,8 @@ def play_in_place(
             stats["undealt"] += int(str(failure or "").startswith(UNDEALT))
             seat = int(games[duel["game"]]["game"]["learner_player"])
             task["results"][answer][world] = result(over, seat)
+            if valued:
+                task["values"][answer][world] = duel["values"]
             if duel["queue"]:
                 task, answer, world = duel["queue"].popleft()
                 pool.resume(number, answer, seed_of(task, world), deck=list_of(task, world))
@@ -224,6 +262,7 @@ def play_in_place(
                     if seed is not None:
                         pool.deal(number, seed, list_of(task, world))
                     chosen[row] = answer
+                    duel["at"] = int(round_.transaction[row])
                     started(duel, (task, answer, world))
                     duel["cut"] = cut
                     continue
@@ -234,8 +273,12 @@ def play_in_place(
             seat = int(game["game"]["learner_player"])
             (own if int(round_.player[row]) == seat else theirs).append(row)
         stats["decisions"] += rows
-        chosen[own] = answers_of(model, round_, own)
-        chosen[theirs] = answers_of(held, round_, theirs)
+        if valued and model is held:
+            # One network at both seats: asked once a round.
+            chosen[own + theirs] = answers_of(model, round_, own + theirs, len(own))
+        else:
+            chosen[own] = answers_of(model, round_, own, len(own) if valued else 0)
+            chosen[theirs] = answers_of(held, round_, theirs)
         if not going and not letting_go:
             if rows:
                 raise SystemExit(f"{rows} decisions of duels played on that ended")
