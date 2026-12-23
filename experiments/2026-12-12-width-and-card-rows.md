@@ -1,13 +1,14 @@
 # Width and a card's row, from nothing: two by two
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-12, and agreed the same day, as the first of gen 3's changes of the
 network read from nothing ([gen 3's candidates](../docs/gen-3-candidates.md), 2 and 15): on
 the development machine's card, beside [the run from nothing](2026-12-11-from-nothing-tournament-lists.md),
 whose seed B it extends, while its seed A runs on the CUDA machine.
 
-**Last updated:** 2026-12-18 (`rows` at 16,000: −0.59 points from the entropy arm, ± 0.75
+**Last updated:** 2026-12-23 (the 16M cells ruled out, agreed, and the record closed);
+2026-12-18 (`rows` at 16,000: −0.59 points from the entropy arm, ± 0.75
 with the error of one run against one, not told apart: gen 3 takes a row each, as agreed);
 2026-12-17 (`rows` at 8,000: not told apart; agreed, a row each is gen 3's
 where it is not told apart at 16,000, the halves kept only where it costs); 2026-12-16 (before
@@ -51,6 +52,20 @@ wider network would widen.
   runs, and `rows` read alone pays or costs only beyond twice that, some 1.5 points (agreed on
   2026-12-16). An effect told apart is confirmed by a second seed (seed 2020) before gen 3's
   recipe takes it, as designed.
+
+**The 16M cells ruled out (agreed on 2026-12-23):** `16m` and `16m-rows` are not run, and gen 3
+stays at 7M from nothing, its champions with it.
+
+- **Nothing read at this scale would pay for it.** Champions of 16M were not told apart from
+  those of 7M (+0.24 ± 0.22 points, [2026-11-25](2026-11-25-wide-champions.md)), and a student
+  of 16M carried the search's corrections no further into new games (+0.15 ± 0.91,
+  [2026-12-22](2026-12-22-search-imitation-16m.md)).
+- **Its cost is certain.** A pass some tenth longer, so a day in ten, before its games, which
+  answer more slowly too; and a checkpoint of 183 MB against 85, with halves.
+- **A wider network comes back only with a reason of its own,** as a student of many champions
+  is: gen 2's kept 0.78 of 256 champions' gains at 16M and 0.85 at 37M
+  ([2026-11-17](2026-11-17-champions-distilled.md)). It would then likely be 37M, as gen 2's
+  was, not 16M.
 
 The questions:
 - Does a network from nothing gain more for its duels at 16M than at 7M?
@@ -141,8 +156,8 @@ its error by the slope. Its exploiters are made as seed B's, at its confirmed ma
   other passcodes. The two halves stay only where `rows` costs at 16,000, under the entropy arm
   by twice the error of one run against one or more (between twice and three times, confirmed
   by a second seed). A gain told apart is confirmed by a second seed before it is claimed, not
-  before gen 3 takes the row. 16M stays an option. Taken, a row each is exported as the halves
-  are (`tools/export_checkpoint.py` refuses format 17 as built).
+  before gen 3 takes the row. 16M stays an option (ruled out on 2026-12-23, above). Taken, a row
+  each is exported as the halves are (`tools/export_checkpoint.py` refuses format 17 as built).
 - *16M told apart*: per duel. Its hours are read beside it (5), and the decision weighs
   them.
 
@@ -189,8 +204,8 @@ same deals, in points of winning chance, ± the games' standard error
   updates of the learner an hour, its 16,000 in two to three days of the card. The probe ran
   beside a ring at work. In the search imitation at 16M
   ([2026-12-22](2026-12-22-search-imitation-16m.md)), two students at once and nothing else on the
-  card, a pass took 5.3 seconds against the 7M students' 4.7: a 16M ring is to be timed again,
-  alone, before these hours are weighed.
+  card, a pass took 5.3 seconds against the 7M students' 4.7, so these hours are likely too
+  many. They were not taken again, the 16M cells being ruled out.
 - **`rows`** runs at seed B's pace, some 850 updates an hour alone, under a day.
 - **Two rings at once.** `16m` and `rows` together, through one MPS server, the second
   begun three minutes after the first, so that their first updates, which ready each
@@ -213,3 +228,12 @@ same deals, in points of winning chance, ± the games' standard error
   through one MPS server, their other parts in turn, their folders under
   `runs/gen-3/from-nothing/arms` and `analysis/gen-3/from-nothing/arms`.
 - Tests: `tests/test_identity_rows.py`.
+
+## Conclusion
+
+Gen 3 gives each card's identity a row of its own: not told apart from the two halves at any
+point to 16,000 updates, at the same cost, with a third of the weights. Whether a network from
+nothing gains more for its duels at 16M than at 7M was not read, nor whether the two add up, and
+at this scale neither is to be: the width has a certain cost and nothing read so far that it
+would buy. Gen 3 stays at 7M, and a wider network waits for a reason of its own, as a student of
+many champions is.

@@ -124,16 +124,18 @@ smaller effect needs runs of more seeds.
      the trunk widened with the identity held.
    - **From nothing** (agreed on 2026-12-12): 16M against 7M, each with two halves and with
      a row each (15), the two widened together, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
-     Its 16M cells still held on 2026-12-16: their cost, and the attention block's shape,
-     which changes what a wider network would widen.
+     A row each was read and taken; **the 16M cells were ruled out on 2026-12-23** (agreed):
+     gen 3 stays at 7M from nothing, its champions with it. A pass some tenth longer and a
+     checkpoint twice the size buy nothing read at this scale. A wider network comes back only
+     with a reason of its own, as a student of many champions is, then likely at 37M, as gen
+     2's was.
    - **On the search's games first** (agreed on 2026-12-22; read on 2026-12-23: room is not what
      keeps the search's corrections from new games): two students of 16M taught the searched games
      the 7M students were taught (6, [its record](../experiments/2026-12-22-search-imitation-16m.md)).
-     The corrections carry to new games as little as at 7M (+0.15 ± 0.91 points more), so the 16M
-     run from nothing is not brought back by it and stays held. Beside, each imitates its teacher
-     more closely than its 7M twin, 0.7 to 0.8 ± 0.2 points at play. A pass took a tenth longer
-     than at 7M, two students at once, where the probe behind the two to three days had three
-     times: a 16M ring is to be timed again, alone, before its hours are weighed.
+     The corrections carry to new games as little as at 7M (+0.15 ± 0.91 points more). Beside,
+     each imitates its teacher more closely than its 7M twin, 0.7 to 0.8 ± 0.2 points at play. A
+     pass took a tenth longer than at 7M, two students at once, where the probe behind the two to
+     three days of a 16M run from nothing had three times.
 3. **A belief head.**
    - **What.** A head beside the policy that predicts the other player's hidden cards,
      its hand and its face-down cards, from the seat's view. It trains with the policy
@@ -538,8 +540,8 @@ smaller effect needs runs of more seeds.
     - A 16-teacher 7M student ran 512 updates in 39.5 minutes against some 84 for one
       run. At as many updates it was not told apart from that run: −0.03 ± 0.08.
     - A speed lever, not a strength one.
-    - It is to be timed on the 16M and 37M students after the record's students, as
-      agreed on 2026-12-01.
+    - It is to be timed on a 37M student after the record's students, as agreed on
+      2026-12-01 (16M, asked for beside it then, ruled out on 2026-12-23).
     - On main since 2026-12-10 (`ygo_training/ring.py`, `experiments/commands/ring.sh`;
       [the commands](commands.md), its section), for the run from nothing's arms (27): a
       ring goes on from its learner launch after launch, as a queue's parts do, and stops
@@ -733,7 +735,7 @@ weights and in eight champions' updates (260,018 decisions of their learners).
       (`train --card-rows cards`, checkpoint format 17) and read from nothing at 7M and
       16M, in [Width and a card's row](../experiments/2026-12-12-width-and-card-rows.md).
       Its 7M cell released on 2026-12-16, on gen 3's recipe (the entropy bonus at 0.03),
-      against the entropy arm; the 16M cells still held.
+      against the entropy arm; the 16M cells ruled out on 2026-12-23 (2).
     - Taken unless it costs (agreed on 2026-12-17, with the 7M cell within a point of the
       entropy arm to 8,000): not told apart at 16,000, gen 3 takes a row each, a third of
       the network's weights and an identity of each card's own; the two halves stay only

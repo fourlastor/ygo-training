@@ -7,7 +7,7 @@ were found to hold without the other player's list: the labels were fair, so som
 the corrections from new games.
 
 **Last updated:** 2026-12-23 (read: in new games not told apart from 7M; in the games taught the
-wider network keeps more of the corrections)
+wider network keeps more of the corrections; the 16M network from nothing ruled out the same day)
 
 The question: taught the same searched games as many times, does a network twice as wide carry
 more of the search's corrections to games it never saw than the 7M network did?
@@ -177,17 +177,18 @@ two held-out thousands together), `gate/taught.txt` (chunks 0 and 19), each set'
 6. **What it cost.** The held-out thousand 2.7 hours, the students 4.5 at 12.6 seconds an update,
    the gate and the measures 1.3. A pass at 16M took 5.3 seconds against 4.7 at 7M, two students
    at once, not the three times expected from the width record's probe, which was taken beside a
-   ring at work. What a ring of 16M costs is to be timed again, alone, before its hours are
-   weighed.
+   ring at work.
 
 ## Conclusion
 
 Twice the width is not seen to carry the search's corrections further into new games: it learns
 the games taught better, 11 of a hundred large mistakes against 7, and new games no better, under 2
 at either width, with 2 more at most. By the readings fixed before it ran the games are the limit,
-not the network's room, and the 16M network from nothing is not brought back; it stays held. What
-twice the width does give is a closer imitation of the teacher, 0.7 points at play, as gen 2's
-wider students kept more of their champions.
+not the network's room, and the 16M network from nothing is not brought back. It was ruled out the
+same day ([2026-12-12](2026-12-12-width-and-card-rows.md)): at this scale its longer passes and
+larger checkpoints buy nothing. What twice the width does give is a closer imitation of the
+teacher, 0.7 points at play, as gen 2's wider students kept more of their champions; a student of
+many champions is where a wider network would come back, then likely at 37M.
 
 With the labels fair ([2026-12-22](2026-12-22-leads-without-the-list.md)), the trunk and the
 passes read ([2026-12-21](2026-12-21-search-imitation-from-nothing.md)) and the width read here,
