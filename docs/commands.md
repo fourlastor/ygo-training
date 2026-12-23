@@ -3436,7 +3436,9 @@ deck on the measure's own deals, one game against each list
 (`tools/network_search.py --screen`), an hour or so a network; `ask` then
 asks every other network at each decision searched what it would play
 there (`tools/every_answer.py mistakes`), which tells whose mistakes the
-search mends. `report` (`tools/champion_from_nothing_report.py`) takes the
+search mends; a game that is another duel in one network's seat, its
+pilot placing a card elsewhere, is left out for all of them, and how many
+is said. `report` (`tools/champion_from_nothing_report.py`) takes the
 readings fixed before the runs and those told beside them without a mark;
 its `training` tells how a champion's duels went as it was trained, from
 its ring's rows.

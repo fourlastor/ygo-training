@@ -763,14 +763,13 @@ def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_w
         "ygo_training.checkpoints.load_inference_model",
         lambda path, device: (made[Path(path).name], None),
     )
-    mistakes(
-        argparse.Namespace(
-            search=output, start=Path("start.pt"), networks=["plainly=plainly.pt"],
-            to=tmp_path / "asked.json", games=None, device="cpu",
-        )
+    asking = argparse.Namespace(
+        search=output, start=Path("start.pt"), networks=["plainly=plainly.pt"],
+        to=tmp_path / "asked.json", games=None, device="cpu",
     )  # fmt: skip
+    mistakes(asking)
     told = json.loads((tmp_path / "asked.json").read_text())
-    assert told["unplayed"] == told["start_apart"] == 0
+    assert told["unplayed"] == told["unplayed_games"] == told["start_apart"] == 0
     assert len(told["decisions"]) == len(decisions)
     for name, answers in alone.items():
         # By game and by the decision's place in it, as the search tells them.
@@ -782,6 +781,22 @@ def test_a_search_of_a_network_shown_more_than_a_pilot_is_read_in_the_seats_it_w
             assert row["asked"][name] == pytest.approx(
                 asked_of[row["game"], row["before"]], abs=1e-5
             )
+
+    # A game that is another duel in one network's seat is left out for every network, and told.
+    gone = int(order[0]["game"])
+
+    def parted(environment, found, records, view):
+        for decision, one in positions(environment, found, records, view):
+            yield decision, None if view == "shown" and int(decision["game"]) == gone else one
+
+    monkeypatch.setattr("every_answer.positions", parted)
+    mistakes(asking)
+    left = json.loads((tmp_path / "asked.json").read_text())
+    assert left["unplayed_games"] == 1
+    assert left["unplayed"] == sum(int(decision["game"]) == gone for decision in order)
+    assert [(row["game"], row["before"]) for row in left["decisions"]] == [
+        (row["game"], row["before"]) for row in told["decisions"] if row["game"] != gone
+    ]
 
 
 def test_a_searchs_records_are_written_where_asked_or_beside_it(tmp_path) -> None:

@@ -8,6 +8,11 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+from typing import Self
+
+import pytest
+
+from ygo_training.environment import DuelError
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -252,3 +257,113 @@ def test_departures_weighed_to_the_large_mistakes_sureness(tmp_path):
     assert f"+16.67 ± {100 * math.sqrt(42 / 1296 * 1.5):4.2f}" in told
     assert "+41.67 ± 28.94" in told
     assert "inf" not in told and "nan" not in told
+
+
+class Duel:
+    """A duel as an episode plays it: SHOWN to its seat at each decision, over at DIGEST."""
+
+    def __init__(self, shown: list[dict], digest: str) -> None:
+        self.shown, self.digest, self.given = shown, digest, 0
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+    def advance(self) -> dict:
+        if self.given == len(self.shown):
+            return {"decision": None, "over": {"digest": self.digest}}
+        return {"decision": self.shown[self.given], "over": None}
+
+    def choose(self, answer: int) -> None:
+        if answer >= len(self.shown[self.given]["choices"]):
+            raise DuelError("the answer was refused")
+        self.given += 1
+
+
+def test_a_searched_game_is_asked_in_another_view_only_where_it_is_the_same_duel(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    from every_answer import positions
+
+    def seen(name: str, *offered: int) -> list[dict]:
+        return [
+            {"said": f"{name}-{place}", "choices": [None] * count}
+            for place, count in enumerate(offered)
+        ]
+
+    # By the deal, and whether the seat is shown what it keeps: the duel the same answers make.
+    duels = {
+        (1, True): (seen("kept", 3, 2, 3), "one"),
+        (1, False): (seen("shown", 3, 2, 3), "one"),
+        # Every answer still taken, but another duel: a card its pilot placed elsewhere.
+        (2, True): (seen("kept", 3, 2, 3), "two"),
+        (2, False): (seen("shown", 3, 2, 3), "another"),
+        # An answer no longer offered.
+        (3, True): (seen("kept", 3, 2, 3), "three"),
+        (3, False): (seen("shown", 3, 2, 1), "three"),
+        # The same duel, a command it holds back offered at its first decision.
+        (4, True): (seen("kept", 3, 2, 3), "four"),
+        (4, False): (seen("shown", 4, 2, 3), "four"),
+    }
+
+    class Table:
+        def start(self, setup: dict) -> Duel:
+            return Duel(*duels[setup["seed"], bool(setup["seats"][0].get("kept"))])
+
+    records = {
+        game: {
+            "a": "own",
+            "b": "other",
+            "seat": 0,
+            "seed": game,
+            "search": {"answers": [1, 0, 2], "digest": duels[game, True][1]},
+        }
+        for game in (1, 2, 3, 4)
+    }
+    found = {
+        "views": ["kept", "shown"],
+        "decisions": [
+            {"game": game, "before": before, "answers": 3}
+            for game in (4, 3, 2, 1)
+            for before in (2, 0)
+        ],
+    }
+
+    def told(view: str) -> dict:
+        return {
+            (decision["game"], decision["before"]): None if one is None else one["said"]
+            for decision, one in positions(Table(), found, records, view)
+        }
+
+    # In the seats it was searched in, every decision as it was, by game and by its place there.
+    assert list(told("kept")) == [(game, before) for game in (1, 2, 3, 4) for before in (0, 2)]
+    assert told("kept") == {
+        (game, before): f"kept-{before}" for game in (1, 2, 3, 4) for before in (0, 2)
+    }
+    assert told("shown") == {
+        (1, 0): "shown-0",
+        (1, 2): "shown-2",
+        (2, 0): None,
+        (2, 2): None,
+        (3, 0): None,
+        (3, 2): None,
+        (4, 0): None,
+        (4, 2): "shown-2",
+    }
+    # A game that is another duel in the very seats it was searched in is no longer that search's.
+    records[2]["search"]["digest"] = "older"
+    with pytest.raises(SystemExit, match="game 2 does not play again as it was searched"):
+        told("kept")
+    records[2]["search"]["digest"] = "two"
+    duels[1, True] = (seen("kept", 3, 2, 4), "one")
+    with pytest.raises(SystemExit, match="game 1 does not come to its decision 2"):
+        told("kept")
+    # A deck that is not there is said, not taken for a game that parted.
+    monkeypatch.setattr(Table, "start", refused)
+    with pytest.raises(DuelError, match="no deck"):
+        told("shown")
+
+
+def refused(*_: object) -> Duel:
+    raise DuelError("cannot start the duel: no deck")

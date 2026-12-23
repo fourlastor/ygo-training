@@ -182,8 +182,12 @@ how large, how soon and of what kind the answers above are. The errors are the g
      already found; one ahead by as much in both has not.
    - *Whose mistakes they are.* At the large mistakes of each network searched, what the others
      would play: the same answer, the search's or a third. The champions, those continued from
-     `taken` itself, and the networks of every list are all asked. It does not rest on a champion's
-     own value, which its own search is made by. To go by, at a network of every list's large
+     `taken` itself, and the networks of every list are all asked. Of the last, `taken` alone keeps
+     what its seat was shown, as the champions do. In the other five's seats a searched game is
+     played again without it, and the pilot that places the cards may then place one elsewhere: a
+     game that does not come to the searched duel's digest there is left out for all of them (8 and
+     7 of 612 in the first two searches). It does not rest on a champion's own value, which its own
+     search is made by. To go by, at a network of every list's large
      mistakes on another deck: another such network makes the same one 75.2% ± 2.3 of the time and
      plays the search's answer 9.3%; gen 2's champion of that deck 58.9% ± 2.6 and 22.8%
      ([2026-12-15](2026-12-15-past-selves-first-choice.md)).
@@ -223,8 +227,9 @@ the rare deck's was: each goes on to 8,000 updates and then to 16,000, `taken`'s
 second champion of either deck is made. At 4,000 the first stood 10.3 points over `taken` after as
 many duels and 2.6 under its end, and against the recipe's network its last doubling gave 9.2 points
 where `taken`'s last gave 4.1. Whether it goes past that network or levels off with it no second seed
-tells, and a longer run does. The champions continued with the first seed are made between the two
-doublings; the second champions, and what waits on them, follow.
+tells, and a longer run does. The champion continued with the first seed is made between the two
+doublings for the common deck and before them for the rare one; the second champions, and what waits
+on them, follow.
 
 12. **Whether a champion goes past the network of every list or levels off with it.** At 8,000 updates
     (4.16 million duels, half of `taken`'s) and at 16,000 (as many), less `taken` at 16,000, the

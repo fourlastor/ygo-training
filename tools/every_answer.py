@@ -23,7 +23,8 @@ choice, and the chance it gives the answers whose scores are 5 or more under its
 every decision, a check that the position is the search's. Each decision keeps its place in its
 game (its ``before``) and its first choice and the search's answer as the search names them. A
 network is asked as its own seat is shown the decision: one shown what a pilot is and one shown what
-its seat keeps too (`train --seat-view kept`) at the same decisions, their games the same.
+its seat keeps too (`train --seat-view kept`) at the same decisions. A game that does not come to the
+searched duel's digest in the seats of each of them is left out, and how many are told (`positions`).
 
 ``told OUT ARM=CONTROL ... [--also OUT ...]``: each pair read decision by decision, the arm less
 the control, the error from the spread of the search's games: at the large mistakes (the search's
@@ -192,15 +193,49 @@ def pace(rings: list[Path], control: Path, after: int, skip: int, until: int | N
         )
 
 
+def played_again(
+    environment: Any, setup: dict[str, Any], answers: list[int], digest: str, places: set[int]
+) -> dict[int, dict[str, Any]] | None:
+    """What its seat is shown at PLACES, places among ANSWERS, of a duel played again from its deal
+    by them; None where it does not end with them at DIGEST."""
+    from ygo_training.environment import DuelError
+
+    shown: dict[int, dict[str, Any]] = {}
+    given = 0
+    with environment.start(setup) as episode:
+        try:
+            while True:
+                event = episode.advance()
+                if event["decision"] is not None:
+                    if given == len(answers):
+                        return None
+                    if given in places:
+                        shown[given] = event["decision"]
+                    episode.choose(int(answers[given]))
+                    given += 1
+                if event["over"] is not None:
+                    ended = given == len(answers) and str(event["over"]["digest"]) == digest
+                    return shown if ended else None
+        except DuelError:
+            # An answer refused: the duel is no longer the one that was searched.
+            return None
+
+
 def positions(environment: Any, found: dict[str, Any], records: dict[int, Any], view: str) -> Any:
-    """Each decision the search searched, as a seat shown VIEW is shown it, its position played
-    again from its game's deal by the searched duel's answers to its place among them (its
-    ``before``), each game played once for all its decisions: (decision, view), the view None
-    where the duel ended first."""
+    """Each decision the search searched, as a seat shown VIEW is shown it, its game played again
+    from its deal by the searched duel's answers, its place among them its ``before``: (decision,
+    view), the view None at every decision of a game that does not end at the searched duel's
+    digest, and where the seat is offered another number of answers.
+
+    In the seats it was searched in, each game plays again, and one that does not is an error. In
+    the other view's most do: the pilot that places a seat's cards is shown what its network is, and
+    where it places one elsewhere for it, the answers after can name other cards, though each may
+    still be taken (8 and 7 of 612 games, in the first two searches asked so)."""
     from network_search import setup_of, views_again, withheld_moments
 
     withhold = withheld_moments(argparse.Namespace(withhold=found.get("withhold") or []))
-    views = views_again(found, (view, found.get("views", ("shown", "shown"))[1]))
+    searched, held = found.get("views", ("shown", "shown"))
+    views = views_again(found, (view, held))
     by_game: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for decision in found["decisions"]:
         by_game[int(decision["game"])].append(decision)
@@ -213,32 +248,31 @@ def positions(environment: Any, found: dict[str, Any], records: dict[int, Any], 
             views,
             withhold,
         )
-        answers = row["search"]["answers"]
         wanted = sorted(by_game[game], key=lambda decision: int(decision["before"]))
-        given, at = 0, 0
-        with environment.start(setup) as episode:
-            while at < len(wanted):
-                event = episode.advance()
-                if event["over"] is not None:
-                    break
-                if event["decision"] is None:
-                    continue
-                while at < len(wanted) and int(wanted[at]["before"]) == given:
-                    if len(event["decision"]["choices"]) != int(wanted[at]["answers"]):
-                        raise SystemExit(f"game {game} does not come to its decision {given}")
-                    yield wanted[at], event["decision"]
-                    at += 1
-                episode.choose(int(answers[given]))
-                given += 1
-        for decision in wanted[at:]:
-            yield decision, None
+        shown = played_again(
+            environment,
+            setup,
+            row["search"]["answers"],
+            str(row["search"]["digest"]),
+            {int(decision["before"]) for decision in wanted},
+        )
+        if shown is None and view == searched:
+            raise SystemExit(f"game {game} does not play again as it was searched")
+        for decision in wanted:
+            place = int(decision["before"])
+            one = None if shown is None else shown[place]
+            if one is not None and len(one["choices"]) != int(decision["answers"]):
+                if view == searched:
+                    raise SystemExit(f"game {game} does not come to its decision {place}")
+                one = None
+            yield decision, one
 
 
 def views_asked(*networks: Any) -> list[str]:
     """The views NETWORKS are asked in at a search's decisions: their one, or a pilot's and what a
-    seat keeps beside it, since a pilot places the cards of both and a game of either plays again
-    as the other's. A network shown all a player can tell places its own (`SeatSetup::full` in
-    crates/ygo-env), and is asked beside networks of its view alone."""
+    seat keeps beside it, since a pilot places the cards of both and a game of either mostly plays
+    again as the other's (`positions`). A network shown all a player can tell places its own
+    (`SeatSetup::full` in crates/ygo-env), and is asked beside networks of its view alone."""
     from ygo_training.pool import one_view, views_of
 
     views = sorted(set(views_of(*networks)))
@@ -305,7 +339,8 @@ def mistakes(args: argparse.Namespace) -> None:
         load_inference_model(ROOT / path, device=args.device)[0].eval() for _, path in networks
     ]
     rows: list[dict[str, Any]] = []
-    unplayed = 0
+    # The decisions some network's seat is not shown as they were searched, by game.
+    unplayed: dict[int, int] = defaultdict(int)
     # A decision and what a seat of each view is shown there.
     buffer: list[tuple[dict[str, Any], dict[str, Any]]] = []
 
@@ -354,7 +389,7 @@ def mistakes(args: argparse.Namespace) -> None:
             decision = each[0][0]
             shown = {view: one for view, (_, one) in zip(environments, each, strict=True)}
             if any(one is None for one in shown.values()):
-                unplayed += 1
+                unplayed[int(decision["game"])] += 1
                 continue
             buffer.append((decision, shown))
             if len(buffer) >= 256:
@@ -368,14 +403,16 @@ def mistakes(args: argparse.Namespace) -> None:
         "networks": dict(networks),
         "games": len({int(d["game"]) for d in found["decisions"]}),
         "searched": len(found["decisions"]),
-        "unplayed": unplayed,
+        "unplayed": sum(unplayed.values()),
+        "unplayed_games": len(unplayed),
         "start_apart": apart,
         "decisions": rows,
     }
     args.to.parent.mkdir(parents=True, exist_ok=True)
     args.to.write_text(json.dumps(out), encoding="utf8")
     print(
-        f"{len(rows)} of {out['searched']} decisions searched asked, {unplayed} not played again; "
+        f"{len(rows)} of {out['searched']} decisions searched asked, {out['unplayed']} not played "
+        f"again in every network's seat, of {out['unplayed_games']} of {out['games']} games; "
         f"the start's first choice asked again differs at {apart}"
     )
 
