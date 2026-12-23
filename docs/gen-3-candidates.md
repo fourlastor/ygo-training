@@ -534,7 +534,8 @@ smaller effect needs runs of more seeds.
      is gone, where a right decision is right whoever plays on. It makes those plays once the first
      is made for it. Where they are likely is known: a tenth of the decisions holds 55% of what the
      search gains. They are not mistakes against itself alone: the search's answers keep 80 to 97%
-     of their worth with another network opposite, a bit over half with hand-written pilots.
+     of their worth with another network opposite, a bit over half with hand-written pilots, and
+     persons punished batch seven's about as hard as it would itself.
    - **What is left to try at them:** duels begun at such decisions and played on by the network,
      for more of the lessons that move them in as many duels, PPO's own credit teaching them and no
      label (not designed); a network that takes several passes before it answers; and more of the

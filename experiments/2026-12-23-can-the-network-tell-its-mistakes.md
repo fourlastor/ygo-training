@@ -9,7 +9,8 @@ measurement: no player is trained.
 **Last updated:** 2026-12-23 (read whole and closed: nothing that looks at the position alone tells the
 large mistakes from the rule; nearly half of what they cost lies in what the same network would do next,
 most of it in the same turn. Asked after: the search's answers pay against other networks opposite as
-well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots)
+well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots; and
+persons punished batch seven's mistakes about as hard as it would itself)
 
 The question: at the moment a network makes a large mistake, does what it works from hold what tells
 that decision from the many where the same answer is right? If it does, the policy does not use what
@@ -428,6 +429,30 @@ answers +8.7 points each. In points of winning:
 - Those judged ten points or more ahead (+23.6) gain +20.9 ± 1.7 with this network opposite, +17.4 to
   +18.5 with the others and +10.0 ± 1.4 with the pilots.
 
+### Asked after: do persons punish them?
+
+A mistake against the network's own play may be none against a person who does not see it. Batch
+seven's 7M network met persons on the web client: 146 of the recorded games
+([the ladder's](2026-11-27-series-against-persons.md)), those of its stall deck left aside, all told
+again as they were played. Its own search was asked at its decisions there, 7,599 in 137 games, the
+network in both seats as in the searched games. Where the search would have answered otherwise, 571
+times, both answers were judged in 32 fresh worlds, and the game that was played was set beside them:
+what the network's value says of it two turns on.
+
+| Points of winning, two turns on | All 571 changes | The 206 the screen put ten points or more ahead |
+| --- | --- | --- |
+| the better answer over the one given, the network in both seats | +8.8 ± 1.0 | +16.8 ± 1.6 |
+| the game with the person, over the same answer with the network opposite | +2.4 ± 0.9 | +2.1 ± 1.3 |
+| the same at the decisions the search left alone | +1.3 ± 0.6 | +1.3 ± 0.6 |
+| of the better answer's lead, what the person let the network keep | 13 ± 11% | 5 ± 8% |
+
+- **Persons punish them about as the network would,** on their own turn as on the network's (9 ± 13% and
+  16 ± 14% kept).
+- It is read from the network's own value, two turns on. By who won in the end 14 ± 53% is kept: too few
+  games to say.
+- It says what the mistakes cost against persons. What the better answer would have gained against them
+  no recorded game shows.
+
 ## What it says
 
 - **Nearly half of what a large mistake costs lies in what the same network would do with the better
@@ -444,7 +469,8 @@ answers +8.7 points each. In points of winning:
 - **Playing on tells them, and within a turn or two.** The search does no more than that, and reads the
   same network's value there.
 - **They are not mistakes against itself alone.** What the search's answers gain stands at 80 to 97% with
-  another network opposite and at a bit over half with hand-written pilots.
+  another network opposite and at a bit over half with hand-written pilots, and persons punished batch
+  seven's about as it would itself. Whether the better answers gain as much against a person is not read.
 - **What is known to move them is more of the plain training,** slowly: half a unit of the log odds in
   16,000 updates, where the median one lacks four; as fast where the better play is hardly ever tried as
   where it is tried often. So no more exploring is asked for, as PPO's own credit said before
