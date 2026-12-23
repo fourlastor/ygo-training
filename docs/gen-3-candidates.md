@@ -1033,6 +1033,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         teaches such a network by its answers has to be played by networks of its own view.
       - One run cannot tell a gain under some 1.5 points, and two readings say to expect less: it is
         taken because it is right, not for a gain measured.
+      - *Its first training,* agreed on 2026-12-23 before the champions are all read: the X-Saber
+        champion from nothing again, one seed, with this view and nothing else changed, for whether
+        its search finds fewer large mistakes
+        ([its record](../experiments/2026-12-23-champion-with-the-full-view.md)). The champions of
+        that test and the network they are read beside all see the same still.
 23. **A margin beside the result.**
     - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
       a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to

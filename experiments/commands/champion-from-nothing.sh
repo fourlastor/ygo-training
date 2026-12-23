@@ -14,6 +14,12 @@
 # RUNS/DECK/weights.json). A checkpoint every 500 updates of the learner. One that has made its
 # updates goes on from there to a larger LAST.
 #
+# full. For each seed the champion from nothing again with one change, what its network is shown:
+# all a player can tell of the duel in place of what its seat keeps of the other player's cards
+# (FULL, NETWORK's options with `--seat-view full`; RUNS/DECK/full-SEED), to LAST updates. No pilot
+# sits beside such a seat, which draws its cards' zones
+# (experiments/2026-12-23-champion-with-the-full-view.md).
+#
 # continued. For each seed the same champion begun from TAKEN's network after TAKEN_LAST updates
 # (RUNS/DECK/continued-SEED), for CONTINUED_LAST more, its points counted from there.
 #
@@ -21,7 +27,8 @@
 # on the same deals (SUITE_SEED), into OUT/DECK/NETWORK/POINT/OPPONENT.json, AT_ONCE at a time. In
 # the other seat batch seven, gen 2's student and the recipe's network at 32,000 updates (THIRD);
 # THIRD alone at the points that are not in WHOLE (a continued champion's, in CONTINUED_WHOLE):
-#   - the champions made, of the seeds of SEEDS, at POINTS (from nothing) and CONTINUED_POINTS;
+#   - the champions made, of the seeds of SEEDS, at POINTS (from nothing, those of the full view
+#     too) and CONTINUED_POINTS;
 #   - TAKEN's network at POINTS and TAKEN_POINTS;
 #   - five other networks of every list at LAST and TAKEN_LAST (EVERY), for how far apart two such
 #     networks lie with one deck;
@@ -35,9 +42,9 @@
 # is in neither place the part measures all else and then fails, naming it.
 #
 # search. What the search finds in a champion (the record's reading 8, told without a mark): the
-# champions from nothing of SEEDS at each point of SEARCHED (LAST alone where it is not given) and
-# TAKEN's network at each of SEARCHED_TAKEN, one after the other, each searched with the deck
-# (tools/network_search.py, by the screen agreed on
+# champions from nothing of SEEDS at each point of SEARCHED (LAST alone where it is not given), those
+# of the full view where they are made too, and TAKEN's network at each of SEARCHED_TAKEN, one after
+# the other, each searched with the deck (tools/network_search.py, by the screen agreed on
 # 2026-12-14) on the measure's own deals, a game a list, THIRD in the other seat, into
 # OUT/DECK/NETWORK/POINT/search.json and search.txt. After the measure, which its games at the
 # first choice are held to. A champion not made yet is left for a later search.
@@ -47,10 +54,13 @@
 # champion made of the deck, from nothing at each point of ASKED_AT it has come to (nothing-SEED at
 # the first of them, nothing-SEED-POINT further on) and continued at its end, TAKEN's network at
 # TAKEN_LAST and the five other networks of every list there. Asked again where there are more of
-# them to ask.
+# them to ask. A champion of the full view is asked at no other's decisions nor the others at its: a
+# decision is shown as one seat is shown it.
 #
 # report. tools/champion_from_nothing_report.py over what is measured, the readings fixed before
-# the runs and those told beside them, into OUT/report.txt and OUT/report.json.
+# the runs and those told beside them, into OUT/report.txt and OUT/report.json; and where a champion
+# of the full view is searched and the one from nothing of its seed too, tools/full_view_report.py,
+# the one beside the other, into OUT/DECK/full-SEED/POINT/beside.txt and beside.json.
 #
 # Asked to stop (STOP_FILE, a queue's pause), it stops at the end of an update and goes on from
 # there when started again.
@@ -70,6 +80,7 @@ KINDS=${KINDS:-data/deck-clusters/tournament-lists-2011.json}
 COMMON=${COMMON:-tl-00151}
 RARE=${RARE:-tl-25772}
 NETWORK=${NETWORK:---card-rows cards --member-values levels --effect-index kinds --seat-view kept --entropy-coefficient 0.03}
+FULL=${FULL:-${NETWORK/--seat-view kept/--seat-view full}}
 OF=${OF:-4}
 LAST=${LAST:-4000}
 CONTINUED_LAST=${CONTINUED_LAST:-1000}
@@ -115,13 +126,17 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 for part in $PARTS; do
   case $part in
-    run | continued | measure | search | ask | report) ;;
+    run | full | continued | measure | search | ask | report) ;;
     *)
-      echo "A part is run, continued, measure, search, ask or report, not $part" >&2
+      echo "A part is run, full, continued, measure, search, ask or report, not $part" >&2
       exit 1
       ;;
   esac
 done
+if [[ " $PARTS " == *" full "* && "$FULL" != *"--seat-view full"* ]]; then
+  echo "FULL is the network of the full view, not $FULL" >&2
+  exit 1
+fi
 for deck in $DECKS; do
   if [ ! -f "$LISTS/$deck.ydk" ]; then
     echo "$deck is not a list staged in $LISTS (tools/tournament_lists.py stage)" >&2
@@ -151,10 +166,10 @@ checkpoint() {
   printf '%s/checkpoints/model-%05d.pt' "$learner" $((origin + $2 / OF - 1))
 }
 
-# champion DECK WAY SEED: a champion, from nothing or continued, from where it stands to its last
-# update.
+# champion DECK WAY SEED: a champion, from nothing, of the full view or continued, from where it
+# stands to its last update.
 champion() {
-  local deck=$1 way=$2 seed=$3 last=$LAST start=
+  local deck=$1 way=$2 seed=$3 last=$LAST start= network=$NETWORK
   local run=$RUNS/$deck/$way-$seed weights=$RUNS/$deck/weights.json
   if [ "$way" = continued ]; then
     last=$CONTINUED_LAST
@@ -164,6 +179,7 @@ champion() {
       exit 1
     fi
   fi
+  [ "$way" != full ] || network=$FULL
   mkdir -p "$RUNS/$deck"
   if [ ! -f "$weights" ]; then
     "${python[@]}" tools/deck_clusters.py weights "$KINDS" "$deck" roots --output "$weights.part"
@@ -171,15 +187,15 @@ champion() {
   fi
   echo "$(date +%H:%M) $deck, $way, seed $seed"
   env PARTS=run SEED="$seed" LAST="$last" POINTS="$last" START="$start" WEIGHTS="$weights" \
-    NETWORK="$NETWORK" RUN="$run" OUT="$OUT/$deck/$way-$seed" LOGS="$OUT/$deck/$way-$seed/logs" \
+    NETWORK="$network" RUN="$run" OUT="$OUT/$deck/$way-$seed" LOGS="$OUT/$deck/$way-$seed/logs" \
     LISTS="$LISTS" UNSEEN= OF="$OF" THREADS="$THREADS" WORKERS="$WORKERS" DEVICE="$DEVICE" \
     STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash "$here/from-nothing.sh"
 }
 
-for part in run continued; do
+for part in run full continued; do
   [[ " $PARTS " == *" $part "* ]] || continue
-  way=nothing
-  [ "$part" = run ] || way=continued
+  way=$part
+  [ "$part" != run ] || way=nothing
   for deck in $DECKS; do
     for seed in $SEEDS; do
       asked || champion "$deck" "$way" "$seed"
@@ -269,7 +285,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     suite=$OUT/$deck/suite.json
     suite_of "$deck"
     for seed in $SEEDS; do
-      for way in nothing continued; do
+      for way in nothing full continued; do
+        # A champion of the full view is another experiment's, told of only where it is begun.
+        [ "$way" != full ] || [ -d "$RUNS/$deck/full-$seed" ] || continue
         points=$POINTS
         whole=$WHOLE
         last=$LAST
@@ -324,10 +342,12 @@ fi
 
 # searches DECK: each network searched with the deck, a line a network: NAME POINT CHECKPOINT.
 searches() {
-  local seed point
+  local seed point network
   for seed in $SEEDS; do
     for point in $SEARCHED; do
       echo "nothing-$seed $point $(checkpoint "$RUNS/$1/nothing-$seed" "$point")"
+      network=$(checkpoint "$RUNS/$1/full-$seed" "$point")
+      [ ! -f "$network" ] || echo "full-$seed $point $network"
     done
   done
   for point in $SEARCHED_TAKEN; do
@@ -420,7 +440,7 @@ for part in search ask; do
       asked && break
       if [ "$part" = search ]; then
         searched "$deck" "$name" "$point" "$network" < /dev/null
-      else
+      elif [[ "$name" != full-* ]]; then
         whose "$deck" "$name" "$point" "$network" < /dev/null
       fi
     done < <(searches "$deck")
@@ -431,6 +451,19 @@ done
 if [[ " $PARTS " == *" report "* ]] && ! asked; then
   "${python[@]}" tools/champion_from_nothing_report.py report "$OUT" --kinds "$KINDS" \
     --common "$COMMON" --rare "$RARE" --output "$OUT/report.json" | tee "$OUT/report.txt"
+  # A champion of the full view beside the one from nothing of its seed, where both are searched.
+  for deck in $DECKS; do
+    for found in "$OUT/$deck"/full-*/*/search.json; do
+      at=${found%/search.json}
+      point=${at##*/}
+      seed=${at%/*}
+      seed=${seed##*/full-}
+      if [ -f "$found" ] && [ -f "$OUT/$deck/nothing-$seed/$point/search.json" ]; then
+        "${python[@]}" tools/full_view_report.py "$OUT/$deck" --seed "$seed" --at "$point" \
+          --output "$at/beside.json" | tee "$at/beside.txt"
+      fi
+    done
+  done
 fi
 
 if ((${#missing[@]})); then
