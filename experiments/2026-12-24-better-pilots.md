@@ -60,6 +60,11 @@ against. The pin and the trainer's pilots stay as they are.
   of decisions, or the cards of a candidate plan, handed to the network alone, together and all but
   each (`handover.py`, October's way of finding its plans); the rules Rogue Duelist's AI has and ours
   lack; a strong player's notes on these decks.
+- **An idea of how to judge a use**, from a written description of another duel game's AI (no code of it
+  read): by the board it leaves and not by the card it hits, the rest of the battle projected with the
+  play and without it and the two boards compared on several counts. Our shared rules look at the one
+  monster in front of them. It is tried beside plain prices, which are the better rule if they do as
+  well.
 - **Every rule has a name** that turns it on, so that one build measures any of them alone or together.
 - **A plan is measured as a whole**, then without each of its rules. No rule is dropped for reading
   nothing alone: it waits on a shelf, and is tried again with what has been kept since.
