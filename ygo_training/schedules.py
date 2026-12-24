@@ -397,15 +397,18 @@ def decayed_logits_threshold(
     return decayed_entropy_coefficient(initial, decay, update)
 
 
-def early_pilot_duels(pilots: tuple[int, int, int] | None, update: int) -> int:
+def early_pilot_duels(pilots: tuple[int, int, int, int] | None, update: int) -> int:
     """In how many of a rollout's duels against itself a pilot sits in the network's place,
     dealt once the learner has made ``update`` updates of the run (`train --early-pilots DUELS
-    FROM TO`): DUELS to its update FROM, none from its update TO on, on a straight line
-    between; FROM and TO the same, a step there. No such pilots, none."""
+    ENTER LEAVE GONE`): none before its update ENTER, DUELS from there to its update LEAVE,
+    none from its update GONE on, on a straight line between the two; LEAVE and GONE the same,
+    a step there. No such pilots, none."""
     if pilots is None:
         return 0
-    duels, begin, end = pilots
-    return round(decayed_entropy_coefficient(duels, (0.0, begin, end), update))
+    duels, enter, leave, gone = pilots
+    if update < enter:
+        return 0
+    return round(decayed_entropy_coefficient(duels, (0.0, leave, gone), update))
 
 
 def seat_pilots(games: list[dict[str, Any]], seed: int, duels: int) -> list[dict[str, Any]]:

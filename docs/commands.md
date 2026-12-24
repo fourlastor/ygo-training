@@ -308,19 +308,23 @@ uv run python -m ygo_training train --device cuda --run runs/itself \
   (experiments/2026-10-24-specialist-distillation.md). `all`, the default,
   is every pair as above. The duels against the pilots are the same either
   way.
-- `--early-pilots DUELS FROM TO`: pilots opposite while the learner is
-  young. In `DUELS` of an update's duels against itself the pilot of the
-  deck in the other seat plays it in the network's place, up to the
-  learner's update `FROM`, then in fewer on a straight line, and in none
-  from its update `TO` on; `FROM` and `TO` the same make a step there. The
-  learner's updates are the run's own, counted from where it began, a
-  ring's every run's passes, as for `--entropy-decay`. The deals, both decks
-  and the learner's seat are what they are without the pilots, so that two
-  runs, one with them and one without, differ by who sits opposite and by
-  nothing else; a duel against a past self stays the past self's. Only the
-  learner's own seat is learned from in a duel against a pilot, and the
-  pilot's answers are never imitated. A list of a folder of
-  `YGO_EXTRA_DECKS` has the generic pilot. `run.json` keeps the three
+- `--early-pilots DUELS ENTER LEAVE GONE`: pilots opposite while the learner
+  is young. In `DUELS` of an update's duels against itself the pilot of the
+  deck in the other seat plays it in the network's place, from the
+  learner's update `ENTER` up to its update `LEAVE`, then in fewer on a
+  straight line, and in none from its update `GONE` on; `LEAVE` and `GONE`
+  the same make a step there. `ENTER` is 0 for pilots from the first
+  update. A network that begins from nothing loses nearly every duel
+  against a pilot at first (2 won of 6,240), each over in some 25 of its
+  answers, and has little to learn from them until it wins more: let it
+  meet itself before. The learner's updates are the run's own, counted from
+  where it began, a ring's every run's passes, as for `--entropy-decay`. The
+  deals, both decks and the learner's seat are what they are without the
+  pilots, so that two runs, one with them and one without, differ by who sits
+  opposite and by nothing else; a duel against a past self stays the past
+  self's. Only the learner's own seat is learned from in a duel against a
+  pilot, and the pilot's answers are never imitated. A list of a folder of
+  `YGO_EXTRA_DECKS` has the generic pilot. `run.json` keeps the four
   (`early_pilots`), and a run goes on with them as it began. Unlike
   `--self-play-duels` under `--duels`, whose pilots play the decks of
   `--opponents` for as long as the run lasts, these leave.

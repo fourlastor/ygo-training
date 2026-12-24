@@ -414,13 +414,14 @@ class TrainerConfig:
     past_self_first: int = 2000
     past_self_uniform: float = 0.1
     past_self_temperature: float = 1.0
-    # Pilots opposite while the learner is young (`--early-pilots`): DUELS, FROM and TO, in so
-    # many of each rollout's duels against itself the pilot of the deck in the other seat in
-    # the network's place to the learner's update FROM of the run, none from its update TO on,
-    # on a straight line between (`schedules.early_pilot_duels`).  Nothing else of those duels
-    # changes, and only the learner's own seat is learned from; the pilots' answers are never
-    # imitated.  None, no pilot.
-    early_pilots: tuple[int, int, int] | None = None
+    # Pilots opposite while the learner is young (`--early-pilots`): DUELS, ENTER, LEAVE and
+    # GONE, in so many of each rollout's duels against itself the pilot of the deck in the other
+    # seat in the network's place from the learner's update ENTER of the run to its update
+    # LEAVE, none from its update GONE on, on a straight line between
+    # (`schedules.early_pilot_duels`).  Nothing else of those duels changes, and only the
+    # learner's own seat is learned from; the pilots' answers are never imitated.  None, no
+    # pilot.
+    early_pilots: tuple[int, int, int, int] | None = None
     # The seat the learner's deck sits in, 0 going first, in every duel it
     # trains on and every game of an evaluation, where it is drawn for each
     # otherwise (`train --learner-seat`): a deck that only ever plays from
@@ -978,21 +979,22 @@ class TrainerConfig:
             if self.past_self_temperature < 0.0:
                 raise ValueError("past_self_temperature is 0 (the first choice) or more")
         if self.early_pilots is not None:
-            duels, begin, end = (int(given) for given in self.early_pilots)
+            duels, enter, leave, gone = (int(given) for given in self.early_pilots)
             if not 0 < duels <= self.self_play_duels:
                 raise ValueError(
                     "early_pilots are of the duels against itself: from 1 to self_play_duels"
                 )
-            if not 0 <= begin <= end or not end:
+            if not 0 <= enter <= leave <= gone or enter == gone:
                 raise ValueError(
-                    "early_pilots go from a learner's update to one not before it, from 0"
+                    "early_pilots enter at a learner's update, 0 or later, leave at that one or "
+                    "a later one, and are gone no earlier, one update after they enter at least"
                 )
             if self.self_play_held:
                 raise ValueError(
                     "self_play_held holds a checkpoint in every duel against itself: "
                     "no pilot sits there"
                 )
-            self.early_pilots = (duels, begin, end)
+            self.early_pilots = (duels, enter, leave, gone)
         if self.ring_of:
             if self.ring_of < 2:
                 raise ValueError("a ring is of two runs at least (ring_of 0: a run alone)")

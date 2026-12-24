@@ -619,7 +619,7 @@ def train(args: argparse.Namespace) -> None:
         # Pilots in the network's place in some of those duels while the learner is young.
         "early_pilots": None
         if config.early_pilots is None
-        else dict(zip(("duels", "from", "to"), config.early_pilots, strict=True)),
+        else dict(zip(("duels", "enter", "leave", "gone"), config.early_pilots, strict=True)),
         "teacher_imitation_weight": args.teacher_imitation_weight,
         "teacher_imitation_decay_updates": args.teacher_imitation_decay_updates,
         "policy_loss_weight": args.policy_loss_weight,

@@ -944,16 +944,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
     parser.add_argument(
         "--early-pilots",
         type=int,
-        nargs=3,
+        nargs=4,
         default=None,
-        metavar=("DUELS", "FROM", "TO"),
+        metavar=("DUELS", "ENTER", "LEAVE", "GONE"),
         help=(
             "pilots opposite while the learner is young: in DUELS of each rollout's duels against "
-            "itself the pilot of the deck in the other seat plays it in the network's place, to "
-            "the learner's update FROM of this run, then in fewer on a straight line, in none "
-            "from its update TO on (FROM and TO the same, a step there); the deals and the decks "
-            "stay the same, only the learner's own seat is learned from, and the pilots are "
-            "never imitated"
+            "itself the pilot of the deck in the other seat plays it in the network's place, from "
+            "the learner's update ENTER of this run (0, its first) to its update LEAVE, then in "
+            "fewer on a straight line, in none from its update GONE on (LEAVE and GONE the same, "
+            "a step there); the deals and the decks stay the same, only the learner's own seat is "
+            "learned from, and the pilots are never imitated"
         ),
     )
     _learner_seat_argument(parser)
