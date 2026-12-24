@@ -1,6 +1,6 @@
 # Better pilots, to sit opposite early
 
-Status: FUTURE (the pilots are being improved; the closing readings come after, on deals kept aside)
+Status: FUTURE (the pilots are made and are better; what they reward is told with the tests of restraint)
 
 ## The question
 
@@ -99,7 +99,94 @@ on the same deals, the network's side playing the same eight decks:
 The first two say whether a run against them is a fair test of the idea; the third says whether they are
 more likely than October's to teach what they are wanted for.
 
+## What the night gave
+
+Some six hours of one agent's work: 65 builds, 181 rules under a name of their own, their plans played
+again on thirty sets of deals they were not chosen on. The branch `better-pilots` ends at `3f073ba`, its
+384 tests passing.
+
+What was kept, points of the pilots' share on fresh deals of the decks concerned, 3,200 or 6,400 a
+plan, against the recipe's network at 16,000 updates and against the pilots of the start:
+
+| Decks | The plan | The network | The pilots |
+|---|---|---:|---:|
+| all | a card about to be lost is used first (six rules) | +0.53 ± 0.14 | +0.55 ± 0.21 |
+| all | Solemn Warning also on the Summon that would open the field (three) | +0.41 ± 0.15 | +0.41 ± 0.22 |
+| all | the attack that ends the duel comes before anything else | +0.17 ± 0.08 | +0.17 ± 0.08 |
+| all | nothing is revived under Necrovalley | +0.20 ± 0.09 | |
+| three | a monster is weighed by the ATK it has once it stands | +0.56 ± 0.16 | +0.64 ± 0.35 |
+| Agents | an Agent is Summoned before Master Hyperion banishes it | +5.88 ± 0.58 | +5.77 ± 1.82 |
+| Agents | the Agents work first (five) | +2.41 ± 0.51 | +3.02 ± 1.31 |
+| Agents | Earth finds Hyperion for what she falls to, and three more | +1.41 ± 0.40 | 0.00 ± 1.17 |
+| Agents | Trishula (five) | +0.56 ± 0.28 | -0.55 ± 0.67 |
+| X-Saber | Emmersblade first, and ten more | +6.16 ± 0.77 | +4.67 ± 1.79 |
+| X-Saber | XX-Saber Gottoms only over a bigger monster | +1.59 ± 0.36 | +2.20 ± 0.95 |
+| Machina | Gearframe rides the best Machine, bodies wait (nine) | +4.44 ± 0.69 | 0.00 ± 1.46 |
+| Machina | what Duality and Gearframe look for (three) | +1.09 ± 0.46 | +1.10 ± 1.17 |
+| Gladiator | Hoplomus as the wall, Test Tiger kept, Murmillo mended (six) | +3.94 ± 0.84 | +1.65 ± 2.36 |
+| Gladiator | Test Tiger after the attacks, Bestiari for Gyzarus (five) | +2.78 ± 0.54 | +4.40 ± 2.01 |
+| Gladiator | the partner that makes Gyzarus is Summoned (three) | +1.97 ± 0.55 | +1.37 ± 1.53 |
+| Six Samurai | Shi En before any other Summon, and five more | +2.41 ± 0.48 | +0.55 ± 1.10 |
+| Six Samurai | they stand up where they count (five) | +1.53 ± 0.40 | +1.65 ± 1.34 |
+| Blackwing | Jin fights, bodies wait (four) | +2.16 ± 0.48 | +2.20 ± 1.02 |
+| Blackwing | Sirocco without a Tribute only to win a battle, Blizzard waits (five) | +1.34 ± 0.51 | +0.82 ± 1.32 |
+| Macro | Gravekeeper's Servant is known for the lock it makes | +1.84 ± 0.25 | +0.55 ± 0.55 |
+| Macro | D.D. Survivor attacks, Return for a Monarch | +0.78 ± 0.35 | +2.20 ± 0.77 |
+| Gravekeeper | its answers are kept for what is worth them (eleven) | +1.59 ± 0.65 | +2.75 ± 1.60 |
+
+- **What paid best was reading whole lost games for plain errors**: a monster that destroyed itself
+  because the pilot still had another card's target in mind; cards that take one out of a Graveyard
+  played under Necrovalley; Kageki weighed by his printed 200 ATK where he has 1,700; 65 turns without
+  an attack under a lock no pilot knew.
+- **Rules do come in plans.** Six of these paid only as a whole. Gravekeeper's eleven never told from
+  nothing one by one, and two groups of them had failed; Six Samurai's last plan holds three rules that
+  had failed as a plan of their own.
+- **A screen flatters.** The first plan, prices for the shared traps, read +1.4 ± 0.6 on the deals it was
+  chosen on and +0.4 ± 0.3 on 6,400 others, and was not kept.
+- **A use judged by the board it leaves** lost, -0.9 ± 0.5: the plain prices did as well or better.
+- **Knowing the other side's cards** paid for the two locks alone. The cheapest card sent first at
+  Shi En read -0.1 ± 0.1, and a monster weighed by what its text still has to give -0.2 ± 0.3.
+- **The network's own way, put into a pilot's plan, gave nothing** the four times it was tried. A pilot's
+  parts fit each other.
+- With some thirty plans played again, one or two of the weakest that passed may be chance.
+
+## The closing readings
+
+The pilots of the start and of the end on the same deals, seeds from 900,001:
+
+| | Deals | Before | After | Gain |
+|---|---:|---:|---:|---:|
+| the recipe's network at 16,000 updates | 9,600 | 40.9% | 47.7% | +6.84 ± 0.43 |
+| the same at 2,000 updates | 4,800 | 53.0% | 60.2% | +7.29 ± 0.61 |
+| gen 2 | 4,800 | 34.9% | 39.9% | +4.98 ± 0.58 |
+
+1. **Better pilots: met.**
+2. **Better in general: met**, against both.
+
+By deck, against the network at 16,000 and at 2,000 updates and against gen 2:
+
+| Deck | 16,000 | gain | 2,000 | gen 2 |
+|---|---:|---:|---:|---:|
+| Agents | 41.7 to 53.0% | +11.3 ± 1.2 | +7.8 ± 1.7 | +8.3 ± 1.7 |
+| X-Saber | 23.2 to 33.2% | +10.0 ± 1.3 | +10.7 ± 2.1 | +5.5 ± 1.6 |
+| Gladiator | 36.9 to 44.2% | +7.2 ± 1.5 | +8.7 ± 2.2 | +5.8 ± 2.1 |
+| Machina | 52.6 to 58.5% | +5.9 ± 1.3 | +7.3 ± 1.6 | +3.3 ± 1.8 |
+| Gravekeeper | 38.5 to 43.9% | +5.4 ± 1.2 | +6.3 ± 1.7 | +5.7 ± 1.6 |
+| Blackwing | 33.3 to 38.8% | +5.4 ± 1.2 | +5.8 ± 1.7 | +6.7 ± 1.5 |
+| Macro | 52.7 to 57.5% | +4.8 ± 0.9 | +5.3 ± 1.2 | +0.3 ± 1.1 |
+| Six Samurai | 48.0 to 52.6% | +4.6 ± 1.0 | +6.3 ± 1.4 | +4.2 ± 1.4 |
+
+The third and fourth readings bear on the tests of restraint, and are told with them
+([is the network too eager with its cards?](2026-12-24-too-eager-with-its-cards.md)).
+
+Beside the marks, by the agent's own measures: against the pilots of the start 49.6 to 55.8%, +6.2 ± 0.7
+(2,912 deals); the pilots of the 63 other decks, which share the general rules, +1.0 ± 0.2 against the
+eight's first pilots, none under nothing by two standard errors.
+
+The trainer's pin has not moved: whatever is to be played against these pilots needs it to.
+
 ## Where it lies
 
 `analysis/gen-3/better-pilots/` (ignored): `BRIEF.md`, the measures, the copy of the policies (branch
-`better-pilots`), `LOG.md` with every rule tried, and October's own record, which was never merged here.
+`better-pilots`, a copy of it in `better-pilots.bundle`), `LOG.md` with every rule tried and `closing/` with
+the closing readings, and October's own record, which was never merged here.
