@@ -65,6 +65,13 @@ against. The pin and the trainer's pilots stay as they are.
   play and without it and the two boards compared on several counts. Our shared rules look at the one
   monster in front of them. It is tried beside plain prices, which are the better rule if they do as
   well.
+- **Cards known from the other side.** Each deck's pilot knows its own cards; of the opponent's, the
+  shared rules hold what 344 monsters do when probed alone and what some cards are worth removing, and
+  nothing plays differently because a named card stands there. Over 2,400 duels between the pilots
+  (`facing.py`) a card is cancelled 0.29 times a game, 0.10 of them by a card in plain sight, nearly all
+  of these by Legendary Six Samurai - Shi En (0.68 a game against its deck). What a use is worth does not
+  tell one monster from another beyond their ATK and beyond chance (2,384 uses), so no price is fitted to
+  single monsters: they are written from what the card does, and measured as a plan.
 - **Every rule has a name** that turns it on, so that one build measures any of them alone or together.
 - **A plan is measured as a whole**, then without each of its rules. No rule is dropped for reading
   nothing alone: it waits on a shelf, and is tried again with what has been kept since.
