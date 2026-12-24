@@ -3469,6 +3469,31 @@ A machine a deck: the decks' folders in
 `analysis/gen-3/champion-from-nothing` are each other's neighbours and
 share nothing, so the two brought together are reported as one.
 
+### One champion for a theme
+
+```sh
+THEMES=blackwings=tl-00156 PARTS=run bash experiments/commands/theme-champion.sh
+THEMES=blackwings=tl-00156 PARTS="measure search ask report" \
+  bash experiments/commands/theme-champion.sh
+```
+
+trains one champion with every list of a theme in its seat
+([the record](../experiments/2026-12-24-theme-champion.md)): `THEMES` names
+each as `NAME=LIST`, the lists of `LIST`'s kind. The duels are a file of
+pairings, `deck_clusters.py cluster-weights CLUSTERS LIST --arm roots`: the
+theme's lists alike in one seat, all 613 in the other, each kind by the
+square root of its lists. It begins from the network of every list
+(`BEGIN=taken`) or from nothing (`BEGIN=nothing`).
+
+`measure` plays `COUNT` of the theme's lists, `LIST` among them and the
+others spread over the cards they share with it, and those of `UNSEEN` that
+no network trained on, two games against each of the 613, every network on
+the same deals; beside the champion, the network it began from and the
+champions of `LIST` alone (`CHAMPIONS`, or `BROUGHT` from another machine).
+`search` and `ask` are those of the champions from nothing, with `LIST`.
+`report` (`tools/theme_champion_report.py`) takes the readings fixed before
+the runs; `CHAMPIONS_OUT` is where the champions of one list were searched.
+
 ### A rented machine
 
 ```sh

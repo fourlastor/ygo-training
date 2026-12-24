@@ -296,8 +296,37 @@ on, the large mistakes it made at 4,000.
   for gen 3 even where reading 2 finds them too dear. Level with it: many decks at once costs time
   alone, and the duels are better spent on the network of every list.
 
-What it does not tell: whether a champion plays the other lists of its kind; what a merge loses (gen
-2's network kept 0.875 of its champions' gains); and what comes after 16,000 updates.
+What it does not tell: what a merge loses (gen 2's network kept 0.875 of its champions' gains); and
+what comes after 16,000 updates. Whether a champion plays the other lists of its kind was asked after,
+below.
+
+## Asked after: the other lists of its kind
+
+Asked on 2026-12-24, once each deck's first champion stood at 16,000 updates and a champion a theme
+came up for gen 3 (31): how much of its kind a champion of one list covers already. Without a mark.
+Each plays other lists of its kind against the 613, the recipe's network at 32,000 updates in the other
+seat, beside `taken` at 16,000 on the same deals: of the X-Sabers' 92 relatives every fourth in the
+order of the cards they share with its list, 23 lists at two games a pairing; the Heralds' only one,
+at eight.
+
+| The list it plays | Main Deck cards shared | Lists | The champion less `taken` |
+| --- | ---: | ---: | ---: |
+| X-Sabers, its own | 40 of 40 | 1 | +7.7 ± 1.6 |
+| the closest | 32 to 38 | 8 | +6.4 ± 0.5 |
+| those between | 27 to 31 | 8 | +2.9 ± 0.7 |
+| the furthest | 22 to 26 | 7 | +2.0 ± 0.7 |
+| Heralds, its own | 42 of 42 | 1 | +23.1 ± 0.8 |
+| its relative | 37 | 1 | +18.3 ± 0.9 |
+
+- With the other X-Saber lists the champion keeps half of what it gained with its own, +3.8 ± 0.5:
+  most of it where a list shares 32 cards or more, about a third where it shares fewer, +0.45 ± 0.09
+  points for each card more. With the Heralds' close relative it keeps four fifths.
+- The champion continued from `taken` for 1,000 updates keeps no more: +1.7 ± 0.3 of +4.6 ± 1.5.
+- So a champion of one list is the champion of its near copies, not of its kind. A theme's champion
+  needs the theme's lists in its seat. Whether it then gains with each as much as one does with its
+  own is not read.
+
+The measures are in `analysis/gen-3/champion-from-nothing-themes/` (ignored).
 
 ## Cost
 

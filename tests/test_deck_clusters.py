@@ -228,6 +228,25 @@ def test_a_champion_of_a_cluster_plays_its_decks_against_the_pool_by_cluster() -
     assert weights["b>f"] == pytest.approx(1 / 12)
 
 
+def test_a_champion_of_a_theme_meets_each_kind_by_the_root_of_its_lists() -> None:
+    found = found_clusters()
+    weights = tool.cluster_weights(found, 0, "roots")
+    assert sum(weights.values()) == pytest.approx(1.0)
+    # Each of its decks has the champion's duels of its own, one of two decks half of them.
+    for deck in ("a", "b"):
+        own = tool.weights(found, deck, "roots")
+        assert {pair for pair in weights if pair.startswith(f"{deck}>")} == set(own)
+        assert all(weights[pair] == pytest.approx(share / 2) for pair, share in own.items())
+
+
+def test_a_cluster_is_named_by_its_number_or_a_deck_of_it() -> None:
+    found = {"clusters": {"tl-00001": 1, "tl-00002": 2}, "held": []}
+    assert tool.cluster_of(found, "2") == tool.cluster_of(found, "tl-00002") == 2
+    for no_such in ("3", "tl-00003"):
+        with pytest.raises(SystemExit, match="is no cluster"):
+            tool.cluster_of(found, no_such)
+
+
 def test_a_champion_of_a_cluster_is_measured_on_its_test_deck_more_drawn_and_those_held() -> None:
     found = {
         "clusters": {"a": 0, "b": 0, "c": 0, "g": 0, "h": 0, "d": 1},

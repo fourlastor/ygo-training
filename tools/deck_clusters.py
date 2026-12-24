@@ -8,7 +8,8 @@ clusters (experiments/2026-11-16-champions-against-clusters.md).
     .venv/bin/python tools/deck_clusters.py suite CLUSTERS.json DECK --output SUITE.json
     .venv/bin/python tools/deck_clusters.py cut-suite SUITE.json --games 4 --output CUT.json
     .venv/bin/python tools/deck_clusters.py report CLUSTERS.json DIR --points 480 960
-    .venv/bin/python tools/deck_clusters.py cluster-weights CLUSTERS.json CLUSTER --output W.json
+    .venv/bin/python tools/deck_clusters.py cluster-weights CLUSTERS.json CLUSTER \\
+        [--arm roots] --output W.json
     .venv/bin/python tools/deck_clusters.py measured CLUSTERS.json CLUSTER --count 7
     .venv/bin/python tools/deck_clusters.py champions-report CLUSTERS.json DIR --which 1 2 \\
         --points 960 1920 --runs RUNS --before BEFORE
@@ -67,9 +68,11 @@ so that a network measured on it is paired deal by deal with those measured on S
 the readings fixed before anything was built.
 
 Champions of a cluster's decks (experiments/2026-11-17-champions-of-clusters.md): `cluster-weights`
-gives a champion of CLUSTER its duels against itself, a deck of the cluster in the
-learner's seat, each alike, and a deck of the pool in the other, each cluster alike and
-each deck of a cluster alike, none held out in either; `measured` names the decks it is
+gives a champion of CLUSTER (its number, or a deck of it) its duels against itself, a deck
+of the cluster in the learner's seat, each alike, and a deck of the pool in the other, each
+cluster alike and each deck of a cluster alike, none held out in either, or by another ARM of
+`weights` (`--arm roots` for a theme of the tournament lists:
+experiments/2026-12-24-theme-champion.md); `measured` names the decks it is
 measured on, the cluster's test deck, COUNT more drawn at random and its decks held out;
 `champions-report` reads that measure in DIR (cluster-CLUSTER/DECK/start.json,
 cluster-POINT.json, and on a test deck single.json, the deck's own champion) and takes
@@ -273,9 +276,9 @@ def clustered(
 # A champion's duels and measure.
 
 
-def weights(found: dict[str, Any], deck: str, arm: str) -> dict[str, float]:
-    """`train --self-play-weights` of a champion of ``deck``: its duels against each
-    deck of the pool not held out, by cluster or each deck alike."""
+def other_seat(found: dict[str, Any], arm: str) -> dict[str, float]:
+    """A champion's other seat: the share of its duels against each deck of the pool not
+    held out, by cluster, each deck alike, or each cluster by the root of its decks."""
     held = set(found["held"])
     members: dict[int, list[str]] = {}
     for other, cluster in sorted(found["clusters"].items()):
@@ -299,7 +302,13 @@ def weights(found: dict[str, Any], deck: str, arm: str) -> dict[str, float]:
         }
     else:
         raise ValueError(f"no arm {arm}")
-    return {f"{deck}>{other}": weight for other, weight in sorted(each.items())}
+    return dict(sorted(each.items()))
+
+
+def weights(found: dict[str, Any], deck: str, arm: str) -> dict[str, float]:
+    """`train --self-play-weights` of a champion of ``deck``: its duels against each
+    deck of the pool not held out, by ``arm`` (`other_seat`)."""
+    return {f"{deck}>{other}": weight for other, weight in other_seat(found, arm).items()}
 
 
 def suite(found: dict[str, Any], deck: str, games: int, held_games: int) -> dict[str, Any]:
@@ -414,19 +423,24 @@ def members(found: dict[str, Any]) -> dict[int, list[str]]:
     return inside
 
 
-def cluster_weights(found: dict[str, Any], cluster: int) -> dict[str, float]:
+def cluster_weights(found: dict[str, Any], cluster: int, arm: str = "clusters") -> dict[str, float]:
     """`train --self-play-weights` of a champion of ``cluster``: a deck of the cluster in
-    the learner's seat, each alike, and a deck of the pool in the other, each cluster
-    alike and each deck of a cluster alike; none held out in either."""
-    inside = members(found)
-    own = inside[cluster]
-    each = {
-        f"{deck}>{other}": 1.0 / (len(own) * len(inside) * len(others))
-        for deck in own
-        for others in inside.values()
-        for other in others
-    }
+    the learner's seat, each alike, and a deck of the pool in the other, by ``arm``
+    (`other_seat`): each cluster alike, or by the root of its decks; none held out in either."""
+    own = members(found)[cluster]
+    others = other_seat(found, arm)
+    each = {f"{deck}>{other}": others[other] / len(own) for deck in own for other in others}
     return dict(sorted(each.items()))
+
+
+def cluster_of(found: dict[str, Any], named: str) -> int:
+    """A cluster by its number, or by the name of a deck of it."""
+    cluster = found["clusters"].get(named)
+    if cluster is None and named.isdigit() and int(named) in found["clusters"].values():
+        cluster = int(named)
+    if cluster is None:
+        raise SystemExit(f"{named} is no cluster, nor a deck of one")
+    return int(cluster)
 
 
 def measured(found: dict[str, Any], cluster: int, count: int, seed: int) -> dict[str, list[str]]:
@@ -1301,7 +1315,8 @@ def main() -> None:
     reporting.add_argument("--points", type=int, nargs="+", default=[480, 960])
     whole = commands.add_parser("cluster-weights")
     whole.add_argument("clusters", type=Path)
-    whole.add_argument("cluster", type=int)
+    whole.add_argument("cluster", help="its number, or a deck of it")
+    whole.add_argument("--arm", choices=SHARES, default="clusters")
     whole.add_argument("--output", type=Path, required=True)
     naming = commands.add_parser("measured")
     naming.add_argument("clusters", type=Path)
@@ -1398,7 +1413,8 @@ def main() -> None:
         args.output.write_text(json.dumps(cut_suite(measured_suite, args.games), indent=1) + "\n")
     elif args.command == "cluster-weights":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
-        args.output.write_text(json.dumps(cluster_weights(found, args.cluster)) + "\n")
+        cluster = cluster_of(found, args.cluster)
+        args.output.write_text(json.dumps(cluster_weights(found, cluster, args.arm)) + "\n")
     elif args.command == "measured":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         print(json.dumps(measured(found, args.cluster, args.count, args.seed)))
