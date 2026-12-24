@@ -13,7 +13,7 @@ import pytest
 
 from ygo_training.config import TrainerConfig
 from ygo_training.environment import library_path
-from ygo_training.past_selves import PastSelves
+from ygo_training.past_selves import RECENT, PastSelves
 from ygo_training.schedules import rollout_games
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -208,6 +208,40 @@ def test_a_run_of_past_selves_is_told_its_settings():
     assert PastSelves(Path("learner"), temperature=0.0, **settings).temperature == 0.0
     with pytest.raises(ValueError, match="drawn at"):
         PastSelves(Path("learner"), temperature=-0.5, **settings)
+
+
+def test_the_past_selves_in_flight_stay_loaded(monkeypatch):
+    """Each past self the last blocks drew is read once, however many they are:
+    their duels are in flight for several updates, and it answers at every call
+    in which one of them asks. Those no block drew of late are let go."""
+    import torch
+
+    from ygo_training import checkpoints
+
+    read = []
+
+    def load(path, device, pairings):
+        version = int(path.stem.removeprefix("model-"))
+        read.append((version + 1) * 4)
+        return torch.nn.Linear(1, 1), {"step": version + 1}
+
+    monkeypatch.setattr(checkpoints, "load_inference_model", load)
+    past = selves()
+    monkeypatch.setattr(past, "choose", lambda seed, update: seed)
+    drawn = list(range(2000, 14001, 2000))
+    for snapshot in drawn:
+        past.seated([{"other": "self"}], snapshot, 0)
+    for _ in range(3):
+        for snapshot in drawn:
+            past.network(snapshot)
+    assert read == drawn
+    # Of the last blocks one drew a new one, the others the first.
+    for snapshot in [2000] * (RECENT - 1) + [16000]:
+        past.seated([{"other": "self"}], snapshot, 0)
+    past.network(2000)
+    past.network(16000)
+    assert read == [*drawn, 16000]
+    assert list(past.networks) == [12000, 14000, 2000, 16000]
 
 
 def test_loading_a_past_self_draws_nothing_the_run_would_have_drawn(tmp_path):

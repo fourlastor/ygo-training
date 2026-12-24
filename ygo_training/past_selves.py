@@ -40,7 +40,7 @@ run's own last checkpoint when it goes on.
 from __future__ import annotations
 
 import random
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from pathlib import Path
 from typing import Any
 
@@ -52,8 +52,14 @@ SEATED = 0x53454154 ^ CHOSEN
 DECAY = 1.0 / 128.0
 # What a snapshot not yet met stands at: a half, as one result's weight.
 UNMET = (0.5, 1.0)
-# The networks kept loaded: a block's duels in flight are of a few updates'.
+# The networks kept loaded, and past them every one that the last RECENT blocks
+# drew: a block's duels are in flight for up to 11 updates, and at every call in
+# which one of them asks, its past self answers.  With four kept and no more, a
+# ring past 10,000 updates, its blocks in flight against five or six, read the
+# checkpoint of each again at every such call, and an update's answers took
+# three to six times as long (2026-12-24).
 CACHED = 4
+RECENT = 16
 
 
 class PastSelves:
@@ -98,8 +104,10 @@ class PastSelves:
         # Each snapshot met: the learner's points against it and their weight.
         self.rates: dict[int, tuple[float, float]] = {}
         self.networks: OrderedDict[int, Any] = OrderedDict()
-        # The snapshots the blocks dealt since the last update's metrics drew.
+        # The snapshots the blocks dealt since the last update's metrics drew,
+        # and those of the last RECENT blocks.
         self.dealt: list[int] = []
+        self.recent: deque[int] = deque(maxlen=RECENT)
 
     def available(self, update: int) -> list[int]:
         """The snapshots surely written at the run's ``update``-th update."""
@@ -138,6 +146,7 @@ class PastSelves:
             return games
         taken = set(random.Random(seed ^ SEATED).sample(itself, min(self.duels, len(itself))))
         self.dealt.append(snapshot)
+        self.recent.append(snapshot)
         return [
             {**game, "other": "checkpoint", "past_self": snapshot} if place in taken else game
             for place, game in enumerate(games)
@@ -176,9 +185,13 @@ class PastSelves:
         network.requires_grad_(False)
         if self.keep is not None:
             network.card_identity.keep(self.keep)
+        # Those not met of late are let go, the longest unasked first.
+        for kept in list(self.networks):
+            if len(self.networks) < CACHED:
+                break
+            if kept not in self.recent:
+                del self.networks[kept]
         self.networks[snapshot] = network
-        while len(self.networks) > CACHED:
-            self.networks.popitem(last=False)
         return network
 
     def record(self, trajectories: list[dict[str, Any]]) -> None:
