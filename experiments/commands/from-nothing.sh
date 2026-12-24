@@ -25,7 +25,9 @@
 # START), its updates and points counted from there. With WEIGHTS, a file of ordered pairings of
 # the lists with their weights (`train --self-play-weights`), the duels are those pairings by
 # their weights rather than any two of the lists: a champion's, its deck in one seat of each
-# (experiments/commands/champion-from-nothing.sh).
+# (experiments/commands/champion-from-nothing.sh). With LEARNERS, decks named apart by commas,
+# it learns those in place of the lists, any two of them in a duel
+# (experiments/commands/early-pilots.sh).
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -76,6 +78,7 @@ RUN=${RUN:-runs/gen-3/from-nothing/seed-$SEED}
 OUT=${OUT:-analysis/gen-3/from-nothing/seed-$SEED}
 LOGS=${LOGS:-$OUT/logs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
+LEARNERS=${LEARNERS:-}
 SUITES=${SUITES:-analysis/gen-3/from-nothing/suites}
 # The lists left out of LISTS only as unofficial, naming no card (tools/tournament_lists.py
 # stage-unseen): neither the network nor gen 1 and gen 2 trained on them, and both know their
@@ -177,12 +180,13 @@ for point in $POINTS; do
     exit 1
   fi
 done
-if ! ls "$LISTS"/tl-*.ydk > /dev/null 2>&1; then
+if [ -z "$LEARNERS" ] && ! ls "$LISTS"/tl-*.ydk > /dev/null 2>&1; then
   echo "No list is staged in $LISTS (tools/tournament_lists.py stage)" >&2
   exit 1
 fi
 export YGO_EXTRA_DECKS=$LISTS
-decks=$(cd "$LISTS" && ls tl-*.ydk | sed 's/\.ydk$//' | paste -sd, -)
+decks=$LEARNERS
+[ -n "$decks" ] || decks=$(cd "$LISTS" && ls tl-*.ydk | sed 's/\.ydk$//' | paste -sd, -)
 unseen=
 if [ -n "$UNSEEN" ] && ls "$UNSEEN"/tl-*.ydk > /dev/null 2>&1; then
   unseen=$UNSEEN

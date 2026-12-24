@@ -535,7 +535,9 @@ smaller effect needs runs of more seeds.
      is made for it. Where they are likely is known: a tenth of the decisions holds 55% of what the
      search gains. They are not mistakes against itself alone: the search's answers keep 80 to 97%
      of their worth with another network opposite, a bit over half with hand-written pilots, and
-     persons punished batch seven's about as hard as it would itself.
+     persons punished batch seven's about as hard as it would itself. Against a person in the other
+     seat, twenty duels played blind, 84 ± 22% of what the better plays gain still stood two turns on:
+     the search's answers are worth learning, and not against itself alone.
    - **What is left to try at them:** duels begun at such decisions and played on by the network,
      for more of the lessons that move them in as many duels, PPO's own credit teaching them and no
      label (not designed); a network that takes several passes before it answers; and more of the
@@ -1528,6 +1530,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       champion goes on to 16,000 updates, that network's own length, before a second is made
       (agreed on 2026-12-23): whether it goes past that network or levels off with it. It is
       searched again at 8,000 and at 16,000, and the two decks' searches are read side by side.
+    - **A champion a theme, added one at a time** (preferred on 2026-12-24; [its
+      test](../experiments/2026-12-24-theme-champion.md), agreed that day, comes after the pilots
+      opposite). Champions
+      are trained apart, so a new deck, or a new cluster of them, costs one champion more and not
+      the network of every list trained again. In its seat would sit the lists of a theme, a
+      cluster's, rather than a single one: its duels are named by a file of pairings, so that only
+      the file changes. A champion of one list does not cover its theme (read on 2026-12-24, on the
+      two that are made): with 23 other X-Saber lists it keeps half of what it gained with its own,
+      most of it where they share 32 cards or more of 40 and about a third where they share fewer;
+      with the Heralds' one close relative, four fifths. So the theme's lists have to sit in its
+      seat, and whether it then gains as much with each is what is not known.
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says
@@ -1613,6 +1626,22 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       many duels, on that deck's pairings, by the same recipe. That is what learning every deck at
       once costs, read rather than supposed. The design: a common deck and a rare one, two seeds
       each, 4,000 updates, a quarter of that network's duels.
+
+32. **Pilots opposite while the network is young.** Proposed on 2026-12-24
+    ([the record](../experiments/2026-12-24-early-pilots.md)); built, agreed and queued.
+    - From nothing the network meets only itself for its first 2,000 updates, when both sides play
+      close to random at first, and a waste neither side punishes may stay. Pilots would sit opposite
+      there, as opponents and never as teachers, and leave when the first past self comes.
+    - They come in at 100 updates. From the first one a network from nothing won 42 of its first
+      56,160 duels against them, and a duel always lost teaches next to nothing; after 100 against
+      itself it won 10% of them at once, and 19.5% from 50 updates later.
+    - Three arms on the decks of the eight better pilots: none, all or half of the duels against
+      pilots. With pilots alone the network could trade one set of habits for another; half says
+      whether it does.
+    - `train --early-pilots DUELS ENTER LEAVE GONE`. The deals, the decks and the seats stay those of
+      the run without pilots.
+    - Gen 3's own decks have few pilots, so what would be taken is a first phase on the pilots'
+      decks, or pilots written for the largest kinds. Neither is chosen before the arms are read.
 
 ## An extension of a generation, not a priority
 
