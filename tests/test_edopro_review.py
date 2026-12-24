@@ -3,10 +3,12 @@ beside the pilot's and a checkpoint's."""
 
 from __future__ import annotations
 
+import itertools
 import json
 import lzma
 import struct
 from argparse import Namespace
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -229,6 +231,38 @@ def as_edopro_keeps_it(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def asked_of(row: dict[str, Any]) -> list[Any]:
+    """What a decision asks, whoever is asked beside it."""
+    return [*(row[key] for key in ("player", "turn", "phase", "kind")), len(row["said"])]
+
+
+def runs(rows: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """The decisions, those that pick cards one after the other together: a record keeps the cards
+    a pick of several took and not their order, which a pilot beside the seat gives back."""
+    return [
+        list(run)
+        for _, run in itertools.groupby(
+            rows,
+            key=lambda row: (
+                [row[key] for key in ("player", "turn", "phase", "kind")]
+                if row["kind"] == "SelectCards"
+                else id(row)
+            ),
+        )
+    ]
+
+
+def took_the_same(shown: list[dict[str, Any]], told: list[dict[str, Any]]) -> bool:
+    """Whether a run of decisions took the same in two readings: one decision its answer, by its
+    place; several picks the same cards in any order, where a seat told more may name one that the
+    other calls a card."""
+    if len(shown) == 1:
+        return shown[0]["chosen"] == told[0]["chosen"]
+    ours, theirs = (Counter(row["said"][row["chosen"]] for row in run) for run in (shown, told))
+    unseen = ours.pop("SelectCards: Toggle a card (theirs)", 0)
+    return not ours - theirs and (theirs - ours).total() == unseen
+
+
 @pytest.mark.integration
 @needs_the_environment
 def test_a_kept_duel_tells_who_answered_and_is_set_beside_the_pilots(environment):
@@ -275,10 +309,8 @@ def test_a_kept_duel_tells_who_answered_and_is_set_beside_the_pilots(environment
         ("told" in view, row["pilot"] is None) for view, row in zip(shown, more, strict=True)
     ] == [(row["player"] == 0, row["player"] == 0) for row in more]
     assert [row for row in more if row["player"] == 1] == second
-    played_ = ("player", "turn", "phase", "said", "chosen", "kind")
-    assert [[row[key] for key in played_] for row in more] == [
-        [row[key] for key in played_] for row in rows
-    ]
+    assert [asked_of(row) for row in more] == [asked_of(row) for row in rows]
+    assert all(took_the_same(*both) for both in zip(runs(rows), runs(more), strict=True))
     assert all("model" in row for row in more if row["player"] == 0)
 
 

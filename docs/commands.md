@@ -4878,6 +4878,10 @@ to OUT.json with the decision as the outside AI's seat saw it.
 
 ## Moving the pin
 
+The pin is a commit of the policies' `main`, which everything the trainer
+plays is merged into first (since 2026-12-24; of their branch `pool-fixes`
+before).
+
 Before the `native/ygo-policies` pin moves, play a few plain and searched
 games with the bench; after it has moved and everything is rebuilt, play
 them again and compare:

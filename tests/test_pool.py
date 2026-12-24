@@ -823,7 +823,9 @@ def test_each_deck_of_a_learner_of_several_is_played_by_its_own_teacher(tmp_path
             with torch.no_grad():
                 own, _ = trainer.teachers[deck](trainer._kept(rows))
                 other, _ = trainer.teachers[decks[deck == "blackwing"]](trainer._kept(rows))
-            assert own.argmax(-1).tolist() == chosen
+            # Asked again all at once, it may lean to the other of two answers it holds equal.
+            taken = own.gather(-1, torch.tensor(chosen)[:, None])[:, 0]
+            assert torch.allclose(taken, own.amax(-1), atol=1e-5)
             assert other.argmax(-1).tolist() != chosen
         assert rolled["decisions"] > 100 and rolled["max_inference_batch"] > 3
         metrics = trainer.train_update()

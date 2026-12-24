@@ -1,6 +1,7 @@
 # Better pilots, to sit opposite early
 
-Status: FUTURE (the pilots are made and are better; what they reward is told with the tests of restraint)
+Status: COMPLETED (the pilots are better, not ones that reward restraint more; they are on the
+policies' `main` and the trainer's pin holds them)
 
 ## The question
 
@@ -102,8 +103,9 @@ more likely than October's to teach what they are wanted for.
 ## What the night gave
 
 Some six hours of one agent's work: 65 builds, 181 rules under a name of their own, their plans played
-again on thirty sets of deals they were not chosen on. The branch `better-pilots` ends at `3f073ba`, its
-384 tests passing.
+again on thirty sets of deals they were not chosen on. The policies' `main` holds them all at `94d9dd6`
+and ends at `4a75682`, where the rules that were tried and not kept are gone: the same play in 18,368
+games, digest for digest, its 384 tests passing.
 
 What was kept, points of the pilots' share on fresh deals of the decks concerned, 3,200 or 6,400 a
 plan, against the recipe's network at 16,000 updates and against the pilots of the start:
@@ -176,17 +178,25 @@ By deck, against the network at 16,000 and at 2,000 updates and against gen 2:
 | Macro | 52.7 to 57.5% | +4.8 ± 0.9 | +5.3 ± 1.2 | +0.3 ± 1.1 |
 | Six Samurai | 48.0 to 52.6% | +4.6 ± 1.0 | +6.3 ± 1.4 | +4.2 ± 1.4 |
 
-The third and fourth readings bear on the tests of restraint, and are told with them
-([is the network too eager with its cards?](2026-12-24-too-eager-with-its-cards.md)).
+3. **They reward restraint more: not met.** One step towards patience at chain windows is worth
+   −1.28 ± 0.17 points to the network at 2,000 updates against the pilots of the start and the same
+   against those of the end, −0.01 ± 0.18 apart. A run against them is a fair test of whether pilots
+   teach better play, not of whether they teach restraint
+   ([is the network too eager with its cards?](2026-12-24-too-eager-with-its-cards.md)).
+4. The share of their chain windows was not counted. What they hold and have on the field, less the
+   other side's, as their own second to sixth turns begin, went from between −0.04 and +0.16 cards to
+   between +0.23 and +0.42, where the network at 16,000 updates in that seat has +0.35 to +0.57. They
+   waste less. It does not make waste dearer to who plays them.
 
 Beside the marks, by the agent's own measures: against the pilots of the start 49.6 to 55.8%, +6.2 ± 0.7
 (2,912 deals); the pilots of the 63 other decks, which share the general rules, +1.0 ± 0.2 against the
 eight's first pilots, none under nothing by two standard errors.
 
-The trainer's pin has not moved: whatever is to be played against these pilots needs it to.
+The trainer's pin moved to them the same day (`4a75682`), before anything was trained against pilots.
 
 ## Where it lies
 
-`analysis/gen-3/better-pilots/` (ignored): `BRIEF.md`, the measures, the copy of the policies (branch
-`better-pilots`, a copy of it in `better-pilots.bundle`), `LOG.md` with every rule tried and `closing/` with
+`analysis/gen-3/better-pilots/` (ignored): `BRIEF.md`, the measures, the copy of the policies they were
+written in, `LOG.md` with every rule tried (its commits are those of `main` under other names: the merge
+wrote them again, file for file) and `closing/` with
 the closing readings, and October's own record, which was never merged here.
