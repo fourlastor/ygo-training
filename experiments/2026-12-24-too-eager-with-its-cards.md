@@ -100,6 +100,25 @@ both sides:
   the other way about, 200 of each a network, from its games against the pilots. Both answers are
   played on to the end in 24 fresh worlds, the other seat its deck's pilot or the network itself.
 
+**Which pilots.** Changed the same night, before anything of this part was read. The trainer's pin has
+the pilots' rules of October, and two sets of improvements made since were never taken in. This part,
+and the pilots of the first part, are played with both:
+
+- **Set monsters attacked from 600 ATK and not from 1,900** (policies `a13f70b`). It bears on the
+  question: a pilot that leaves a Set monster alone rewards waiting, and a copy of such pilots had
+  learned to wait behind them.
+- **Rules of eleven decks, found against October's network** (`cbc71f0`, [the improved
+  pilots](2026-10-23-improved-pilots.md)). Three of the seventeen decks here are among them: Zombie,
+  Gladiator and Lightsworn.
+
+They were built beside the pin, which stays (`improved-pilots/` beside the scripts has the patch and the
+library); their 357 tests pass. The network's own games are the same with either build in 218 of 240;
+in the other 22 the winner, the turns and the counts of its answers are the same, and in the one
+followed decision by decision only the zone of a card differed, which its pilot chooses. The networks
+at 2,000 and 16,000 updates play October's pilots as well, on the same deals, to tell what the
+improvements change. The counts above are of October's pilots. The readings hold for the pilots
+played: pilots changed again mean both tests played again.
+
 Readings, fixed before they ran:
 
 5. **The pilots would teach restraint early**: at 1,000 and 2,000 updates pooled, the chain slope
