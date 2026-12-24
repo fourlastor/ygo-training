@@ -1,12 +1,13 @@
 # Is the network too eager with its cards?
 
-**Status:** FUTURE (a measurement on finished networks; it trains none)
+**Status:** COMPLETED (a measurement on finished networks; it trained none)
 
 **Proposed:** 2026-12-24, halfway through the twenty duels a person plays against the recipe's
 network ([can the network tell its mistakes?](2026-12-23-can-the-network-tell-its-mistakes.md)).
 
-**Last updated:** 2026-12-24 (what the measures at hand say; the test designed and its readings
-fixed before it ran)
+**Last updated:** 2026-12-24 (read: it is not too eager. Against itself it spends about the right
+amount, against gen 2 and the pilots too little; no setting of its patience is worth a point. The
+pilots, before their improvement or after, would not teach it restraint)
 
 The question: a person who plays the recipe's network finds good sequencing beside wasted cards,
 traps and quick effects above all, much as gen 2 plays, and thinks that being over-eager is what
@@ -128,3 +129,49 @@ Readings, fixed before they ran:
 6. **The pilots know better there**: at those windows passing pays against the pilot by two standard
    errors. Under 0 by two, what they would hold is better spent.
 7. Neither: seated opposite, the pilots would not teach it restraint, whatever else they may teach.
+
+## What was found
+
+Points won for each step towards patience at chain windows, on the same 4,000 deals a setting. Under 0,
+spending sooner pays.
+
+| The network at 16,000, on the tournament lists | Each step | Best of the four settings |
+|---|---:|---:|
+| against itself | −0.30 ± 0.18 | −0.53 ± 0.49 (one step sooner) |
+| against gen 2 | −0.95 ± 0.18 | −0.03 ± 0.45 (one step sooner) |
+| against the pilots | −1.00 ± 0.16 | +0.30 ± 0.38 (one step sooner) |
+
+| On the pilots' decks, both sides | Against itself | Against the pilots | The difference |
+|---|---:|---:|---:|
+| after 1,000 updates | −0.57 ± 0.19 | −1.06 ± 0.18 | −0.50 ± 0.25 |
+| after 2,000 | −0.77 ± 0.19 | −0.91 ± 0.18 | −0.14 ± 0.25 |
+| after 16,000 | −0.57 ± 0.17 | −0.37 ± 0.16 | +0.20 ± 0.23 |
+
+1. **Too eager: not met, against anyone.** Against gen 2 and the pilots the network is too sparing by
+   the mark; against itself the amount it spends is about right.
+2. **Hidden by playing alike: not met.** Against others patience is worth less than against itself, not
+   more: −0.64 ± 0.25 for gen 2, −0.70 ± 0.24 for the pilots.
+3. **Worth under a point against every opponent.** How readily it spends its cards at chain windows is
+   not what holds it back. The wasted cards a person sees are a matter of which card on what.
+4. The other two dials, without a mark, were given up after three settings of the Main Phase's, against
+   itself. None beats plain play: one step towards holding −1.20 ± 0.52, two −1.40 ± 0.65, one towards
+   activating sooner −0.76 ± 0.50.
+5. **The pilots would teach restraint early: not met.** The slope against them is under the one against
+   itself, −0.32 ± 0.18 at 1,000 and 2,000 pooled. At the windows where only the network spends, holding
+   is worth −0.34 ± 0.34 more against the pilot than against itself.
+6. **The pilots know better there: not met.** Holding what the pilot would hold is worth +0.10 ± 0.43
+   against it at 1,000 and 2,000 pooled, −1.60 ± 0.85 at 16,000.
+7. **So it stands.** Seated opposite, these pilots would not teach it restraint, whatever else they may
+   teach. Better pilots do not change that: against those of the same night's work a step towards
+   patience is worth −1.28 ± 0.17 at 2,000 updates, the same as against those before
+   ([better pilots](2026-12-24-better-pilots.md)).
+
+Where only the pilot spends, holding costs the young network (−2.03 ± 0.67 against itself at 1,000 and
+2,000): what it passes up there it should have used. At 16,000 that is gone.
+
+## What it bears on
+
+- The habit a person names is real play and not an amount. A lever on how often it acts, a lower entropy
+  bonus late or a price on spending, has nothing to gain here.
+- [Pilots opposite early](2026-12-24-early-pilots.md) cannot be argued for by restraint. What is left is
+  which card they punish, and habits no dial here moves.

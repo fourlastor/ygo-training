@@ -6,12 +6,12 @@
 all along a run that moved to the mistakes ([its record](2026-12-23-credit-along-the-run.md)). A
 measurement: no player is trained.
 
-**Last updated:** 2026-12-23 (read whole and closed: nothing that looks at the position alone tells the
+**Last updated:** 2026-12-24 (read whole and closed: nothing that looks at the position alone tells the
 large mistakes from the rule; nearly half of what they cost lies in what the same network would do next,
 most of it in the same turn. Asked after: the search's answers pay against other networks opposite as
-well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots; and
-persons punished batch seven's mistakes about as hard as it would itself. A person's duels from both
-plays are being read)
+well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots;
+persons punished batch seven's mistakes about as hard as it would itself; and against a person in the
+other seat, in twenty duels, 84 ± 22% of what the search's plays gain still stood two turns on)
 
 The question: at the moment a network makes a large mistake, does what it works from hold what tells
 that decision from the many where the same answer is right? If it does, the policy does not use what
@@ -456,8 +456,8 @@ what the network's value says of it two turns on.
 
 ### Asked after: does the better answer hold against a person?
 
-Being read. What no recorded game shows, a person can: seated across from the network in duels under
-way, from right after its own play or right after the search's, and not told which. The person plays a
+What no recorded game shows, a person can: seated across from the network in duels under way, from
+right after its own play or right after the search's, and not told which. The person plays a
 Blackwing list, a deck they know, against the network the games were searched with. Of the positions
 judged 40 points or more apart that left something to play, twenty where the real cards turn a loss
 into a win were taken, judged again in 64 fresh worlds: ten are handed out after its own play, where it
@@ -472,6 +472,25 @@ Fixed on 2026-12-23 before the first of the twenty is played, the three of pract
   own, as a share of the same difference in its own play-outs from those positions. A duel over by then
   counts as it ended. *It holds:* two standard errors over nothing. *It does not:* under half, and two
   standard errors under the whole. *Otherwise* not told.
+
+All twenty were played, and **it holds**:
+
+| The duel goes on from | The network won | In its own play-outs | Its chance two turns on | In its own play-outs |
+| --- | ---: | ---: | ---: | ---: |
+| its own play | 2 of 10 | 27% | 26% | 30% |
+| the search's | 6 of 10 | 74% | 61% | 73% |
+| the search's less its own | +40 | +47 | +35 | +42 |
+
+- *Two turns on* 84 ± 22% of the difference still stood, 19 of the 20 duels not over by then.
+- *By who won,* +40 points where +47 ± 18 were to be expected. Twenty duels say little by themselves:
+  luck alone would split them so one time in twelve. The search's account of them is 9.7 times as
+  likely as one share for both plays.
+- *Beside the persons' recorded games:* there a mistake cost about what the network's own play said it
+  would, here the better play gains about what it said. What the search says a large mistake is worth
+  does not hang on the network answering itself.
+- In seven of the twenty the network's own play was to pass where the search used a card.
+- One person, one deck of theirs, and positions picked for a play that decides the duel with the cards
+  as they really lay. The chance two turns on is the network's own word.
 
 ## What it says
 
@@ -490,7 +509,8 @@ Fixed on 2026-12-23 before the first of the twenty is played, the three of pract
   same network's value there.
 - **They are not mistakes against itself alone.** What the search's answers gain stands at 80 to 97% with
   another network opposite and at a bit over half with hand-written pilots, and persons punished batch
-  seven's about as it would itself. Whether the better answers gain as much against a person is not read.
+  seven's about as it would itself. Against a person in the other seat, 84 ± 22% of what the better plays
+  gain still stood two turns on.
 - **What is known to move them is more of the plain training,** slowly: half a unit of the log odds in
   16,000 updates, where the median one lacks four; as fast where the better play is hardly ever tried as
   where it is tried often. So no more exploring is asked for, as PPO's own credit said before
