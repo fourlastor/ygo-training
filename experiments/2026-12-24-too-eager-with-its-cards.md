@@ -24,15 +24,17 @@ were slower to spend its cards, and against whom?
 - **Exploiters of gen 1 learnt mostly patience**: traps and quick effects held past the first
   window that allows them, spells held, attacks declined
   ([what the exploiters found](2026-11-25-exploiters-found.md)).
-- **From nothing it does not show yet.** At its first choice, over the same 1,496 games, the
-  recipe's network activates at 14.6% of its windows at 1,000 updates, 15.6% at 16,000 and 16.8%
-  at 32,000. Seed B, at gen 2's entropy bonus, stands at 14.8% and 14.3% at 1,000 and 16,000.
-  X-Sabers' champion from nothing goes from 7.5% at 1,000 to 9.5% at 8,000, over 9,808 games and
-  more a point.
-- **The larger bonus shows in the training duels, hardly at first choice.** There, its answers
+- **From nothing it does not show yet.** At its first choice, over the same 47,904 games a point,
+  the recipe's network activates at 11.1% of its windows at 1,000 updates, 9.9% at 2,000, 10.6% at
+  16,000 and 10.9% at 32,000. Seed B, at gen 2's entropy bonus, stands at 9.6%, 10.0% and 9.2% at
+  the first three. X-Sabers' champion from nothing goes from 7.5% at 1,000 to 9.5% at 8,000, over
+  9,808 games and more a point.
+- **The larger bonus shows in the training duels more than at first choice.** There, its answers
   drawn, the recipe's network activates at 13.6% of its windows at 16,000 updates and seed B at
   9.4%; a flatter policy acts sooner ([the entropy bonus](2026-12-03-entropy-bonus.md)). At first
-  choice the two are 15.6% and 14.3%.
+  choice they are 10.6% and 9.2%, 4.09 activations a game against 3.80.
+- Those figures were put right the same night, before anything was read from the test: the ones
+  first written here, 14.3 to 16.8%, were of the first deck of each suite alone.
 - **The search's corrections at chain windows go mostly the other way**, an activation where the
   network passed ([is passing a wrong belief?](2026-12-18-pass-or-activate.md)). The search plays
   the network against itself.
@@ -68,3 +70,42 @@ the four settings, game by game on the same deals, with its standard error over 
    against every opponent, how readily it spends is not what holds it back, and the wasted cards
    are a matter of which card on what.
 4. Told beside, without a mark: the same of the other two dials.
+
+## The habit's beginning (added the same night, before it ran)
+
+The question behind it: until its first past self, at 2,000 updates, the recipe's network meets only
+itself, at first close to random play. A card wasted then may go unpunished and the habit stay. Would
+the pilots, seated opposite in that phase as opponents and not as teachers, punish it?
+
+What bears on it:
+
+- **With the pilots' decks on both sides the network passes them at about 2,000 updates**: 40.2% at
+  500, 44.9% at 1,000, 50.6% at 2,000, 55.3% at 4,000 and 62.7% at 16,000 (4,624 games a point), on
+  decks it never trained on. The tournament lists have no part in it.
+- **An early habit lasts.** Gen 1's line began as copies of the pilots, and one of their rules still
+  showed two generations on ([where gen 3 starts](../docs/gen-3-candidates.md), 27). That line is
+  found over-eager as well.
+- **What the network spends and its pilot would hold does not change with training.** Each deck's pilot
+  asked beside the network in 340 games against the pilots: a chain window where only the network
+  activates comes 1.31 times a game at 500 updates, 1.30 at 1,000, 1.20 at 2,000, 1.27 at 4,000 and at
+  16,000, 1.23 at 32,000. Gen 1 stands at 0.82 and gen 2 at 0.83.
+- **The pilots are not the more patient.** At the same windows they activate at 14 to 20%, the
+  networks at 12 to 18%; where only the pilot activates comes 1.4 to 2.1 times a game.
+
+Two tests, on the recipe's network at 1,000, 2,000 and 16,000 updates, the pilots' seventeen decks on
+both sides:
+
+- `tilt_own.py`: the chain dial as above, on the same deals against itself and against the pilots.
+- `where_the_pilot_holds.py`: windows where the network activates and its deck's pilot would pass, and
+  the other way about, 200 of each a network, from its games against the pilots. Both answers are
+  played on to the end in 24 fresh worlds, the other seat its deck's pilot or the network itself.
+
+Readings, fixed before they ran:
+
+5. **The pilots would teach restraint early**: at 1,000 and 2,000 updates pooled, the chain slope
+   against the pilots is over the one against itself by two standard errors of the difference; or at
+   the windows where only the network activates, passing is worth more against the pilot than against
+   itself by two standard errors.
+6. **The pilots know better there**: at those windows passing pays against the pilot by two standard
+   errors. Under 0 by two, what they would hold is better spent.
+7. Neither: seated opposite, the pilots would not teach it restraint, whatever else they may teach.
