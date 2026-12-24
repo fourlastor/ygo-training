@@ -1530,6 +1530,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       champion goes on to 16,000 updates, that network's own length, before a second is made
       (agreed on 2026-12-23): whether it goes past that network or levels off with it. It is
       searched again at 8,000 and at 16,000, and the two decks' searches are read side by side.
+      Read whole on 2026-12-25: learning every list at once costs a common deck some 10 points and a
+      rare one 24 after as many duels; from nothing a champion pays for its duels only with the rare
+      one; begun from the network of every list it is 4.2 ± 0.4 points better for a quarter of them;
+      two seeds land within 0.6 points; and the search finds a third to three fifths less in a
+      champion once it has had 16,000 updates, soon with the Heralds and late with the X-Sabers.
     - **A champion a theme, added one at a time** (preferred on 2026-12-24; [its
       test](../experiments/2026-12-24-theme-champion.md), agreed that day, comes after the pilots
       opposite). Champions

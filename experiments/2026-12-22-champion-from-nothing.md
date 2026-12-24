@@ -1,14 +1,10 @@
 # A champion from nothing: one deck alone, against the network of every list
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Agreed:** 2026-12-22, from gen 3's candidates (31), the day it was proposed.
 
-**Last updated:** 2026-12-23 (each deck's first champion goes on to 16,000 updates before a second is
-made, its reading fixed before it does: 12. Built and queued on 2026-12-22, X-Sabers on the CUDA
-machine and Heralds on the development machine, its readings fixed before it runs; five readings
-without a mark added the same day, before any champion was made, the search on the champions among
-them)
+**Last updated:** 2026-12-25 (all eight champions made, measured and searched; read whole below)
 
 The question: trained from nothing by gen 3's recipe on one deck, against the tournament lists,
 does a network come to play that deck better than the network that learns all 613 lists at once,
@@ -353,3 +349,81 @@ champion and `taken` at 4,000 once all else is made.
 The first champions gone on, by their own first 4,000 updates: from 4,000 to 16,000 some 13.2 hours of
 the CUDA machine for the X-Sabers and 11.7 of the development machine for the Heralds. Their two
 further searches, some two hours of each machine with the others asked at them.
+
+## Read (2026-12-25)
+
+All eight champions are made and measured, and those named below searched. A deck's share of its
+games against the 613 lists, the three opponents alike:
+
+| Network | Updates | X-Sabers | Heralds |
+| --- | ---: | ---: | ---: |
+| A champion from nothing, by seed | 4,000 | 55.1, 55.5 | 58.4, 59.1 |
+| The first of them gone on | 8,000 | 61.9 | 63.1 |
+| | 16,000 | 65.6 | 66.1 |
+| A champion continued from `taken`, by seed | 1,000 | 60.9, 61.2 | 61.2, 61.5 |
+| `taken`, every list | 4,000 | 44.8 | 34.9 |
+| | 8,000 | 53.1 | 39.1 |
+| | 16,000 | 57.7 | 44.6 |
+
+1. **Many decks at once cost both decks,** both seeds over: +10.53 ± 2.65 points with the X-Sabers and
+   +23.82 ± 1.79 with the Heralds, after as many duels.
+2. **Champions from nothing do not pay,** by the common deck: 16.0 ± 1.1 points under `taken`'s end at
+   1,500 updates, 2.4 ± 1.0 under it at 4,000. The Heralds' pass that end at some 1,034 updates, 0.54
+   million duels, and stand 14.1 ± 1.4 over it at 4,000.
+3. **Two champions land 0.3 to 0.6 points apart,** four pairs of seeds: one champion a side tells a
+   lever of 2 points, two a side one of 1. Two networks of every list lie 0.9 to 2.6 apart with one of
+   these decks.
+4. **A champion does not outgrow its opponents** in 4,000 updates: its play of the other lists is +3.7 ±
+   2.7 and +17.7 ± 1.9 over `taken`'s after as many duels.
+5. **A champion begins from the network of every list.** Continued for 1,000 updates less from nothing at
+   4,000: +5.73 ± 0.57 and +2.60 ± 0.56, together +4.16 ± 0.40, for a quarter of the duels.
+6. to 8. are in the tables; one from nothing for each of the 60 kinds, long enough for the Heralds to
+   pass `taken`, would take 3.9 times that network's duels. What the search finds:
+
+   | Searched | Updates | X-Sabers: first choice, gain | large mistakes | Heralds: first choice, gain | large mistakes |
+   | --- | ---: | ---: | ---: | ---: | ---: |
+   | From nothing, 2016 | 4,000 | 43.1, +16.6 ± 2.0 | 0.75 | 49.1, +14.4 ± 1.7 | 0.58 |
+   | From nothing, 2020 | 4,000 | 43.4, +17.8 ± 2.0 | 0.74 | 51.9, +10.0 ± 1.7 | 0.55 |
+   | From nothing, 2016 | 8,000 | 47.5, +18.4 ± 1.9 | 0.68 | 56.1, +10.6 ± 1.8 | 0.50 |
+   | | 16,000 | 55.5, +11.7 ± 1.6 | 0.59 | 58.4, +8.0 ± 1.6 | 0.38 |
+   | `taken` | 4,000 | 33.6, +20.6 ± 2.0 | 0.80 | 29.4, +14.5 ± 1.7 | 0.67 |
+   | | 16,000 | 46.7, +17.5 ± 1.9 | 0.75 | 36.7, +20.2 ± 1.9 | 0.74 |
+
+   Large mistakes are a game's, each ± 0.04. At 4,000 updates the search finds as much in an X-Saber
+   champion as in `taken` at its end and some 8 points less in a Herald one; at 16,000 less in both, by
+   5.7 ± 2.5 and 12.2 ± 2.5 points.
+9. **The rare deck gains more:** 13.3 ± 0.5 points more than the common one after as many duels, 16.5 ± 0.5
+   over `taken`'s end.
+10. **All still rise at 16,000:** the champions' last doubling gave +3.9 ± 0.5 and +3.3 ± 0.5, `taken`'s
+    +4.1 ± 0.5 and +5.4 ± 0.5, against the recipe's network.
+11. **Two seeds make the same first choice** at 88.9% of the decisions of `taken`'s searched duels with the
+    X-Sabers and 73.2% with the Heralds, at 77.5% and 77.1% of its large mistakes; two networks of every
+    list at 88% and 84%, 70% and 66%. The two Herald champions are the least alike where another network led
+    the duel, and as strong as each other within 0.63 ± 0.30 points.
+12. **Both go past the network of every list,** at 8,000 updates by 4.2 ± 1.3 and 18.5 ± 1.9 points, at
+    16,000 by 7.9 ± 1.3 and 21.5 ± 1.9. By the rule that is under what so many champions cost for the
+    common deck (+10, +14) and over it for the rare one. The common deck's lead after as many duels
+    shrinks, 10.3, 8.8 and 7.9 points at 4,000, 8,000 and 16,000; the rare one's holds, 23.5, 24.0, 21.5.
+13. **The Heralds leave the search less,** in the champions: 5.1 ± 2.0 points a game less at 4,000 updates,
+    7.8 ± 2.6 at 8,000, 3.8 ± 2.3 at 16,000. Their duels ask fewer decisions, 45 a game searched to the
+    X-Sabers' 65, not easier ones: the lead judged a hundred decisions is the same, 31.3 ± 1.8 and 31.5 ±
+    1.4 at 4,000, 23.7 and 23.8 at 16,000. In `taken` the Heralds leave as much as the X-Sabers: it has
+    held them too seldom.
+
+## Conclusion
+
+- **Learning every list at once is a limit of gen 3's network,** some 10 points with a common deck and 24
+  with a rare one after as many duels; and with a rare deck most of it is that the network hardly ever
+  plays it.
+- **One deck at a time from nothing is too dear a way round it. From the network of every list it is not:** a
+  quarter of the duels, and 4 points better than from nothing. Eleven so made cost 11,000 of that
+  network's updates, in which it would gain some 3 points at the pace of its last doubling; the
+  continued stand 3.4 over its end with the common deck and 16.8 with the rare one. That sum was made
+  after the numbers were known, and is no mark.
+- **Practice with a deck teaches a part of what the search finds,** soon with the Heralds, late with the
+  X-Sabers. Some 8 to 12 points a game are left at 16,000 updates: champions do not do the search's work.
+- **One seed a champion is enough.** Two land within 0.6 points.
+
+For gen 3, agreed on 2026-12-24: a champion for each theme, not for each list, begun from the network of
+every list, made once each, added one at a time. What a theme's champion gains with each of its lists
+is [its own test](2026-12-24-theme-champion.md).
