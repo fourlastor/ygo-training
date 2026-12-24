@@ -393,6 +393,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         past_self_first=args.past_self_first,
         past_self_uniform=args.past_self_uniform,
         past_self_temperature=args.past_self_temperature,
+        early_pilots=None if args.early_pilots is None else tuple(args.early_pilots),
         learner_seat=args.learner_seat,
         opponent_checkpoint=(
             None if args.opponent_checkpoint is None else str(args.opponent_checkpoint)
@@ -615,6 +616,10 @@ def train(args: argparse.Namespace) -> None:
             "uniform": config.past_self_uniform,
             "temperature": config.past_self_temperature,
         },
+        # Pilots in the network's place in some of those duels while the learner is young.
+        "early_pilots": None
+        if config.early_pilots is None
+        else dict(zip(("duels", "from", "to"), config.early_pilots, strict=True)),
         "teacher_imitation_weight": args.teacher_imitation_weight,
         "teacher_imitation_decay_updates": args.teacher_imitation_decay_updates,
         "policy_loss_weight": args.policy_loss_weight,

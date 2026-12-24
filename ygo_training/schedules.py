@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from typing import Any
 
 MAX_SEEDED_WORKERS = 64
 # Every rollout of this many duels or fewer owns a run of this many duel seeds,
@@ -20,6 +21,9 @@ POLICY_SEQUENCE_LIMIT = 1_000_000
 POLICY_WORKER_STRIDE = POLICY_SEQUENCE_LIMIT
 # Decisions a network takes in one duel, at most, for the seeds of its draws.
 DUEL_DECISION_BITS = 20
+# What sets the draw of the duels a pilot plays in the network's place apart from a
+# rollout's others (`seat_pilots`).
+PILOTED = 0x50494C4F54
 
 
 def allocate_balanced_opponents(opponents: list[str], episodes: int, *, seed: int) -> list[str]:
@@ -391,6 +395,29 @@ def decayed_logits_threshold(
     update TO on, on a straight line between. A FINAL above ``initial`` holds fewer decisions
     back as the run goes on."""
     return decayed_entropy_coefficient(initial, decay, update)
+
+
+def early_pilot_duels(pilots: tuple[int, int, int] | None, update: int) -> int:
+    """In how many of a rollout's duels against itself a pilot sits in the network's place,
+    dealt once the learner has made ``update`` updates of the run (`train --early-pilots DUELS
+    FROM TO`): DUELS to its update FROM, none from its update TO on, on a straight line
+    between; FROM and TO the same, a step there. No such pilots, none."""
+    if pilots is None:
+        return 0
+    duels, begin, end = pilots
+    return round(decayed_entropy_coefficient(duels, (0.0, begin, end), update))
+
+
+def seat_pilots(games: list[dict[str, Any]], seed: int, duels: int) -> list[dict[str, Any]]:
+    """The rollout's games with ``duels`` of those against itself, drawn by ``seed``, played
+    against the pilot of the deck in the other seat. The deal, both decks and the learner's
+    seat are what they were: a run with pilots in it is dealt the duels the same run without
+    them is, and differs by who sits opposite in some."""
+    itself = [place for place, game in enumerate(games) if game.get("other") == "self"]
+    taken = set(random.Random(seed ^ PILOTED).sample(itself, min(duels, len(itself))))
+    return [
+        {**game, "other": "pilot"} if place in taken else game for place, game in enumerate(games)
+    ]
 
 
 class TrainingSchedule:

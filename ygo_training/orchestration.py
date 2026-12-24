@@ -16,7 +16,10 @@ from .schedules import (
     allocate_balanced_opponents,
     allocate_matchup_seats,
     allocate_other_seats,
+    early_pilot_duels,
+    learner_update,
     rollout_games,
+    seat_pilots,
 )
 
 # Who plays an update's games, given them: the pilot, or a network that is
@@ -302,6 +305,17 @@ class Coordinator:
             # selves, as far as the learner's updates are surely kept at the
             # update being made.
             games = self.past_selves.seated(games, rollout_seed, self.schedule.update_index)
+        if self.config.early_pilots is not None and not imitation_only:
+            # While the learner is young, pilots in the network's place in some of the duels
+            # still against itself.
+            made = learner_update(
+                self.schedule.update_index,
+                of=self.config.ring_of,
+                place=self.config.ring_replica,
+            )
+            games = seat_pilots(
+                games, rollout_seed, early_pilot_duels(self.config.early_pilots, made)
+            )
         return games
 
     def _rollout_metrics(
