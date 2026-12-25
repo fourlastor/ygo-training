@@ -61,7 +61,10 @@ whose other answer is ten points or more better, and spend cards a person would 
   each after 240 updates of one pairing with it held in the other seat
   ([2026-12-21](2026-12-21-exploiters-from-the-network.md)), beside that network in their place, 300 games
   a pairing: they win 15.6 ± 1.3 points more, and spend 0.05 ± 0.02 fewer cards for nothing a game of its
-  0.53. All the plainly wasteful plays together are as many, 0.02 ± 0.03 more than its 0.89.
+  0.53. All the plainly wasteful plays together are as many, 0.02 ± 0.03 more than its 0.89. And the
+  champion of one Heralds list from nothing, which after 16,000 updates wins 24 ± 2 points more with it
+  than the network of every list and leaves its search half as many large mistakes, spends 0.12 ± 0.05 more
+  cards for nothing, 0.96 for 0.84.
 - **Persons spend as many.** The 146 games persons played to their end against gen 1's network, with decks
   of their choosing ([2026-11-27](2026-11-27-series-against-persons.md)), were each played again with a
   network in the person's seat, the same deal and the same deck. Cards for nothing a game: the persons 0.35
