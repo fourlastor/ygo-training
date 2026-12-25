@@ -34,6 +34,12 @@ whose other answer is ten points or more better, and spend cards a person would 
     choice, and its own Main Phase is played to the end in 41% of its turns, in 25% of those of four
     commands or more.
   - Once a duel is all but decided its answers are near random: no answer changes the result there.
+- **Practice with a theme does not touch the waste.** On 613 games each, the same deals, the network the
+  Blackwings champion began from uses 1.02 ± 0.04 cards a game for nothing at chain windows, and the
+  champion after 4,000 updates 1.03 ± 0.04 (+0.01 ± 0.04), a quarter of all it uses there.
+- **Two champions made alike lose little to chance.** The mean of the weights of two of X-Sabers, made with
+  one list from the same network for 1,000 updates on two seeds, wins 48.7% where they win 48.4 and 48.5. An
+  arm that would take that noise out at the end, by a lower learning rate, is not made.
 - **A champion's change is read beside another network's.** At the 871 large mistakes of the network both
   themes' champions began from, the odds of the better answer rose with 4,000 updates of the theme by 0.46
   ± 0.11 more than where the other answer is no better. With as many updates of every deck (the wider
