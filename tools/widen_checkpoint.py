@@ -1,9 +1,12 @@
-"""A checkpoint's network made wider and playing as it did: every answer, value
-and lead it gives is the narrower network's, to the rounding of its sums.
+"""A checkpoint's network made wider, or made to read all a player can tell, and
+playing as it did: every answer, value and lead it gives is the narrower
+network's, to the rounding of its sums.
 
     uv run python tools/widen_checkpoint.py runs/expanded-pool/batch-seven-mean/3840.pt \\
         --embedding-dim 192 --hidden-dim 384 \\
         --output runs/expanded-pool/batch-seven-wide/3840.pt
+    uv run python tools/widen_checkpoint.py RUN/checkpoints/model-03999.pt \\
+        --seat-view full --output RUN/full/model-03999.pt
 
 The wider network (`PolicyValueNet` at the widths named) begins as one drawn
 under SEED. Each of the narrower network's units is a unit of it, its weights
@@ -24,6 +27,17 @@ What comes out has the narrower checkpoint's step, metadata and generators'
 states, so that a run from it draws what a run from the narrower one draws,
 says what it was widened from (`widened_from`), and has a fresh optimizer
 beside it, as a mean of checkpoints has (`tools/mean_checkpoint.py`).
+
+With ``--seat-view full`` the network keeps its widths and is shown more: it was
+shown what its seat keeps (``train --seat-view kept``, format 20) and is made one
+shown all a player can tell (format 21). It has the parts such a network has
+beside the rest (`PolicyValueNet`), drawn under SEED, and what its layers read
+of them has the weight 0, as in a network begun with that view: it answers as it
+did until training moves those weights. A card an effect made something else and
+the card in whose words a question is asked are shown to that view alone, and
+read by weights it has: there its answers may differ. Its optimizer goes on,
+each weight it had with its moments and each new one with none, so that ``train
+--resume`` trains it as the run it is from would have gone on.
 """
 
 from __future__ import annotations
@@ -46,6 +60,14 @@ from ygo_training.model import PolicyValueNet  # noqa: E402
 # What a card's representation has after its identity (`_card_representation`):
 # its kind, attribute, race and level, its set codes and its numbers.
 CARD_REST = 8 + 8 + 12 + 8 + 16 + 24
+
+# What a checkpoint says of itself that follows from what its seat is shown.
+SAID_OF_A_VIEW = (
+    "seat_view",
+    "policy_input_schema",
+    "policy_input_schema_digest",
+    "model_parameter_count",
+)
 
 
 def identity_places(narrow: int, wide: int) -> list[int]:
@@ -235,23 +257,105 @@ def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: i
     return wide
 
 
+def seeing_all(narrow: PolicyValueNet, seed: int) -> PolicyValueNet:
+    """``narrow``, shown what its seat keeps, made one shown all a player can
+    tell, as the module docstring says."""
+    if narrow.seat_view != "kept":
+        # One shown what a pilot is has not learned from the cards its seat keeps.
+        raise ValueError(
+            f"A network shown what its seat keeps is made to read all a player can tell, not one "
+            f"shown {narrow.seat_view!r}"
+        )
+    cards = None
+    if narrow.reads_descriptions or narrow.hides_identities:
+        cards = CardTable.of_state(narrow.state_dict())
+    old = narrow.state_dict()
+    torch.manual_seed(seed)
+    wide = PolicyValueNet(
+        narrow.embedding_dim,
+        narrow.hidden_dim,
+        board_representation=narrow.board_representation,
+        leave_out=tuple(narrow.leave_out),
+        cards=cards,
+        descriptions=narrow.reads_descriptions,
+        hide_identities=narrow.hide_identities,
+        identity_codes=checkpoints.saved_identity_codes(old),
+        member_values=narrow.member_values,
+        effect_index=narrow.effect_index,
+        seat_view="full",
+    )
+    new = wide.state_dict()
+    if missing := set(old) - set(new):
+        raise ValueError(f"The network that reads more has no {', '.join(sorted(missing))}")
+    for name, value in old.items():
+        new[name].copy_(with_columns(value, new[name].shape, name))
+    wide.load_state_dict(new)
+    return wide
+
+
+def with_columns(value: torch.Tensor, shape: torch.Size, name: str) -> torch.Tensor:
+    """``value`` of the network that reads less at the ``shape`` it has in the
+    one that reads more: what is new are columns after its own, at 0."""
+    if value.shape[:-1] != shape[:-1] or value.shape[-1:] > shape[-1:]:
+        raise ValueError(
+            f"{name} is {tuple(shape)}, not {tuple(value.shape)} with columns after it"
+        )
+    wide = value.new_zeros(shape)
+    wide[..., : value.shape[-1]] = value
+    return wide
+
+
+def going_on(saved: dict, narrow: PolicyValueNet, wide: PolicyValueNet) -> torch.optim.Optimizer:
+    """The optimizer of ``wide`` beginning where that of ``narrow`` stands
+    (``saved``, its state): the moments of each weight it had, none for what is
+    new."""
+    groups = saved["param_groups"]
+    names = [name for name, _ in narrow.named_parameters()]
+    if len(groups) != 1 or len(groups[0]["params"]) != len(names):
+        raise ValueError("The checkpoint's optimizer is not one of a single group of every weight")
+    optimizer = torch.optim.Adam(wide.parameters())
+    options = {name: value for name, value in groups[0].items() if name != "params"}
+    optimizer.param_groups[0].update(options)
+    now = dict(wide.named_parameters())
+    for place, name in zip(groups[0]["params"], names, strict=True):
+        if place in saved["state"]:
+            state = saved["state"][place]
+            optimizer.state[now[name]] = {
+                "step": state["step"].clone(),
+                "exp_avg": with_columns(state["exp_avg"], now[name].shape, name),
+                "exp_avg_sq": with_columns(state["exp_avg_sq"], now[name].shape, name),
+            }
+    return optimizer
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("checkpoint", type=Path)
-    parser.add_argument("--embedding-dim", type=int, required=True)
-    parser.add_argument("--hidden-dim", type=int, required=True)
+    parser.add_argument("--embedding-dim", type=int)
+    parser.add_argument("--hidden-dim", type=int)
+    parser.add_argument("--seat-view", choices=["full"])
     parser.add_argument("--seed", type=int, default=2012)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    widths = (args.embedding_dim, args.hidden_dim)
+    if (args.seat_view is None) == (widths == (None, None)) or widths.count(None) == 1:
+        parser.error("name both widths, or a view alone: one is changed at a time")
     # Made on the processor: the generators' states written are the narrower
     # checkpoint's, not a card's of this machine.
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     narrow, payload = checkpoints.load_inference_model(args.checkpoint)
-    wide = widened(narrow, args.embedding_dim, args.hidden_dim, args.seed)
+    if args.seat_view:
+        wide = seeing_all(narrow, args.seed)
+        optimizer = going_on(payload["optimizer"], narrow, wide)
+    else:
+        wide = widened(narrow, *widths, args.seed)
+        optimizer = torch.optim.Adam(wide.parameters())
+    # What the network is, `checkpoints.write` says of the one written.
     metadata = {
         key: value
         for key, value in payload["metadata"].items()
         if key not in ("embedding_dim", "hidden_dim", "board_attention_parameter_count")
+        and not (args.seat_view and key in SAID_OF_A_VIEW)
     }
     metadata["board_attention_parameter_count"] = float(
         sum(
@@ -265,9 +369,9 @@ def main() -> None:
         "fingerprint": checkpoints.value_fingerprint(narrow.state_dict()),
         "embedding_dim": narrow.embedding_dim,
         "hidden_dim": narrow.hidden_dim,
+        "seat_view": narrow.seat_view,
         "seed": args.seed,
     }
-    optimizer = torch.optim.Adam(wide.parameters())
     checkpoints.save(args.output, wide, optimizer, int(payload["step"]), metadata)
     # The generators' states the narrower checkpoint holds, in place of this
     # process's.
@@ -276,7 +380,8 @@ def main() -> None:
         written["rng_state"] = payload["rng_state"]
         torch.save(written, args.output)
     print(
-        f"{args.output}: {args.checkpoint} widened to {args.embedding_dim} and {args.hidden_dim}, "
+        f"{args.output}: {args.checkpoint} widened to {wide.embedding_dim} and {wide.hidden_dim}, "
+        f"shown {wide.seat_view}, "
         f"{sum(p.numel() for p in narrow.parameters()):,} weights to "
         f"{sum(p.numel() for p in wide.parameters()):,}"
     )

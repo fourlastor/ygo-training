@@ -1073,6 +1073,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         teaches such a network by its answers has to be played by networks of its own view.
       - One run cannot tell a gain under some 1.5 points, and two readings say to expect less: it is
         taken because it is right, not for a gain measured.
+      - *A network trained on what its seat keeps can go on with it,* from 2026-12-25:
+        `tools/widen_checkpoint.py --seat-view full` gives it the parts that read the rest, beginning
+        at 0, and leaves every weight and its optimizer where they stood. So a generation need not
+        begin from nothing to have the view.
       - *Its first training,* agreed on 2026-12-23 and put off the same day, until it is understood
         why the networks do not tell their large mistakes from the rule (6): the X-Saber champion
         from nothing again, one seed, with this view and nothing else changed, for whether its

@@ -2713,7 +2713,17 @@ of one view (`pool.one_view`), or are refused.
   (`schema.TOLD_ARRAY_SCHEMA`), which the network reads as it reads the arrays
   of the other views. Under one seed it begins with every weight a network of
   `kept` has, those of what is told drawn after them.
-  `tools/export_checkpoint.py` and `tools/widen_checkpoint.py` refuse it.
+  `tools/export_checkpoint.py` refuses it, and `tools/widen_checkpoint.py` other
+  widths of it.
+
+  A network trained on `kept` goes on with `full` once
+  `tools/widen_checkpoint.py CHECKPOINT --seat-view full --output FILE` has made
+  it one: every weight and the optimizer's moments as they were, and what reads
+  the rest beginning at 0. `train --resume FILE --seat-view full` trains it, as
+  does a ring with `START=FILE`. The recipe's network at 16,000 updates, made so
+  on 2026-12-25, gives the same first choice at 99.86% of 12,000 recorded
+  decisions: it parts from the other nearly only where the full view shows a
+  card of the table otherwise, as what an effect has made of it.
 
 `tools/view_speed.py CHECKPOINT --output FILE` measures what each view costs in
 speed: the library's time a decision, by the same duels answered alike in seats

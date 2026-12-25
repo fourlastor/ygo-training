@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import export_checkpoint
+import widen_checkpoint
 
 SPEC = importlib.util.spec_from_file_location("told_vectors", ROOT / "tools/model_input_vectors.py")
 assert SPEC is not None and SPEC.loader is not None
@@ -243,33 +245,105 @@ def without(item: dict[str, Any]) -> dict[str, Any]:
     return {name: value for name, value in item.items() if name != "told"}
 
 
+def shown_alike() -> list[dict[str, Any]]:
+    """Decisions that tell all a player can tell but for a card an effect made
+    something else and one in whose words a question is asked."""
+    return [
+        {
+            **item,
+            "told": {
+                **item["told"],
+                "words": 0,
+                "cards": [{**known, "kind": 0} for known in item["told"]["cards"]],
+            },
+        }
+        for item in vectors.told_by_hand()
+    ]
+
+
+def begins_as(kept: PolicyValueNet, full: PolicyValueNet) -> None:
+    """That ``full`` has the weights of ``kept``, what reads more at 0, and its answers."""
+    theirs, ours = kept.state_dict(), full.state_dict()
+    for name, weight in theirs.items():
+        # Each weight as it was, a first layer's with columns after them at 0.
+        wide = ours[name]
+        assert torch.equal(wide[..., : weight.shape[-1]], weight), name
+        assert not wide[..., weight.shape[-1] :].any(), name
+    shown = shown_alike()
+    plain = [without(item) for item in shown]
+    for one, other in zip(answered(kept, *plain), answered(full, *shown), strict=True):
+        finite = torch.isfinite(one)
+        assert torch.equal(finite, torch.isfinite(other))
+        assert torch.allclose(one[finite], other[finite], atol=1e-6, rtol=0)
+
+
 def test_under_one_seed_it_begins_as_the_network_shown_what_its_seat_keeps():
     """Its answers too, but for a card an effect made something else and one in
     whose words a question is asked, which only it is shown."""
     for more in ({}, {"board_representation": "attended-mean"}):
-        kept, full = drawn("kept", **more), drawn("full", **more)
-        theirs, ours = kept.state_dict(), full.state_dict()
-        for name, weight in theirs.items():
-            # Each weight as it was, a first layer's with columns after them at 0.
-            wide = ours[name]
-            assert torch.equal(wide[..., : weight.shape[-1]], weight), name
-            assert not wide[..., weight.shape[-1] :].any(), name
-        shown = [
-            {
-                **item,
-                "told": {
-                    **item["told"],
-                    "words": 0,
-                    "cards": [{**known, "kind": 0} for known in item["told"]["cards"]],
-                },
-            }
-            for item in vectors.told_by_hand()
-        ]
-        plain = [without(item) for item in shown]
-        for one, other in zip(answered(kept, *plain), answered(full, *shown), strict=True):
-            finite = torch.isfinite(one)
-            assert torch.equal(finite, torch.isfinite(other))
-            assert torch.allclose(one[finite], other[finite], atol=1e-6, rtol=0)
+        begins_as(drawn("kept", **more), drawn("full", **more))
+
+
+def trained(model: PolicyValueNet, optimizer: torch.optim.Optimizer, items, steps: int) -> None:
+    """``steps`` of ``optimizer`` on a loss of the model's answers and values there."""
+    for _ in range(steps):
+        optimizer.zero_grad()
+        logits, value = model(batched(*items))
+        scores = logits[torch.isfinite(logits)]
+        (((scores - 0.3) ** 2).sum() + ((value - 0.5) ** 2).sum()).backward()
+        optimizer.step()
+
+
+def test_a_trained_network_is_made_to_read_all_of_it_and_goes_on(tmp_path):
+    """A network shown what its seat keeps, trained, becomes one shown all a
+    player can tell (`tools/widen_checkpoint.py --seat-view full`): it answers as
+    it did, and its optimizer goes on where it stood, so that a step moves the
+    weights it had as they would have moved."""
+    codes = torch.tensor(sorted([0, MONSTER, OTHER_MONSTER, SPELL, TRAP]))
+    for more in ({"identity_codes": codes}, {"board_representation": "attended-mean"}):
+        kept = drawn("kept", **more)
+        optimizer = torch.optim.Adam(kept.parameters(), lr=3e-3)
+        plain = [without(item) for item in shown_alike()]
+        trained(kept, optimizer, plain, steps=3)
+        for group in optimizer.param_groups:
+            group["lr"] = 1e-3
+        before, after = tmp_path / "kept.pt", tmp_path / "full.pt"
+        save(before, kept, optimizer, 7, {"rollouts": 1})
+        subprocess.run(
+            [sys.executable, str(ROOT / "tools/widen_checkpoint.py"), str(before)]
+            + ["--seat-view", "full", "--output", str(after)],
+            check=True,
+            capture_output=True,
+        )
+        full, payload = load_inference_model(after)
+        assert (payload["format_version"], payload["step"]) == (FULL_FORMAT, 7)
+        assert payload["metadata"]["widened_from"]["seat_view"] == "kept"
+        assert payload["metadata"]["rollouts"] == 1
+        begins_as(kept, full)
+        # What trains it goes on: `train --resume` loads it so.
+        ours = PolicyValueNet(
+            **{"embedding_dim": 16, "hidden_dim": 32, **READS, **more}, seat_view="full"
+        ).eval()
+        going_on = torch.optim.Adam(ours.parameters())
+        load(after, ours, going_on)
+        assert going_on.param_groups[0]["lr"] == 1e-3
+        stood = {name: weight.clone() for name, weight in kept.named_parameters()}
+        trained(kept, optimizer, plain, steps=1)
+        trained(ours, going_on, shown_alike(), steps=1)
+        weights = dict(ours.named_parameters())
+        for name, weight in kept.named_parameters():
+            step = weight - stood[name]
+            theirs = weights[name][..., : weight.shape[-1]] - stood[name]
+            assert (theirs - step).norm() <= 1e-3 * step.norm(), name
+        # And what it had no weight for is learned from the first step.
+        for layer in (ours.action[0], ours.state[0], ours.placed_card_encoder[0]):
+            assert layer.weight[:, -OPTION_WIDTH:].any()
+
+
+def test_only_a_network_shown_what_its_seat_keeps_is_made_to_read_all_of_it():
+    for other in ("shown", "full"):
+        with pytest.raises(ValueError, match="shown what its seat keeps"):
+            widen_checkpoint.seeing_all(drawn(other), 2012)
 
 
 # What is told, each thing changed alone.
