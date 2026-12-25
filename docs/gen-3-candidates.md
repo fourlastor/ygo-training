@@ -1265,8 +1265,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 
 1. What makes the network's large mistakes, and what changes them. They stand in every network searched so far,
    whatever its size, its view or its opponents, and go only slowly with more of the plain training. The cards
-   it spends for nothing are a second thing, which practice does not touch at all: about one a game, before a
-   theme's champion is made and after. One change at a time is tried on such a champion
+   it spends for nothing are a second thing, which practice stops touching after 8,000 updates: about one a
+   game, at 32,000 as at 8,000, and as many once a theme's champion is made. One change at a time is tried on
+   such a champion
    ([2026-12-25](../experiments/2026-12-25-what-changes-the-play.md)).
 2. Then what gen 3 trains: a champion a deck, a champion a theme (31), or one network of all the decks (33). The
    leaning, from gens 1 and 2, is champions, distilled afterwards into a bigger network: one network of so many

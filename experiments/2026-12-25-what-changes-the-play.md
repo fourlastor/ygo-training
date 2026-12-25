@@ -34,9 +34,21 @@ whose other answer is ten points or more better, and spend cards a person would 
     choice, and its own Main Phase is played to the end in 41% of its turns, in 25% of those of four
     commands or more.
   - Once a duel is all but decided its answers are near random: no answer changes the result there.
-- **Practice with a theme does not touch the waste.** On 613 games each, the same deals, the network the
-  Blackwings champion began from uses 1.02 ± 0.04 cards a game for nothing at chain windows, and the
-  champion after 4,000 updates 1.03 ± 0.04 (+0.01 ± 0.04), a quarter of all it uses there.
+- **Practice does not touch the waste past the first 8,000 updates.** Cards used at a chain window for
+  nothing, a game, with the Blackwings list on the same 613 deals (each ± 0.04), the recipe's network after
+  32,000 updates in the other seat:
+
+  | | updates | cards for nothing | of all it uses there | its share of the games |
+  | --- | --- | --- | --- | --- |
+  | The recipe's network | 2,000 | 1.10 | 33% | 29% |
+  | | 4,000 | 1.12 | 31% | 40% |
+  | | 8,000 | 0.99 | 28% | 45% |
+  | | 16,000 | 0.97 | 27% | 49% |
+  | | 32,000 | 1.01 | 26% | 53% |
+  | The champion's start, `taken` | 16,000 | 1.02 | 28% | 49% |
+  | The plain Blackwings champion | 4,000 more | 1.01 | 26% | 55% |
+
+  It goes on winning more, by other things.
 - **Two champions made alike lose little to chance.** The mean of the weights of two of X-Sabers, made with
   one list from the same network for 1,000 updates on two seeds, wins 48.7% where they win 48.4 and 48.5. An
   arm that would take that noise out at the end, by a lower learning rate, is not made.
@@ -102,7 +114,7 @@ Each written here, with what is expected of it, before it runs.
     the network itself and about one against others
     ([2026-12-24](2026-12-24-too-eager-with-its-cards.md)). Nothing it held back had a use the network had
     learned; here it learns the use with the price.
-  - *Expected:* fewer cards spent for nothing than the plain champion's 1.03 a game (0.7 or so), its first
+  - *Expected:* fewer cards spent for nothing than the plain champion's 1.0 a game (0.7 or so), its first
     choice followed more surely once a duel is decided, large mistakes about as many, and no weaker. That
     it is stronger by 2.0 points: one chance in four.
   - *Read with this in mind:* the search chooses by the network's own value, three tenths of it margin
@@ -164,7 +176,7 @@ Each written here, with what is expected of it, before it runs.
    unless it is 0.10 or more over it.
 5. **For `margin`, whether it saves cards.** The cards for nothing a game of reading 3, a card used at a
    chain window that leaves its player a card down and changes nobody's life points, less the plain
-   champion's 1.03: *it does* where they are 0.15 or more fewer and by two errors. Added on the same day,
+   champion's 1.0: *it does* where they are 0.15 or more fewer and by two errors. Added on the same day,
    before that arm ran.
 
 ## Cost
