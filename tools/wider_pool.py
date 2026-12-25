@@ -16,7 +16,9 @@ theme, and a theme from what carries to any deck.
                                every kind, of the first pool or the new lists, has as many seats
   suites KINDS THEMES SPLIT DIRECTORY
                                a suite a group, the hand-made decks one of them, each pair of its
-                               lists played both ways round, so that how good the lists are cancels
+                               lists played both ways round, so that how good the lists are cancels;
+                               one more, "piloted", has the lists learned and their pilots in the
+                               other seat, players that no network was trained with
   whole FILE                   whether a measure is one: fails where more than a case in a hundred
                                did, names those left out
   report DIRECTORY [--start NETWORK/POINT] [--apart NETWORK=NETWORK/POINT]
@@ -38,7 +40,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-GROUPS = ("tournament", "learned", "variants", "themes", "hand-made")
+GROUPS = ("tournament", "learned", "variants", "themes", "hand-made", "piloted")
 KEEPS = -0.015
 CARRIES = 0.5
 # The share of a Main Deck in common from which a theme counts as one the first pool plays.
@@ -117,9 +119,11 @@ def pairings(
     return dict(sorted(found.items()))
 
 
-def suite(name: str, lists: list[str], pairs: int, seed: int) -> dict[str, Any]:
+def suite(
+    name: str, lists: list[str], pairs: int, seed: int, other: str = "checkpoint"
+) -> dict[str, Any]:
     """Pairs of the lists, each of them in as many as any other but one or two, played both ways
-    round on the same deals."""
+    round on the same deals against ``other``."""
     draw, cases, made = random.Random(f"{seed} {name}"), [], 0
     while made < pairs:
         order = lists[:]
@@ -133,7 +137,7 @@ def suite(name: str, lists: list[str], pairs: int, seed: int) -> dict[str, Any]:
                         "name": f"{made}-{way}",
                         "learner": learner,
                         "opponent": opponent,
-                        "opponent_policy": "checkpoint",
+                        "opponent_policy": other,
                         "games": 2,
                         "seed_index": made,
                     }
@@ -340,6 +344,8 @@ def main() -> None:
         groups["hand-made"] = hand_made()
         for name, lists in groups.items():
             written(args.directory / f"{name}.json", suite(name, lists, args.pairs, args.seed))
+        piloted = suite("piloted", groups["learned"], args.pairs, args.seed, "ygo-policies")
+        written(args.directory / "piloted.json", piloted)
         print(", ".join(f"{name} {len(lists)}" for name, lists in groups.items()))
     elif args.command == "whole":
         cases = json.loads(args.file.read_text())["records"][0]["evaluation_suite"]

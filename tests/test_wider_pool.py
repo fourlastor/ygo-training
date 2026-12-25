@@ -85,6 +85,22 @@ def played(directory: Path, network: str, group: str, share: float) -> None:
     path.write_text(json.dumps({"records": [{"evaluation_suite": cases}]}))
 
 
+def test_the_pilots_sit_opposite_on_the_lists_learned(tmp_path: Path) -> None:
+    split = {"learned": ["a-0", "a-1"], "variants": ["a-2", "b-2"], "themes": ["c-0", "c-1"]}
+    files = []
+    for name, value in (("kinds", {"clusters": KINDS}), ("themes", {}), ("split", split)):
+        files.append(str(tmp_path / f"{name}.json"))
+        Path(files[-1]).write_text(json.dumps(value))
+    command = [sys.executable, str(ROOT / "tools/wider_pool.py"), "suites", *files]
+    subprocess.run([*command, str(tmp_path / "suites"), "--pairs", "3"], check=True)
+    found = {path.stem: json.loads(path.read_text()) for path in tmp_path.glob("suites/*.json")}
+    assert set(found) == set(wider_pool.GROUPS)
+    for group, suite in found.items():
+        policy = "ygo-policies" if group == "piloted" else "checkpoint"
+        assert {case["opponent_policy"] for case in suite["cases"]} == {policy}
+    assert {case["learner"] for case in found["piloted"]["cases"]} == {"a-0", "a-1"}
+
+
 def test_the_readings_are_those_fixed_before(tmp_path: Path) -> None:
     before = {"tournament": 0.63, "learned": 0.30, "variants": 0.30, "themes": 0.30}
     after = {"tournament": 0.63, "learned": 0.55, "variants": 0.50, "themes": 0.30}

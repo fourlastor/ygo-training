@@ -3499,7 +3499,8 @@ can tell (`tools/widen_checkpoint.py --seat-view full`), and the arm is `ARM-ful
 
 `measure` plays each network against gen 1's on pairs of lists, each pair both ways round on the same
 deals, in five groups: the tournament lists, the new ones learned, the lists left out, the themes left
-out, and the policies' own decks. `report` reads them by what was fixed before the runs.
+out, and the policies' own decks; and, as a sixth, on the new lists learned with their pilots in the
+other seat. `report` reads them by what was fixed before the runs.
 `search`, asked for by name only, searches each arm's network after `LAST` updates among the tournament
 lists, and among the new ones learned.
 

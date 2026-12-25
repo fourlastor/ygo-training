@@ -19,7 +19,8 @@
 # network of the first pool alone before and after as long, the recipe's (RECIPE) at 16,000 and at
 # 20,000 updates (recipe/16000, recipe/20000), at its first choice with OTHER, gen 1's network, in the other seat: on the first pool's lists, the new ones learned,
 # those held out of a theme that is learned, those of the themes left out whole, and the 71
-# hand-made decks, PAIRS pairs of lists of each, both ways round, on the same deals for all
+# hand-made decks, and once more on those learned with their pilots in the other seat,
+# PAIRS pairs of lists of each, both ways round, on the same deals for all
 # (OUT/suites); into OUT/NETWORK/POINT/GROUP.json, AT_ONCE at a time.
 #
 # search. Asked for by name only: each arm's network at LAST searched (tools/network_search.py, by
