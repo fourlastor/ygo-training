@@ -123,6 +123,22 @@ Both arms ran their 4,000 updates, 2.08 million duels each. Won against gen 1's 
    behind on the tournament lists, where more than 3 was the limit. It is a close call: with its error of 0.8
    the loss may be past that limit.
 
+**On the way there**, the same way read (won, each ± 0.7 to 0.8):
+
+| Updates | Tournament lists | New, learned | Left out of a theme learned | Themes left out | Hand-made |
+|---|---:|---:|---:|---:|---:|
+| every list alike, 500 | 62.5 | 39.0 | 39.2 | 34.6 | 33.7 |
+| 1,000 | 63.0 | 41.4 | 40.7 | 35.7 | 34.2 |
+| 2,000 | 63.1 | 43.1 | 43.0 | 37.5 | 36.5 |
+| every kind alike, 500 | 61.6 | 40.8 | 41.0 | 35.0 | 35.5 |
+| 1,000 | 60.3 | 43.8 | 43.1 | 36.3 | 35.7 |
+| 2,000 | 59.8 | 45.4 | 44.7 | 39.1 | 36.3 |
+
+Half of the gain with the new lists is there after 500 updates, and each doubling since gives about as much as
+the one before: with every kind alike +2.9 ± 0.7, +1.7 ± 0.8 and +2.8 ± 0.8 with those learned, +1.3, +2.9
+and +1.5 with the themes left out. So neither run had learned the pool when it ended. What every kind alike
+costs the tournament lists it costs early: −3.2 ± 0.8 by 1,000 updates, and not told from that since.
+
 **Against the new lists' own pilots**, players that no network was trained with, both agree. From 37.3 ± 0.8%
 the network passes to 52.4 ± 0.8 with every list alike (+15.1 ± 0.9) and to 54.5 ± 0.8 with every kind alike
 (+17.2 ± 0.9), 2.1 ± 0.8 apart. Gen 1's stands at 55.6, gen 2's at 57.8. With every kind alike
@@ -133,6 +149,13 @@ error (5 to 25 pairs a theme).
 of the cards were in some training deck before and 75% are now. The pairs where the fewest came to be met
 (24 cards of 100) gain 7.6 ± 1.3 and 7.4 ± 1.5 points in the two arms, the others (42 of 100) 11.7 ± 1.0
 and 14.5 ± 1.0.
+
+**The mean of the last checkpoints** (3,000, 3,500 and 4,000 updates) is worth less here than in the longer
+runs: +0.5 ± 0.3 over the last one alone, both arms and both groups together, where
+[there](2026-12-25-mean-of-the-last-checkpoints.md) it gave 1.4 ± 0.3. These runs still rise, so what it
+averages in is weaker. By the means the arms stand as they do by the last ones: every kind alike wins 61.5%
+with the tournament lists and 48.5 with the new ones learned, every list alike 63.5 and 45.9 (−1.9 ± 0.8 and
++2.6 ± 0.8).
 
 ## What follows
 
@@ -145,6 +168,8 @@ and 14.5 ± 1.0.
 ## Limits
 
 - One seed an arm.
+- 38 of the 4.16 million duels of the two runs were stopped, 37 by a fault of a card's script (all mended
+  since) and one by a full arena. Each ended as a duel at the limit does, won by neither.
 - The other network has its own habits, and how well it plays each deck moves the share. The gains are
   against the same opponent throughout.
 - The decks are lists made for coverage and judged by pilots and networks, not tournament decks. Some are

@@ -1688,6 +1688,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       ([its record](../experiments/2026-12-25-mean-of-the-last-checkpoints.md)). Gens 1 and 2 were
       made that way; gen 3's readings so far are of single checkpoints.
     - It costs no training, and takes away some of the luck of where a run ends.
+    - Less in a run that still rises: +0.5 ± 0.3 by the last three of [the wider
+      pool's](../experiments/2026-12-25-wider-pool.md) 4,000 updates.
     - It mends no mistakes: at those a search found, the mean gives the same answer in 85%.
 
 ## An extension of a generation, not a priority
