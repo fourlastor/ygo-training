@@ -11,7 +11,9 @@
 #   every-kind  every kind of the first pool and every new theme alike, and the lists of one alike
 #               (PAIRINGS ordered pairings drawn so, RUNS/every-kind.json)
 # A checkpoint every 500 updates of the learner. One that has made its updates goes on from there
-# to a larger LAST.
+# to a larger LAST. With VIEW=full the arm, ARM-full, is a network shown all a player can tell:
+# it begins from TAKEN's made to read it (tools/widen_checkpoint.py --seat-view full,
+# RUNS/start-full), which answers as TAKEN's does.
 #
 # measure. TAKEN's network (taken/0), each arm's at POINTS, those made, and, with BESIDE=1, a
 # network of the first pool alone before and after as long, the recipe's (RECIPE) at 16,000 and at
@@ -40,7 +42,8 @@ THEMES=${THEMES:-data/deck-clusters/new-decks-2026-12-25.json}
 LEFT_OUT=${LEFT_OUT:-13}
 PAIRINGS=${PAIRINGS:-60000}
 PAIRS=${PAIRS:-1000}
-NETWORK=${NETWORK:---card-rows cards --member-values levels --effect-index kinds --seat-view kept --entropy-coefficient 0.03}
+VIEW=${VIEW:-kept}
+NETWORK=${NETWORK:---card-rows cards --member-values levels --effect-index kinds --seat-view $VIEW --entropy-coefficient 0.03}
 OF=${OF:-4}
 LAST=${LAST:-4000}
 POINTS=${POINTS:-500 1000 2000 4000}
@@ -80,6 +83,14 @@ for arm in $ARMS; do
       ;;
   esac
 done
+case $VIEW in
+  kept) seen= ;;
+  full) seen=-full ;;
+  *)
+    echo "A network's seat is shown what it keeps (kept) or all of it (full), not $VIEW" >&2
+    exit 1
+    ;;
+esac
 for folder in "$LISTS" "$NEW"; do
   if ! ls "$folder"/*.ydk > /dev/null 2>&1; then
     echo "No list is staged in $folder" >&2
@@ -118,6 +129,16 @@ if [ ! -f "$split" ]; then
 fi
 
 if [[ " $PARTS " == *" run "* ]]; then
+  begin=$start
+  if [ "$VIEW" = full ]; then
+    begin=$RUNS/start-full/$(basename "$start")
+    if [ ! -f "$begin" ]; then
+      mkdir -p "$RUNS/start-full.part"
+      "${python[@]}" tools/widen_checkpoint.py "$start" --seat-view full \
+        --output "$RUNS/start-full.part/$(basename "$start")"
+      mv "$RUNS/start-full.part" "$RUNS/start-full"
+    fi
+  fi
   learners=$("${python[@]}" -c 'import json, sys
 kinds, split = (json.load(open(path)) for path in sys.argv[1:])
 print(",".join([*sorted(kinds["clusters"]), *split["learned"]]))' "$KINDS" "$split")
@@ -132,10 +153,10 @@ print(",".join([*sorted(kinds["clusters"]), *split["learned"]]))' "$KINDS" "$spl
         mv "$weights.part" "$weights"
       fi
     fi
-    echo "$(date +%H:%M) $arm, seed $SEED, on from $start"
-    env PARTS=run SEED="$SEED" LAST="$LAST" POINTS="$LAST" START="$start" WEIGHTS="$weights" \
-      LEARNERS="$learners" NETWORK="$NETWORK" RUN="$RUNS/$arm" OUT="$OUT/$arm" \
-      LOGS="$OUT/logs/$arm" LISTS="$LISTS:$NEW" UNSEEN= OF="$OF" THREADS="$THREADS" \
+    echo "$(date +%H:%M) $arm$seen, seed $SEED, on from $begin"
+    env PARTS=run SEED="$SEED" LAST="$LAST" POINTS="$LAST" START="$begin" WEIGHTS="$weights" \
+      LEARNERS="$learners" NETWORK="$NETWORK" RUN="$RUNS/$arm$seen" OUT="$OUT/$arm$seen" \
+      LOGS="$OUT/logs/$arm$seen" LISTS="$LISTS:$NEW" UNSEEN= OF="$OF" THREADS="$THREADS" \
       WORKERS="$WORKERS" DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" \
       bash "$here/from-nothing.sh"
   done
@@ -177,9 +198,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   measured taken/0 "$start"
   for arm in $ARMS; do
     for point in $POINTS; do
-      network=$(checkpoint "$RUNS/$arm" "$point")
+      network=$(checkpoint "$RUNS/$arm$seen" "$point")
       if [ -f "$network" ]; then
-        measured "$arm/$point" "$network"
+        measured "$arm$seen/$point" "$network"
       else
         echo "Not made yet: $network"
       fi

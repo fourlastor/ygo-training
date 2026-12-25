@@ -3493,6 +3493,10 @@ from a fixed seed (`tools/wider_pool.py split`), says which are learned and whic
 themes, none that a tournament list comes near, and one list of each other. `ARMS` names how the duels
 are shared, `every-list` or `every-kind`.
 
+`TAKEN` and `TAKEN_LAST` name the network it goes on from, the learner of a ring after so many updates:
+an arm of an earlier launch is one too. With `VIEW=full` that network is first made to read all a player
+can tell (`tools/widen_checkpoint.py --seat-view full`), and the arm is `ARM-full`.
+
 `measure` plays each network against gen 1's on pairs of lists, each pair both ways round on the same
 deals, in five groups: the tournament lists, the new ones learned, the lists left out, the themes left
 out, and the policies' own decks. `report` reads them by what was fixed before the runs.
