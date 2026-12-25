@@ -57,6 +57,17 @@ whose other answer is ten points or more better, and spend cards a person would 
   network in the other seat: it wins 42% for 30%, acts at 3.7% of its chain windows for 5.7% and attacks
   into a stronger monster half as often (0.05 a game for 0.10). It spends as many cards for nothing, 0.43
   ± 0.02 a game for 0.42, and of what it uses at the windows as large a part does nothing, 29% for 26%.
+- **Persons spend as many.** The 146 games persons played to their end against gen 1's network, with decks
+  of their choosing ([2026-11-27](2026-11-27-series-against-persons.md)), were each played again with a
+  network in the person's seat, the same deal and the same deck. Cards for nothing a game: the persons 0.35
+  ± 0.05, gen 1's network 0.30 ± 0.06, gen 2's student 0.31 ± 0.05; of what each uses at its chain windows
+  13%, 12% and 13% does nothing. Of the other plainly wasteful plays none is rarer with the persons but the
+  attack into a stronger monster, 0.01 a game for 0.05 ± 0.02 and 0.03 ± 0.02. Three persons played 110 of
+  the games. In the duels taken over by hand
+  ([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)) it is the same: 8 of the 45 uses did
+  nothing, and 6 of the 40 of the recipe's network in that seat from the same positions. So this count is
+  not what sets a network's play apart from a person's, and an arm that lowers it has not shown by that
+  that it plays better. It is blind to a card spent on something at the wrong time.
 - **Two champions made alike lose little to chance.** The mean of the weights of two of X-Sabers, made with
   one list from the same network for 1,000 updates on two seeds, wins 48.7% where they win 48.4 and 48.5. An
   arm that would take that noise out at the end, by a lower learning rate, is not made.
@@ -208,7 +219,8 @@ Each written here, with what is expected of it, before it runs.
    chain window that leaves its player a card down and changes nobody's life points, less the plain
    champion's 1.0: *it does* where they are 0.15 or more fewer and by two errors, and those that are not
    Book of Moon 0.08 or more fewer than its 0.57 as well: a price on cards would spare that one whatever it
-   is good for. Added on the same day, before that arm ran.
+   is good for. Added on the same day, before that arm ran. It says whether `released` is made and no more:
+   persons spend as many (above), so whether the arm plays better is for readings 1 and 2.
 
 ## Cost
 
