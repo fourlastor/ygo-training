@@ -3570,6 +3570,16 @@ each, up to ten, and the rest is the result.
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
 
+```sh
+bash experiments/commands/taught-by-champions.sh
+```
+
+teaches the network of every list by champions of one list each, by distillation alone, then searches it with
+their lists to read how much of their better play it has kept
+([the record](../experiments/2026-12-25-what-a-student-keeps.md)). `TAUGHT` names the lists; the champions
+(`CHAMPIONS`), and the searches of them and of the network of every list (`CHAMPIONS_OUT`), must be on the
+machine. `tools/taught_by_champions.py duels` lays out its duels and its teachers, `report` reads it.
+
 ### A rented machine
 
 ```sh
