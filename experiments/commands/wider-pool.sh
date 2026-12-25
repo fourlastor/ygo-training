@@ -22,6 +22,11 @@
 # hand-made decks, PAIRS pairs of lists of each, both ways round, on the same deals for all
 # (OUT/suites); into OUT/NETWORK/POINT/GROUP.json, AT_ONCE at a time.
 #
+# search. Asked for by name only: each arm's network at LAST searched (tools/network_search.py, by
+# its screen) in SEARCH_GAMES games among the first pool's lists and as many among the new ones
+# learned, the same deals for every network, OTHER in the other seat: what its own plays leave a
+# game, into OUT/ARM/LAST/search-GROUP.txt and beside it.
+#
 # report. tools/wider_pool.py report over what is measured, by the readings fixed before the runs,
 # into OUT/report.txt and OUT/report.json.
 #
@@ -59,6 +64,9 @@ WORKERS=${WORKERS:-24}
 SUITE_SEED=${SUITE_SEED:-2012}
 AT_ONCE=${AT_ONCE:-3}
 MEASURE_THREADS=${MEASURE_THREADS:-8}
+SEARCH_GAMES=${SEARCH_GAMES:-512}
+# A trial's: what makes a search a small one, as "--most 3".
+SEARCH_TRIAL=${SEARCH_TRIAL:-}
 SLOTS=${SLOTS:-28}
 STOP_FILE=${STOP_FILE:-}
 PYTHON=${PYTHON:-}
@@ -67,9 +75,9 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 for part in $PARTS; do
   case $part in
-    run | measure | report) ;;
+    run | measure | search | report) ;;
     *)
-      echo "A part is run, measure or report, not $part" >&2
+      echo "A part is run, measure, search or report, not $part" >&2
       exit 1
       ;;
   esac
@@ -217,6 +225,46 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     done
   fi
   all_done
+fi
+
+if [[ " $PARTS " == *" search "* ]] && ! asked; then
+  learned=$OUT/learned
+  if [ ! -d "$learned" ]; then
+    mkdir -p "$learned.part"
+    "${python[@]}" -c 'import json, shutil, sys
+for name in json.load(open(sys.argv[1]))["learned"]:
+    shutil.copy(f"{sys.argv[2]}/{name}.ydk", sys.argv[3])' "$split" "$NEW" "$learned.part"
+    mv "$learned.part" "$learned"
+  fi
+  for arm in $ARMS; do
+    network=$(checkpoint "$RUNS/$arm$seen" "$LAST")
+    if [ ! -f "$network" ]; then
+      echo "Not made yet: $network"
+      continue
+    fi
+    for group in tournament learned; do
+      asked && break
+      among=$LISTS
+      [ "$group" = tournament ] || among=$learned
+      at=$OUT/$arm$seen/$LAST/search-$group
+      if [ ! -f "$at.json" ]; then
+        echo "$(date +%H:%M) searching $arm$seen at $LAST, $group"
+        mkdir -p "$(dirname "$at")"
+        # shellcheck disable=SC2086 # a trial's options, one word each
+        if ! YGO_EXTRA_DECKS=$among "${python[@]}" tools/network_search.py play "$at.json.part" \
+          --checkpoint "$network" --opponent "$OTHER" --lists "$among" --games "$SEARCH_GAMES" \
+          --seed "$SUITE_SEED" --screen --threads "$THREADS" --device "$DEVICE" \
+          --records "$at.records.jsonl" $SEARCH_TRIAL > "$at.log" 2>&1 < /dev/null; then
+          echo "The search of $at.json failed:" >&2
+          tail -n 20 "$at.log" >&2
+          exit 1
+        fi
+        mv "$at.json.part" "$at.json"
+      fi
+      "${python[@]}" tools/network_search.py report "$at.json" > "$at.txt"
+      echo "$(date +%H:%M) $at.txt"
+    done
+  done
 fi
 
 if [[ " $PARTS " == *" report "* ]] && ! asked; then
