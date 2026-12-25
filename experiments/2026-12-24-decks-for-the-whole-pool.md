@@ -123,21 +123,29 @@ games' decks and the hand-made ones. Both hold the same two decks, each pair bot
 It falls with what it never met: 36.1, 32.0, 31.2 and 28.1% by quarters of the share of a deck's cards
 that `taken` was not trained with. What gen 1's network did not meet changes nothing.
 
-**Longer training does not mend it.** The same games by the same network at other ages:
+**Longer training mends little of it.** The same games by two runs on the 613 lists at several ages:
+`taken`, and the recipe's long run, the same ring with the input of before.
 
-| Updates | The 613 tournament lists | The 552 new lists |
-|---:|---:|---:|
-| 4,000 | 53.2 | 29.1 |
-| 8,000 | 58.8 | 31.8 |
-| 16,000 | 63.0 | 31.8 |
-| 32,000 | 66.1 | 31.4 |
+| Run | Updates | The 613 tournament lists | The 552 new lists |
+|---|---:|---:|---:|
+| `taken` | 4,000 | 53.2 | 29.1 |
+| | 8,000 | 58.8 | 31.8 |
+| | 16,000 | 63.0 | 31.8 |
+| the long run | 16,000 | 63.6 | 30.2 |
+| | 32,000 | 66.1 | 31.4 |
 
-Each ± 0.7. From 8,000 to 32,000 updates it gains 7.3 ± 0.7 points with the lists it trains on and
-−0.4 ± 0.8 with the others. With the quarter of the new lists nearest to what it knows it still gains
-(+3.2 ± 1.6), with the furthest it loses (−2.5 ± 1.4): it narrows as it goes on.
+Each ± 0.7. `taken` gains 4.2 ± 0.8 points from 8,000 to 16,000 updates with the lists it trains on, and
+0.0 ± 0.7 with the others. The long run gains 2.5 ± 0.7 and 1.2 ± 0.7 from 16,000 to 32,000. That makes
+6.7 ± 1.1 and 1.2 ± 1.0 over the two doublings, and what reaches the new lists goes to the quarter of them
+nearest to what the networks know (+2.7 ± 1.5 and +2.4 ± 1.6; with the other three quarters −0.9 ± 0.8
+and +0.8 ± 0.9).
+
+Corrected on 2026-12-25: the long run's 32,000 updates had stood here as an age of `taken`. At the same
+age `taken`, with the input of now, is 1.7 ± 0.8 points above the long run with the new lists and level
+with the tournament's (−0.6 ± 0.7). One run each: a hint that this input carries further, no more.
 
 So strength on tournament lists says little of strength on the pool. A generation made on them alone would
-stay behind the one before it on most decks, and training it longer would not change that: other decks
+stay behind the one before it on most decks, and training it longer would hardly change that: other decks
 have to be in its duels.
 
 ## What follows

@@ -86,14 +86,15 @@ Two measures, on 2026-12-25; neither has a part in the readings above.
   | gen 1's 7M network, trained on the 71 hand-made decks | 55.6 |
   | gen 2's 37M student, of the same decks | 57.8 |
   | the network the arms begin from, the 613 lists for 16,000 updates | 37.3 |
+  | the recipe's long run on the same lists, with the input of before, at 16,000 | 35.9 |
   | the same run at 32,000 | 35.6 |
 
   The pilots see the gap that gen 1's network saw. Seventy-one decks, each of another theme, taught more
   about decks never met than 613 lists of 60 kinds, and twice the training on those lists adds nothing
-  (−1.7 ± 0.8 points, pair by pair). What is missing is variety. A part of the gap may be another thing:
-  gen 1's networks come of champions whose games were in part against the pilots of those decks, whose
-  lower layers these share, and gen 3's never met one. The arms are read against where they begin, which
-  is free of that.
+  (−0.2 ± 0.7 points, pair by pair, within the long run). What is missing is variety. A part of the gap
+  may be another thing: gen 1's networks come of champions whose games were in part against the pilots of
+  those decks, whose lower layers these share, and gen 3's never met one. The arms are read against where
+  they begin, which is free of that.
 - **What the search finds.** Each arm's network at 4,000 updates, and the one they begin from, searched in
   512 games among the tournament lists and in as many among the new ones learned, on the same deals: does
   more variety leave the search fewer large mistakes a game?

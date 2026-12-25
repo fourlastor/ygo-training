@@ -1669,8 +1669,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       come from, by the ban lists of the time. They answer 30's "decks built for breadth". Each has a
       pilot of its theme ([their record](../experiments/2026-12-24-decks-for-the-whole-pool.md)).
     - Why it is needed: with them the network of the 613 lists wins 31.8 ± 0.7% against gen 1's, with
-      the 613 themselves 63.0 ± 0.7%. Training it longer does not mend it: from 8,000 to 32,000 updates
-      it gains 7.3 ± 0.7 points with its own lists and −0.4 ± 0.8 with these. Against the new decks' own
+      the 613 themselves 63.0 ± 0.7%. Longer training mends little of it: two doublings gain
+      6.7 ± 1.1 points with its own lists and 1.2 ± 1.0 with these. Against the new decks' own
       pilots it wins 37.3 ± 0.8%, gen 1's network 55.6 and gen 2's 57.8.
     - Open: how the duels are shared among so many, by the list or by the kind; what it costs the
       strong lists; and whether practice with a theme reaches a theme never met, which says how many
