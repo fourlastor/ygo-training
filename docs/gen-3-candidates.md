@@ -1075,8 +1075,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         taken because it is right, not for a gain measured.
       - *A network trained on what its seat keeps can go on with it,* from 2026-12-25:
         `tools/widen_checkpoint.py --seat-view full` gives it the parts that read the rest, beginning
-        at 0, and leaves every weight and its optimizer where they stood. So a generation need not
-        begin from nothing to have the view.
+        at 0, and leaves every weight and its optimizer where they stood. Made so, the recipe's
+        network at 16,000 updates plays level with its own form against gen 1's: 62.4% where it won
+        63.0 with the tournament lists (−0.6 ± 0.4, 1,228 pairs on the same deals), 32.0 where it won
+        31.8 with the new decks (+0.2 ± 0.3, 1,104 pairs). So a generation need not begin from
+        nothing to have the view.
       - *Its first training,* agreed on 2026-12-23 and put off the same day, until it is understood
         why the networks do not tell their large mistakes from the rule (6): the X-Saber champion
         from nothing again, one seed, with this view and nothing else changed, for whether its

@@ -1,11 +1,12 @@
 # Pilots opposite while the network is young
 
-**Status:** COMPLETED (2026-12-25; the fifth and the ninth reading, neither part of the verdict, are still to be added)
+**Status:** COMPLETED (2026-12-25; the fifth reading, no part of the verdict, is still to be added)
 
 **Proposed:** 2026-12-24, its three arms the same day.
 
 **Last updated:** 2026-12-25 (both seeds read: half the duels against pilots end level with none, all
-of them end behind; the recipe stays without pilots; and they come out playing alike, no more sensibly)
+of them end behind; the recipe stays without pilots; and they come out playing alike, no more sensibly,
+with as many large mistakes for a search to find)
 
 The question: a network from nothing meets only itself until it has a past self to meet, at 2,000
 updates, and at first both sides play close to random. Do pilots opposite in that phase, as
@@ -177,7 +178,7 @@ Less the baseline of the same seed, both seeds together (the seeds in brackets):
    use somewhat fewer cards at chain windows (3.1 against 3.4); by 4,000 that is gone.
 5. **Restraint.** Still to be measured (`analysis/gen-3/early-pilots/restraint`, a card's hour).
 6. **Its mistakes.** Not searched: the only arm told from the baseline is the one that loses, and what
-   a search would find in it decides nothing.
+   a search would find in it decides nothing. (Searched all the same for what was asked after: 9.)
 
 ## Asked after: do they play more sensibly, or alike?
 
@@ -235,6 +236,23 @@ player's (two Unions that equip, a search, a boost). Neither verdict turns on it
   into a stronger monster (0.02 a game against 0.09) and more often end a turn with an empty field and a
   monster in the hand (0.13 against 0.05). It sees only the plainest waste; a card spent on the wrong
   target is the search's to find (9).
+
+**Reading 9, read the same day.** Each network at 4,000 updates searched in 512 games among the eight
+decks, the recipe's network after 32,000 updates in the other seat, on the same deals:
+
+| | None | Half | All |
+| --- | --- | --- | --- |
+| Won by its own play, by seed | 52.0%, 54.3% | 51.4%, 49.6% | 48.0%, 50.0% |
+| won with the search | 67.2%, 66.0% | 64.8%, 64.3% | 65.2%, 59.2% |
+| Large mistakes a game | 0.63, 0.50 | 0.64, 0.60 | 0.65, 0.56 |
+| of them at chain windows | 0.22, 0.16 | 0.21, 0.20 | 0.22, 0.17 |
+| large mistakes, less none's | | +0.053 ± 0.033 | +0.037 ± 0.031 |
+| what the search gains, less none's | | +0.6 ± 1.9 | −0.3 ± 1.8 |
+
+- **As many large mistakes (9).** Both arms stand on the side of more, neither told from the baseline; an
+  eighth fewer would have been. They are of the same kinds too: a third at chain windows, three in four
+  of those a pass where a card should have been used. The two seeds of the baseline differ by more
+  (0.13 ± 0.04) than any arm from it.
 
 **What it does not say.** Eight decks, 7M, pilots until 2,000 updates and read at 4,000. The arm with
 all its duels against pilots was still closing in, 3.1 points in the last 2,000 updates, and might come
