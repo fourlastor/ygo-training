@@ -237,6 +237,9 @@ fn at_the_table(
         }
         Event::Still => Ok(0),
     });
+    if let (Err(why), true) = (&played, notes.is_empty()) {
+        panic!("nobody came to the table: {why}");
+    }
     let served = host.join().unwrap();
     assert!(notes.iter().any(|note| note.starts_with("duel 1 of 1")), "{notes:?}");
     (seen, played, served)
@@ -338,6 +341,25 @@ fn a_seat_shown_more_than_a_pilot_is_shown_it_at_a_table_too() {
     }
     assert!(kept > 200 && full > 150, "{kept} and {full} decisions");
     assert!(told.iter().all(|count| *count > 20), "{told:?} cards held, effects of a chain and notes");
+}
+
+#[test]
+fn a_deck_no_policy_was_written_for_is_seated_at_a_table_as_in_an_episode() {
+    let [cards, scripts, decks] = paths();
+    let games = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/decks/games");
+    let folders = std::env::join_paths([decks, games]).unwrap();
+    let environment = Environment::open(&cards, &scripts, folders.as_ref()).unwrap();
+    for (seed, decks, caller, view) in [
+        (52_021, ["game-0001", "blackwing"], 0, SeatView::Shown),
+        (52_022, ["blackwing", "game-0001"], 1, SeatView::Kept),
+    ] {
+        let (shown, record, _) = episode(&environment, seed, decks, caller, view);
+        assert!(shown.len() > 20, "a duel of {} decisions tells little", shown.len());
+        let (at_table, played, (_, to_the_end)) = at_the_table(&environment, seed, decks, caller, view, record, None);
+        assert!(to_the_end, "the room served the duel of seed {seed} to its end");
+        same(&shown, &at_table);
+        assert_eq!(played.unwrap()[0].decisions, shown.len());
+    }
 }
 
 #[test]

@@ -222,7 +222,8 @@ impl Observer for Watch {
 /// The seats of a session: each duel a new one, its trail empty and the
 /// pilot beside it, where it has one, seeded anew.
 struct Seats {
-    deck: String,
+    /// The policy of that pilot.
+    pilot: String,
     db: Arc<dyn CardDatabase>,
     view: SeatView,
     progress: Progress,
@@ -232,21 +233,21 @@ struct Seats {
 
 impl Seats {
     fn new(
-        deck: &str,
+        pilot: &str,
         db: Arc<dyn CardDatabase>,
         view: SeatView,
         requests: Sender<Request>,
         seed: Option<u64>,
     ) -> Result<Self> {
-        if view != SeatView::Full && registry::find(deck).is_none() {
-            return Err(format!("no policy {deck:?}"));
+        if view != SeatView::Full && registry::find(pilot).is_none() {
+            return Err(format!("no policy {pilot:?}"));
         }
         let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
         let progress = match view {
             SeatView::Full => Progress::full(db.clone()),
             SeatView::Shown | SeatView::Kept => Progress::default(),
         };
-        Ok(Seats { deck: deck.to_owned(), db, view, progress, requests, seed: seed.unwrap_or_else(now) })
+        Ok(Seats { pilot: pilot.to_owned(), db, view, progress, requests, seed: seed.unwrap_or_else(now) })
     }
 
     /// The policy of the seat is the caller of an episode, as
@@ -266,7 +267,7 @@ impl Seats {
         let caller = match self.view {
             SeatView::Full => Caller::alone(options, progress, ask),
             SeatView::Shown | SeatView::Kept => {
-                let pilot = registry::create_seeded(&self.deck, self.db.clone(), self.seed);
+                let pilot = registry::create_seeded(&self.pilot, self.db.clone(), self.seed);
                 Caller::new(pilot.expect("the deck has a pilot"), options, progress, ask)
             }
         };
@@ -352,6 +353,7 @@ fn session(
     table: Table<'_>,
     room: &Room,
     deck: &str,
+    pilot: &str,
     list: ydk::Deck,
     db: Arc<dyn CardDatabase>,
     cards: &Path,
@@ -364,7 +366,7 @@ fn session(
         deck: list,
         go_first: room.go_first,
     };
-    let mut seats = Seats::new(deck, db, room.view, table.requests.clone(), room.seed)?;
+    let mut seats = Seats::new(pilot, db, room.view, table.requests.clone(), room.seed)?;
     let stopped = || table.stopping.load(Ordering::SeqCst);
     let mut played = Vec::new();
     for duel in 1..=room.duels {
@@ -426,13 +428,13 @@ fn session(
 /// not played: the trace goes on as it was recorded.
 fn replay(
     table: Table<'_>,
-    deck: &str,
+    pilot: &str,
     trace: &Path,
     view: SeatView,
     db: Arc<dyn CardDatabase>,
 ) -> Result<Replayed> {
     let entries = read_trace(trace).map_err(|e| format!("{}: {e}", trace.display()))?;
-    let mut seats = Seats::new(deck, db, view, table.requests.clone(), Some(0))?;
+    let mut seats = Seats::new(pilot, db, view, table.requests.clone(), Some(0))?;
     let mut watch = seats.watch(None);
     let mut seat: Option<Seat> = None;
     let mut pending: Option<Vec<u8>> = None;
@@ -541,14 +543,14 @@ impl Environment {
     pub fn edopro(&self, deck: &str, room: &Room, ask: &mut Ask<'_>) -> Result<Vec<Played>> {
         let found = self.decks.get(deck).ok_or_else(|| format!("no deck {deck:?} in the pool"))?;
         let list = ydk::Deck { main: found.main.clone(), extra: found.extra.clone(), side: Vec::new() };
-        let (db, cards) = (self.db.clone(), self.cards.clone());
-        serve(ask, move |table| session(table, room, deck, list, db, &cards))
+        let (db, cards, pilot) = (self.db.clone(), self.cards.clone(), self.pilot(deck));
+        serve(ask, move |table| session(table, room, deck, pilot, list, db, &cards))
     }
 
     /// Feed a trace of `edopro-bot` to the seat of `deck`, shown it as
     /// `view` says, `ask` deciding what the caller of an episode decides.
     pub fn edopro_replay(&self, deck: &str, trace: &Path, view: SeatView, ask: &mut Ask<'_>) -> Result<Replayed> {
-        let db = self.db.clone();
-        serve(ask, move |table| replay(table, deck, trace, view, db))
+        let (db, pilot) = (self.db.clone(), self.pilot(deck));
+        serve(ask, move |table| replay(table, pilot, trace, view, db))
     }
 }

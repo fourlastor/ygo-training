@@ -581,7 +581,7 @@ impl Environment {
     }
 
     /// The policy that pilots `deck`, where a seat names none.
-    fn pilot<'a>(&self, deck: &'a str) -> &'a str {
+    pub(crate) fn pilot<'a>(&self, deck: &'a str) -> &'a str {
         if self.unwritten.contains(deck) {
             "generic"
         } else {
