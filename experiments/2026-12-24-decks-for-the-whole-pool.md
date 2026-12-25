@@ -46,8 +46,14 @@ against 40 of our decks, played by itself.
 
 Tournament lists, hand-made decks and these hold 3,726 of the 4,066 cards. Of the other 340, 285 were
 judged not worth a place in any deck, 40 are banned on both of the lists used, and 15 were left out by
-their builders. Three lists are hardly playable (`level-warriors-and-mages-allure-queen`,
-`dark-scorpions-robbery`, `space-ships-boss-rush`).
+their builders.
+
+Three lists were taken for hardly playable from the judge's reading alone, and only one of them is among
+the weakest. By three measures put together (its pilot, gen 1's network against the pilots, two networks
+with these lists against each other: 48, 48 and 16 games a list) `level-warriors-and-mages-allure-queen`
+is the last of the 552, with 8, 19 and 19%, and `space-ships-boss-rush` the 17th from the bottom, while
+`dark-scorpions-robbery` is among the best hundred: 48% with its pilot. Some twenty others stand as low as
+the first two, so that no list needs to be built again before it is trained on.
 
 They lie in the policies' repository (`themes/`, with a page that says what each theme does). Which list
 is of which theme: `data/deck-clusters/new-decks-2026-12-25.json`.
@@ -140,4 +146,3 @@ have to be in its duels.
   new lists beside the 613.
 - **The pilots** are opponents that no network was trained with, for measuring.
   [Seated opposite a young network](2026-12-24-early-pilots.md) they do not pay.
-- The three hardly playable lists are to be built again or dropped before a generation trains on them.
