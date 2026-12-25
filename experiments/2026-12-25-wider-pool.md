@@ -1,11 +1,11 @@
 # The pool made wider
 
-**Status:** FUTURE (built on 2026-12-25; it runs behind the searches of the themes' champions)
+**Status:** COMPLETED on 2026-12-25 (read at its last point; the points before it, the network of the first
+pool alone beside it and the searches are still to be added)
 
 **Proposed:** 2026-12-25, from gen 3's candidates (30, 33): the new decks belong in gen 3's pool.
 
-**Last updated:** 2026-12-25 (two measures added to what is told, neither to the readings: the lists' own
-pilots opposite, and the search)
+**Last updated:** 2026-12-25 (read at 4,000 updates)
 
 The question: when the network of the tournament lists goes on with many new decks beside them, does it
 learn to play them, what does it lose on the lists it knew, and how much of what it learns reaches a deck
@@ -98,6 +98,46 @@ Two measures, on 2026-12-25; neither has a part in the readings above.
 - **What the search finds.** Each arm's network at 4,000 updates, and the one they begin from, searched in
   512 games among the tournament lists and in as many among the new ones learned, on the same deals: does
   more variety leave the search fewer large mistakes a game?
+
+## Results
+
+Both arms ran their 4,000 updates, 2.08 million duels each. Won against gen 1's network with the same lists,
+1,000 pairs a group, each ± 0.7 to 0.8; in brackets the gain over the start, pair by pair, each ± 0.7 to 0.9:
+
+| At 4,000 updates | Tournament lists | New, learned | Left out of a theme learned | Themes left out | Hand-made |
+|---|---:|---:|---:|---:|---:|
+| the start | 63.5 | 32.3 | 34.1 | 28.4 | 32.8 |
+| every list alike | 63.2 (−0.2) | 45.2 (+12.9) | 44.5 (+10.4) | 38.7 (+10.3) | 36.1 (+3.4) |
+| every kind alike | 60.6 (−2.9) | 48.1 (+15.8) | 46.9 (+12.8) | 40.6 (+12.2) | 38.0 (+5.3) |
+| the second less the first | −2.6 ± 0.8 | +2.9 ± 0.8 | +2.4 ± 0.8 | +1.9 ± 0.8 | +1.9 ± 0.7 |
+
+1. **It learns them, and is not there yet.** With the new lists it learned neither arm plays as well as gen
+   1's network: 45.2 and 48.1%, where 50% with twice the error was asked.
+2. **It may lose the tournament lists**, by the reading fixed: −0.2 ± 0.8 with every list alike and −2.9 ± 0.9
+   with every kind alike. What the second loses it loses where both decks are of the ten largest kinds (−4.0
+   ± 1.3), which it now plays less, and not where neither is (+1.0 ± 2.9).
+3. **It carries**, in both arms alike: a list it never met of a theme it learned gains 81% of what those
+   learned do, a list of a theme it never met 80 and 77%.
+4. **Every kind alike** is the one to take: better with the new lists learned and left out, and 2.6 points
+   behind on the tournament lists, where more than 3 was the limit.
+
+**Against the new lists' own pilots**, players that no network was trained with, both agree. From 37.3 ± 0.8%
+the network passes to 52.4 ± 0.8 with every list alike (+15.1 ± 0.9) and to 54.5 ± 0.8 with every kind alike
+(+17.2 ± 0.9), 2.1 ± 0.8 apart. Gen 1's stands at 55.6, gen 2's at 57.8. None of the 100 themes learned got
+worse in it.
+
+**Part of what carries is cards.** The new lists share cards among them: of a list of a theme left out, 39%
+of the cards were in some training deck before and 75% are now. The pairs where the fewest came to be met
+(24 cards of 100) gain 7.6 ± 1.3 and 7.4 ± 1.5 points in the two arms, the others (42 of 100) 11.7 ± 1.0
+and 14.5 ± 1.0.
+
+## What follows
+
+- Gen 3's pool takes the new decks, and its duels are shared by the kind.
+- What a network learns with many themes reaches the ones it never met, at some four fifths. So a theme need
+  not be in the pool to gain from it, and one that is rare or new can come later, by a champion of its own.
+- The lists it began with are the price of equal shares, and only the most common kinds pay it. Whether
+  they come back with more updates is for a longer run to tell.
 
 ## Limits
 

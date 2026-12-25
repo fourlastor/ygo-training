@@ -110,6 +110,14 @@ The other four do nothing wrong with the cards of their own list. The remaining 
 as before (840 deals of all 71 decks, by digest), and no theme's pilot that stands on a mended one plays
 differently for it.
 
+**Card scripts mended too.** The new lists play cards that no deck of the pool held, and seven scripts could
+ask their question of a card no longer there, which ends the duel: most often because a cost took the only
+target along. 304,704 duels between random players met four of them in 30 duels (Skill Successor, Arcane
+Archer of the Forest, Nordic Relic Gungnir and the procedure all Equip Cards share), and the 4.2 million
+duels of [the pool made wider](2026-12-25-wider-pool.md) the other three, once each (Magna-Slash Dragon,
+Blackwing - Bombardment, Safe Zone). They are mended in the policies, `acf3262`. What still fails is a duel
+that fills its memory, once in each of the two.
+
 ## How a network of the tournament lists plays them
 
 The network of the 613 lists at 16,000 updates (`taken`) against gen 1's 7M network, which learned the
