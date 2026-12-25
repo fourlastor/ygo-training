@@ -36,19 +36,27 @@ whose other answer is ten points or more better, and spend cards a person would 
   - Once a duel is all but decided its answers are near random: no answer changes the result there.
 - **Practice does not touch the waste past the first 8,000 updates.** Cards used at a chain window for
   nothing, a game, with the Blackwings list on the same 613 deals (each ± 0.04), the recipe's network after
-  32,000 updates in the other seat:
+  32,000 updates in the other seat. A card counts where its use leaves its player a card down and changes
+  nobody's life points. Book of Moon does so by its nature, whatever it saves, and is told apart:
 
-  | | updates | cards for nothing | of all it uses there | its share of the games |
+  | | updates | cards for nothing | but Book of Moon | its share of the games |
   | --- | --- | --- | --- | --- |
-  | The recipe's network | 2,000 | 1.10 | 33% | 29% |
-  | | 4,000 | 1.12 | 31% | 40% |
-  | | 8,000 | 0.99 | 28% | 45% |
-  | | 16,000 | 0.97 | 27% | 49% |
-  | | 32,000 | 1.01 | 26% | 53% |
-  | The champion's start, `taken` | 16,000 | 1.02 | 28% | 49% |
-  | The plain Blackwings champion | 4,000 more | 1.01 | 26% | 55% |
+  | The recipe's network | 2,000 | 1.10 | 0.73 | 29% |
+  | | 4,000 | 1.12 | 0.72 | 40% |
+  | | 8,000 | 0.99 | 0.55 | 45% |
+  | | 16,000 | 0.97 | 0.57 | 49% |
+  | | 32,000 | 1.01 | 0.57 | 53% |
+  | The champion's start, `taken` | 16,000 | 1.02 | 0.56 | 49% |
+  | The plain Blackwings champion | 4,000 more | 1.01 | 0.57 | 55% |
 
-  It goes on winning more, by other things.
+  It goes on winning more, by other things. After Book of Moon come Icarus Attack, Bottomless Trap Hole and
+  Kalut, some 0.1 a game each. What practice did lower are Royal Oppression (0.08 to 0.02) and Mystical
+  Space Typhoon (0.07 to 0.03).
+- **Nor does a champion's patience, however long it is trained.** Gen 2's long champion of one deck, its
+  start held in the other seat, at 15,360 updates and beside that start, 800 games each with gen 1's
+  network in the other seat: it wins 42% for 30%, acts at 3.7% of its chain windows for 5.7% and attacks
+  into a stronger monster half as often (0.05 a game for 0.10). It spends as many cards for nothing, 0.43
+  ± 0.02 a game for 0.42, and of what it uses at the windows as large a part does nothing, 29% for 26%.
 - **Two champions made alike lose little to chance.** The mean of the weights of two of X-Sabers, made with
   one list from the same network for 1,000 updates on two seeds, wins 48.7% where they win 48.4 and 48.5. An
   arm that would take that noise out at the end, by a lower learning rate, is not made.
@@ -126,6 +134,28 @@ Each written here, with what is expected of it, before it runs.
   duels teach. Past selves sit in its duels from 500 of these updates on, every 500, as it has none older.
   Made only where `margin` saves cards (reading 5). *Expected:* that it keeps more than half of what was
   saved, one chance in two; and if so that it is the stronger of the two.
+- **`rare`: a rarely drawn answer counts for what it earned.** PPO moves an answer's score by what it
+  earned times how often it is drawn. The better play at a large mistake is drawn one time in thirteen, so
+  it is a thirteenth as quick to be learned as the habit was. Here each push counts one over the chance its
+  answer was drawn at, ten times at most, over the minibatch's mean (`train --rare-weight 10`): some five
+  times as much at such a chance, half as much where the network is sure. The entropy bonus's push on each
+  answer counts the same, so the chances come to rest where they would have
+  (`tests/test_rare_weight.py`). It costs no time. NeuRD (https://arxiv.org/abs/1906.00190) and ACH, whose
+  threshold alone was tried here ([2026-12-12](2026-12-12-sureness-dials-from-nothing.md)), move the scores
+  so.
+  - *What speaks against it:* the lesson comes faster and so does its noise, an update's draws being worth
+    half as many. And where the habit is right the rare answers' losses are counted up alike: if a mistake
+    stays because the network takes it for its neighbours, not because its lesson is rare, nothing changes.
+  - *Expected:* the better answers' odds at `taken`'s mistakes rise further than the plain champion's by
+    1,000 updates already (reading 4's figure, here without a mark); 0.05 fewer large mistakes, as many
+    cards for nothing, up to a point weaker. That it pays: one chance in five.
+- **`held`: its start in the other seat, held as it is.** Gen 2's recipe
+  ([2026-11-26](2026-11-26-champion-other-seat.md)): the network it began from sits in the other seat of
+  every duel, at its first choice, and the champion's seat alone is learned from. In strength the two were
+  not told apart. It says whether what is read in these arms is the champion's or comes of both seats
+  growing alike, and it learns of half the decisions, so its updates are quicker. *Expected:* large mistakes
+  and cards for nothing as the plain champion's, by what gen 2's long one shows above. One chance in eight
+  that it pays. The last of these to be made.
 - **`drills`: the riskiest decisions played out.** December's update
   ([2026-12-17](2026-12-17-every-answer-a-turn-on.md)) with three changes. The decisions are not drawn at
   random: they are the champion's own seat's, and of those the 5% likeliest to be a large mistake. Their
@@ -176,8 +206,9 @@ Each written here, with what is expected of it, before it runs.
    unless it is 0.10 or more over it.
 5. **For `margin`, whether it saves cards.** The cards for nothing a game of reading 3, a card used at a
    chain window that leaves its player a card down and changes nobody's life points, less the plain
-   champion's 1.0: *it does* where they are 0.15 or more fewer and by two errors. Added on the same day,
-   before that arm ran.
+   champion's 1.0: *it does* where they are 0.15 or more fewer and by two errors, and those that are not
+   Book of Moon 0.08 or more fewer than its 0.57 as well: a price on cards would spare that one whatever it
+   is good for. Added on the same day, before that arm ran.
 
 ## Cost
 
