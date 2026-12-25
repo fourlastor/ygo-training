@@ -1264,7 +1264,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 **The order of work**, set on 2026-12-25:
 
 1. What makes the network's large mistakes, and what changes them. They stand in every network searched so far,
-   whatever its size, its view or its opponents, and go only slowly with more of the plain training.
+   whatever its size, its view or its opponents, and go only slowly with more of the plain training. One
+   change at a time is tried on a theme's champion
+   ([2026-12-25](../experiments/2026-12-25-what-changes-the-play.md)).
 2. Then what gen 3 trains: a champion a deck, a champion a theme (31), or one network of all the decks (33). The
    leaning, from gens 1 and 2, is champions, distilled afterwards into a bigger network: one network of so many
    decks learns each with the noise of all the others.

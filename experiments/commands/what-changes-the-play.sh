@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# One change at a time to the champion of a theme, to find what makes a network play better
+# (experiments/2026-12-25-what-changes-the-play.md): each arm is the champion of
+# experiments/commands/theme-champion.sh made again, begun from the same network, on the same lists
+# and to the same updates, with one change, and read beside it on the same deals. Run from the
+# repository root, an arm a job of the queue.
+#
+# ARM names the change:
+#   calm. Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers drawn
+#     at a temperature of 0.5 for 1, and its past selves at their first choice.
+#   fast. A learning rate of 3e-4 for 1e-4.
+#   full. Shown all a player can tell of the duel (`train --seat-view full`), begun from the same
+#     network made to read it (tools/widen_checkpoint.py).
+#
+# PARTS and the rest are theme-champion.sh's own: the run, its measures at POINTS, its search at
+# LAST and what it would play at every decision of TAKEN's search, its runs in RUNS/ARM and what is
+# read of them in OUT/ARM. The suites, and the measure and the search of the network it begins from,
+# are the plain champion's (PLAIN_OUT), brought before anything is made: that machine must hold them.
+#
+#   ARM=calm bash experiments/commands/what-changes-the-play.sh
+set -euo pipefail
+ARM=${ARM:?ARM names the change, as calm}
+THEMES=${THEMES:-blackwings=tl-00156}
+PARTS=${PARTS:-run measure search ask}
+RUNS=${RUNS:-runs/gen-3/what-changes-the-play}/$ARM
+OUT=${OUT:-analysis/gen-3/what-changes-the-play}/$ARM
+PLAIN_OUT=${PLAIN_OUT:-analysis/gen-3/theme-champion}
+TAKEN=${TAKEN:-runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016}
+TAKEN_LAST=${TAKEN_LAST:-16000}
+PYTHON=${PYTHON:-}
+python=(uv run python)
+[ -z "$PYTHON" ] || python=("$PYTHON")
+here=$(dirname "${BASH_SOURCE[0]}")
+recipe="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
+NETWORK="$recipe --entropy-coefficient 0.03"
+RATE=${RATE:-1e-4}
+START_AT=${START_AT:-}
+case $ARM in
+  calm) NETWORK="$recipe --entropy-coefficient 0.004 --rollout-temperature 0.5 --past-self-temperature 0" ;;
+  fast) RATE=3e-4 ;;
+  full)
+    NETWORK="${recipe/--seat-view kept/--seat-view full} --entropy-coefficient 0.03"
+    START_AT=$RUNS/start.pt
+    # It is shown what no other network is, and is asked at no other's decisions.
+    PARTS=${PARTS/ ask/}
+    ;;
+  *)
+    echo "No arm is named $ARM" >&2
+    exit 1
+    ;;
+esac
+
+for theme in $THEMES; do
+  name=${theme%%=*}
+  for part in suite.json lists.json searched.json taken; do
+    [ -e "$OUT/$name/$part" ] && continue
+    if [ ! -e "$PLAIN_OUT/$name/$part" ]; then
+      echo "Missing $PLAIN_OUT/$name/$part, the plain champion's" >&2
+      exit 1
+    fi
+    mkdir -p "$OUT/$name"
+    cp -r "$PLAIN_OUT/$name/$part" "$OUT/$name/$part.part"
+    # What the plain champions would play there is theirs.
+    rm -f "$OUT/$name/$part.part"/*/asked.*
+    mv "$OUT/$name/$part.part" "$OUT/$name/$part"
+  done
+done
+if [ "$ARM" = full ] && [ ! -f "$START_AT" ]; then
+  mkdir -p "$RUNS"
+  "${python[@]}" tools/widen_checkpoint.py \
+    "$(printf '%s/r3/checkpoints/model-%05d.pt' "$TAKEN" $((TAKEN_LAST / 4 - 1)))" \
+    --seat-view full --output "$START_AT"
+fi
+
+export THEMES PARTS RUNS OUT TAKEN TAKEN_LAST NETWORK RATE START_AT PYTHON
+# No champion of one list is read beside these.
+export ONE_LIST_SEEDS=${ONE_LIST_SEEDS:-none}
+exec bash "$here/theme-champion.sh"

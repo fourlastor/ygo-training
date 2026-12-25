@@ -10,8 +10,9 @@
 # experiments/commands/from-nothing.sh, a ring of OF runs. In one seat of every duel a list of the
 # theme, each alike, and in the other one of LISTS, each kind by the square root of its lists and
 # the lists of a kind alike (RUNS/THEME/weights.json). With BEGIN=taken it begins from TAKEN's
-# network after TAKEN_LAST updates (RUNS/THEME/continued-SEED, its points counted from there), with
-# BEGIN=nothing from nothing (nothing-SEED). A checkpoint every 500 updates of the learner. One that
+# network after TAKEN_LAST updates (RUNS/THEME/continued-SEED, its points counted from there), or
+# from the checkpoint START_AT where one is named, TAKEN's made to read more; with BEGIN=nothing
+# from nothing (nothing-SEED). A checkpoint every 500 updates of the learner. One that
 # has made its updates goes on from there to a larger LAST.
 #
 # measure. Each network at its first choice playing the theme's lists of the suite
@@ -60,6 +61,7 @@ LAST=${LAST:-4000}
 POINTS=${POINTS:-500 1000 2000 4000}
 TAKEN=${TAKEN:-runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016}
 TAKEN_LAST=${TAKEN_LAST:-16000}
+START_AT=${START_AT:-}
 THIRD=${THIRD:-runs/gen-3/from-nothing/recipe-32000/seed-2016/r3/checkpoints/model-07999.pt}
 # The champions of one list alone, and where they are searched.
 CHAMPIONS=${CHAMPIONS:-runs/gen-3/champion-from-nothing}
@@ -128,7 +130,7 @@ checkpoint() {
 champion() {
   local start= run=$RUNS/$1/$way-$3 weights=$RUNS/$1/weights.json at=$OUT/$1/$way-$3
   if [ "$BEGIN" = taken ]; then
-    start=$(checkpoint "$TAKEN" "$TAKEN_LAST")
+    start=${START_AT:-$(checkpoint "$TAKEN" "$TAKEN_LAST")}
     if [ ! -f "$start" ]; then
       echo "Missing $start, which the champions begin from" >&2
       exit 1
