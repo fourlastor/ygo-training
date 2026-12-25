@@ -3469,6 +3469,24 @@ A machine a deck: the decks' folders in
 `analysis/gen-3/champion-from-nothing` are each other's neighbours and
 share nothing, so the two brought together are reported as one.
 
+### The pool made wider
+
+```sh
+ARMS=every-list PARTS=run bash experiments/commands/wider-pool.sh
+ARMS=every-list PARTS="measure report" bash experiments/commands/wider-pool.sh
+```
+
+goes on from the network of the tournament lists with the new decks beside them
+([the record](../experiments/2026-12-25-wider-pool.md)): `NEW` is their folder, copied from the
+policies' `themes`, and `THEMES` the file that says which theme each is of. `split.json`, made once
+from a fixed seed (`tools/wider_pool.py split`), says which are learned and which are left out: whole
+themes, none that a tournament list comes near, and one list of each other. `ARMS` names how the duels
+are shared, `every-list` or `every-kind`.
+
+`measure` plays each network against gen 1's on pairs of lists, each pair both ways round on the same
+deals, in five groups: the tournament lists, the new ones learned, the lists left out, the themes left
+out, and the policies' own decks. `report` reads them by what was fixed before the runs.
+
 ### One champion for a theme
 
 ```sh

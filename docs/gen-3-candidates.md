@@ -1650,6 +1650,19 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Gen 3's own decks have few pilots, so a first phase on the pilots' decks, or pilots written
       for the largest kinds, would have been needed. Neither is.
 
+33. **The whole card pool's decks in gen 3's pool.** Agreed on 2026-12-25 that they belong there in
+    time.
+    - What there is: 552 decks of 113 themes, 3,726 of the pool's 4,066 cards, four or five lists a
+      theme so that a network learns the theme and not one deck; built from the decks the pool's cards
+      come from, by the ban lists of the time. They answer 30's "decks built for breadth". Each has a
+      pilot of its theme.
+    - Why it is needed: with them the network of the 613 lists wins 31.8 ± 0.7% against gen 1's, with
+      the 613 themselves 63.0 ± 0.7%.
+    - Open: how the duels are shared among so many, by the list or by the kind; what it costs the
+      strong lists; and whether practice with a theme reaches a theme never met, which says how many
+      decks are wanted at all. [The first test](../experiments/2026-12-25-wider-pool.md) goes on from
+      the network of the 613 lists for 4,000 updates, both ways of sharing.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**

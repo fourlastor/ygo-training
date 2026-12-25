@@ -1,6 +1,6 @@
 # Pilots opposite while the network is young
 
-**Status:** COMPLETED (2026-12-25; the fifth reading, without a mark, is still to be added)
+**Status:** COMPLETED (2026-12-25; the fifth reading, without a mark, and what was asked after are still to be added)
 
 **Proposed:** 2026-12-24, its three arms the same day.
 
@@ -174,6 +174,29 @@ Less the baseline of the same seed, both seeds together (the seeds in brackets):
 5. **Restraint.** Still to be measured (`analysis/gen-3/early-pilots/restraint`, a card's hour).
 6. **Its mistakes.** Not searched: the only arm told from the baseline is the one that loses, and what
    a search would find in it decides nothing.
+
+## Asked after: do they play more sensibly, or alike?
+
+Asked on 2026-12-25, with the strength read: the counts of reading 4 tell how often a network does a
+thing, not whether it was a sensible one. Two readings on the networks at 2,000 and at 4,000 updates,
+fixed before they ran; none has a part in the verdict above. Each network plays the same deals of the
+eight decks, 256 of them, against gen 1's network, the recipe's at 32,000 updates and the decks' pilots
+(`analysis/gen-3/early-pilots/principled`).
+
+7. **Do they play alike?** At every decision of those games all six networks of an age are asked, and
+   the deck's pilot. *Pilots left a style* where the networks that met them give the same answer as
+   each other, across seeds, more often than as the baselines across seeds, by a point and by two
+   errors. Otherwise they play as alike as two seeds do. Beside it, *closer to the pilots* where both
+   seeds of an arm answer as the pilot more often than both of the baseline.
+8. **Do they play more sensibly?** Plays that are plainly wasteful are counted by what the seat saw and
+   the engine did next: an attack into a monster it can see is stronger, with nothing in hand or Set to
+   turn it; a card that takes one of its own, a removal aimed at a card already spent in the chain, two
+   at the same card; a card used at a chain window that left it a card down and changed nobody's life
+   points; a sweep that destroys more of its own; free attacks left against an empty field; a turn ended
+   with no monster and one in hand to put down. *More sensible* where the total a game is under the
+   baseline's by two errors, both seeds under; *less* the other way about.
+9. **What the search finds in each,** the reading 6 above for every arm: the large mistakes a game, on
+   the same deals. A card's work, after the champions'.
 
 **What it does not say.** Eight decks, 7M, pilots until 2,000 updates and read at 4,000. The arm with
 all its duels against pilots was still closing in, 3.1 points in the last 2,000 updates, and might come
