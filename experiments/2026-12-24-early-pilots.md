@@ -1,11 +1,11 @@
 # Pilots opposite while the network is young
 
-**Status:** COMPLETED (2026-12-25; the fifth reading, without a mark, and what was asked after are still to be added)
+**Status:** COMPLETED (2026-12-25; the fifth and the ninth reading, neither part of the verdict, are still to be added)
 
 **Proposed:** 2026-12-24, its three arms the same day.
 
 **Last updated:** 2026-12-25 (both seeds read: half the duels against pilots end level with none, all
-of them end behind; the recipe stays without pilots)
+of them end behind; the recipe stays without pilots; and they come out playing alike, no more sensibly)
 
 The question: a network from nothing meets only itself until it has a past self to meet, at 2,000
 updates, and at first both sides play close to random. Do pilots opposite in that phase, as
@@ -23,6 +23,10 @@ playing itself for those of playing pilots?
 - **What they cost is experience.** A duel against a pilot teaches from one seat. After as many
   decisions both arms are level with the baseline (−0.05 ± 0.64 and −0.69 ± 0.64), and both close in
   once the pilots are gone.
+- **They come out playing alike, not more sensibly.** While the pilots are there the networks that meet
+  them share a style, in the Battle Phase above all, and it is not the pilots'. 2,000 updates after they
+  left it is all but gone, and plainly wasteful plays are as many as without them after half the duels
+  and slightly more after all ([asked after](#asked-after-do-they-play-more-sensibly-or-alike)).
 - **The recipe stays without pilots.** Whatever makes the network waste cards, meeting only itself at
   the start is not it, as far as these counts tell: others opposite changed none of them for good.
 
@@ -197,6 +201,40 @@ eight decks, 256 of them, against gen 1's network, the recipe's at 32,000 update
    baseline's by two errors, both seeds under; *less* the other way about.
 9. **What the search finds in each,** the reading 6 above for every arm: the large mistakes a game, on
    the same deals. A card's work, after the champions'.
+
+**Readings 7 and 8, read on 2026-12-25** on 9,216 games. The count of removals aimed at a card of one's
+own was amended after a first look: 560 of its 777 were by four cards meant for a monster of their own
+player's (two Unions that equip, a search, a boost). Neither verdict turns on it.
+
+| | at 2,000 updates | at 4,000 updates |
+| --- | --- | --- |
+| Same answer, two networks that met pilots | 90.0% | 89.6% |
+| Same answer, one that did and a baseline, other seed | 87.5% | 88.7% |
+| the difference | **+2.46 ± 0.12** | +0.84 ± 0.12 |
+| Same answer, the two baselines | 89.3% | 88.9% |
+| As the pilot: none, by seed | 75.9%, 74.9% | 75.8%, 75.9% |
+| as the pilot: half | 75.8%, 74.1% | 76.5%, 75.8% |
+| as the pilot: all | 75.1%, 75.4% | 75.5%, 75.4% |
+| Wasteful plays a game: none, by seed | 0.83, 0.80 | 0.76, 0.73 |
+| wasteful plays: half | 0.79, 0.90 | 0.72, 0.73 |
+| wasteful plays: all | 0.88, 0.79 | 0.79, 0.84 |
+| half less none | +0.028 ± 0.029 | −0.021 ± 0.026 |
+| all less none | +0.018 ± 0.033 | **+0.067 ± 0.027** |
+
+- **A style while they are there, and hardly one after (7).** At 2,000 updates, with the pilots just
+  gone, the networks that met them agree with each other by more than the point asked for, most of all
+  in the Battle Phase (90.5% against 84.5%). At 4,000 the difference is under the point: as alike as two
+  seeds. It was never the pilots' own style: no arm answers as the pilot more often than the baseline.
+- **No more sensible (8).** After half the duels the wasteful plays are the baseline's. After all of
+  them they are more, by both seeds and 2.5 errors, half of it attacks into a stronger monster
+  (+0.037 ± 0.012 a game).
+- **What the count is worth.** On the same deals, in the same seat: gen 1's network 0.66 ± 0.03, the
+  decks' pilots 0.75 ± 0.04, the baseline after 500 updates 0.97 ± 0.04. So it tells a young network from
+  a grown one, over a span of about 0.3, of which a difference of 0.05 would have shown. By it a network
+  at 4,000 updates wastes no more than the pilots do, and in another way: the pilots hardly ever attack
+  into a stronger monster (0.02 a game against 0.09) and more often end a turn with an empty field and a
+  monster in the hand (0.13 against 0.05). It sees only the plainest waste; a card spent on the wrong
+  target is the search's to find (9).
 
 **What it does not say.** Eight decks, 7M, pilots until 2,000 updates and read at 4,000. The arm with
 all its duels against pilots was still closing in, 3.1 points in the last 2,000 updates, and might come

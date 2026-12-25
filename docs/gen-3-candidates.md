@@ -1635,7 +1635,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 32. **Pilots opposite while the network is young: no.** Proposed on 2026-12-24, read on 2026-12-25
     ([the record](../experiments/2026-12-24-early-pilots.md)): in half of its duels they leave the
     network where it would be without (−0.25 ± 0.68 at 4,000 updates), in all of them behind (−2.69 ±
-    0.69), with the same habits. The recipe stays without pilots. What was tested:
+    0.69), with the same habits. Nor do they come out playing more sensibly: a style they share while
+    the pilots are there is all but gone 2,000 updates later, and plainly wasteful plays are as many
+    (−0.02 ± 0.03 a game after half, +0.07 ± 0.03 after all). The recipe stays without pilots. What was
+    tested:
     - From nothing the network meets only itself for its first 2,000 updates, when both sides play
       close to random at first, and a waste neither side punishes may stay. Pilots would sit opposite
       there, as opponents and never as teachers, and leave when the first past self comes.
