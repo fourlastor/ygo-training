@@ -20,6 +20,8 @@ ygo-model-input = { path = "../../native/ygo-model-input/input" }
 ygo-model-seat = { path = "../../native/ygo-model-input/seat" }
 ygo-policies = { path = "../../native/ygo-policies/crates/ygo-policies" }
 ygo-policies-ocgcore = { path = "../../native/ygo-policies/crates/ygo-policies-ocgcore" }
+# The pilots of the lists in the policies' `themes`.
+ygo-policies-themes = { path = "../../native/ygo-policies/crates/ygo-policies-themes" }
 ygo-policies-duel = { path = "../../native/ygo-policies/crates/ygo-policies-duel" }
 # The worlds of a decision as the policies' staged search deals them: what a
 # seat cannot see dealt again, for a duel played on from one of its decisions

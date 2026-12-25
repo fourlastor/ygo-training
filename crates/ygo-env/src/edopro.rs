@@ -26,13 +26,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 use ygo_model_seat::{Caller, Progress};
 use ygo_policies::cards::CardDatabase;
-use ygo_policies::registry;
 use ygo_policies_duel::{Deck, Recorded, State};
 use ygo_policies_edopro::log::{read_trace, unhex, DuelLog, Entry, Names};
 use ygo_policies_edopro::{play, protocol, ydk, Config, Observer, Outcome};
 use ygo_policies_ocgcore::message;
 use ygo_policies_ocgcore::wire::msg;
 use ygo_policies_ocgcore::Seat;
+use ygo_policies_themes::create_seeded;
 
 use crate::episode::{Environment, Options};
 use crate::view::View;
@@ -239,7 +239,7 @@ impl Seats {
         requests: Sender<Request>,
         seed: Option<u64>,
     ) -> Result<Self> {
-        if view != SeatView::Full && registry::find(pilot).is_none() {
+        if view != SeatView::Full && create_seeded(pilot, db.clone(), 0).is_none() {
             return Err(format!("no policy {pilot:?}"));
         }
         let now = || SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_nanos() as u64);
@@ -267,7 +267,7 @@ impl Seats {
         let caller = match self.view {
             SeatView::Full => Caller::alone(options, progress, ask),
             SeatView::Shown | SeatView::Kept => {
-                let pilot = registry::create_seeded(&self.pilot, self.db.clone(), self.seed);
+                let pilot = create_seeded(&self.pilot, self.db.clone(), self.seed);
                 Caller::new(pilot.expect("the deck has a pilot"), options, progress, ask)
             }
         };

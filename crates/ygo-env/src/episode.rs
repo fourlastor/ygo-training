@@ -32,6 +32,7 @@ use ygo_policies_ocgcore::redact::redact;
 use ygo_policies_ocgcore::wire::{location, msg, query};
 use ygo_policies_ocgcore::{message, Message, SqliteCards};
 use ygo_policies_search::worlds::HiddenWorlds;
+use ygo_policies_themes::THEMES;
 
 use crate::features::{self, Features};
 
@@ -500,7 +501,7 @@ pub struct Environment {
     pub(crate) cards: PathBuf,
     pub(crate) decks: HashMap<String, Deck>,
     catalog: Vec<Entry>,
-    /// The decks no policy was written for.
+    /// The decks no policy was written for: neither the pool's nor a theme's.
     unwritten: HashSet<String>,
     /// The rule of a deck that has one, run for its seat before its duels
     /// start ([`Duel::rule`]).
@@ -512,9 +513,10 @@ pub struct Environment {
 impl Environment {
     /// `cards` is the card database, `scripts` the card scripts and `decks`
     /// the folder of the policies' deck lists, then, as a search path has
-    /// them, any folders of lists no policy was written for: each `.ydk` a
-    /// deck named by its file, the generic policy its pilot, and the `.lua`
-    /// of its name beside it, where there is one, its rule.  `cards` and
+    /// them, any folders of further lists: each `.ydk` a deck named by its
+    /// file, its pilot the generic policy, or its theme's where it is a list
+    /// of the policies' `themes`, and the `.lua` of its name beside it,
+    /// where there is one, its rule.  `cards` and
     /// `scripts` are search paths as well: a database or a folder after the
     /// first adds the cards or the scripts those before it lack, and never
     /// replaces one, so that the duels of their cards play as they did.
@@ -569,7 +571,12 @@ impl Environment {
                 if rule.is_file() {
                     rules.insert(id.clone(), std::fs::read_to_string(&rule).map_err(|e| format!("{}: {e}", rule.display()))?);
                 }
-                unwritten.insert(id);
+                // A theme's pilot knows what its Deck was made of: another
+                // list under that name is not the one it plays.
+                let list = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+                if !THEMES.iter().copied().flatten().any(|entry| entry.id == id && entry.list == list) {
+                    unwritten.insert(id);
+                }
             }
         }
         Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, rules, features })
@@ -660,7 +667,7 @@ impl Environment {
             let pilot = if seat.control == Control::Pilot || beside {
                 // The bench seeds seat `p` with `seed + p`.
                 let seed = setup.seed.wrapping_add(player as u64);
-                Some(registry::create_seeded(id, self.db.clone(), seed).ok_or_else(|| format!("no policy {id:?}"))?)
+                Some(ygo_policies_themes::create_seeded(id, self.db.clone(), seed).ok_or_else(|| format!("no policy {id:?}"))?)
             } else {
                 None
             };

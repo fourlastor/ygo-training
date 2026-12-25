@@ -324,7 +324,8 @@ uv run python -m ygo_training train --device cuda --run runs/itself \
   opposite and by nothing else; a duel against a past self stays the past
   self's. Only the learner's own seat is learned from in a duel against a
   pilot, and the pilot's answers are never imitated. A list of a folder of
-  `YGO_EXTRA_DECKS` has the generic pilot. `run.json` keeps the four
+  `YGO_EXTRA_DECKS` has the generic pilot, or its theme's where it is one of
+  the policies' `themes`. `run.json` keeps the four
   (`early_pilots`), and a run goes on with them as it began. Unlike
   `--self-play-duels` under `--duels`, whose pilots play the decks of
   `--opponents` for as long as the run lasts, these leave.
@@ -775,6 +776,9 @@ Lists outside the repository are seated as the pool's are, by name, where
 where a pilot plays it, and every command that names decks takes it, `train`
 and `evaluate-suite` among them. The environment does not open where such
 a list has the name of a deck or a pilot it already has.
+`native/ygo-policies/themes` is such a folder, and its lists, there or in a
+copy of it, are played by their themes' own pilots; another list under one of
+their names has the generic one.
 `experiments/commands/new-deck-champions.sh` makes champions of such decks
 and measures them beside the 256 students
 ([Champions of new decks](../experiments/2026-12-06-new-deck-champions.md)).

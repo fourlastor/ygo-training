@@ -8,10 +8,11 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ygo_env::{Control, Environment, Options, Over, SeatSetup, Setup, View};
-use ygo_policies::{cards::CardDatabase, model::Location, registry};
+use ygo_policies::{cards::CardDatabase, model::Location};
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State, Step};
 use ygo_policies_ocgcore::message::{parse, Cards, Message, Offered};
 use ygo_policies_ocgcore::{wire::{msg, position}, Seat, SqliteCards};
+use ygo_policies_themes::create_seeded;
 
 const IDLE: u8 = 1;
 const BATTLE: u8 = 2;
@@ -50,7 +51,7 @@ fn bench(environment: &Environment, seed: u64, ids: [&str; 2]) -> Played {
     let mut duel = core.deal(&DuelOptions::seeded(seed), &[list(ids[0]), list(ids[1])]).unwrap();
     let mut seats = Vec::new();
     for (player, id) in ids.iter().enumerate() {
-        let policy = registry::create_seeded(id, db.clone(), seed + player as u64).unwrap();
+        let policy = create_seeded(id, db.clone(), seed + player as u64).unwrap();
         let mut seat = Seat::new(policy, db.clone(), Some(player as u8));
         seat.feed(&duel.start_message(player as u8)).unwrap();
         seats.push(seat);
@@ -124,6 +125,45 @@ fn play(environment: &Environment, setup: &Setup, mut decide: impl FnMut(&View) 
 
 const DUELS: [(u64, [&str; 2]); 4] =
     [(7, ["blackwing", "monarch"]), (8, ["monarch", "blackwing"]), (11, ["heroes", "spellcaster"]), (12, ["lightsworn", "gladiator"])];
+
+/// The pool's decks and the lists of `folder`.
+fn with_lists(folder: &Path) -> Environment {
+    let folders = std::env::join_paths([&root().join("decks"), folder]).unwrap();
+    Environment::open(&cards(), &root().join("vendor/CardScripts"), folders.as_ref()).unwrap()
+}
+
+#[test]
+fn a_themes_pilot_plays_its_lists_and_no_other_under_their_names() {
+    let themes = root().join("themes");
+    let environment = with_lists(&themes);
+    let both = [seat(Control::Pilot, false, false), seat(Control::Pilot, false, false)];
+    let mut generic = both.clone();
+    generic.iter_mut().for_each(|seat| seat.policy = Some("generic".to_owned()));
+    let ids = ["vylon-equip-beatdown", "about-turn-clowns"];
+    for (seed, ids) in [(21, ids), (22, [ids[1], ids[0]]), (23, ["blackwing", ids[0]])] {
+        let (_, _, over) = play(&environment, &setup(seed, ids, both.clone()), |_| unreachable!());
+        assert_eq!(played(&over), bench(&environment, seed, ids), "seed {seed}, {ids:?}");
+    }
+    let (_, _, other) = play(&environment, &setup(21, ids, generic.clone()), |_| unreachable!());
+    assert_ne!(other.digest, bench(&environment, 21, ids).0, "the theme's pilots play as the generic one does");
+
+    // The lists of their names, each with a card less, and the one it had once more.
+    let folder = std::env::temp_dir().join(format!("ygo-env-themes-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    for id in ids {
+        let list = std::fs::read_to_string(themes.join(format!("{id}.ydk"))).unwrap();
+        let mut lines: Vec<_> = list.lines().collect();
+        let first = lines.iter().position(|line| *line == "#main").unwrap() + 1;
+        let extra = lines.iter().position(|line| *line == "#extra").unwrap();
+        lines[extra - 1] = lines[first];
+        std::fs::write(folder.join(format!("{id}.ydk")), lines.join("\n")).unwrap();
+    }
+    let changed = with_lists(&folder);
+    std::fs::remove_dir_all(&folder).unwrap();
+    let (_, _, over) = play(&changed, &setup(21, ids, both), |_| unreachable!());
+    let (_, _, same) = play(&changed, &setup(21, ids, generic), |_| unreachable!());
+    assert_eq!(played(&over), played(&same));
+}
 
 #[test]
 fn pilots_play_the_duel_of_the_bench() {
@@ -543,7 +583,7 @@ fn an_outside_seat_answered_by_its_pilot_plays_the_pilots_duel() {
             // episode seeds it, told only what the seat is handed: the
             // messages, the board before the prompt, as a client is sent it,
             // and the prompt.
-            let policy = registry::create_seeded(ids[outside], db.clone(), seed + outside as u64).unwrap();
+            let policy = create_seeded(ids[outside], db.clone(), seed + outside as u64).unwrap();
             let mut pilot = Seat::new(policy, db.clone(), Some(outside as u8));
             pilot.feed(&start_message(&environment, seed, ids, outside as u8)).unwrap();
             let (mut prompts, mut redacted) = (0, 0);

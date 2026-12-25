@@ -34,7 +34,7 @@ DECKS_DIRECTORY = f"{POLICIES_DIRECTORY}/decks"
 GAME_DECKS = "data/decks/games"
 # Folders of further lists, outside the repository, read as `GAME_DECKS` is: decks no
 # network was trained on that a test seats (experiments/2026-12-06-new-deck-champions.md),
-# separated as PATH's folders are.
+# separated as PATH's folders are. A list of the policies' `themes` has its theme's pilot.
 EXTRA_DECKS = "YGO_EXTRA_DECKS"
 # Folders of further cards, outside the repository, separated as PATH's folders are: each
 # a `cards.cdb` of cards the policies' database lacks and their scripts beside it, which
