@@ -1,16 +1,30 @@
 # Pilots opposite while the network is young
 
-**Status:** FUTURE (built, agreed and queued on 2026-12-24, after the champions' second seeds)
+**Status:** COMPLETED (2026-12-25; the fifth reading, without a mark, is still to be added)
 
 **Proposed:** 2026-12-24, its three arms the same day.
 
-**Last updated:** 2026-12-24 (the arms, the launcher and the report; the pilots come in at 100
-updates; the readings fixed before anything runs)
+**Last updated:** 2026-12-25 (both seeds read: half the duels against pilots end level with none, all
+of them end behind; the recipe stays without pilots)
 
 The question: a network from nothing meets only itself until it has a past self to meet, at 2,000
 updates, and at first both sides play close to random. Do pilots opposite in that phase, as
 opponents and never as teachers, leave it with better habits? Or does it only swap the habits of
 playing itself for those of playing pilots?
+
+## Conclusion
+
+- **Pilots do not pay, in either share.** Against three strong networks at 4,000 updates, half of the
+  training after the pilots left, the arm with half its duels against them stands −0.25 ± 0.68 from the
+  baseline, not told apart; the arm with all of them −2.69 ± 0.69, both seeds under: they harm.
+- **They teach nothing of their own.** Neither arm gained more against pilots than against networks it
+  never met, and neither moved a habit: what it plays at chain windows, sets, activates and attacks with
+  is the baseline's within what two seeds differ by.
+- **What they cost is experience.** A duel against a pilot teaches from one seat. After as many
+  decisions both arms are level with the baseline (−0.05 ± 0.64 and −0.69 ± 0.64), and both close in
+  once the pilots are gone.
+- **The recipe stays without pilots.** Whatever makes the network waste cards, meeting only itself at
+  the start is not it, as far as these counts tell: others opposite changed none of them for good.
 
 ## What is known
 
@@ -106,7 +120,69 @@ networks from nothing lay about a point apart, which makes a lead of some 2.5 po
 
 All against half, and the arm that leads, are told by the same table.
 
+## Results
+
+Win rate against the three networks read as one, and against the decks' own pilots, 4,096 games an
+opponent; before 2,000 updates and at 2,500 only the recipe's network was met.
+
+| | Seed | 2,000 | 3,000 | 3,500 | 4,000 |
+|---|---|---|---|---|---|
+| No pilots, the three | 2016 | 44.8 | 47.6 | 48.9 | 48.9 |
+| | 2020 | 43.7 | 47.1 | 49.3 | 49.8 |
+| Half, the three | 2016 | 40.4 | 45.8 | 46.8 | 49.4 |
+| | 2020 | 42.2 | 45.5 | 47.3 | 48.8 |
+| All, the three | 2016 | 38.5 | 42.8 | 45.6 | 47.0 |
+| | 2020 | 38.4 | 43.5 | 44.8 | 46.3 |
+| No pilots, the pilots | 2016 | 51.8 | 55.1 | 55.7 | 55.6 |
+| | 2020 | 51.2 | 54.1 | 55.7 | 57.7 |
+| Half, the pilots | 2016 | 48.2 | 53.2 | 53.6 | 55.9 |
+| | 2020 | 50.6 | 52.9 | 55.7 | 55.7 |
+| All, the pilots | 2016 | 46.6 | 51.0 | 52.7 | 55.1 |
+| | 2020 | 46.3 | 52.5 | 53.5 | 54.8 |
+
+Less the baseline of the same seed, both seeds together (the seeds in brackets):
+
+| | 2,000 | 3,000 | 3,500 | 4,000 |
+|---|---|---|---|---|
+| Half, the three | −2.97 ± 0.94 (−4.4, −1.5) | −1.67 ± 0.63 (−1.8, −1.6) | −2.13 ± 0.62 (−2.2, −2.1) | −0.25 ± 0.68 (+0.5, −1.0) |
+| All, the three | −5.79 ± 1.01 (−6.3, −5.3) | −4.22 ± 0.63 (−4.9, −3.6) | −3.95 ± 0.65 (−3.4, −4.5) | −2.69 ± 0.69 (−1.9, −3.5) |
+| Half, the pilots | −2.08 ± 1.19 | −1.50 ± 0.96 | −1.06 ± 1.05 | −0.83 ± 0.99 (+0.3, −2.0) |
+| All, the pilots | −5.09 ± 1.21 | −2.82 ± 0.99 | −2.59 ± 1.03 | −1.68 ± 1.04 (−0.5, −2.9) |
+
+1. **Whether pilots pay.** Half: not told apart. All: they harm.
+2. **Whether it learnt to beat pilots.** An arm's lead against the pilots less its lead against the
+   three: half +0.90 ± 0.68 at 2,000 and −0.58 ± 0.73 at 4,000, all +0.70 ± 0.75 and +1.01 ± 0.76. Not
+   told at either point: the arms did not even learn to play against pilots better than against others.
+3. **As many decisions.** Half at 4,000, from 221.2 million decisions a run, against the baseline at
+   3,500, from 234.0 million: −0.05 ± 0.64. All, from 181.7 million, against the baseline at 3,000, from
+   199.2 million: −0.69 ± 0.64. Behind after as many duels and level here: pilots cost what they do not
+   teach.
+4. **Its habits.** Against the three at 4,000, seeds 2016 and 2020:
+
+   | | None | Half | All |
+   |---|---|---|---|
+   | Acts at chain windows, % | 7.3, 9.4 | 8.6, 8.8 | 8.5, 9.0 |
+   | Cards used there a game | 3.42, 3.41 | 3.45, 3.39 | 3.35, 3.48 |
+   | Sets a game | 4.90, 4.74 | 4.52, 4.60 | 4.90, 4.67 |
+   | Activations in its Main Phase | 2.95, 3.00 | 2.90, 2.91 | 2.92, 2.73 |
+   | Attacks | 4.61, 4.83 | 4.75, 4.83 | 4.74, 4.68 |
+   | Answers as its pilot, % | 75.2, 75.6 | 76.6, 76.2 | 75.9, 75.9 |
+
+   Nothing moved by more than two seeds of one arm differ, or by enough to matter. At 2,000, as the
+   pilots leave, the arms with them play somewhat shorter duels (10.7 turns against 11.7 for all) and
+   use somewhat fewer cards at chain windows (3.1 against 3.4); by 4,000 that is gone.
+5. **Restraint.** Still to be measured (`analysis/gen-3/early-pilots/restraint`, a card's hour).
+6. **Its mistakes.** Not searched: the only arm told from the baseline is the one that loses, and what
+   a search would find in it decides nothing.
+
+**What it does not say.** Eight decks, 7M, pilots until 2,000 updates and read at 4,000. The arm with
+all its duels against pilots was still closing in, 3.1 points in the last 2,000 updates, and might come
+level with more; nothing suggests it would pass. Pilots stronger than the network at 2,000 updates by
+more than these (they win about half) were not tried.
+
 ## If they pay
+
+They do not; what follows was written before.
 
 Gen 3's decks are tournament lists, and only a few of its kinds have a pilot. Three ways, none
 chosen: gen 3 begins from a network made so on the pilots' decks; pilots are written for the largest

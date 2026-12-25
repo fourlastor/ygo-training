@@ -1632,8 +1632,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       once costs, read rather than supposed. The design: a common deck and a rare one, two seeds
       each, 4,000 updates, a quarter of that network's duels.
 
-32. **Pilots opposite while the network is young.** Proposed on 2026-12-24
-    ([the record](../experiments/2026-12-24-early-pilots.md)); built, agreed and queued.
+32. **Pilots opposite while the network is young: no.** Proposed on 2026-12-24, read on 2026-12-25
+    ([the record](../experiments/2026-12-24-early-pilots.md)): in half of its duels they leave the
+    network where it would be without (−0.25 ± 0.68 at 4,000 updates), in all of them behind (−2.69 ±
+    0.69), with the same habits. The recipe stays without pilots. What was tested:
     - From nothing the network meets only itself for its first 2,000 updates, when both sides play
       close to random at first, and a waste neither side punishes may stay. Pilots would sit opposite
       there, as opponents and never as teachers, and leave when the first past self comes.
@@ -1645,8 +1647,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       whether it does.
     - `train --early-pilots DUELS ENTER LEAVE GONE`. The deals, the decks and the seats stay those of
       the run without pilots.
-    - Gen 3's own decks have few pilots, so what would be taken is a first phase on the pilots'
-      decks, or pilots written for the largest kinds. Neither is chosen before the arms are read.
+    - Gen 3's own decks have few pilots, so a first phase on the pilots' decks, or pilots written
+      for the largest kinds, would have been needed. Neither is.
 
 ## An extension of a generation, not a priority
 

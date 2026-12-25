@@ -173,5 +173,5 @@ Where only the pilot spends, holding costs the young network (−2.03 ± 0.67 ag
 
 - The habit a person names is real play and not an amount. A lever on how often it acts, a lower entropy
   bonus late or a price on spending, has nothing to gain here.
-- [Pilots opposite early](2026-12-24-early-pilots.md) cannot be argued for by restraint. What is left is
-  which card they punish, and habits no dial here moves.
+- [Pilots opposite early](2026-12-24-early-pilots.md) could not be argued for by restraint. What was
+  left, which card they punish and habits no dial here moves, was tried the next day and gave nothing.
