@@ -972,7 +972,7 @@ class PpoOptimizer:
                 terminal_reward = (
                     self.reward_model.cutoff()
                     if cutoff
-                    else self.reward_model.terminal(winner, player)
+                    else self.reward_model.terminal(winner, player, trajectory.get("left"))
                 )
                 # The seat's transactions: no reward but the last one's, which
                 # ends the duel for it.
@@ -1111,7 +1111,9 @@ class PpoOptimizer:
                 samples.append(step)
                 decks.append(seat_deck(trajectory, step, self.config.learner_deck))
                 value_targets.append(
-                    self.reward_model.terminal(trajectory.get("winner"), int(step["player"]))
+                    self.reward_model.terminal(
+                        trajectory.get("winner"), int(step["player"]), trajectory.get("left")
+                    )
                     if trajectory.get("terminal")
                     else self.reward_model.cutoff()
                 )

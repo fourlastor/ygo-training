@@ -14,7 +14,8 @@ For each arm made (a folder of ARMS) and each theme in it, by the record's readi
    start's search less where the other answer is no better (a lead under 5 points), and that less
    the plain champion's at the same decisions: what the early look of `drills` reads.
 
-What it could not find is left out.
+What it could not find is left out. An arm that makes a champion's last updates again (`BEGUN`) is
+read by all its updates, those before it begins and its own.
 """
 
 from __future__ import annotations
@@ -35,6 +36,8 @@ from theme_champion_report import LAST, TAKEN, Theme
 ARMS = ROOT / "analysis/gen-3/what-changes-the-play"
 PLAIN = ROOT / "analysis/gen-3/theme-champion"
 END, EARLY = 4000, 1000
+# The arms that make a champion's last updates again, and after how many of its updates they begin.
+BEGUN = {"released": 3000}
 # A lead under so many points: the search's answer is no better than the first choice there.
 NO_BETTER = 5.0
 PAYS, DOES_NOT, ERRORS = 0.10, 0.05, 2.0
@@ -99,10 +102,16 @@ def learned(moves: dict[tuple[int, int], tuple[float, float]]) -> tuple[float, f
     return at - off, math.hypot(at_error, off_error)
 
 
-def read(arm: Theme, plain: Theme) -> dict[str, Any]:
+def begun(arm: str) -> int:
+    """After how many of a champion's updates an arm begins, one of several changes too."""
+    return max(BEGUN.get(change, 0) for change in arm.split("+"))
+
+
+def read(arm: Theme, plain: Theme, before: int = 0) -> dict[str, Any]:
     told: dict[str, Any] = {"points": {}, "odds": {}}
     for run in arm.runs(arm.way):
-        ours, theirs = (each.folder / run / str(END) / "search.json" for each in (arm, plain))
+        ours = arm.folder / run / str(END - before) / "search.json"
+        theirs = plain.folder / run / str(END) / "search.json"
         if ours.is_file() and theirs.is_file():
             one, other = Searched(ours), Searched(theirs)
             apart = searches_less([one], [other])
@@ -112,8 +121,9 @@ def read(arm: Theme, plain: Theme) -> dict[str, Any]:
                 "less": apart,
                 "reading": mistakes(apart["large"]),
             }
-        for point in arm.points():
-            measured = arm.rates([run], point), plain.rates([run], point)
+        for made in arm.points():
+            point = before + made
+            measured = arm.rates([run], made), plain.rates([run], point)
             if all(measured):
                 # With the lists it trained on, as the plain champion's own readings are.
                 ours, theirs = ({own: each[0][own] for own in plain.trained} for each in measured)
@@ -125,6 +135,9 @@ def read(arm: Theme, plain: Theme) -> dict[str, Any]:
     asked = [each.folder / TAKEN / str(LAST) / "asked.json" for each in (arm, plain)]
     if all(path.is_file() for path in asked):
         ours, theirs = map(moved, asked)
+        if before:
+            named = (name.rsplit("-", 1) for name in list(ours))
+            ours = {f"{run}-{before + int(made)}": ours[f"{run}-{made}"] for run, made in named}
         for name in sorted(ours.keys() & theirs.keys(), key=lambda name: (len(name), name)):
             both = ours[name].keys() & theirs[name].keys()
             apart = {
@@ -183,7 +196,7 @@ def main() -> None:
     found: dict[str, Any] = {}
     for arm in names:
         for folder in sorted(path.parent for path in (args.folder / arm).glob("*/lists.json")):
-            told = read(Theme(folder), Theme(args.plain / folder.name))
+            told = read(Theme(folder), Theme(args.plain / folder.name), begun(arm))
             found.setdefault(arm, {})[folder.name] = told
             print("\n".join(lines_of(arm, folder.name, told)))
     if args.output is not None:

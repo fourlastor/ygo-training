@@ -125,3 +125,22 @@ def test_an_arm_not_yet_searched_is_read_by_what_there_is(tmp_path):
     told = tool.read(tool.Theme(arm / "blackwings"), tool.Theme(plain / "blackwings"))
     assert "search" not in told and not told["points"]
     assert told["odds"]["continued-2016-1000"]["less"][0] == pytest.approx(0.0)
+
+
+def test_an_arm_that_makes_the_last_updates_again_is_read_by_all_of_them(tmp_path):
+    """Its 1,000 updates are a champion's last of 4,000: its search, its measure and its answers
+    after them are read beside the plain champion's at 4,000."""
+    plain, arms = tmp_path / "plain", tmp_path / "arms"
+    asked = {"continued-2016-4000": (0.3, 0.1), "continued-2016-1000": (5.0, 0.0)}
+    champion(plain, 110, 53.0, 40.0, asked)
+    champion(arms / "released", 60, 55.5, 60.0, {"continued-2016-1000": (0.9, 0.2)})
+    at = arms / "released/blackwings/continued-2016"
+    (at / "4000").rename(at / "1000")
+    folders = arms / "released/blackwings", plain / "blackwings"
+    told = tool.read(*map(tool.Theme, folders), tool.begun("released"))
+    assert told["search"]["less"]["large"][0] == pytest.approx(-0.25)
+    assert list(told["points"]) == [4000] and told["points"][4000]["reading"] == "stronger"
+    # The plain champion's own at 1,000 are of another age.
+    assert list(told["odds"]) == ["continued-2016-4000"]
+    assert told["odds"]["continued-2016-4000"]["less"][0] == pytest.approx(0.5)
+    assert [tool.begun(arm) for arm in ("calm", "released", "calm+released")] == [0, 3000, 3000]

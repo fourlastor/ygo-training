@@ -351,6 +351,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_most=args.branch_most,
         branch_points=args.branch_points,
         branch_aimed=args.branch_aimed,
+        margin_weight=args.margin_weight,
         logits_threshold_decay=(
             None if args.logits_threshold_decay is None else tuple(args.logits_threshold_decay)
         ),
@@ -727,6 +728,9 @@ def train(args: argparse.Namespace) -> None:
                 "reader": config.branch_aimed,
                 "sha256": hashlib.sha256(Path(config.branch_aimed).read_bytes()).hexdigest(),
             }
+    if config.margin_weight > 0.0:
+        # Kept with a run of a margin alone: it goes on with the reward it began with.
+        run_config["margin_weight"] = config.margin_weight
     ring = getattr(trainer, "ring", None)
     if ring is not None:
         # Its place in a ring: not the folder the ring shares, the launch's.
@@ -812,6 +816,7 @@ def train(args: argparse.Namespace) -> None:
             "branch_most",
             "branch_points",
             "branch_aimed",
+            "margin_weight",
         },
     )
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))

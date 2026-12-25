@@ -147,7 +147,7 @@ impl Piles {
 }
 
 /// Of each seat, relative to `me`, the cards in each location counted.
-fn counted(observation: &Observation, me: u8) -> [[i64; COUNTED]; 2] {
+pub(crate) fn counted(observation: &Observation, me: u8) -> [[i64; COUNTED]; 2] {
     let mut counts = [[0; COUNTED]; 2];
     for (player, location, size) in &observation.pile_sizes {
         let slot = match location {

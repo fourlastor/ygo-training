@@ -1218,6 +1218,7 @@ def one_at_a_time(
             "learner_player": seat,
             "win_reason": over["reason"],
             "turns": over["turns"],
+            "left": over["left"],
             "learner_deck": "blackwing",
             "opponent_deck": opponent,
             "episode_index": int(game["episode_index"]),

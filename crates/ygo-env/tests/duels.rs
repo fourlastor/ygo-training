@@ -11,7 +11,7 @@ use ygo_env::{Control, Environment, Options, Over, SeatSetup, Setup, View};
 use ygo_policies::{cards::CardDatabase, model::Location};
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State, Step};
 use ygo_policies_ocgcore::message::{parse, Cards, Message, Offered};
-use ygo_policies_ocgcore::{wire::{msg, position}, Seat, SqliteCards};
+use ygo_policies_ocgcore::{wire::{location, msg, position}, Seat, SqliteCards};
 use ygo_policies_themes::create_seeded;
 
 const IDLE: u8 = 1;
@@ -42,6 +42,11 @@ fn played(over: &Over) -> Played {
 
 /// The duel of `policy-bench` with this seed, between the policies `ids`.
 fn bench(environment: &Environment, seed: u64, ids: [&str; 2]) -> Played {
+    bench_left(environment, seed, ids).0
+}
+
+/// The same, and the cards the engine counts in each player's hand and on their field at its end.
+fn bench_left(environment: &Environment, seed: u64, ids: [&str; 2]) -> (Played, [u32; 2]) {
     let core = Core::open(None, &cards(), &root().join("vendor/CardScripts")).unwrap();
     let db: Arc<dyn CardDatabase> = Arc::new(SqliteCards::open(cards()).unwrap());
     let list = |id: &str| {
@@ -74,7 +79,9 @@ fn bench(environment: &Environment, seed: u64, ids: [&str; 2]) -> Played {
             }
         }
         if let State::Over(outcome) = step.state {
-            return (format!("{digest:016x}"), outcome.map(|outcome| outcome.winner), turns, decisions);
+            let places = [location::HAND, location::MZONE, location::SZONE];
+            let left = [0, 1].map(|player| places.iter().map(|place| duel.count(player, u32::from(*place)).unwrap()).sum());
+            return ((format!("{digest:016x}"), outcome.map(|outcome| outcome.winner), turns, decisions), left);
         }
         if let Some(answer) = response {
             duel.respond(&answer);
@@ -171,7 +178,9 @@ fn pilots_play_the_duel_of_the_bench() {
     for (seed, ids) in DUELS {
         let pilots = [seat(Control::Pilot, false, false), seat(Control::Pilot, false, false)];
         let (samples, decisions, over) = play(&environment, &setup(seed, ids, pilots), |_| unreachable!());
-        assert_eq!(played(&over), bench(&environment, seed, ids), "seed {seed}, {ids:?}");
+        let (bench, left) = bench_left(&environment, seed, ids);
+        assert_eq!(played(&over), bench, "seed {seed}, {ids:?}");
+        assert_eq!(over.left, Some(left), "the cards left, seed {seed}, {ids:?}");
         assert!(samples.is_empty() && decisions.is_empty());
         assert!(over.winner.is_some());
     }

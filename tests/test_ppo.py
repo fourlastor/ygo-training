@@ -175,6 +175,37 @@ def test_ppo_sample_preparation_exposes_production_returns_and_advantages():
     assert metrics["mean_win_reward"] == 1.0
 
 
+def test_a_margin_is_what_both_seats_of_a_duel_are_taught():
+    """With a margin the end of a duel is worth its result and the cards left, to its winner and
+    its loser alike, and the value learns it; a duel cut short has none."""
+    model = torch.nn.Linear(1, 1)
+    duel = {
+        "terminal": True,
+        "learner_player": 0,
+        "winner": 0,
+        "left": [6, 1],
+        "steps": [{"player": 0, "value": 0.5}, {"player": 1, "value": -0.5}],
+    }
+    taught = {}
+    for margin in (0.0, 0.2):
+        optimizer = PpoOptimizer(
+            model,
+            torch.optim.Adam(model.parameters()),
+            TrainerConfig(margin_weight=margin),
+            OutcomeRewardModel(margin),
+            "cpu",
+        )
+        samples, _, metrics = optimizer.prepare_samples([duel])
+        taught[margin] = [(sample.return_, sample.terminal_return) for sample in samples]
+        cut, _, _ = optimizer.prepare_samples([{**duel, "terminal": False, "left": None}])
+        assert {sample.terminal_return for sample in cut} == {-1.0}
+    assert taught[0.0] == [(1.0, 1.0), (-1.0, -1.0)]
+    won = 0.8 + 0.2 * 0.5
+    assert [each[1] for each in taught[0.2]] == pytest.approx([won, -won])
+    assert [each[0] for each in taught[0.2]] == pytest.approx([won, -won])
+    assert metrics["mean_win_reward"] == pytest.approx(won)
+
+
 def test_joint_staged_preparation_keeps_attack_members_as_one_optimization_unit():
     model = torch.nn.Linear(1, 1)
     optimizer = PpoOptimizer(

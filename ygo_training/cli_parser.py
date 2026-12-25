@@ -659,6 +659,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--margin-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "how much of a duel's reward is not its result but how many more cards than the "
+            "other player a seat has left in the hand and on the field at its end, a tenth of it "
+            "each, up to ten (rewards.OutcomeRewardModel); a share under a half (default 0: the "
+            "result alone)"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold-decay",
         type=float,
         nargs=3,

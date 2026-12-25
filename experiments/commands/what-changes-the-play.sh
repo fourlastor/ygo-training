@@ -5,13 +5,16 @@
 # and to the same updates, with one change, and read beside it on the same deals. Run from the
 # repository root, an arm a job of the queue.
 #
-# ARM names the change:
+# ARM names the change, or several joined by a plus (calm+margin), each made:
 #   calm. Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers drawn
 #     at a temperature of 0.5 for 1, and its past selves at their first choice.
 #   fast. A learning rate of 3e-4 for 1e-4.
 #   twice. Two passes over each update's duels for one.
 #   full. Shown all a player can tell of the duel (`train --seat-view full`), begun from the same
 #     network made to read it (tools/widen_checkpoint.py).
+#   margin. A share of MARGIN of the reward is not the duel's result but how many more cards than
+#     the other player a seat has left at its end (`train --margin-weight`).
+#   released. The last 1,000 of margin's made again, from its 3,000, by the result alone.
 #   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
 #     them, picked by what it says there itself (data/risky-decisions.npz, made by
 #     tools/risky_decisions.py): each of the four likeliest answers played on to its next turn,
@@ -37,29 +40,45 @@ PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
 here=$(dirname "${BASH_SOURCE[0]}")
-recipe="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
-NETWORK="$recipe --entropy-coefficient 0.03"
+NETWORK="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
+NETWORK="$NETWORK --entropy-coefficient 0.03"
 RATE=${RATE:-1e-4}
 START_AT=${START_AT:-}
-case $ARM in
-  calm) NETWORK="$recipe --entropy-coefficient 0.004 --rollout-temperature 0.5 --past-self-temperature 0" ;;
-  fast) RATE=3e-4 ;;
-  twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
-  full)
-    NETWORK="${recipe/--seat-view kept/--seat-view full} --entropy-coefficient 0.03"
-    START_AT=$RUNS/start.pt
-    # It is shown what no other network is, and is asked at no other's decisions.
-    PARTS=${PARTS/ ask/}
-    ;;
-  drills)
-    NETWORK="$NETWORK --branch-share ${DRILLED:-0.05} --branch-aimed data/risky-decisions.npz"
-    NETWORK="$NETWORK --branch-most 4 --branch-points 30 --branch-weight ${DRILL_WEIGHT:-3}"
-    ;;
-  *)
-    echo "No arm is named $ARM" >&2
-    exit 1
-    ;;
-esac
+for change in ${ARM//+/ }; do
+  case $change in
+    # The last of a setting named twice is the one taken.
+    calm)
+      NETWORK="$NETWORK --entropy-coefficient 0.004 --rollout-temperature 0.5"
+      NETWORK="$NETWORK --past-self-temperature 0"
+      ;;
+    fast) RATE=3e-4 ;;
+    twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
+    margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
+    full)
+      NETWORK=${NETWORK/--seat-view kept/--seat-view full}
+      START_AT=$RUNS/start.pt
+      # It is shown what no other network is, and is asked at no other's decisions.
+      PARTS=${PARTS/ ask/}
+      ;;
+    released)
+      # What is read of it at 1,000 is read beside the plain champion at 4,000.
+      START_AT=${RUNS%/*}/margin/${THEMES%%=*}/continued-2016/r3/checkpoints/$(
+        printf 'model-%05d.pt' $(((TAKEN_LAST + 3000) / 4 - 1))
+      )
+      export LAST=1000 POINTS=1000 SEARCHED=1000 ASKED_AT=1000
+      # It has no past self of before its start: the first is that of 500 of its own updates.
+      export PAST_EVERY=500
+      ;;
+    drills)
+      NETWORK="$NETWORK --branch-share ${DRILLED:-0.05} --branch-aimed data/risky-decisions.npz"
+      NETWORK="$NETWORK --branch-most 4 --branch-points 30 --branch-weight ${DRILL_WEIGHT:-3}"
+      ;;
+    *)
+      echo "No arm is named $change" >&2
+      exit 1
+      ;;
+  esac
+done
 
 for theme in $THEMES; do
   name=${theme%%=*}
@@ -76,7 +95,7 @@ for theme in $THEMES; do
     mv "$OUT/$name/$part.part" "$OUT/$name/$part"
   done
 done
-if [ "$ARM" = full ] && [ ! -f "$START_AT" ]; then
+if [ "$START_AT" = "$RUNS/start.pt" ] && [ ! -f "$START_AT" ]; then
   mkdir -p "$RUNS"
   "${python[@]}" tools/widen_checkpoint.py \
     "$(printf '%s/r3/checkpoints/model-%05d.pt' "$TAKEN" $((TAKEN_LAST / 4 - 1)))" \

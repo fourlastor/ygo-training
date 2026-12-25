@@ -343,7 +343,9 @@ class Coordinator:
             item["win_reason"] == 2 and item["winner"] not in (0, 1) for item in finished
         )
         rewards = [
-            self.reward_model.terminal(trajectory["winner"], int(trajectory["learner_player"]))
+            self.reward_model.terminal(
+                trajectory["winner"], int(trajectory["learner_player"]), trajectory.get("left")
+            )
             if trajectory["terminal"]
             else self.reward_model.cutoff()
             for trajectory in trajectories

@@ -75,6 +75,33 @@ Each written here, with what is expected of it, before it runs.
   more learned of each duel, at a fifth or so more time. Settled at one pass from nothing, where duels
   are cheap beside a pass; a champion has another balance to strike. If either makes practice faster, both
   should show some of it.
+- **`margin`: a card is worth something at the end.** Three tenths of the reward are no longer the duel's
+  result but how many more cards than the other player a seat has left when it ends, in the hand and on the
+  field, tokens not counted: a tenth of that share for each, up to ten. So each card is worth two points of
+  winning, a fair trade nothing, and no margin is worth a result.
+  - *Why.* Holding a card pays the network nothing by its own playouts. Where it first acts at a chain
+    window, passing instead would cost it 5 to 6 points on the whole, but only 0.4 ± 0.2 where the card is
+    Mystical Space Typhoon and 0.3 ± 0.1 where it is Kalut: kept, the card would be spent as cheaply a turn
+    later. A habit like that holds itself up, and learning that moves one decision at a time has nothing to
+    move it by. With a price on the card the wait pays before the better use of it is learned. And in a
+    duel all but decided both seats still have something to play for. Programs that play Go are taught by
+    points as well as by wins for the same reason.
+  - *What speaks against it.* A dial of patience set at play was worth a loss, 0.3 points a step against
+    the network itself and about one against others
+    ([2026-12-24](2026-12-24-too-eager-with-its-cards.md)). Nothing it held back had a use the network had
+    learned; here it learns the use with the price.
+  - *Expected:* fewer cards spent for nothing than the plain champion's 1.03 a game (0.7 or so), its first
+    choice followed more surely once a duel is decided, large mistakes about as many, and no weaker. That
+    it is stronger by 2.0 points: one chance in four.
+  - *Read with this in mind:* the search chooses by the network's own value, three tenths of it margin
+    here; what judges the answers it takes plays each duel to its end and counts results alone.
+- **`released`: and then the result alone.** The last 1,000 updates of `margin` made again, from its
+  3,000, the reward the duel's result as for every other network. A habit that holds itself up in one form
+  may do so in the other: where both seats keep their cards for a better use, keeping them may be what
+  wins, and no price is needed any more. Or the old habit comes back with the old reward, and is what these
+  duels teach. Past selves sit in its duels from 500 of these updates on, every 500, as it has none older.
+  Made only where `margin` saves cards (reading 5). *Expected:* that it keeps more than half of what was
+  saved, one chance in two; and if so that it is the stronger of the two.
 - **`drills`: the riskiest decisions played out.** December's update
   ([2026-12-17](2026-12-17-every-answer-a-turn-on.md)) with three changes. The decisions are not drawn at
   random: they are the champion's own seat's, and of those the 5% likeliest to be a large mistake. Their
@@ -121,6 +148,10 @@ Each written here, with what is expected of it, before it runs.
 4. **For `drills`, an early look.** At 1,000 updates, over `taken`'s large mistakes less its other
    decisions, the change of the better answer's odds beside the plain champion's at 1,000: stopped there
    unless it is 0.10 or more over it.
+5. **For `margin`, whether it saves cards.** The cards for nothing a game of reading 3, a card used at a
+   chain window that leaves its player a card down and changes nobody's life points, less the plain
+   champion's 1.03: *it does* where they are 0.15 or more fewer and by two errors. Added on the same day,
+   before that arm ran.
 
 ## Cost
 

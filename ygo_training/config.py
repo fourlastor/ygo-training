@@ -475,6 +475,9 @@ class TrainerConfig:
     branch_most: int = 8
     branch_points: float = 10.0
     branch_aimed: str | None = None
+    # How much of the reward is not the duel's result but by how many cards it was won or lost
+    # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
+    margin_weight: float = 0.0
     # The next update's games played beside an update's pass, with the
     # weights from before it (experiments/2026-10-23-overlap.md): by a
     # second thread (`thread`), or by the same one before the pass
@@ -925,6 +928,8 @@ class TrainerConfig:
                     "duels in flight are played against the pilots and the model itself alone, "
                     "or with a checkpoint held in its seat (self_play_held)"
                 )
+        if not 0.0 <= self.margin_weight < 0.5:
+            raise ValueError("margin_weight is a share of the reward, from 0 to under a half")
         if not 0.0 <= self.branch_share <= 1.0:
             raise ValueError("branch_share is a share of decisions, from 0 to 1")
         if not self.branch_weight >= 0.0:

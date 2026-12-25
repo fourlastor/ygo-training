@@ -3563,6 +3563,10 @@ YGO_EXTRA_DECKS=$HOME/ygo-training/tournament-lists-2011 \
 `told` says how many of the large mistakes lie among the decisions it is surest of, in the games it was
 not taught and in the searches named.
 
+The arm `margin` counts the cards left (`train --margin-weight 0.3`): that share of a duel's reward is how
+many more cards than the other player a seat has in the hand and on the field at its end, a tenth of it
+each, up to ten, and the rest is the result.
+
 ### A rented machine
 
 ```sh

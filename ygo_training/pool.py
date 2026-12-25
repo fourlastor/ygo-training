@@ -866,6 +866,8 @@ def _trajectories(
             "learner_player": int(game["learner_player"]),
             "win_reason": over["reason"],
             "turns": over["turns"],
+            # The cards each player had left, what a margin is of (`rewards.OutcomeRewardModel`).
+            "left": over["left"],
             "learner_deck": str(game.get("learner", learner)),
             "opponent_deck": str(game["opponent"]),
             "episode_index": int(game["episode_index"]),

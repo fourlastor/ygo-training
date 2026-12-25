@@ -23,7 +23,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use ygo_policies::agent::Policy;
-use ygo_policies::cards::CardDatabase;
+use ygo_policies::cards::{types, CardDatabase};
 use ygo_policies::model::{CardView, ChoiceKind, Decision, DecisionKind, Location, Observation};
 use ygo_policies::registry;
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, Snapshot, State};
@@ -36,7 +36,7 @@ use ygo_policies_themes::THEMES;
 
 use crate::features::{self, Features};
 
-use crate::follow::{Follower, Label};
+use crate::follow::{counted, Follower, Label};
 use crate::pack::{self, Batch, Packed};
 use crate::relist::relist;
 use crate::seat::{Asked, Beyond, Sight, Table, NO_LEGAL_ANSWER};
@@ -280,6 +280,10 @@ pub struct Over {
     /// The engine's reason: 1 Life Points, 2 deck-out, 16 and up a card's own.
     pub reason: Option<u8>,
     pub turns: u32,
+    /// The cards each player has left, in the hand and on the field, tokens
+    /// not among them ([`Episode::left`]); none told of a duel that was
+    /// stopped.
+    pub left: Option<[u32; 2]>,
     /// Engine answers given by both seats.
     pub decisions: usize,
     pub limit: bool,
@@ -1236,6 +1240,7 @@ impl Episode<'_> {
                 winner,
                 reason,
                 turns: self.turns,
+                left: winner.map(|_| self.left()),
                 decisions: self.decisions,
                 limit: winner.is_none(),
                 digest: format!("{:016x}", self.digest),
@@ -1459,6 +1464,7 @@ impl Episode<'_> {
             winner: None,
             reason: None,
             turns: self.turns,
+            left: None,
             decisions: self.decisions,
             limit: true,
             digest: format!("{:016x}", self.digest),
@@ -1468,6 +1474,21 @@ impl Episode<'_> {
             levers: [self.seats[0].levers, self.seats[1].levers],
             kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
         });
+    }
+
+    /// The cards each player has now in the hand and on the field, as both
+    /// players count them. A token is no card of a Deck and is not counted.
+    fn left(&self) -> [u32; 2] {
+        let observation = self.seats[0].table.observation();
+        let counts = counted(&observation, 0);
+        let mut left = [0, 1].map(|player: usize| counts[player][1] + counts[player][2] + counts[player][3]);
+        for card in &observation.cards {
+            let token = |code| self.duel.printed(code).is_some_and(|card| card.kind & types::TOKEN != 0);
+            if card.at.location == Location::MonsterZone && card.code.is_some_and(token) {
+                left[usize::from(card.at.controller)] -= 1;
+            }
+        }
+        left.map(|cards| cards.max(0) as u32)
     }
 
     /// Every decision still followed has its horizon here: its label, as
