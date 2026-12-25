@@ -1677,6 +1677,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       decks are wanted at all. [The first test](../experiments/2026-12-25-wider-pool.md) goes on from
       the network of the 613 lists for 4,000 updates, both ways of sharing.
 
+34. **A run read and played by the mean of its last checkpoints: yes.** Measured on 2026-12-25.
+    - The mean of the last six, weight by weight, one every 500 updates, is 1.4 ± 0.3 points over the
+      last one, at 16,000 updates and at 32,000, with lists trained on and lists never met
+      ([its record](../experiments/2026-12-25-mean-of-the-last-checkpoints.md)). Gens 1 and 2 were
+      made that way; gen 3's readings so far are of single checkpoints.
+    - It costs no training, and takes away some of the luck of where a run ends.
+    - It mends no mistakes: at those a search found, the mean gives the same answer in 85%.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**

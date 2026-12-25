@@ -21,7 +21,9 @@
 # those held out of a theme that is learned, those of the themes left out whole, and the 71
 # hand-made decks, and once more on those learned with their pilots in the other seat,
 # PAIRS pairs of lists of each, both ways round, on the same deals for all
-# (OUT/suites); into OUT/NETWORK/POINT/GROUP.json, AT_ONCE at a time.
+# (OUT/suites); into OUT/NETWORK/POINT/GROUP.json, AT_ONCE at a time. With MEAN_OF over 1, beside
+# each arm at LAST the mean of its last MEAN_OF checkpoints, one every 500 updates
+# (tools/mean_checkpoint.py), as ARM-mean/LAST.
 #
 # search. Asked for by name only: each arm's network at LAST searched (tools/network_search.py, by
 # its screen) in SEARCH_GAMES games among the first pool's lists and as many among the new ones
@@ -54,6 +56,7 @@ NETWORK=${NETWORK:---card-rows cards --member-values levels --effect-index kinds
 OF=${OF:-4}
 LAST=${LAST:-4000}
 POINTS=${POINTS:-500 1000 2000 4000}
+MEAN_OF=${MEAN_OF:-1}
 TAKEN=${TAKEN:-runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016}
 TAKEN_LAST=${TAKEN_LAST:-16000}
 # A network of the first pool alone, before and after as many updates as the arms make.
@@ -216,6 +219,18 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
         echo "Not made yet: $network"
       fi
     done
+    if [ "$MEAN_OF" -gt 1 ] && [ -f "$(checkpoint "$RUNS/$arm$seen" "$LAST")" ]; then
+      mean=$RUNS/$arm$seen-mean/$LAST.pt
+      if [ ! -f "$mean" ]; then
+        last=()
+        for ((back = MEAN_OF - 1; back >= 0; back--)); do
+          last+=("$(checkpoint "$RUNS/$arm$seen" $((LAST - 500 * back)))")
+        done
+        mkdir -p "$(dirname "$mean")"
+        "${python[@]}" tools/mean_checkpoint.py "${last[@]}" --output "$mean"
+      fi
+      measured "$arm$seen-mean/$LAST" "$mean"
+    fi
   done
   if [ "$BESIDE" = 1 ]; then
     for point in 16000 20000; do
