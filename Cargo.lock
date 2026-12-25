@@ -282,6 +282,7 @@ dependencies = [
  "rusqlite",
  "ygo-policies",
  "ygo-policies-ocgcore",
+ "ygo-policies-themes",
 ]
 
 [[package]]
@@ -301,6 +302,13 @@ dependencies = [
  "ygo-policies",
  "ygo-policies-duel",
  "ygo-policies-ocgcore",
+]
+
+[[package]]
+name = "ygo-policies-themes"
+version = "0.1.0"
+dependencies = [
+ "ygo-policies",
 ]
 
 [[package]]
