@@ -99,6 +99,7 @@ BRANCH_SUMS = (
     "branch_term",
     "policy_ppo",
     "branch_answers",
+    "branch_large",
     "branch_up",
     "branch_down",
     "branch_floored",
@@ -1459,7 +1460,9 @@ class PpoOptimizer:
         if self.config.branch_share > 0.0:
             # Every answer of a branched decision pushed by its lead a turn on (`branches`),
             # added to the policy loss as a transaction's term.
-            found = branch_term(logits, chunk, self.config.rollout_temperature)
+            found = branch_term(
+                logits, chunk, self.config.rollout_temperature, self.config.branch_points
+            )
             if found is not None:
                 term, told = found
                 weighted = self.config.branch_weight * term / max(1, int(root_positions.numel()))
@@ -1905,7 +1908,7 @@ class PpoOptimizer:
             return None
         chosen = [steps[place] for place in [*branched, *others]]
         logits = self._probe_logits(chosen)
-        pairs = branches.pairs_of(logits, chosen, len(branched))
+        pairs = branches.pairs_of(logits, chosen, len(branched), self.config.branch_points)
         return {
             "steps": chosen,
             "pairs": pairs,
@@ -2002,6 +2005,7 @@ class PpoOptimizer:
         found: dict[str, float] = {"branch_trained": float(decisions)}
         for name in (
             "branch_answers",
+            "branch_large",
             "branch_up",
             "branch_down",
             "branch_floored",

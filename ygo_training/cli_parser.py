@@ -636,6 +636,29 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--branch-most",
+        type=int,
+        default=8,
+        help="how many answers of a branched decision are played on, at most (default: 8)",
+    )
+    parser.add_argument(
+        "--branch-points",
+        type=float,
+        default=10.0,
+        help="the lead, in points, over which an answer's push is a whole one (default: 10)",
+    )
+    parser.add_argument(
+        "--branch-aimed",
+        default=None,
+        metavar="READER",
+        help=(
+            "a file of tools/risky_decisions.py teach: --branch-share is then the share of the "
+            "first decisions of the learner's own seat, those the reader scores likeliest to be "
+            "a large mistake, their likeliest answers played on with both seats at their first "
+            "choice (experiments/2026-12-25-what-changes-the-play.md)"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold-decay",
         type=float,
         nargs=3,

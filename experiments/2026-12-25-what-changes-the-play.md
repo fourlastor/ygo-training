@@ -52,7 +52,8 @@ whose other answer is ten points or more better, and spend cards a person would 
 - **Asked** what it would play at 1,000 and at 4,000 at every decision of `taken`'s search.
 - What pays with Blackwings is made with X-Sabers, beside that theme's plain champion.
 
-Launcher: `experiments/commands/what-changes-the-play.sh`.
+Launcher: `experiments/commands/what-changes-the-play.sh`; the first two readings and the early look are
+read by `tools/what_changes_the_play_report.py`.
 
 ## The arms
 
@@ -70,11 +71,33 @@ Each written here, with what is expected of it, before it runs.
 - **`fast`: a learning rate of 3e-4** for 1e-4. If practice is what lowers the mistakes and is slow, does
   a larger step make it faster? The rate is the one settled for PPO in October, on one deck, and has not
   been tried on a champion begun from a strong network.
-- **`drills`: the riskiest decisions played out,** being built. December's update
-  ([2026-12-17](2026-12-17-every-answer-a-turn-on.md)) with three changes: the decisions are the ones a
-  detector is surest are mistakes, of the champion's seat alone, and not drawn at random; the likeliest
-  answers alone are played on; and they are played on at the first choice. December's met some 6 large
-  mistakes an update, this one would meet some 90.
+- **`twice`: two passes over each update's duels** for one. The same question as `fast`, asked otherwise:
+  more learned of each duel, at a fifth or so more time. Settled at one pass from nothing, where duels
+  are cheap beside a pass; a champion has another balance to strike. If either makes practice faster, both
+  should show some of it.
+- **`drills`: the riskiest decisions played out.** December's update
+  ([2026-12-17](2026-12-17-every-answer-a-turn-on.md)) with three changes. The decisions are not drawn at
+  random: they are the champion's own seat's, and of those the 5% likeliest to be a large mistake. Their
+  four likeliest answers alone are played on, one of two copies of a card. And both seats play on at their
+  first choice, to the seat's next turn. Each answer's score is then moved by its lead over the first
+  choice, a whole push at 30 points for December's 10, since a lead has a spread of some 24.
+  - *The reader that picks them* (`data/risky-decisions.npz`, 1,537 weights, `tools/risky_decisions.py`) is
+    taught on the 13,000 searched games of
+    [2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md), and reads what the network says and
+    nothing else: how far its next two answers are behind, the first's chance, the value, how many answers
+    there are, the turn, the kind of the decision. The 5% it is surest of hold 30% of the large mistakes of
+    the games it was not taught, 28% of those of `taken` with Blackwings and 31% with X-Sabers: one in 14
+    to 21 of them is one, for one in 100 of all. The cut is set again each update, by the scores of the one
+    before.
+  - *What it meets:* some 2,000 decisions an update, and among them about 100 large mistakes, for 6 or 7 of
+    December's. A better play is among the four likeliest at 89% of the large mistakes with Blackwings, 85%
+    with X-Sabers, and training alone tries some 26 of them an update.
+  - *Its weight,* 3, by a trial of a few updates: the term's gradient about two thirds of the policy
+    loss's, for a tenth in December, and as unrelated to it in direction. The answers played on take 1.8
+    times the decisions the duels themselves do.
+  - *Expected:* fewer large mistakes, if they are many small lessons that practice teaches; none fewer, if
+    nothing the network reads tells them from their neighbours, for then the pushes at the mistakes and at
+    their neighbours cancel. One chance in three.
 
 ## Readings, fixed before any arm runs
 
@@ -88,9 +111,10 @@ Each written here, with what is expected of it, before it runs.
 
    One theme alone settles nothing: of ten arms that change nothing, chance would show one that pays about
    one time in eight.
-2. **Is it as strong?** Points won of the measure at 4,000, less the plain champion's 51.4%, on the same
-   deals. *No weaker:* not under it by 1.5 points or more. An arm that is weaker by more is not taken,
-   whatever its mistakes. *Stronger:* by 2.0 or more, told as a gain of its own.
+2. **Is it as strong?** Points won of the measure at 4,000 with the lists it trained on, less the plain
+   champion's 53.1%, on the same deals. *No weaker:* not under it by 1.5 points or more. An arm that is
+   weaker by more is not taken, whatever its mistakes. *Stronger:* by 2.0 or more, told as a gain of its
+   own.
 3. **Its style,** told without a mark, from the same games: the plainly wasteful plays a game
    ([2026-12-24](2026-12-24-early-pilots.md)), how often its first choice is followed once the duel is
    decided, and at chain windows how often it acts and how often what it uses does nothing.

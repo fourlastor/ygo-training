@@ -19,6 +19,12 @@ scores, and the first choice's own lead is 0: each answer's gap to the first cho
 its lead, an answer not played keeps its gap, and no push moves every score alike. An answer
 already `FLOOR` or more under the first choice is not pushed lower. The term is added to PPO's
 policy loss as a transaction's.
+
+Aimed (`train --branch-aimed`; experiments/2026-12-25-what-changes-the-play.md), the decisions
+are not drawn at random: they are the learner's own seat's alone, and of those the ones a small
+reader scores likeliest to be a large mistake from what the network says there (`RiskReader`),
+the share asked for. Their likeliest answers are played on, and both seats take their first
+choice in those plays, for what an answer is worth is then not lost in what is drawn after it.
 """
 
 from __future__ import annotations
@@ -39,6 +45,15 @@ TURNS = 1
 POINTS = 10.0
 # An answer whose score is this far or more under the first choice's is not pushed lower.
 FLOOR = 5.0
+# A lead of so many points is told as a large one, as a search's is.
+LARGE = 10.0
+# Aimed, the cut is set again once so many decisions have been scored since it was last.
+RISKS_LEAST = 1000
+# Two answers whose scores lie no farther apart are one answer offered twice, as by two copies of
+# a card in the hand, which the network reads alike; and how many of a decision's likeliest are
+# looked through for others.
+TWINS = 1e-4
+LOOKED = 16
 
 # What sets a branch's draws, and the draws that choose what is branched, apart from every
 # other draw of its duel.
@@ -79,6 +94,78 @@ def branched(root: int, share: float) -> bool:
     return share > 0.0 and _uniform(chosen_seed(root)) < share
 
 
+# What `risk_features` reads of a decision, in its order.
+RISK_FEATURES = (
+    "second", "third", "chance", "answers", "value", "value squared", "value's size", "turn",
+    "own turn", "main phase", "battle phase", "chain", "yes or no",
+)  # fmt: skip
+
+
+def risk_features(
+    behind: Any, chance: Any, answers: Any, value: Any, turn: Any, own: Any, kind: Any
+) -> Any:
+    """What a `RiskReader` reads of each decision (`RISK_FEATURES`), from tensors of a row a
+    decision: how far the scores of its second and third likeliest answers are BEHIND the
+    first's (nought or under, 20 under where there is none; a column each), the first's chance,
+    how many answers it offers, the network's value, the turn's number, whether the turn is its
+    seat's own, and its kind (`KINDS`)."""
+    import torch
+
+    value = value.float()
+    return torch.cat(
+        (
+            behind.float().clamp(-20.0, 0.0),
+            torch.stack(
+                (
+                    (chance.float() + 1e-9).log(),
+                    answers.float().log(),
+                    value,
+                    value * value,
+                    value.abs(),
+                    turn.float() / 10.0,
+                    own.float(),
+                ),
+                dim=1,
+            ),
+            torch.stack([(kind == each).float() for each in sorted(KINDS)], dim=1),
+        ),
+        dim=1,
+    )
+
+
+class RiskReader:
+    """How likely a decision is to be a large mistake, from what the network itself says there
+    (`risk_features`): a small network of two hidden layers, taught on another network's searched
+    games (`tools/risky_decisions.py teach`), its arrays those of the file at ``path``. ``cut``
+    gives the score a share of those games' decisions lay above, from which a run begins."""
+
+    def __init__(self, path: Any) -> None:
+        with np.load(path) as kept:
+            self.arrays = {name: kept[name].astype(np.float32) for name in kept.files}
+        if len(self.arrays["mean"]) != len(RISK_FEATURES):
+            raise ValueError(f"{path} reads {len(self.arrays['mean'])} features of a decision")
+        self.placed: dict[Any, dict[str, Any]] = {}
+
+    def scores(self, features: Any) -> Any:
+        """The score of each row of features, on their device."""
+        import torch
+
+        if features.device not in self.placed:
+            self.placed[features.device] = {
+                name: torch.from_numpy(array).to(features.device)
+                for name, array in self.arrays.items()
+            }
+        at = self.placed[features.device]
+        read = (features - at["mean"]) / at["deviation"]
+        read = torch.relu(read @ at["weights_0"].T + at["biases_0"])
+        read = torch.relu(read @ at["weights_1"].T + at["biases_1"])
+        return (read @ at["weights_2"].T + at["biases_2"]).squeeze(-1)
+
+    def cut(self, share: float) -> float:
+        """The score a SHARE of the taught games' decisions lay above."""
+        return float(np.interp(share, self.arrays["shares"], self.arrays["cuts"]))
+
+
 def answers_of(offered: np.ndarray, first: int, root: int, most: int = MOST) -> list[int]:
     """The answers branched at a decision that offers those of ``offered``, its first choice
     ``first`` the first of them: every one where there are ``most`` or fewer, else the first
@@ -92,6 +179,64 @@ def answers_of(offered: np.ndarray, first: int, root: int, most: int = MOST) -> 
         kept = sorted(range(len(others)), key=lambda at: keys[at])[: most - 1]
         others = [others[at] for at in sorted(kept)]
     return [first, *others]
+
+
+def likeliest(
+    order: list[int], scores: list[float], first: int, offered: np.ndarray, most: int
+) -> list[int]:
+    """The answers of a decision that offers those of ``offered`` played on where it is aimed at:
+    its ``first`` choice and the next likeliest, ``most`` in all, from its places in ``order``,
+    the likeliest down, with their ``scores``. An answer offered twice (`TWINS`) is played on
+    once, as a search counts it once (`tools/network_search.py`)."""
+    kept, taken = [first], [scores[order.index(first)]] if first in order else []
+    for place, score in zip(order, scores, strict=True):
+        if len(kept) == most:
+            break
+        if not offered[place] or any(abs(score - other) <= TWINS for other in taken):
+            continue
+        kept.append(place)
+        taken.append(score)
+    return kept
+
+
+def risk_of(logits: Any, values: Any, given: dict[str, np.ndarray]) -> Any:
+    """What a `RiskReader` reads of the decisions of a call, a row each on the scores' device,
+    from the scores and the values the network gave there and the arrays it was given."""
+    import torch
+
+    from . import copies
+    from .schema import SCALARS
+
+    scores = logits.float()
+    top = scores.topk(min(LOOKED, scores.shape[1]), dim=1).values
+    # A place with no answer scores -inf; an answer offered twice is read once.
+    behind = torch.nan_to_num(top - top[:, :1], nan=-20.0, neginf=-20.0)
+    twin = torch.zeros_like(behind, dtype=torch.bool)
+    twin[:, 1:] = behind[:, :-1] - behind[:, 1:] <= TWINS
+    behind = torch.nn.functional.pad(behind.masked_fill(twin, -20.0)[:, 1:], (0, 2), value=-20.0)
+    behind = behind.topk(2, dim=1).values
+    scalars = given["scalars"]
+    about = np.stack(
+        (
+            given["action_mask"].sum(1),
+            np.rint(scalars[:, SCALARS.index("turn")] * 100),
+            scalars[:, SCALARS.index("turn_player")] > 0.5,
+        ),
+        axis=1,
+    ).astype(np.float32)
+    told = copies.moved(torch.from_numpy(about), scores.device)
+    kind = copies.moved(
+        torch.from_numpy(given["decision_kind"].astype(np.int64).reshape(-1)), scores.device
+    )
+    return risk_features(
+        behind,
+        torch.softmax(scores, dim=-1).max(-1).values,
+        told[:, 0],
+        values.reshape(-1),
+        told[:, 1],
+        told[:, 2],
+        kind,
+    )
 
 
 def result_value(over: dict[str, Any], seat: int) -> float | None:
@@ -120,9 +265,11 @@ def leads(branch: dict[str, Any]) -> list[tuple[int, float]]:
     ]
 
 
-def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) -> Any:
+def branch_term(
+    logits: Any, steps: list[dict[str, Any]], temperature: float, points: float = POINTS
+) -> Any:
     """The term of a minibatch's branched decisions, summed: for each, minus every answer's
-    score less the mean of its legal answers' scores times its lead clipped at `POINTS` and
+    score less the mean of its legal answers' scores times its lead clipped at ``points`` and
     over it, an answer `FLOOR` or more under the first choice not pushed lower; and how many
     decisions, answers, answers pushed up, answers pushed down and answers held at the floor
     there were, and the pushes' sizes summed: all of them, those up and those down. None where
@@ -133,7 +280,7 @@ def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
     answers: list[int] = []
     firsts: list[int] = []
     pushes: list[float] = []
-    decisions = 0
+    decisions = large = 0
     for position, step in enumerate(steps):
         branch = step.get("branch")
         if not branch:
@@ -146,7 +293,8 @@ def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
             rows.append(position)
             answers.append(answer)
             firsts.append(int(branch["first"]))
-            pushes.append(max(-1.0, min(1.0, lead / POINTS)))
+            pushes.append(max(-1.0, min(1.0, lead / points)))
+            large += lead >= LARGE
     if not rows:
         return None
     device = logits.device
@@ -170,6 +318,7 @@ def branch_term(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
         {
             "branch_decisions": float(decisions),
             "branch_answers": float(len(rows)),
+            "branch_large": float(large),
             "branch_up": (push > 0).sum(),
             "branch_down": (push < 0).sum(),
             "branch_floored": held.sum(),
@@ -232,7 +381,7 @@ def probed(steps: list[dict[str, Any]], most: int = 512) -> tuple[list[int], lis
 
 
 def pairs_of(
-    logits: Any, steps: list[dict[str, Any]], branched_count: int
+    logits: Any, steps: list[dict[str, Any]], branched_count: int, points: float = POINTS
 ) -> tuple[list[int], list[int], list[int], list[float]]:
     """The pairs of answers whose gaps are read (`moved`), for ``steps`` read as ``logits``,
     the first ``branched_count`` of them branched: at a branched decision each answer with a
@@ -250,7 +399,7 @@ def pairs_of(
             rows.append(position)
             answers.append(answer)
             firsts.append(int(branch["first"]))
-            pushes.append(max(-1.0, min(1.0, lead / POINTS)))
+            pushes.append(max(-1.0, min(1.0, lead / points)))
     if len(steps) > branched_count:
         scores = logits[branched_count:].detach().float().cpu()
         for offset, row in enumerate(scores):

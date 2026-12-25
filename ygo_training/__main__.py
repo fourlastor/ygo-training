@@ -15,7 +15,7 @@ from typing import Any
 
 import torch
 
-from . import managed
+from . import branches, managed
 from .checkpoints import (
     ANSWER_READING,
     card_options,
@@ -348,6 +348,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         logits_threshold=args.logits_threshold,
         branch_share=args.branch_share,
         branch_weight=args.branch_weight,
+        branch_most=args.branch_most,
+        branch_points=args.branch_points,
+        branch_aimed=args.branch_aimed,
         logits_threshold_decay=(
             None if args.logits_threshold_decay is None else tuple(args.logits_threshold_decay)
         ),
@@ -714,6 +717,16 @@ def train(args: argparse.Namespace) -> None:
         # (`RunRepository.initialize`), one begun without it goes on with one.
         run_config["branch_share"] = config.branch_share
         run_config["branch_weight"] = config.branch_weight
+        # As they were for every run before they could be named.
+        if config.branch_most != branches.MOST:
+            run_config["branch_most"] = config.branch_most
+        if config.branch_points != branches.POINTS:
+            run_config["branch_points"] = config.branch_points
+        if config.branch_aimed is not None:
+            run_config["branch_aimed"] = {
+                "reader": config.branch_aimed,
+                "sha256": hashlib.sha256(Path(config.branch_aimed).read_bytes()).hexdigest(),
+            }
     ring = getattr(trainer, "ring", None)
     if ring is not None:
         # Its place in a ring: not the folder the ring shares, the launch's.
@@ -793,7 +806,13 @@ def train(args: argparse.Namespace) -> None:
         run_config,
         continue_run=args.continue_run,
         mutable_keys=mutable,
-        given_again={"searched_games", "branch_share"},
+        given_again={
+            "searched_games",
+            "branch_share",
+            "branch_most",
+            "branch_points",
+            "branch_aimed",
+        },
     )
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))
     interrupted = False

@@ -467,6 +467,14 @@ class TrainerConfig:
     # of the term beside PPO's policy loss (`--branch-weight`).
     branch_share: float = 0.0
     branch_weight: float = 1.0
+    # How many answers of a branched decision are played on, at most, and the lead whose push is
+    # a whole one, in points (`--branch-most`, `--branch-points`); and the file of the reader
+    # that picks the decisions (`--branch-aimed`, `branches.RiskReader`), in which case the share
+    # is of the first decisions of the learner's own seat, those it scores likeliest to be a
+    # large mistake, and both seats take their first choice in their answers' plays.
+    branch_most: int = 8
+    branch_points: float = 10.0
+    branch_aimed: str | None = None
     # The next update's games played beside an update's pass, with the
     # weights from before it (experiments/2026-10-23-overlap.md): by a
     # second thread (`thread`), or by the same one before the pass
@@ -921,6 +929,12 @@ class TrainerConfig:
             raise ValueError("branch_share is a share of decisions, from 0 to 1")
         if not self.branch_weight >= 0.0:
             raise ValueError("branch_weight must be non-negative")
+        if self.branch_most < 2 or not self.branch_points > 0.0:
+            raise ValueError(
+                "branch_most is two answers or more, and branch_points a lead over nought"
+            )
+        if self.branch_aimed is not None and self.branch_share <= 0.0:
+            raise ValueError("branch_aimed picks what branch_share branches: name a share")
         if self.branch_share > 0.0:
             if not self.duels_in_flight:
                 raise ValueError("decisions are branched in duels kept in flight alone")

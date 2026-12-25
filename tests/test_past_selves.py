@@ -293,8 +293,10 @@ def test_the_held_seats_answers_are_each_their_networks_in_the_rows_order(monkey
         asked.append((network, np.flatnonzero(rows).tolist(), None))
         return torch.as_tensor(arrays["row"][rows] * 10 + 1)
 
-    def drawn_choices(network, arrays, rows, device, seeds, temperature, graphs=None):
+    def drawn_choices(network, arrays, rows, device, seeds, temperature, graphs=None, firsts=None):
         asked.append((network, np.flatnonzero(rows).tolist(), list(seeds)))
+        if firsts is not None:
+            asked[-1] += (firsts.tolist(),)
         return torch.as_tensor(arrays["row"][rows] * 10 + network)
 
     monkeypatch.setattr(pools, "_first_choices", first_choices)
@@ -349,6 +351,25 @@ def test_the_held_seats_answers_are_each_their_networks_in_the_rows_order(monkey
     assert first.tolist() == [1, 11, 31, 41, 51]
     assert asked == [("held", [1], None), (2, [3, 5], None), (4, [0, 4], None)]
     assert counts == {100: 3}
+    # In the play of a branched decision's answer (`branches`), at its place in the round, by the
+    # seed given there, which is not counted; where the decision was aimed at, its first choice.
+    for aimed, marks in ((False, ()), (True, ([True, False],))):
+        asked.clear()
+        counts = {}
+        pools._held_answers(
+            "held",
+            Held({2: 2, 4: 4}),
+            {"row": np.arange(6)},
+            rows,
+            games_by_row,
+            keys,
+            counts,
+            "cpu",
+            {3: 99},
+            aimed,
+        )
+        assert (2, [3, 5], [99, pools.held_draw_seed(11, 0)], *marks) in asked
+        assert counts == {110: 1, 70: 1, 100: 1}
 
 
 class Held:
@@ -489,8 +510,8 @@ def test_past_selves_draw_the_same_duels_in_flight_and_played_to_their_end(netwo
     drawn_at = pools._drawn_choices
     gaps = []
 
-    def watched(network, arrays, rows, device, seeds, temperature, graphs=None):
-        answers = drawn_at(network, arrays, rows, device, seeds, temperature, graphs)
+    def watched(network, arrays, rows, device, seeds, temperature, graphs=None, firsts=None):
+        answers = drawn_at(network, arrays, rows, device, seeds, temperature, graphs, firsts)
         with torch.no_grad():
             logits, _ = pools._called(
                 network, {name: array[rows] for name, array in arrays.items()}, device, graphs

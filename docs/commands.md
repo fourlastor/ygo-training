@@ -3534,6 +3534,35 @@ champions of `LIST` alone (`CHAMPIONS`, or `BROUGHT` from another machine).
 `report` (`tools/theme_champion_report.py`) takes the readings fixed before
 the runs; `CHAMPIONS_OUT` is where the champions of one list were searched.
 
+### One change at a time to a theme's champion
+
+```sh
+ARM=calm bash experiments/commands/what-changes-the-play.sh
+```
+
+makes the champion of a theme again, from the same network and on the same lists and deals, with one
+change, and reads it beside the plain one
+([the record](../experiments/2026-12-25-what-changes-the-play.md)). `ARM` names the change; what the arms
+are stands at the head of the launcher. `PARTS` are those of `theme-champion.sh`, whose measure and
+search of the plain champion must be on the machine (`PLAIN_OUT`).
+
+The arm `drills` plays out the decisions likeliest to be a large mistake
+(`train --branch-share 0.05 --branch-aimed data/risky-decisions.npz`). The file is a small reader of what
+a network says at a decision, its answers' scores and its value among them, taught on the searched games
+of [the separability record](../experiments/2026-12-23-can-the-network-tell-its-mistakes.md):
+
+```sh
+uv run python tools/risky_decisions.py teach analysis/gen-3/separability/data \
+  --output data/risky-decisions.npz
+YGO_EXTRA_DECKS=$HOME/ygo-training/tournament-lists-2011 \
+  uv run python tools/risky_decisions.py told data/risky-decisions.npz \
+  --data analysis/gen-3/separability/data --device cuda \
+  analysis/gen-3/theme-champion/blackwings/taken/16000/search.json
+```
+
+`told` says how many of the large mistakes lie among the decisions it is surest of, in the games it was
+not taught and in the searches named.
+
 ### A rented machine
 
 ```sh

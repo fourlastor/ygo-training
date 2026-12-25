@@ -22,6 +22,7 @@ from torch.profiler import record_function
 from . import copies, managed
 from .belief_head import PREFIX as BELIEF_PREFIX
 from .belief_head import BeliefHead
+from .branches import RiskReader
 from .card_head import PREFIX, CardHead
 from .card_rows import CardRows, database_codes, database_rows, parameter_count, whole_optimizer
 from .card_table import CardTable
@@ -1048,6 +1049,12 @@ class PpoTrainer(Trainer):
                 seat=self._learner_seat(),
                 past_selves=self.past_selves,
                 branch_share=self.config.branch_share,
+                branch_most=self.config.branch_most,
+                branch_aimed=(
+                    None
+                    if self.config.branch_aimed is None
+                    else RiskReader(self.config.branch_aimed)
+                ),
                 hidden=self.config.belief_head,
                 whole=self.config.critic,
                 whole_deck=self.config.critic_deck,

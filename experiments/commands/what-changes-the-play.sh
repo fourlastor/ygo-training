@@ -9,8 +9,14 @@
 #   calm. Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers drawn
 #     at a temperature of 0.5 for 1, and its past selves at their first choice.
 #   fast. A learning rate of 3e-4 for 1e-4.
+#   twice. Two passes over each update's duels for one.
 #   full. Shown all a player can tell of the duel (`train --seat-view full`), begun from the same
 #     network made to read it (tools/widen_checkpoint.py).
+#   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
+#     them, picked by what it says there itself (data/risky-decisions.npz, made by
+#     tools/risky_decisions.py): each of the four likeliest answers played on to its next turn,
+#     both seats at their first choice, and its score moved by its lead there, a whole push at 30
+#     points, the term weighted DRILL_WEIGHT (`train --branch-aimed`).
 #
 # PARTS and the rest are theme-champion.sh's own: the run, its measures at POINTS, its search at
 # LAST and what it would play at every decision of TAKEN's search, its runs in RUNS/ARM and what is
@@ -38,11 +44,16 @@ START_AT=${START_AT:-}
 case $ARM in
   calm) NETWORK="$recipe --entropy-coefficient 0.004 --rollout-temperature 0.5 --past-self-temperature 0" ;;
   fast) RATE=3e-4 ;;
+  twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
   full)
     NETWORK="${recipe/--seat-view kept/--seat-view full} --entropy-coefficient 0.03"
     START_AT=$RUNS/start.pt
     # It is shown what no other network is, and is asked at no other's decisions.
     PARTS=${PARTS/ ask/}
+    ;;
+  drills)
+    NETWORK="$NETWORK --branch-share ${DRILLED:-0.05} --branch-aimed data/risky-decisions.npz"
+    NETWORK="$NETWORK --branch-most 4 --branch-points 30 --branch-weight ${DRILL_WEIGHT:-3}"
     ;;
   *)
     echo "No arm is named $ARM" >&2

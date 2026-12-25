@@ -2,7 +2,10 @@
 in the duel's own world (`branches`, `pool.Stream`, `train --branch-share`;
 experiments/2026-12-17-every-answer-a-turn-on.md): the duels go on as they would have, each
 answer's play is the one a duel played again to the decision and on by the same draws plays,
-and the term moves each answer's score by its lead over the first choice."""
+and the term moves each answer's score by its lead over the first choice. Aimed (`train
+--branch-aimed`; experiments/2026-12-25-what-changes-the-play.md), the decisions are the learner's
+own seat's that a reader scores likeliest to be a large mistake, their likeliest answers played on
+with both seats at their first choice."""
 
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ from ygo_training import branches
 from ygo_training.config import TrainerConfig
 from ygo_training.environment import library_path
 from ygo_training.schedules import duel_sample_seed, rollout_games
+from ygo_training.schema import SCALARS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -35,6 +39,7 @@ built = pytest.mark.skipif(
 
 OPPONENTS = ["monarch", "heroes", "burn", "gladiator", "lightsworn", "blackwing"]
 GAMES = 6
+READER = ROOT / "data" / "risky-decisions.npz"
 
 
 def block(index: int) -> tuple[list[dict], int]:
@@ -53,7 +58,7 @@ def model():
     return PolicyValueNet().eval()
 
 
-def streamed(model, updates: int, share: float) -> tuple[list[dict], list[dict]]:
+def streamed(model, updates: int, share: float, **aimed) -> tuple[list[dict], list[dict]]:
     """The duels a stream of two rollouts in flight hands over in ``updates`` updates, the same
     weights answering every one, the decisions branched at ``share``; and what it told."""
     from ygo_training.pool import DuelPool, Stream
@@ -61,7 +66,13 @@ def streamed(model, updates: int, share: float) -> tuple[list[dict], list[dict]]
     handed, told = [], []
     with DuelPool(ROOT, threads=2, slots=6, groups=2) as pool:
         stream = Stream(
-            pool, "cpu", learner="blackwing", limit=4096, temperature=1.0, branch_share=share
+            pool,
+            "cpu",
+            learner="blackwing",
+            limit=4096,
+            temperature=1.0,
+            branch_share=share,
+            **aimed,
         )
         for index in range(updates):
             trajectories, asked = stream.play(model, block, index, 1, GAMES)
@@ -87,15 +98,36 @@ def played(trajectory: dict) -> tuple:
     )
 
 
+class Reader:
+    """A reader that scores a decision by how many answers it offers, over a cut that leaves
+    those of four or more, and keeps what it was given to read."""
+
+    def __init__(self) -> None:
+        self.read: list[torch.Tensor] = []
+
+    def cut(self, share: float) -> float:
+        return math.log(4.0)
+
+    def scores(self, features: torch.Tensor) -> torch.Tensor:
+        self.read.append(features)
+        return features[:, branches.RISK_FEATURES.index("answers")]
+
+
 @pytest.fixture(scope="module")
 def runs(model):
     return streamed(model, 2, 0.0), streamed(model, 2, 0.3)
 
 
+@pytest.fixture(scope="module")
+def aimed(model):
+    return streamed(model, 2, 0.3, branch_most=3, branch_aimed=Reader())
+
+
 @pytest.mark.integration
 @built
-def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs):
-    (plain, _), (branched, told) = runs
+@pytest.mark.parametrize("which", ["drawn", "aimed"])
+def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs, aimed, which):
+    (plain, _), (branched, told) = runs if which == "drawn" else (runs[0], aimed)
     steps = [step for trajectory in branched for step in trajectory["steps"]]
     found = [step["branch"] for step in steps if "branch" in step]
     assert sum(asked.get("branched_decisions", 0.0) for asked in told) >= len(found) > 10
@@ -122,12 +154,47 @@ def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs):
 
 @pytest.mark.integration
 @built
-def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(model, runs):
+def test_aimed_the_decisions_branched_are_the_learners_own_over_the_cut_and_their_likeliest(
+    model, aimed
+):
+    branched, told = aimed
+    found = 0
+    for trajectory in branched:
+        for step in trajectory["steps"]:
+            if "branch" not in step:
+                continue
+            found += 1
+            assert step["player"] == trajectory["learner_player"]
+            assert 2 <= len(step["branch"]["answers"]) <= 3
+    assert found > 10
+    # Both seats of these duels are the learner's, and the other's decisions were as many.
+    assert {step["player"] for each in branched for step in each["steps"]} == {0, 1}
+    assert told[0]["branched_risk_cut"] == math.log(4.0)
+
+
+@pytest.mark.integration
+@built
+def test_aimed_the_cut_is_set_again_by_the_scores_seen_since(model, monkeypatch):
+    monkeypatch.setattr(branches, "RISKS_LEAST", 20)
+    _, told = streamed(model, 3, 0.1, branch_most=3, branch_aimed=Reader())
+    cuts = [asked["branched_risk_cut"] for asked in told]
+    # The reader's own first; then what a tenth of the decisions seen lie over: ten answers or so,
+    # and not the four of the reader's cut.
+    assert cuts[0] == math.log(4.0) and cuts[1] > cuts[0]
+    assert told[2]["branched_decisions"] < told[0]["branched_decisions"]
+
+
+@pytest.mark.integration
+@built
+@pytest.mark.parametrize("which", ["drawn", "aimed"])
+def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(
+    model, runs, aimed, which
+):
     from ygo_training import apart
     from ygo_training.inference import _sample_with_seeds
     from ygo_training.pool import DuelPool, _setups, _turn_of
 
-    _, (branched, _) = runs
+    branched, _ = runs[1] if which == "drawn" else aimed
     games = {}
     for index in range(4):
         listed, seed = block(index)
@@ -170,6 +237,8 @@ def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(model
                 seed = branches.branch_seed(root, decision)
                 decision += 1
                 drawn = _sample_with_seeds(logits, [seed], 1.0)
+                if which == "aimed":
+                    drawn = logits.argmax(-1)
                 round_ = pool.step([int(drawn[0])])
         kept = branch["values"][branch["answers"].index(answer)]
         matched += (value is None and kept is None) or (
@@ -285,11 +354,101 @@ def test_branches_are_played_in_duels_in_flight_by_the_networks_seated():
         TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_share=0.02, floor=0.5)
     with pytest.raises(ValueError, match="share of decisions"):
         TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_share=1.5)
+    with pytest.raises(ValueError, match="name a share"):
+        TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_aimed=str(READER))
+    with pytest.raises(ValueError, match="two answers or more"):
+        TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_share=0.1, branch_most=1)
+
+
+def test_a_push_is_whole_at_the_lead_named():
+    logits = torch.tensor([[1.0, 0.0, -1.0]], requires_grad=True)
+    # Leads of +30 and -15 points over the first choice.
+    steps = [_step([0, 1, 2], [0.0, 0.6, -0.3], 0)]
+    _, at_ten = branches.branch_term(logits, steps, 1.0)
+    term, at_thirty = branches.branch_term(logits, steps, 1.0, points=30.0)
+    assert float(at_ten["branch_push_up"]) == float(at_ten["branch_push_down"]) == 1.0
+    assert math.isclose(float(at_thirty["branch_push_up"]), 1.0, rel_tol=1e-6)
+    assert math.isclose(float(at_thirty["branch_push_down"]), 0.5, rel_tol=1e-6)
+    term.backward()
+    step = -logits.grad[0]
+    assert torch.allclose(step[1] - step[0], torch.tensor(1.0))
+    assert torch.allclose(step[2] - step[0], torch.tensor(-0.5))
+    *_, pushes = branches.pairs_of(logits.detach(), steps, 1, points=30.0)
+    assert pushes == pytest.approx([1.0, -0.5])
+
+
+def test_a_reader_reads_what_the_network_says_of_a_decision():
+    reader = branches.RiskReader(READER)
+    # The smaller a share, the higher its cut.
+    cuts = [reader.cut(share) for share in (0.5, 0.2, 0.05, 0.01)]
+    assert cuts == sorted(cuts) and len(set(cuts)) == 4
+
+    def decisions(behind: float, turn: float) -> torch.Tensor:
+        logits = torch.tensor([[2.0, 2.0 + behind, -math.inf, -5.0]])
+        scalars = np.zeros((1, 32), dtype=np.float32)
+        scalars[0, SCALARS.index("turn")] = turn / 100
+        scalars[0, SCALARS.index("turn_player")] = 1.0
+        given = {
+            "action_mask": np.array([[1, 1, 0, 1]], dtype=np.float32),
+            "scalars": scalars,
+            "decision_kind": np.array([1]),
+        }
+        return branches.risk_of(logits, torch.tensor([0.25]), given)
+
+    read = dict(zip(branches.RISK_FEATURES, decisions(-0.5, 7)[0].tolist(), strict=True))
+    chance = 1.0 / (1.0 + math.exp(-0.5) + math.exp(-7.0))
+    wanted = {
+        "second": -0.5,
+        "third": -7.0,
+        "chance": math.log(chance),
+        "answers": math.log(3.0),
+        "value": 0.25,
+        "value squared": 0.0625,
+        "value's size": 0.25,
+        "turn": 0.7,
+        "own turn": 1.0,
+        "main phase": 1.0,
+        "battle phase": 0.0,
+        "chain": 0.0,
+        "yes or no": 0.0,
+    }
+    assert read == pytest.approx(wanted, abs=1e-5)
+    # An answer offered twice is read once: the second is the next that is another.
+    twice = torch.tensor([[2.0, 2.0, 1.0, -5.0]])
+    given = {
+        "action_mask": np.ones((1, 4), dtype=np.float32),
+        "scalars": np.zeros((1, 32), dtype=np.float32),
+        "decision_kind": np.array([3]),
+    }
+    assert branches.risk_of(twice, torch.zeros(1), given)[0, :2].tolist() == [-1.0, -7.0]
+    # Riskier where the second answer is close behind than where it is far.
+    close, far = (float(reader.scores(decisions(behind, 7))[0]) for behind in (-0.2, -6.0))
+    assert close > far
+    # The same as the arrays of its file say, layer by layer.
+    arrays = np.load(READER)
+    hidden = (decisions(-0.5, 7).numpy() - arrays["mean"]) / arrays["deviation"]
+    for layer in range(2):
+        hidden = np.maximum(hidden @ arrays[f"weights_{layer}"].T + arrays[f"biases_{layer}"], 0)
+    score = (hidden @ arrays["weights_2"].T + arrays["biases_2"])[0, 0]
+    assert float(reader.scores(decisions(-0.5, 7))[0]) == pytest.approx(float(score), abs=1e-4)
+
+
+def test_the_likeliest_answers_are_those_offered():
+    offered = np.zeros(8, dtype=bool)
+    offered[[1, 4, 6]] = True
+    order, scores = [4, 1, 6, 0, 2], [2.0, 1.0, 0.5, -math.inf, -math.inf]
+    assert branches.likeliest(order, scores, 4, offered, 4) == [4, 1, 6]
+    assert branches.likeliest(order, scores, 4, offered, 2) == [4, 1]
+    # The first choice first, where another answer has its score, which is not played on; nor is
+    # a second of any two alike.
+    assert branches.likeliest(order, [2.0, 2.0, 0.5, *scores[3:]], 1, offered, 4) == [1, 6]
+    assert branches.likeliest(order, [2.0, 1.0, 1.0, *scores[3:]], 4, offered, 4) == [4, 1]
 
 
 @pytest.mark.integration
 @built
-def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did():
+@pytest.mark.parametrize("which", ["drawn", "aimed"])
+def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which):
     from ygo_training.ppo_trainer import PpoTrainer
 
     torch.set_num_threads(2)
@@ -308,6 +467,11 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did():
         self_play_duels=4,
         minibatch=64,
         branch_share=0.5,
+        **(
+            {}
+            if which == "drawn"
+            else {"branch_most": 4, "branch_points": 30.0, "branch_aimed": str(READER)}
+        ),
     )
     with PpoTrainer(ROOT, config) as trainer:
         told = [trainer.train_update(None, update) for update in range(1, 4)]
@@ -422,9 +586,13 @@ def against_selves(index: int) -> tuple[list[dict], int]:
 
 @pytest.mark.integration
 @built
-def test_a_past_self_draws_alike_in_every_answers_play_and_as_it_would_have_in_its_duel(model):
+@pytest.mark.parametrize("which", ["drawn", "aimed"])
+def test_a_past_self_draws_alike_in_every_answers_play_and_as_it_would_have_in_its_duel(
+    model, which
+):
     """Where a past self sits in the other seat, its draws in a branch's plays are the branch's,
-    the same for every answer, and leave its draws in the duel as they were without."""
+    the same for every answer, and leave its draws in the duel as they were without; aimed, it
+    takes its first choice in them."""
     from ygo_training import apart
     from ygo_training.inference import _sample_with_seeds
     from ygo_training.model import PolicyValueNet
@@ -448,6 +616,11 @@ def test_a_past_self_draws_alike_in_every_answers_play_and_as_it_would_have_in_i
                 opponent=model,
                 past_selves=past,
                 branch_share=share,
+                **(
+                    {"branch_most": 3, "branch_aimed": Reader()}
+                    if which == "aimed" and share > 0.0
+                    else {}
+                ),
             )
             for index in range(2):
                 trajectories, _ = stream.play(model, against_selves, index, 1, GAMES)
@@ -518,6 +691,11 @@ def test_a_past_self_draws_alike_in_every_answers_play_and_as_it_would_have_in_i
                         value = float(values[0])
                         break
                     chosen = int(_sample_with_seeds(logits, [seed], 1.0)[0])
+                    if which == "aimed":
+                        chosen = int(logits.argmax(-1)[0])
+                elif which == "aimed":
+                    with torch.no_grad():
+                        chosen = int(apart.answered(other, round_.arrays, "cpu")[0].argmax(-1)[0])
                 else:
                     chosen = drawn_by(other, round_, seed)
                 decision += 1

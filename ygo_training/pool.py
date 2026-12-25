@@ -32,7 +32,7 @@ from typing import Any, Self
 
 import numpy as np
 
-from . import apart, branches
+from . import apart, branches, copies
 from .environment import (
     DuelError,
     Environment,
@@ -672,10 +672,12 @@ def _drawn_choices(
     seeds: list[int],
     temperature: float,
     graphs: Any = None,
+    firsts: np.ndarray | None = None,
 ) -> Any:
     """The answers ``network`` draws at ``temperature`` at the decisions of
     ``rows`` of a round's arrays, each by its seed, not waited for, as
-    `_first_choices` gives them, from ``graphs`` too."""
+    `_first_choices` gives them, from ``graphs`` too; its first choice at those
+    of ``firsts``, a mask over them."""
     import torch
 
     from .inference import _sample_with_seeds
@@ -686,7 +688,18 @@ def _drawn_choices(
         logits, _ = _called(
             network, {name: array[rows] for name, array in arrays.items()}, device, graphs
         )
-        return _sample_with_seeds(logits, seeds, temperature)
+        return _at_first(_sample_with_seeds(logits, seeds, temperature), logits, firsts)
+
+
+def _at_first(drawn: Any, logits: Any, firsts: np.ndarray | None) -> Any:
+    """Answers DRAWN, those of the rows of the mask ``firsts`` the first choices instead."""
+    import torch
+
+    if firsts is None or not firsts.any():
+        return drawn
+    return torch.where(
+        copies.moved(torch.from_numpy(firsts), logits.device), logits.argmax(-1), drawn
+    )
 
 
 def _held_answers(
@@ -699,6 +712,7 @@ def _held_answers(
     counts: dict[int, int],
     device: str,
     fixed: dict[int, int] | None = None,
+    fixed_first: bool = False,
 ) -> Any:
     """The answers of the held seats at the decisions of ``rows`` of a round,
     in their order, not waited for: ``held``'s first choices, and where a
@@ -708,7 +722,8 @@ def _held_answers(
     ``counts`` keeps each duel's count of a past self's decisions, by which its
     draw there is seeded (`held_draw_seed`), as a measure's held seat draws;
     a decision of ``fixed``, by its place in the round, is drawn by the seed
-    given there instead, and not counted (`branches`)."""
+    given there instead, or with ``fixed_first`` is its first choice, and not
+    counted (`branches`)."""
     import torch
 
     places = np.flatnonzero(rows)
@@ -740,6 +755,11 @@ def _held_answers(
                 device,
                 seeds,
                 past_selves.temperature,
+                firsts=(
+                    np.array([place in fixed for place in places[at].tolist()], dtype=bool)
+                    if fixed and fixed_first
+                    else None
+                ),
             )
         if answers is None:
             answers = torch.zeros(len(places), dtype=made.dtype, device=made.device)
@@ -1297,6 +1317,8 @@ class Stream:
         seat: dict[str, Any] | None = None,
         past_selves: Any = None,
         branch_share: float = 0.0,
+        branch_most: int = branches.MOST,
+        branch_aimed: Any = None,
         hidden: bool = False,
         whole: bool = False,
         whole_deck: int = 0,
@@ -1345,6 +1367,15 @@ class Stream:
         # transaction of each seat that has a step, by which a transaction's first decision
         # is known; and each duel whose decision is branched, with its branch's state.
         self.branch_share = branch_share
+        # How many answers of a branched decision are played on, at most.
+        self.branch_most = branch_most
+        # With a reader of how likely a decision is to be a large mistake (`branches.RiskReader`)
+        # the decisions branched are the learner's own seat's that score over a cut, which leaves
+        # the share asked for over it: the reader's own to begin with, then by the scores of the
+        # decisions seen since it was last set (`play`).
+        self.branch_aimed = branch_aimed
+        self.risk_cut = 0.0 if branch_aimed is None else branch_aimed.cut(branch_share)
+        self.risks: list[float] = []
         self.transactions: dict[int, dict[int, int]] = {}
         self.branching: dict[int, dict[str, Any]] = {}
 
@@ -1365,6 +1396,9 @@ class Stream:
         self.update += 1
         if self.graphs is not None:
             self.graphs.begin_update()
+        if len(self.risks) >= branches.RISKS_LEAST:
+            self.risk_cut = float(np.quantile(self.risks, 1.0 - self.branch_share))
+            self.risks.clear()
         first = index if self.until is None else self.until + 1
         for block in range(first, index + ahead + 1):
             games, rollout_seed = blocks(block)
@@ -1507,6 +1541,7 @@ class Stream:
                 self.drawn_by,
                 self.device,
                 playing,
+                self.branch_aimed is not None,
             )
             played = sum(1 for row in np.flatnonzero(theirs).tolist() if row in playing)
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(
@@ -1563,11 +1598,18 @@ class Stream:
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, self.temperature)
+            if self.branch_aimed is not None and playing:
+                at_first = np.array([row in playing for row in mine.tolist()], dtype=bool)
+                drawn = _at_first(drawn, logits, at_first)
             log_probs = torch.distributions.Categorical(logits=logits / self.temperature).log_prob(
                 drawn
             )
-            # The first choices, where decisions may be branched.
+            # The first choices, where decisions may be branched; aimed, how likely each is a
+            # large mistake and its likeliest answers besides.
             beside = [] if self.branch_share <= 0.0 else [logits.argmax(-1)]
+            if self.branch_aimed is not None:
+                beside.append(self.branch_aimed.scores(branches.risk_of(logits, values, given)))
+                beside.extend(logits.topk(min(branches.LOOKED, logits.shape[1]), dim=1))
             if floored is not None and len(floored):
                 beside.append(logits[copies.moved(torch.from_numpy(floored), logits.device)])
             if frozen_found is not None:
@@ -1587,6 +1629,10 @@ class Stream:
         _drawn_from_finite(log_probs)
         scores = iter(beside)
         firsts = None if self.branch_share <= 0.0 else next(scores).tolist()
+        aims = None
+        if self.branch_aimed is not None:
+            risks, best, places = (next(scores).tolist() for _ in range(3))
+            aims = list(zip(risks, places, best, strict=True))
         # The answers the floor forced, as in `sampled_games`.
         floored_kept: dict[int, tuple[float, float]] = {}
         if floored is not None and len(floored):
@@ -1657,13 +1703,21 @@ class Stream:
             self.steps[duel].append(step)
             if branching:
                 begun = self._branch_begun(
-                    round_, int(mine[at]), step, int(firsts[at]), seeds[at], chosen
+                    round_,
+                    int(mine[at]),
+                    step,
+                    int(firsts[at]),
+                    seeds[at],
+                    chosen,
+                    None if aims is None else aims[at],
                 )
                 if begun:
                     asked["branched_decisions"] = asked.get("branched_decisions", 0.0) + 1.0
                     asked["branched_answers"] = asked.get("branched_answers", 0.0) + float(begun)
         if branching:
             asked["branched_prompts"] = asked.get("branched_prompts", 0.0) + float(len(playing))
+        if self.branch_aimed is not None:
+            asked["branched_risk_cut"] = self.risk_cut
         return chosen
 
     def _branch_begun(
@@ -1674,12 +1728,16 @@ class Stream:
         first: int,
         seed: int,
         chosen: np.ndarray,
+        aimed: tuple[float, list[int], list[float]] | None = None,
     ) -> int:
         """Where the learner's decision at ``row`` of a round, kept as ``step``, is the first of
         its seat's transaction, of a kind a search judges, with two answers or more, and drawn by
         ``seed`` to be branched (`branches.branched`): its decision saved, and its first answer
         to play on given in ``chosen`` in place of its own, which the duel is given once every
-        answer is played. How many answers are to be played, 0 where it is not branched."""
+        answer is played. With ``aimed``, how likely it is a large mistake and its likeliest
+        answers, in order, with their scores, it is branched where it is the learner's own
+        seat's and over the cut, and not drawn. How many answers are to be played, 0 where it
+        is not branched."""
         duel = int(round_.duel[row])
         player = int(step["player"])
         transaction = int(step["transaction"])
@@ -1692,9 +1750,20 @@ class Stream:
         kind = int(round_.arrays["decision_kind"][row])
         if kind not in branches.KINDS or int(offered.sum()) < 2:
             return 0
-        if not branches.branched(seed, self.branch_share):
-            return 0
-        answers = branches.answers_of(offered, first, seed)
+        if aimed is None:
+            if not branches.branched(seed, self.branch_share):
+                return 0
+            answers = branches.answers_of(offered, first, seed, self.branch_most)
+        else:
+            if player != int(self.games[duel]["learner_player"]):
+                return 0
+            risk, order, scores = aimed
+            self.risks.append(risk)
+            if risk < self.risk_cut:
+                return 0
+            answers = branches.likeliest(order, scores, first, offered, self.branch_most)
+            if len(answers) < 2:
+                return 0
         self.branching[duel] = {
             "answers": answers,
             "values": [],
