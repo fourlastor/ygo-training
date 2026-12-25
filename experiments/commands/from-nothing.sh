@@ -27,7 +27,9 @@
 # their weights rather than any two of the lists: a champion's, its deck in one seat of each
 # (experiments/commands/champion-from-nothing.sh). With LEARNERS, decks named apart by commas,
 # it learns those in place of the lists, any two of them in a duel
-# (experiments/commands/early-pilots.sh).
+# (experiments/commands/early-pilots.sh). With HELD, a checkpoint, that network sits in the other
+# seat of every duel at its first choice, in place of the learner's own and its past selves', and
+# only the learner's own seat is learned from (`train --self-play-held`), as gen 2's champions.
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -105,6 +107,7 @@ STEP=${STEP:-$((500 / OF))}
 RATE=${RATE:-1e-4}
 START=${START:-}
 WEIGHTS=${WEIGHTS:-}
+HELD=${HELD:-}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 DUELS=${DUELS:-520}
@@ -233,13 +236,22 @@ if [ -n "$WEIGHTS" ]; then
   fi
   pairs=(--self-play-weights "$WEIGHTS")
 fi
+others=(
+  --past-selves "$learner" --past-self-duels "$PAST_DUELS" --past-self-every "$PAST_EVERY"
+  --past-self-first "$PAST_EVERY"
+)
+if [ -n "$HELD" ]; then
+  if [ ! -f "$HELD" ]; then
+    echo "Missing $HELD, the network held in the other seat" >&2
+    exit 1
+  fi
+  others=(--self-play-held --opponent-checkpoint "$HELD")
+fi
 recipe=(
   --learner "$decks" --opponents "$OPPONENTS" --duels "$DUELS" --self-play-duels "$DUELS"
   "${pairs[@]}" --eval-every 0 --seed "$SEED" --workers "$WORKERS" --ppo-epochs 1
   --rollout-estimates kept --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH"
-  --inference-graphs 0 --pool-groups 2 --learning-rate "$RATE"
-  --past-selves "$learner" --past-self-duels "$PAST_DUELS" --past-self-every "$PAST_EVERY"
-  --past-self-first "$PAST_EVERY"
+  --inference-graphs 0 --pool-groups 2 --learning-rate "$RATE" "${others[@]}"
 )
 read -ra network <<< "$NETWORK"
 recipe+=("${network[@]}")

@@ -3567,6 +3567,9 @@ The arm `margin` counts the cards left (`train --margin-weight 0.3`): that share
 many more cards than the other player a seat has in the hand and on the field at its end, a tenth of it
 each, up to ten, and the rest is the result.
 
+The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
+minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
+
 ### A rented machine
 
 ```sh

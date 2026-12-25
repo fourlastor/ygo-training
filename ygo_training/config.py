@@ -218,6 +218,10 @@ class TrainerConfig:
     # straight line between (`schedules.decayed_logits_threshold`), the learner's updates
     # counted as for `entropy_decay`; none, constant.
     logits_threshold_decay: tuple[float, int, int] | None = None
+    # How many times as much an answer's push may count for being rarely drawn
+    # (`--rare-weight`, `ppo.joint_ppo_loss_components`): one over its chance, this at most,
+    # over the minibatch's mean. None counts every push as its answer was drawn.
+    rare_weight: float | None = None
     # PPO's clip on the ratio of an answer's chances to the rollout's.
     clip_epsilon: float = 0.2
     # UPGO, as ygo-agent's trainer adds it (`--upgo`): each transaction's
@@ -928,6 +932,8 @@ class TrainerConfig:
                     "duels in flight are played against the pilots and the model itself alone, "
                     "or with a checkpoint held in its seat (self_play_held)"
                 )
+        if self.rare_weight is not None and not 1.0 < self.rare_weight < math.inf:
+            raise ValueError("rare_weight is how many times as much at most: over 1, or none")
         if not 0.0 <= self.margin_weight < 0.5:
             raise ValueError("margin_weight is a share of the reward, from 0 to under a half")
         if not 0.0 <= self.branch_share <= 1.0:

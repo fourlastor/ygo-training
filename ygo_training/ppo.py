@@ -20,6 +20,9 @@ class PpoConfig:
     rollout_temperature: float = 1.0
     # ACH's threshold (`joint_ppo_loss_components`): None holds no decision.
     logits_threshold: float | None = None
+    # How many times as much a rarely drawn answer may count (`joint_ppo_loss_components`): None
+    # counts every one as it was drawn.
+    rare_weight: float | None = None
 
 
 def generalized_advantage(
@@ -214,6 +217,18 @@ def joint_ppo_loss_components(
     network's scores are its own. The components then tell, decision by
     decision, which were held (``logits_held``, a mask of the steps) and how
     many (``logits_held_count``).
+
+    With ``config.rare_weight``, an answer's score is moved by what it earned
+    rather than by that times how often it is drawn, as in ACH's loss and in
+    NeuRD (Hennes et al. 2020, https://arxiv.org/abs/1906.00190): a decision's
+    push counts one over the chance its answer was drawn at, ``rare_weight``
+    at most, over the minibatch's mean of these. Its part in the ratio stays,
+    so the loss's value, the clip and the KL are as they were. The entropy
+    bonus's push on each answer counts the same, so the chances come to rest
+    where they would have, a rare answer's sooner: at rest each answer's
+    advantage is the bonus times its surprise less the decision's entropy,
+    whatever either is multiplied by. The components then tell the mean
+    (``rare_mean``).
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
@@ -240,13 +255,33 @@ def joint_ppo_loss_components(
             )
         step_log_probs = torch.where(held, step_log_probs.detach(), step_log_probs)
         held_told = {"logits_held": held, "logits_held_count": held.sum()}
+    step_entropy = distribution.entropy()
+    rare_told: dict[str, Tensor] = {}
+    if config.rare_weight is not None:
+        with torch.no_grad():
+            counted = torch.exp(-old_log_probs).clamp(max=config.rare_weight)
+            mean_counted = counted.mean()
+            # What each answer's draws count, times its chance: its share of the bonus's push.
+            chances = (distribution.probs * config.rare_weight).clamp(max=1.0) / mean_counted
+            # The places with no answer have no chance.
+            surprise = torch.where(
+                torch.isfinite(scores),
+                distribution.logits + step_entropy.unsqueeze(-1),
+                torch.zeros_like(scores),
+            )
+        kept = step_log_probs.detach()
+        step_log_probs = kept + counted / mean_counted * (step_log_probs - kept)
+        logs = torch.where(torch.isfinite(scores), distribution.logits, torch.zeros_like(scores))
+        push = -(chances * surprise * logs).sum(-1)
+        step_entropy = step_entropy.detach() + (push - push.detach())
+        rare_told = {"rare_mean": mean_counted}
     groups = int(root_positions.numel())
     new_joint = torch.zeros(groups, dtype=step_log_probs.dtype, device=logits.device)
     old_joint = torch.zeros_like(new_joint)
     joint_entropy = torch.zeros_like(new_joint)
     new_joint.index_add_(0, group_ids, step_log_probs)
     old_joint.index_add_(0, group_ids, old_log_probs)
-    joint_entropy.index_add_(0, group_ids, distribution.entropy())
+    joint_entropy.index_add_(0, group_ids, step_entropy)
     log_ratio = new_joint - old_joint
     ratio = log_ratio.exp()
     surrogate = torch.minimum(
@@ -291,4 +326,5 @@ def joint_ppo_loss_components(
         "total": policy + weighted_value + weighted_entropy,
         **floored,
         **held_told,
+        **rare_told,
     }

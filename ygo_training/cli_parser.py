@@ -670,6 +670,18 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--rare-weight",
+        type=float,
+        default=None,
+        metavar="MOST",
+        help=(
+            "an answer's push counts one over the chance it was drawn at, MOST times at most, "
+            "over the minibatch's mean, and the entropy bonus's push on each answer the same: "
+            "what a rarely drawn answer earns moves it as fast as another's, and the chances "
+            "rest where they did (ppo.joint_ppo_loss_components; default: none)"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold-decay",
         type=float,
         nargs=3,

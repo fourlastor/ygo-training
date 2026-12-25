@@ -654,6 +654,8 @@ class PpoOptimizer:
                         "total",
                     ):
                         observed[f"duel_{name}"].append(components[name].detach())
+                    if "rare_mean" in components:
+                        observed["rare_mean"].append(components["rare_mean"])
                     for name, (summed, counted) in kind_entropy(
                         objective.steps, objective.logits, self.config.rollout_temperature
                     ).items():
@@ -1420,6 +1422,7 @@ class PpoOptimizer:
             entropy_coefficient=self._entropy_coefficient,
             rollout_temperature=self.config.rollout_temperature,
             logits_threshold=self._logits_threshold,
+            rare_weight=self.config.rare_weight,
         )
         group_ids, root_positions, root_indices = self._joint_groups(chunk, indices)
         value_roots = None

@@ -15,6 +15,10 @@
 #   margin. A share of MARGIN of the reward is not the duel's result but how many more cards than
 #     the other player a seat has left at its end (`train --margin-weight`).
 #   released. The last 1,000 of margin's made again, from its 3,000, by the result alone.
+#   held. The network it began from in the other seat of every duel, held as it is, at its first
+#     choice: the champion's own seat alone is learned from (from-nothing.sh's HELD).
+#   rare. An answer's push counted one over the chance it was drawn at, RARE times at most
+#     (`train --rare-weight`).
 #   longer. No change: the plain champion gone on for as many updates again, from its last (its run
 #     in PLAIN_RUNS), measured at half of them and at their end.
 #   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
@@ -56,11 +60,16 @@ for change in ${ARM//+/ }; do
     fast) RATE=3e-4 ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
+    rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;
     full)
       NETWORK=${NETWORK/--seat-view kept/--seat-view full}
       START_AT=$RUNS/start.pt
       # It is shown what no other network is, and is asked at no other's decisions.
       PARTS=${PARTS/ ask/}
+      ;;
+    held)
+      HELD=${HELD:-$(printf '%s/r3/checkpoints/model-%05d.pt' "$TAKEN" $((TAKEN_LAST / 4 - 1)))}
+      export HELD
       ;;
     longer)
       START_AT=${PLAIN_RUNS:-runs/gen-3/theme-champion}/${THEMES%%=*}/continued-2016/r3/checkpoints/$(
