@@ -1,6 +1,6 @@
 # Pilots opposite while the network is young
 
-**Status:** COMPLETED (2026-12-25; the fifth reading, no part of the verdict, is still to be added)
+**Status:** COMPLETED (2026-12-25)
 
 **Proposed:** 2026-12-24, its three arms the same day.
 
@@ -176,7 +176,20 @@ Less the baseline of the same seed, both seeds together (the seeds in brackets):
    Nothing moved by more than two seeds of one arm differ, or by enough to matter. At 2,000, as the
    pilots leave, the arms with them play somewhat shorter duels (10.7 turns against 11.7 for all) and
    use somewhat fewer cards at chain windows (3.1 against 3.4); by 4,000 that is gone.
-5. **Restraint.** Still to be measured (`analysis/gen-3/early-pilots/restraint`, a card's hour).
+5. **Restraint.** What a step towards patience at chain windows is worth, in points, both seeds together
+   (`analysis/gen-3/early-pilots/restraint`):
+
+   | | None | Half | All |
+   |---|---:|---:|---:|
+   | Against the three, at 2,000 | −1.02 ± 0.24 | −0.86 ± 0.24 | −1.96 ± 0.22 |
+   | at 4,000 | −1.97 ± 0.24 | −1.84 ± 0.24 | −1.67 ± 0.23 |
+   | Against the pilots, at 2,000 | −1.22 ± 0.41 | −0.90 ± 0.42 | −1.34 ± 0.36 |
+   | at 4,000 | −1.32 ± 0.39 | −1.71 ± 0.40 | −2.25 ± 0.41 |
+
+   As the pilots leave, the arm with nothing but pilots has less to gain from patience than the baseline
+   (−0.94 ± 0.32 against the three): it spends less that it should have kept. By 4,000 updates that is gone
+   (+0.30 ± 0.32), and all three act as often, 3.5 times a game. Half of the duels taught none (+0.15 and
+   +0.13 ± 0.32), and against the pilots no arm is told from the baseline.
 6. **Its mistakes.** Not searched: the only arm told from the baseline is the one that loses, and what
    a search would find in it decides nothing. (Searched all the same for what was asked after: 9.)
 

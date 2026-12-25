@@ -1,7 +1,6 @@
 # The pool made wider
 
-**Status:** COMPLETED on 2026-12-25 (read at its last point; the points before it, the network of the first
-pool alone beside it and the searches are still to be added)
+**Status:** COMPLETED on 2026-12-25 (read at every point; the searches are still to be added)
 
 **Proposed:** 2026-12-25, from gen 3's candidates (30, 33): the new decks belong in gen 3's pool.
 
@@ -139,6 +138,18 @@ the one before: with every kind alike +2.9 ± 0.7, +1.7 ± 0.8 and +2.8 ± 0.8 w
 and +1.5 with the themes left out. So neither run had learned the pool when it ended. What every kind alike
 costs the tournament lists it costs early: −3.2 ± 0.8 by 1,000 updates, and not told from that since.
 
+**For as long on the first pool alone**, by the recipe's long run from 16,000 to 20,000 updates (another run on
+the same 613 lists, with the input of before), the tournament lists gain and the new ones hardly do:
+
+| Updates | Tournament lists | New, learned | Left out of a theme learned | Themes left out | Hand-made |
+|---|---:|---:|---:|---:|---:|
+| 16,000 | 63.6 | 30.4 | 32.3 | 28.9 | 31.9 |
+| 20,000 | 65.7 (+2.1 ± 0.7) | 31.6 (+1.2 ± 0.7) | 33.4 (+1.1) | 28.3 (−0.5) | 31.4 (−0.4) |
+
+So what the arms gain with the new lists comes of meeting them, not of the time. Beside the time spent, the
+tournament lists pay more than the table above says: 4,000 updates of their own would have given them some two
+points, so they stand 2.3 behind that with every list alike and 5.0 with every kind alike.
+
 **Against the new lists' own pilots**, players that no network was trained with, both agree. From 37.3 ± 0.8%
 the network passes to 52.4 ± 0.8 with every list alike (+15.1 ± 0.9) and to 54.5 ± 0.8 with every kind alike
 (+17.2 ± 0.9), 2.1 ± 0.8 apart. Gen 1's stands at 55.6, gen 2's at 57.8. With every kind alike
@@ -163,7 +174,8 @@ with the tournament lists and 48.5 with the new ones learned, every list alike 6
 - What a network learns with many themes reaches the ones it never met, at some four fifths. So a theme need
   not be in the pool to gain from it, and one that is rare or new can come later, by a champion of its own.
 - The lists it began with are the price of equal shares, and the most common kinds pay most of it. Whether
-  they come back with more updates is for a longer run to tell.
+  they come back with more updates is for a longer run to tell, which is [put
+  off](2026-12-25-wide-pool-for-longer.md).
 
 ## Limits
 

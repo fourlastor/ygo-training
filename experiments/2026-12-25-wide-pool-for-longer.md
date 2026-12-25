@@ -1,6 +1,8 @@
 # The wide pool for longer, with and without the fuller view
 
-**Status:** FUTURE
+**Status:** FUTURE, put off on 2026-12-25 before it ran: what makes the network's large mistakes comes first, and
+after it whether gen 3 is champions, of a deck or of a theme, or one network of all the decks. This run assumes the
+last.
 
 **Proposed:** 2026-12-25.
 

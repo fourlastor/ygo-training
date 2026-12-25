@@ -11,7 +11,8 @@ large mistakes from the rule; nearly half of what they cost lies in what the sam
 most of it in the same turn. Asked after: the search's answers pay against other networks opposite as
 well, 80 to 97% of what they pay against this one, and a bit over half against hand-written pilots;
 persons punished batch seven's mistakes about as hard as it would itself; and against a person in the
-other seat, in twenty duels, 84 ± 22% of what the search's plays gain still stood two turns on)
+other seat, in twenty duels, 69 ± 20% of what the search's plays gain still stood two turns on. Put right
+on 2026-12-25: it was 84 ± 22% beside play-outs with other cards)
 
 The question: at the moment a network makes a large mistake, does what it works from hold what tells
 that decision from the many where the same answer is right? If it does, the policy does not use what
@@ -481,7 +482,8 @@ All twenty were played, and **it holds**:
 | the search's | 6 of 10 | 74% | 61% | 73% |
 | the search's less its own | +40 | +47 | +35 | +42 |
 
-- *Two turns on* 84 ± 22% of the difference still stood, 19 of the 20 duels not over by then.
+- *Two turns on* 84 ± 22% of the difference still stood, 19 of the 20 duels not over by then: 69 ± 20%
+  once set beside the same cards (below).
 - *By who won,* +40 points where +47 ± 18 were to be expected. Twenty duels say little by themselves:
   luck alone would split them so one time in twelve. The search's account of them is 9.7 times as
   likely as one share for both plays.
@@ -489,6 +491,13 @@ All twenty were played, and **it holds**:
   would, here the better play gains about what it said. What the search says a large mistake is worth
   does not hang on the network answering itself.
 - In seven of the twenty the network's own play was to pass where the search used a card.
+- **Put right on 2026-12-25: the play-outs above are with other cards.** They are of fresh worlds, and the
+  twenty were picked where the real cards turn a loss into a win, which are the cards the person played
+  against. Played on by the network in both seats with the cards as they lay, the duels stand at 25% and
+  76% two turns on, 51 points apart where the person's stand 35: 69 ± 20% held, and by the reading fixed it
+  holds still. By who won, the network against itself loses all ten from the one play and wins all ten from
+  the other, being picked so: 40 of those 100 points are left against the person
+  (`analysis/gen-3/separability/scripts/two_turns_on_same_cards.py`).
 - One person, one deck of theirs, and positions picked for a play that decides the duel with the cards
   as they really lay. The chance two turns on is the network's own word.
 
@@ -509,7 +518,7 @@ All twenty were played, and **it holds**:
   same network's value there.
 - **They are not mistakes against itself alone.** What the search's answers gain stands at 80 to 97% with
   another network opposite and at a bit over half with hand-written pilots, and persons punished batch
-  seven's about as it would itself. Against a person in the other seat, 84 ± 22% of what the better plays
+  seven's about as it would itself. Against a person in the other seat, 69 ± 20% of what the better plays
   gain still stood two turns on.
 - **What is known to move them is more of the plain training,** slowly: half a unit of the log odds in
   16,000 updates, where the median one lacks four; as fast where the better play is hardly ever tried as

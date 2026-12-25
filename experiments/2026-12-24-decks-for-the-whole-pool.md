@@ -1,7 +1,7 @@
 # Decks for the whole card pool, and pilots for them
 
 **Status:** COMPLETED on 2026-12-25 (no player trained; the decks and their pilots are on the policies'
-`main`, ab3e959, which the trainer's pin does not hold yet)
+`main`, acf3262, which the trainer's pin holds since the same day)
 
 **Last updated:** 2026-12-25
 

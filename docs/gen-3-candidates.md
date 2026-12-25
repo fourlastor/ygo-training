@@ -536,7 +536,7 @@ smaller effect needs runs of more seeds.
      search gains. They are not mistakes against itself alone: the search's answers keep 80 to 97%
      of their worth with another network opposite, a bit over half with hand-written pilots, and
      persons punished batch seven's about as hard as it would itself. Against a person in the other
-     seat, twenty duels played blind, 84 ± 22% of what the better plays gain still stood two turns on:
+     seat, twenty duels played blind, 69 ± 20% of what the better plays gain still stood two turns on:
      the search's answers are worth learning, and not against itself alone.
    - **What is left to try at them:** duels begun at such decisions and played on by the network,
      for more of the lessons that move them in as many duels, PPO's own credit teaching them and no
@@ -1261,6 +1261,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 
 ## Where gen 3 starts
 
+**The order of work**, set on 2026-12-25:
+
+1. What makes the network's large mistakes, and what changes them. They stand in every network searched so far,
+   whatever its size, its view or its opponents, and go only slowly with more of the plain training.
+2. Then what gen 3 trains: a champion a deck, a champion a theme (31), or one network of all the decks (33). The
+   leaning, from gens 1 and 2, is champions, distilled afterwards into a bigger network: one network of so many
+   decks learns each with the noise of all the others.
+
 27. **No copy of the pilots: from nothing, or from gen 2.**
     - Proposed on 2026-12-10: gen 3 starts from no copy of the pilots. Their rules still
       show two generations on. Dark Hole on a lone monster (25) is their shared rule
@@ -1680,7 +1688,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - The duels are shared by the kind: better with every group of new decks, by 1.9 to 2.9 points,
       and 2.6 ± 0.8 behind on the tournament lists, mostly where both decks are of the ten largest
       kinds.
-    - Open: whether those come back in a longer run, and how far it goes.
+    - For as long on the 613 alone the recipe's own run gains 2.1 ± 0.7 with them and 1.2 ± 0.7 with the
+      new decks.
+    - Open: whether those come back in a longer run, and how far it goes. That run is put off (the order,
+      under [Where gen 3 starts](#where-gen-3-starts)).
 
 34. **A run read and played by the mean of its last checkpoints: yes.** Measured on 2026-12-25.
     - The mean of the last six, weight by weight, one every 500 updates, is 1.4 ± 0.3 points over the
