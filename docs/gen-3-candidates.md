@@ -1536,16 +1536,18 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       two seeds land within 0.6 points; and the search finds a third to three fifths less in a
       champion once it has had 16,000 updates, soon with the Heralds and late with the X-Sabers.
     - **A champion a theme, added one at a time** (preferred on 2026-12-24; [its
-      test](../experiments/2026-12-24-theme-champion.md), agreed that day, comes after the pilots
-      opposite). Champions
-      are trained apart, so a new deck, or a new cluster of them, costs one champion more and not
-      the network of every list trained again. In its seat would sit the lists of a theme, a
-      cluster's, rather than a single one: its duels are named by a file of pairings, so that only
-      the file changes. A champion of one list does not cover its theme (read on 2026-12-24, on the
-      two that are made): with 23 other X-Saber lists it keeps half of what it gained with its own,
-      most of it where they share 32 cards or more of 40 and about a third where they share fewer;
-      with the Heralds' one close relative, four fifths. So the theme's lists have to sit in its
-      seat, and whether it then gains as much with each is what is not known.
+      test](../experiments/2026-12-24-theme-champion.md), read on 2026-12-25). Champions are trained
+      apart, so a new deck, or a new cluster of them, costs one champion more and not the network of
+      every list trained again. In its seat sit the lists of a theme, a cluster's, rather than a
+      single one: its duels are named by a file of pairings, so that only the file changes. For the
+      common themes it does not pay: X-Sabers' and Blackwings' gained 5.2 ± 0.7 points in 4,000
+      updates from the network of every list, which would gain 8.0 itself in what eleven of them cost,
+      and it is behind at 500, 1,000 and 2,000 updates too. It covers a list of its theme that nothing
+      trained on, and its large mistakes go slowly (one in eight fewer at 4,000). What is left to a
+      champion is a theme that is new or rare: the Heralds' gained 16.6 points in 1,000 updates. Whether
+      a theme's lists have to sit there is open: one list's champion, from nothing at 16,000 updates,
+      kept half of its gain with 23 other X-Saber lists, but after 1,000 updates from the network of
+      every list the theme's was no better with them than one list's.
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says

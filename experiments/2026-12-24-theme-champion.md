@@ -1,10 +1,11 @@
 # One champion for a whole theme
 
-**Status:** FUTURE (agreed and built on 2026-12-24; it runs after the pilots opposite)
+**Status:** COMPLETED on 2026-12-25. A champion of a common theme pays at no length read: the updates are
+better spent on the network of every list. Champions stay for themes that are new or rare.
 
 **Proposed:** 2026-12-24, from gen 3's candidates (31): a champion a theme, added one at a time.
 
-**Last updated:** 2026-12-24 (built; the readings fixed before anything runs)
+**Last updated:** 2026-12-25 (read whole)
 
 The question: trained on every list of a theme, how much does one champion gain with each of them, and
 for how long is it worth training? A theme here is a kind of deck of the tournament lists, those that
@@ -94,6 +95,60 @@ apart two made alike land.
 Two things the first mark leaves out are told beside it. For champions: a new theme costs one more, and
 nothing already trained is touched. Against them: the network of every list, trained on, would play the
 other 178 lists better too.
+
+## Read on 2026-12-25
+
+Both themes ran from the network of every list, the champions' second seeds having confirmed that start,
+with one seed each (2016).
+
+**1. It pays at no length.** The lead over `taken` on 24 lists of the theme, against the mark:
+
+| Updates | Blackwings | X-Sabers | Mean | To pay |
+| ---: | ---: | ---: | ---: | ---: |
+| 500 | +1.42 ± 0.77 | +1.63 ± 0.74 | +1.52 ± 0.64 | +1.8 |
+| 1,000 | +3.25 ± 0.81 | +1.87 ± 0.75 | +2.56 ± 0.65 | +3.2 |
+| 2,000 | +3.94 ± 0.78 | +3.17 ± 0.73 | +3.56 ± 0.64 | +5.2 |
+| 4,000 | +5.81 ± 0.80 | +4.51 ± 0.78 | +5.16 ± 0.66 | +8.0 |
+
+It is close at 500 and 1,000 updates and falls further behind the longer it is trained. The mark holds the
+network of every list to its pace from 16,000 to 32,000 updates, up to 60,000: a projection.
+
+**2. That the theme's lists have to sit in its seat is not told.** At 1,000 updates the X-Sabers'
+champion is level with the two champions of one list on the 23 other lists (−0.15 ± 0.67), and behind them
+on their own (−2.4 ± 1.4). At 4,000 there is none of one list to set beside it.
+
+**3. A list it never met is covered.** On the eight Blackwing lists no network trained on it gains 5.0
+points at 4,000 updates, −0.8 ± 1.1 from what it gains on those it trained with: at most 3.0 less.
+
+It gains nearly alike all over its theme at 4,000 updates, by the cards a list shares with the one that was
+searched:
+
+| | Fewest shared | Between | Most shared |
+| --- | ---: | ---: | ---: |
+| Blackwings | +6.0 ± 0.8 | +5.5 ± 0.5 | +6.0 ± 0.8 |
+| X-Sabers | +3.2 ± 0.5 | +4.7 ± 0.5 | +5.3 ± 0.6 |
+
+**4. The mistakes go, slowly.** Searched at 4,000 updates, 613 games each:
+
+| A game | Won | With the search | The search adds | Large mistakes |
+| --- | ---: | ---: | ---: | ---: |
+| Blackwings, `taken` | 46.8 | 64.1 | +17.3 ± 1.8 | 0.67 ± 0.04 |
+| Blackwings, their champion | 51.4 | 64.9 | +13.5 ± 1.9 | 0.56 ± 0.03 |
+| X-Sabers, `taken` | 46.7 | 64.1 | +17.5 ± 1.9 | 0.75 ± 0.04 |
+| X-Sabers, their champion | 50.4 | 65.3 | +14.8 ± 1.9 | 0.69 ± 0.04 |
+| X-Sabers, one list's, from nothing, at 16,000 | 55.5 | 67.2 | +11.7 ± 1.6 | 0.59 ± 0.03 |
+
+- Over both themes the champion makes 0.08 ± 0.03 large mistakes a game fewer, one in eight, and the
+  search adds 3.2 ± 1.9 points less.
+- What the champion gains by its own play (+4.2 ± 1.6 in these games) the search had found already: with
+  the search it wins no more than `taken` does (+1.0 ± 1.5).
+- At `taken`'s large mistakes it plays the search's answer 8.5 and 9.5% of the time at 1,000 updates, 14.8
+  and 15.3% at 4,000, and the same mistake still 71.5 and 76.9%. The champion of one list from nothing
+  came to 22.9% at 16,000. Practice with a deck teaches those answers, and it takes long.
+
+**So,** by the rule below: nothing is taken for the common themes. They are better served by training the
+network of every list on. A champion remains the tool for a theme that is new or rare, where that exchange
+is not on offer: the Heralds' gained 16.6 points in 1,000 updates from the same start.
 
 ## What it decides
 
