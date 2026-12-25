@@ -3502,7 +3502,8 @@ deals, in five groups: the tournament lists, the new ones learned, the lists lef
 out, and the policies' own decks; and, as a sixth, on the new lists learned with their pilots in the
 other seat. `report` reads them by what was fixed before the runs.
 `search`, asked for by name only, searches each arm's network after `LAST` updates among the tournament
-lists, and among the new ones learned.
+lists, and among the new ones learned; before them, unless `SEARCH_START=0`, the network they begin from,
+on the same deals. `report` tells what it found in each, and less what it found in that one.
 
 ### One champion for a theme
 

@@ -26,7 +26,8 @@
 # search. Asked for by name only: each arm's network at LAST searched (tools/network_search.py, by
 # its screen) in SEARCH_GAMES games among the first pool's lists and as many among the new ones
 # learned, the same deals for every network, OTHER in the other seat: what its own plays leave a
-# game, into OUT/ARM/LAST/search-GROUP.txt and beside it.
+# game, into OUT/ARM/LAST/search-GROUP.txt and beside it. With SEARCH_START, the network the arms
+# begin from before them, into OUT/taken/0.
 #
 # report. tools/wider_pool.py report over what is measured, by the readings fixed before the runs,
 # into OUT/report.txt and OUT/report.json.
@@ -66,6 +67,7 @@ SUITE_SEED=${SUITE_SEED:-2012}
 AT_ONCE=${AT_ONCE:-3}
 MEASURE_THREADS=${MEASURE_THREADS:-8}
 SEARCH_GAMES=${SEARCH_GAMES:-512}
+SEARCH_START=${SEARCH_START:-1}
 # A trial's: what makes a search a small one, as "--most 3".
 SEARCH_TRIAL=${SEARCH_TRIAL:-}
 SLOTS=${SLOTS:-28}
@@ -228,6 +230,33 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   all_done
 fi
 
+# searched NETWORK/POINT CHECKPOINT: the network searched among the lists of each of the two groups.
+searched() {
+  local group among at
+  for group in tournament learned; do
+    asked && return
+    among=$LISTS
+    [ "$group" = tournament ] || among=$learned
+    at=$OUT/$1/search-$group
+    if [ ! -f "$at.json" ]; then
+      echo "$(date +%H:%M) searching $1, $group"
+      mkdir -p "$(dirname "$at")"
+      # shellcheck disable=SC2086 # a trial's options, one word each
+      if ! YGO_EXTRA_DECKS=$among "${python[@]}" tools/network_search.py play "$at.json.part" \
+        --checkpoint "$2" --opponent "$OTHER" --lists "$among" --games "$SEARCH_GAMES" \
+        --seed "$SUITE_SEED" --screen --threads "$THREADS" --device "$DEVICE" \
+        --records "$at.records.jsonl" $SEARCH_TRIAL > "$at.log" 2>&1 < /dev/null; then
+        echo "The search of $at.json failed:" >&2
+        tail -n 20 "$at.log" >&2
+        exit 1
+      fi
+      mv "$at.json.part" "$at.json"
+    fi
+    "${python[@]}" tools/network_search.py report "$at.json" > "$at.txt"
+    echo "$(date +%H:%M) $at.txt"
+  done
+}
+
 if [[ " $PARTS " == *" search "* ]] && ! asked; then
   learned=$OUT/learned
   if [ ! -d "$learned" ]; then
@@ -237,34 +266,14 @@ for name in json.load(open(sys.argv[1]))["learned"]:
     shutil.copy(f"{sys.argv[2]}/{name}.ydk", sys.argv[3])' "$split" "$NEW" "$learned.part"
     mv "$learned.part" "$learned"
   fi
+  [ "$SEARCH_START" != 1 ] || searched taken/0 "$start"
   for arm in $ARMS; do
     network=$(checkpoint "$RUNS/$arm$seen" "$LAST")
-    if [ ! -f "$network" ]; then
+    if [ -f "$network" ]; then
+      searched "$arm$seen/$LAST" "$network"
+    else
       echo "Not made yet: $network"
-      continue
     fi
-    for group in tournament learned; do
-      asked && break
-      among=$LISTS
-      [ "$group" = tournament ] || among=$learned
-      at=$OUT/$arm$seen/$LAST/search-$group
-      if [ ! -f "$at.json" ]; then
-        echo "$(date +%H:%M) searching $arm$seen at $LAST, $group"
-        mkdir -p "$(dirname "$at")"
-        # shellcheck disable=SC2086 # a trial's options, one word each
-        if ! YGO_EXTRA_DECKS=$among "${python[@]}" tools/network_search.py play "$at.json.part" \
-          --checkpoint "$network" --opponent "$OTHER" --lists "$among" --games "$SEARCH_GAMES" \
-          --seed "$SUITE_SEED" --screen --threads "$THREADS" --device "$DEVICE" \
-          --records "$at.records.jsonl" $SEARCH_TRIAL > "$at.log" 2>&1 < /dev/null; then
-          echo "The search of $at.json failed:" >&2
-          tail -n 20 "$at.log" >&2
-          exit 1
-        fi
-        mv "$at.json.part" "$at.json"
-      fi
-      "${python[@]}" tools/network_search.py report "$at.json" > "$at.txt"
-      echo "$(date +%H:%M) $at.txt"
-    done
   done
 fi
 

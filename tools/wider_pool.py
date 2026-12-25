@@ -22,7 +22,9 @@ theme, and a theme from what carries to any deck.
   whole FILE                   whether a measure is one: fails where more than a case in a hundred
                                did, names those left out
   report DIRECTORY [--start NETWORK/POINT] [--apart NETWORK=NETWORK/POINT]
-                               DIRECTORY/NETWORK/POINT/GROUP.json, by the readings fixed before
+                               DIRECTORY/NETWORK/POINT/GROUP.json, by the readings fixed before;
+                               and what the searches found that lie beside them, search-GROUP.json:
+                               a game, and less where the network began on the same deals
 """
 
 from __future__ import annotations
@@ -38,13 +40,16 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
+from champion_from_nothing_report import OF_A_SEARCH, Searched, searches_less
 
 GROUPS = ("tournament", "learned", "variants", "themes", "hand-made", "piloted")
 KEEPS = -0.015
 CARRIES = 0.5
 # The share of a Main Deck in common from which a theme counts as one the first pool plays.
 NEAR = 0.35
+# What is told of a search.
+TOLD = ("won", "searched", "gain", "lead", "large", "asked")
 # The share of a suite's cases that may fail, a card's script at fault, and are left out.
 FAILED = 0.01
 
@@ -188,7 +193,33 @@ def report(directory: Path, start: str, apart: dict[str, str] | None = None) -> 
             }
             for group, pairs in groups.items()
         }
-    return {"start": start, "networks": found, "readings": readings(found, start, played, apart)}
+    return {
+        "start": start,
+        "networks": found,
+        "readings": readings(found, start, played, apart),
+        "searches": searches(directory, start),
+    }
+
+
+def searches(directory: Path, start: str) -> dict[str, dict[str, Any]]:
+    """What the search found in each network searched, by the group its lists are of: a game
+    (`Searched.told`), and less the network it began from, on the same deals."""
+    read: dict[str, dict[str, Searched]] = defaultdict(dict)
+    for path in sorted(directory.glob("*/*/search-*.json")):
+        read[path.stem.removeprefix("search-")]["/".join(path.parts[-3:-1])] = Searched(path)
+    return {
+        group: {
+            name: {
+                "games": len(one.games),
+                "found": one.told(),
+                "less": searches_less([one], [some[start]])
+                if name != start and start in some
+                else None,
+            }
+            for name, one in sorted(some.items(), key=lambda x: x[0] != start)
+        }
+        for group, some in read.items()
+    }
 
 
 def readings(
@@ -277,7 +308,22 @@ def shown(result: dict[str, Any]) -> str:
                     cell += f" ({100 * found[group]['gain'][0]:+.1f})"
             row += f"{cell:>22}"
         lines.append(row)
-    return "\n".join([*lines, "", *result["readings"]])
+    lines += ["", *result["readings"]]
+    for group, some in result.get("searches", {}).items():
+        lines += ["", f"what the search finds a game, {group}, and less {result['start']}'s"]
+        lines.append(f"{'':28}" + "".join(f"{OF_A_SEARCH[key]:>22}" for key in TOLD))
+        for name, one in some.items():
+            lines.append(f"{name:28}" + "".join(f"{_cell(one, key):>22}" for key in TOLD))
+    return "\n".join(lines)
+
+
+def _cell(one: dict[str, Any], key: str) -> str:
+    digits = 2 if key == "large" else 1
+    value, error = one["found"][key]
+    if one["less"] is None:
+        return f"{value:.{digits}f} ± {error:.{digits}f}"
+    less, beside = one["less"][key]
+    return f"{value:.{digits}f} ({less:+.{digits}f} ± {beside:.{digits}f})"
 
 
 def hand_made() -> list[str]:

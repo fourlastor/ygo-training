@@ -151,6 +151,45 @@ def test_the_arms_are_set_side_by_side(tmp_path: Path) -> None:
     assert any(x.startswith("every-list over every-kind, learned: -5.0") for x in said)
 
 
+def searched(path: Path, ends: list[tuple[float, float]], leads: list[tuple[int, float]]) -> None:
+    """A search's output: each game's end at the first choice and searched, and the answers it
+    took in place of the first choice, each a game and the lead judged."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    games = [{"index": k, "plain": one, "searched": other} for k, (one, other) in enumerate(ends)]
+    decisions = [
+        {
+            "game": game,
+            "kind": "Idle",
+            "first": 0,
+            "chosen": 1,
+            "candidates": [{"answer": k, "kind": "Activate", "chance": 0.5} for k in range(2)],
+            "judged": {"lead": lead, "worlds": 32},
+        }
+        for game, lead in leads
+    ]
+    path.write_text(json.dumps({"games": games, "decisions": decisions}))
+
+
+def test_the_searches_beside_the_measures_are_told_with_them(tmp_path: Path) -> None:
+    assert wider_pool.report(tmp_path, "taken/0")["searches"] == {}
+    searched(
+        tmp_path / "taken/0/search-learned.json", [(0.0, 1.0), (1.0, 1.0)], [(0, 0.3), (1, 0.2)]
+    )
+    searched(
+        tmp_path / "every-list/4000/search-learned.json", [(1.0, 1.0), (1.0, 1.0)], [(0, 0.05)]
+    )
+    found = wider_pool.report(tmp_path, "taken/0")
+    began, arm = found["searches"]["learned"].values()
+    assert (began["games"], began["less"]) == (2, None)
+    assert began["found"]["gain"][0] == 50 and began["found"]["large"][0] == 1
+    assert arm["found"]["large"][0] == 0 and arm["found"]["lead"][0] == pytest.approx(2.5)
+    assert arm["less"]["won"][0] == 50 and arm["less"]["large"][0] == -1
+    said = wider_pool.shown(found).splitlines()
+    assert "what the search finds a game, learned, and less taken/0's" in said
+    assert said[-1].startswith("every-list/4000") and "0.00 (-1.00 ± 0.00)" in said[-1]
+    json.dumps(found)
+
+
 def test_a_measure_with_too_many_failures_is_none(tmp_path: Path) -> None:
     cases = {f"{k}-0": {"win_rate": 0.5, "games": 2} for k in range(200)}
     path = tmp_path / "a.json"
