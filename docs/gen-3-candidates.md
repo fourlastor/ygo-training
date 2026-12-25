@@ -1678,7 +1678,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       it never met. Against the decks' own pilots it is level with gen 1's network (54.5 ± 0.8 and
       55.6).
     - The duels are shared by the kind: better with every group of new decks, by 1.9 to 2.9 points,
-      and 2.6 ± 0.8 behind on the tournament lists, where both decks are of the ten largest kinds.
+      and 2.6 ± 0.8 behind on the tournament lists, mostly where both decks are of the ten largest
+      kinds.
     - Open: whether those come back in a longer run, and how far it goes.
 
 34. **A run read and played by the mean of its last checkpoints: yes.** Measured on 2026-12-25.
