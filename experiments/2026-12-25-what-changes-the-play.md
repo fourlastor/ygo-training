@@ -57,6 +57,11 @@ whose other answer is ten points or more better, and spend cards a person would 
   network in the other seat: it wins 42% for 30%, acts at 3.7% of its chain windows for 5.7% and attacks
   into a stronger monster half as often (0.05 a game for 0.10). It spends as many cards for nothing, 0.43
   ± 0.02 a game for 0.42, and of what it uses at the windows as large a part does nothing, 29% for 26%.
+- **Nor is it by spending less that a network comes to win.** Six exploiters of a network from nothing,
+  each after 240 updates of one pairing with it held in the other seat
+  ([2026-12-21](2026-12-21-exploiters-from-the-network.md)), beside that network in their place, 300 games
+  a pairing: they win 15.6 ± 1.3 points more, and spend 0.05 ± 0.02 fewer cards for nothing a game of its
+  0.53. All the plainly wasteful plays together are as many, 0.02 ± 0.03 more than its 0.89.
 - **Persons spend as many.** The 146 games persons played to their end against gen 1's network, with decks
   of their choosing ([2026-11-27](2026-11-27-series-against-persons.md)), were each played again with a
   network in the person's seat, the same deal and the same deck. Cards for nothing a game: the persons 0.35
