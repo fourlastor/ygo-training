@@ -4,7 +4,8 @@
 
 **Proposed:** 2026-12-25, from gen 3's candidates (30, 33): the new decks belong in gen 3's pool.
 
-**Last updated:** 2026-12-25 (the readings fixed before anything runs)
+**Last updated:** 2026-12-25 (two measures added to what is told, neither to the readings: the lists' own
+pilots opposite, and the search)
 
 The question: when the network of the tournament lists goes on with many new decks beside them, does it
 learn to play them, what does it lose on the lists it knew, and how much of what it learns reaches a deck
@@ -71,6 +72,31 @@ point apart, which comes on top when the arms are compared.
 What follows from it: a gain that carries within a theme and not beyond means that gen 3's pool wants
 every theme and few variants of each. One that carries to themes never met means that fewer decks will do.
 If neither carries, each deck is learned apart, and champions are the way to bring them in.
+
+## Added after the readings were fixed
+
+Two measures, on 2026-12-25; neither has a part in the readings above.
+
+- **Against the lists' own pilots** (`piloted`). The same new lists learned, 1,000 pairs both ways round,
+  with the pilots of the policies' `themes` in the other seat: players no network was trained with. Each
+  ± 0.8:
+
+  | With the 396 new lists, against their pilots | Won |
+  |---|---|
+  | gen 1's 7M network, trained on the 71 hand-made decks | 55.6 |
+  | gen 2's 37M student, of the same decks | 57.8 |
+  | the network the arms begin from, the 613 lists for 16,000 updates | 37.3 |
+  | the same run at 32,000 | 35.6 |
+
+  The pilots see the gap that gen 1's network saw. Seventy-one decks, each of another theme, taught more
+  about decks never met than 613 lists of 60 kinds, and twice the training on those lists adds nothing
+  (−1.7 ± 0.8 points, pair by pair). What is missing is variety. A part of the gap may be another thing:
+  gen 1's networks come of champions whose games were in part against the pilots of those decks, whose
+  lower layers these share, and gen 3's never met one. The arms are read against where they begin, which
+  is free of that.
+- **What the search finds.** Each arm's network at 4,000 updates, and the one they begin from, searched in
+  512 games among the tournament lists and in as many among the new ones learned, on the same deals: does
+  more variety leave the search fewer large mistakes a game?
 
 ## Limits
 
