@@ -6,7 +6,7 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-25 (designed, its readings fixed)
+**Last updated:** 2026-12-26 (`drills` passed its early look)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -165,9 +165,12 @@ Each written here, with what is expected of it, before it runs.
   - *What speaks against it:* the lesson comes faster and so does its noise, an update's draws being worth
     half as many. And where the habit is right the rare answers' losses are counted up alike: if a mistake
     stays because the network takes it for its neighbours, not because its lesson is rare, nothing changes.
+    What was found on [2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md) points there: 16,000
+    updates more moved the better play's odds as far where it was drawn less than one time in a thousand as
+    where it was one time in three.
   - *Expected:* the better answers' odds at `taken`'s mistakes rise further than the plain champion's by
     1,000 updates already (reading 4's figure, here without a mark); 0.05 fewer large mistakes, as many
-    cards for nothing, up to a point weaker. That it pays: one chance in five.
+    cards for nothing, up to a point weaker. That it pays: one chance in eight.
 - **`held`: its start in the other seat, held as it is.** Gen 2's recipe
   ([2026-11-26](2026-11-26-champion-other-seat.md)): the network it began from sits in the other seat of
   every duel, at its first choice, and the champion's seat alone is learned from. In strength the two were
@@ -229,6 +232,33 @@ Each written here, with what is expected of it, before it runs.
    Book of Moon 0.08 or more fewer than its 0.57 as well: a price on cards would spare that one whatever it
    is good for. Added on the same day, before that arm ran. It says whether `released` is made and no more:
    persons spend as many (above), so whether the arm plays better is for readings 1 and 2.
+
+## What came of them
+
+### `drills`, the early look: it goes on
+
+At 1,000 updates the better answer's odds have risen at `taken`'s 411 large mistakes by 0.42 ± 0.15 more
+than where its first choice is as good, the plain champion's by 0.17 ± 0.11: 0.25 ± 0.15 over it, for a
+mark of 0.10. It plays the better answer first at 15.3% of them, the plain champion at 9.5% after as many
+updates, and at 15.3% after 4,000.
+
+For orientation, the same figure for each at every age there was, all asked at the same decisions:
+
+| Updates | the plain champion | `calm` | `drills` |
+| --- | --- | --- | --- |
+| 500 | +0.08 ± 0.10 | +0.50 ± 0.11 | +0.52 ± 0.15 |
+| 1,000 | +0.17 ± 0.11 | +0.54 ± 0.13 | +0.42 ± 0.15 |
+| 1,500 | +0.42 ± 0.14 | +0.57 ± 0.14 | |
+| 2,000 | +0.10 ± 0.14 | | |
+| 3,000 | +0.33 ± 0.14 | | |
+| 4,000 | +0.40 ± 0.15 | | |
+
+- One look says little by itself: the plain champion's own goes up and down by 0.2 to 0.3 from one
+  checkpoint to the next.
+- `calm`, which costs nothing, is as far as `drills` after as many updates. Both are at 500 where the plain
+  champion is at 4,000, and neither has gone further since.
+- What `drills` does it does everywhere it practises: the other answer's odds rise by 1.6 at the large
+  mistakes and by 1.2 where it is no better, the plain champion's by 0.9 and 0.5 after 4,000 updates.
 
 ## Cost
 
