@@ -75,6 +75,12 @@ Each written here, with what is expected of it, before it runs.
   more learned of each duel, at a fifth or so more time. Settled at one pass from nothing, where duels
   are cheap beside a pass; a champion has another balance to strike. If either makes practice faster, both
   should show some of it.
+- **`longer`: no change but time.** The plain champion gone on for 4,000 updates more, as it was made, to
+  8,000. Practice is the one thing known to lower the mistakes, and gen 2's champions learnt patience late
+  ([2026-12-24](2026-12-24-too-eager-with-its-cards.md)). It is the yardstick of the others: a change that
+  pays has to pay more than the same hours of practice, `fast`, `twice` and `drills` above all. It has no
+  mark of its own. *Expected,* by the champions of one list: 0.05 to 0.10 fewer large mistakes a game than
+  at 4,000, a point or two more of its games, and as many cards for nothing.
 - **`margin`: a card is worth something at the end.** Three tenths of the reward are no longer the duel's
   result but how many more cards than the other player a seat has left when it ends, in the hand and on the
   field, tokens not counted: a tenth of that share for each, up to ten. So each card is worth two points of
@@ -135,6 +141,8 @@ Each written here, with what is expected of it, before it runs.
    - *It does not:* less than 0.05 under it.
    - *Perhaps:* between. It and the plain champion are searched again on other deals (of seed 7012), and
      read once more on all 1,226 games.
+
+   Whether it pays more than time does is told beside `longer`.
 
    One theme alone settles nothing: of ten arms that change nothing, chance would show one that pays about
    one time in eight.

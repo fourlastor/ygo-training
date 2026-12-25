@@ -15,6 +15,8 @@
 #   margin. A share of MARGIN of the reward is not the duel's result but how many more cards than
 #     the other player a seat has left at its end (`train --margin-weight`).
 #   released. The last 1,000 of margin's made again, from its 3,000, by the result alone.
+#   longer. No change: the plain champion gone on for as many updates again, from its last (its run
+#     in PLAIN_RUNS), measured at half of them and at their end.
 #   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
 #     them, picked by what it says there itself (data/risky-decisions.npz, made by
 #     tools/risky_decisions.py): each of the four likeliest answers played on to its next turn,
@@ -59,6 +61,12 @@ for change in ${ARM//+/ }; do
       START_AT=$RUNS/start.pt
       # It is shown what no other network is, and is asked at no other's decisions.
       PARTS=${PARTS/ ask/}
+      ;;
+    longer)
+      START_AT=${PLAIN_RUNS:-runs/gen-3/theme-champion}/${THEMES%%=*}/continued-2016/r3/checkpoints/$(
+        printf 'model-%05d.pt' $(((TAKEN_LAST + 4000) / 4 - 1))
+      )
+      export POINTS=${POINTS:-2000 4000} ASKED_AT=${ASKED_AT:-4000}
       ;;
     released)
       # What is read of it at 1,000 is read beside the plain champion at 4,000.
