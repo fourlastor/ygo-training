@@ -79,7 +79,7 @@ COUNT=${COUNT:-24}
 GAMES=${GAMES:-2}
 AT_ONCE=${AT_ONCE:-3}
 MEASURE_THREADS=${MEASURE_THREADS:-8}
-SLOTS=${SLOTS:-28}
+SLOTS=${SLOTS:-64}
 # A trial's: what makes a search a small one, as "--games 2 --most 3".
 SEARCH_TRIAL=${SEARCH_TRIAL:-}
 STOP_FILE=${STOP_FILE:-}
@@ -186,7 +186,7 @@ measured() {
 }
 playing() {
   mkdir -p "$(dirname "$1")"
-  "${python[@]}" -m ygo_training evaluate-suite "$3" --opponent-checkpoint "$THIRD" \
+  "${python[@]}" -m ygo_training evaluate-suite "$3" --opponent-checkpoint "$THIRD" --together \
     --device "$DEVICE" --workers "$WORKERS" --pool-threads "$MEASURE_THREADS" \
     --pool-slots "$SLOTS" --seed "$SUITE_SEED" --suite "$2" --output "$1.json.part" > /dev/null
   if failed "$1.json.part"; then

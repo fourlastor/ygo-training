@@ -1245,6 +1245,14 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
     _opponent_checkpoint_argument(parser)
     _learner_seat_argument(parser)
     parser.add_argument(
+        "--together",
+        action="store_true",
+        help=(
+            "keep the games of several cases under way at once, in place of one case after "
+            "another: the same games, and many times sooner where the cases are of few games each"
+        ),
+    )
+    parser.add_argument(
         "--opponent-temperature",
         type=float,
         help=(

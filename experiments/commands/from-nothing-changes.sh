@@ -60,7 +60,8 @@ averaged() {
   YGO_EXTRA_DECKS=${LISTS:-$HOME/ygo-training/tournament-lists-2011} "${python[@]}" -m ygo_training \
     evaluate-suite "$run/mean-$at.pt" \
     --opponent-checkpoint "${BATCH_SEVEN:-runs/expanded-pool/batch-seven-mean/3840.pt}" \
-    --device "${DEVICE:-cuda}" --workers 24 --pool-threads 8 --pool-slots 28 --seed 2012 \
+    --together --device "${DEVICE:-cuda}" --workers 24 --pool-threads "${MEAN_THREADS:-16}" \
+    --pool-slots 64 --seed 2012 \
     --suite "${SUITES:-analysis/gen-3/from-nothing/suites}/lists.json" --output "$lists.part" > /dev/null
   mv "$lists.part" "$lists"
   echo "$(date +%H:%M) $lists"

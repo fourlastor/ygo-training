@@ -158,9 +158,11 @@ BATCH_SEVEN=${BATCH_SEVEN:-runs/expanded-pool/batch-seven-mean/3840.pt}
 STUDENT=${STUDENT:-runs/gen2-students-512/37m/student-mean/8192.pt}
 CHAMPIONS=${CHAMPIONS:-runs/cluster-champions}
 AT_ONCE=${AT_ONCE:-4}
-# A measure's threads and its duels on each: a case of 224 games in one round.
+# A measure's threads and its duels on each, the games of all its cases together
+# (`evaluate-suite --together`): the lists' 613 cases of sixteen games, one after another, left
+# the card two thirds idle and took 25 minutes; together, some four.
 MEASURE_THREADS=${MEASURE_THREADS:-8}
-SLOTS=${SLOTS:-28}
+SLOTS=${SLOTS:-64}
 OTHER=${OTHER:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
@@ -335,7 +337,7 @@ playing() {
   local file=$1 suite=$2 seed=$3
   shift 3
   mkdir -p "$(dirname "$file")"
-  "${python[@]}" -m ygo_training evaluate-suite "$@" --device "$DEVICE" --workers "$WORKERS" \
+  "${python[@]}" -m ygo_training evaluate-suite "$@" --together --device "$DEVICE" --workers "$WORKERS" \
     --pool-threads "$MEASURE_THREADS" --pool-slots "$SLOTS" --seed "$seed" --suite "$suite" \
     --output "$file.json.part" > /dev/null
   if failed "$file.json.part"; then

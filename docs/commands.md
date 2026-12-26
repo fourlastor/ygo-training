@@ -756,7 +756,14 @@ are so many against each, each opponent on seeds of its own, and all of
 them are played at once. The cases of a suite go one after the other, each
 waiting for its slowest duel, so many short cases are far quicker as a few
 such cases (`eval_suites/seventy-one-decks-check-pairings-checkpoint.json`:
-each deck against all seventy-one).
+each deck against all seventy-one), or with `--together`: the games of all
+the cases are then under way at once, as many as the pool's threads and
+slots hold. They are the same deals, and the same duels but where two
+answers of a decision score the same to their last digits. A network
+against another on 613 lists, sixteen games a case, took 25 minutes on a
+card one case after another, two such measures side by side, and some four
+together: of 2,464 of the games every one ended as it had (2026-12-26). A
+case that fails leaves those played with it to be played one by one.
 
 `eval_suites/ygo-policies-blackwing-unseen.json` is 128 games against the
 pilot of each of the eighteen decks the Blackwing learner does not train

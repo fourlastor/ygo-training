@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -46,6 +47,31 @@ class Trainer:
             for opponent in opponents
             for index in range(games)
         ]
+
+
+class Together(Trainer):
+    """One that plays several cases at once, and keeps which."""
+
+    def __init__(self, breaks: str | None = None):
+        super().__init__()
+        self.breaks = breaks
+        self.at_once = []
+
+    def evaluate_together(self, cases, *, pilot=False, learner_list=None):
+        self.at_once.append([case[0] + ">" + ",".join(case[1]) for case in cases])
+        if any(self.breaks in case[1] for case in cases):
+            raise RuntimeError("a duel failed")
+        return [
+            super(Together, self).evaluate_pool(
+                *case[:4], pilot=pilot, checkpoint=case[4], learner_list=learner_list
+            )
+            for case in cases
+        ]
+
+    def evaluate_pool(self, learner, opponents, *more, **named):
+        if self.breaks in opponents:
+            raise RuntimeError("the duel failed")
+        return super().evaluate_pool(learner, opponents, *more, **named)
 
 
 def suite():
@@ -172,6 +198,87 @@ def test_a_case_of_several_opponents_plays_them_all_at_once():
         "blackwing": 0,
     }
     assert found["outcomes"] == ["win", "win", "loss", "loss"]
+
+
+def test_the_cases_played_together_are_those_played_one_by_one(monkeypatch):
+    several = suite()
+    several["cases"].append(
+        {"name": "back", "learner": "monarch", "opponent": "blackwing", "games": 6, "seed_index": 9}
+    )
+    alone, trainer = Trainer(), Together()
+    apart = _run_evaluation_suite(alone, several, seed=2012, outcomes=True)
+    together = _run_evaluation_suite(trainer, several, seed=2012, outcomes=True, together=True)
+    assert together == apart and list(together) == ["mirror", "monarch", "back"]
+    assert trainer.played == alone.played
+    assert trainer.at_once == [["blackwing>blackwing", "blackwing>monarch", "monarch>blackwing"]]
+    # So many games at once and no more: a case is played whole.
+    monkeypatch.setattr("ygo_training.__main__.TOGETHER", 5)
+    trainer = Together()
+    assert _run_evaluation_suite(trainer, several, seed=2012, outcomes=True, together=True) == apart
+    assert trainer.at_once == [["blackwing>blackwing", "blackwing>monarch"], ["monarch>blackwing"]]
+
+
+def test_a_case_that_fails_among_others_is_named_and_the_others_are_played():
+    result = _run_evaluation_suite(
+        Together(breaks="monarch"), suite(), seed=2012, together=True, continue_on_case_error=True
+    )
+    assert result["mirror"]["games"] == 4
+    assert result["monarch"]["error"] == "the duel failed"
+    with pytest.raises(RuntimeError, match="Evaluation case 'monarch' failed"):
+        _run_evaluation_suite(Together(breaks="monarch"), suite(), seed=2012, together=True)
+
+
+@pytest.mark.integration
+def test_a_duel_is_the_same_whatever_is_played_beside_it(tmp_path):
+    import torch
+
+    from ygo_training import checkpoints
+    from ygo_training.config import TrainerConfig
+    from ygo_training.environment import library_path
+    from ygo_training.model import PolicyValueNet
+    from ygo_training.ppo_trainer import PpoTrainer
+
+    root = Path(__file__).resolve().parents[1]
+    try:
+        library_path(root)
+    except FileNotFoundError:
+        pytest.skip("the environment is not built: cargo build --release")
+    torch.set_num_threads(2)
+    torch.manual_seed(7)
+    other = PolicyValueNet()
+    checkpoints.save(tmp_path / "other.pt", other, torch.optim.Adam(other.parameters()), 1, {})
+    config = TrainerConfig(
+        workers=2,
+        duels=2,
+        pool_threads=2,
+        pool_slots=4,
+        device="cpu",
+        seed=3,
+        learner_deck="blackwing",
+        opponent_decks=["monarch"],
+        opponent_checkpoint=str(tmp_path / "other.pt"),
+    )
+    cases = [
+        ("blackwing", ["monarch", "burn"], 2, 100, True),
+        ("lightsworn", ["blackwing"], 4, 10_000_100, True),
+        ("monarch", ["heroes"], 2, 20_000_100, False),
+    ]
+    with PpoTrainer(root, config) as trainer:
+        # By the networks, whose answers of equal scores are taken by the last digits of a call,
+        # the same games are dealt; by the pilots they are the same duels.
+        dealt = trainer.evaluate_together(cases)
+        known = ("index", "seed", "opponent", "learner_player")
+        assert [[tuple(game[name] for name in known) for game in games] for games in dealt] == [
+            [(0, 100, "monarch", 0), (1, 101, "monarch", 1)]
+            + [(2, 10_100, "burn", 0), (3, 10_101, "burn", 1)],
+            [(game, 10_000_100 + game, "blackwing", game % 2) for game in range(4)],
+            [(0, 20_000_100, "heroes", 0), (1, 20_000_101, "heroes", 1)],
+        ]
+        cases = [(*case[:4], False) for case in cases]
+        apart = [trainer.evaluate_pool(*case[:4], pilot=True) for case in cases]
+        together = trainer.evaluate_together(cases, pilot=True)
+    assert len({game["digest"] for games in apart for game in games}) == 10
+    assert together == apart
 
 
 def test_a_case_names_decks_of_the_pool():

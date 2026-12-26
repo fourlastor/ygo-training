@@ -127,6 +127,58 @@ def _training_suite(
     return joined, ", ".join(str(path) for path in paths)
 
 
+# The games of the cases a suite plays together, at most (`evaluate-suite --together`).
+TOGETHER = 16_384
+
+
+def _case_asked(
+    trainer: PpoTrainer, case: dict[str, Any], index: int, seed: int
+) -> tuple[str, list[str], int, int, bool]:
+    """What a suite's case, its ``index``-th, asks the trainer to play: the learner's deck, its
+    opponents, the games against each, the seed they are dealt from and whether the checkpoint
+    held is in the other seat (`PpoTrainer.evaluate_pool`)."""
+    learner = _decks(trainer, str(case["learner"]))
+    opponents = _decks(trainer, str(case["opponent"]))
+    if len(learner) != 1 or not opponents:
+        raise ValueError(f"Evaluation case {case['name']!r} needs one learner and an opponent")
+    return (
+        learner[0],
+        opponents,
+        int(case["games"]),
+        seed + int(case.get("seed_index", index)) * 10_000_000,
+        against_checkpoint(case),
+    )
+
+
+def _played_together(
+    trainer: PpoTrainer,
+    cases: list[tuple[str, tuple[str, list[str], int, int, bool]]],
+    *,
+    pilot: bool,
+    learner_list: str | None,
+) -> dict[str, list[dict]]:
+    """The games of a suite's cases, each by its name with what it asks (`_case_asked`), played
+    several cases at once, up to `TOGETHER` games. Where something fails the cases played with it
+    are left out: played one by one, the one that fails is named."""
+    found: dict[str, list[dict]] = {}
+    waiting = list(cases)
+    while waiting:
+        taken, games = [], 0
+        while waiting and (not taken or games < TOGETHER):
+            taken.append(waiting.pop(0))
+            _, (_, opponents, each, _, _) = taken[-1]
+            games += len(opponents) * each
+        try:
+            played = trainer.evaluate_together(
+                [asked for _, asked in taken], pilot=pilot, learner_list=learner_list
+            )
+        except (RuntimeError, ValueError, OSError) as exc:
+            print(f"{len(taken)} cases together failed, to be played one by one: {exc}", flush=True)
+            continue
+        found.update({name: results for (name, _), results in zip(taken, played, strict=True)})
+    return found
+
+
 def _run_evaluation_suite(
     trainer: PpoTrainer,
     suite: dict[str, Any],
@@ -136,6 +188,7 @@ def _run_evaluation_suite(
     continue_on_case_error: bool = False,
     outcomes: bool = False,
     learner_list: str | None = None,
+    together: bool = False,
 ) -> dict[str, dict[str, Any]]:
     """Play every case of a suite: the live model's games, or its deck's
     pilot's, against the pilot of the opponent's deck or, where the case says
@@ -143,29 +196,43 @@ def _run_evaluation_suite(
     opponent decks: its games are so many against each, on seeds of their
     own, and all of them are played at once.  With ``outcomes`` a case also
     tells how each of its games ended.  With ``learner_list`` the learner's
-    seat plays the deck list of that file in place of its deck's own."""
+    seat plays the deck list of that file in place of its deck's own.  With
+    ``together`` the games of several cases are under way at once
+    (`PpoTrainer.evaluate_together`): they are the same games, but where two
+    answers of a decision score the same to their last digits."""
     if trainer.held is None and any(against_checkpoint(case) for case in suite["cases"]):
         raise ValueError(
             "The suite has a case against a checkpoint: name it with --opponent-checkpoint."
         )
     evaluations: dict[str, dict[str, Any]] = {}
+    played: dict[str, list[dict]] = {}
+    if together:
+        played = _played_together(
+            trainer,
+            [
+                (str(case["name"]), _case_asked(trainer, case, index, seed))
+                for index, case in enumerate(suite["cases"])
+            ],
+            pilot=pilot,
+            learner_list=learner_list,
+        )
     for index, case in enumerate(suite["cases"]):
-        learner = _decks(trainer, str(case["learner"]))
-        opponents = _decks(trainer, str(case["opponent"]))
-        if len(learner) != 1 or not opponents:
-            raise ValueError(f"Evaluation case {case['name']!r} needs one learner and an opponent")
+        name = str(case["name"])
+        if name in played:
+            evaluations[name] = summarize_results(played[name], outcomes=outcomes)
+            continue
+        learner, opponents, games, dealt_from, checkpoint = _case_asked(trainer, case, index, seed)
         try:
             results = trainer.evaluate_pool(
-                learner[0],
+                learner,
                 opponents,
-                int(case["games"]),
-                seed + int(case.get("seed_index", index)) * 10_000_000,
+                games,
+                dealt_from,
                 pilot=pilot,
-                checkpoint=against_checkpoint(case),
+                checkpoint=checkpoint,
                 learner_list=learner_list,
             )
         except Exception as exc:
-            name = str(case["name"])
             if not continue_on_case_error:
                 raise RuntimeError(f"Evaluation case {name!r} failed") from exc
             evaluations[name] = {
@@ -174,7 +241,7 @@ def _run_evaluation_suite(
                 "games_requested": int(case["games"]),
             }
             continue
-        evaluations[str(case["name"])] = summarize_results(results, outcomes=outcomes)
+        evaluations[name] = summarize_results(results, outcomes=outcomes)
     return evaluations
 
 
@@ -1141,7 +1208,13 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
             )
         if args.pilot:
             evaluations = _run_evaluation_suite(
-                trainer, suite, seed=args.seed, pilot=True, outcomes=True, learner_list=played_list
+                trainer,
+                suite,
+                seed=args.seed,
+                pilot=True,
+                outcomes=True,
+                learner_list=played_list,
+                together=args.together,
             )
             records.append(
                 _with_failed_duels(
@@ -1179,6 +1252,7 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
                 continue_on_case_error=True,
                 outcomes=True,
                 learner_list=played_list,
+                together=args.together,
             )
             records.append(
                 _with_failed_duels(

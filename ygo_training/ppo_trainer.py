@@ -12,6 +12,7 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
+from itertools import pairwise
 from pathlib import Path
 from typing import Any, Self
 
@@ -1242,31 +1243,60 @@ class PpoTrainer(Trainer):
         ``pilot`` the pilot of the learner's deck plays it; with
         ``learner_list`` that seat plays the deck list of that file.
         """
+        return self.evaluate_games(
+            learner,
+            self._case_games(learner, opponents, games_per_opponent, seed, checkpoint),
+            pilot=pilot,
+            learner_list=learner_list,
+        )
+
+    def evaluate_together(
+        self,
+        cases: list[tuple[str, list[str], int, int, bool]],
+        *,
+        pilot: bool = False,
+        learner_list: str | None = None,
+    ) -> list[list[dict]]:
+        """`evaluate_pool`'s games for each of ``cases`` (its learner, opponents, games an
+        opponent, seed and whether the checkpoint held is in the other seat), the games of them
+        all under way at once: a case's, in the cases' order, as it gives them alone. Many cases
+        of few games, one after another, leave the networks few decisions to answer in a call,
+        and each waits for its longest duel."""
+        listed: list[dict[str, Any]] = []
+        begins = [0]
+        for case in cases:
+            learner = case[0]
+            listed.extend(
+                {**game, "learner": learner, "index": begins[-1] + int(game["index"])}
+                for game in self._case_games(*case)
+            )
+            begins.append(len(listed))
+        played = self.evaluate_games(cases[0][0], listed, pilot=pilot, learner_list=learner_list)
+        return [
+            [{**game, "index": int(game["index"]) - begin} for game in played[begin:end]]
+            for begin, end in pairwise(begins)
+        ]
+
+    def _case_games(
+        self,
+        learner: str,
+        opponents: list[str],
+        games_per_opponent: int,
+        seed: int,
+        checkpoint: bool,
+    ) -> list[dict[str, Any]]:
+        """The games of `evaluate_pool`, as `evaluate_games` takes them."""
         if self._closed:
             raise RuntimeError("This trainer has been closed.")
         for name in [learner, *opponents]:
             if name not in self.decks:
                 raise ValueError(f"Unknown deck: {name}")
-        if checkpoint:
-            if self.held is None:
-                raise ValueError("No checkpoint is held for the other seat: name one.")
-            return self.evaluate_games(
-                learner,
-                [
-                    {**game, "other": "checkpoint"}
-                    for game in evaluation_assignments(
-                        opponents, games_per_opponent, seed, self.config.learner_seat
-                    )
-                ],
-                pilot=pilot,
-                learner_list=learner_list,
-            )
-        return self.evaluate_games(
-            learner,
-            evaluation_assignments(opponents, games_per_opponent, seed, self.config.learner_seat),
-            pilot=pilot,
-            learner_list=learner_list,
+        if checkpoint and self.held is None:
+            raise ValueError("No checkpoint is held for the other seat: name one.")
+        games = evaluation_assignments(
+            opponents, games_per_opponent, seed, self.config.learner_seat
         )
+        return [{**game, "other": "checkpoint"} for game in games] if checkpoint else games
 
     def evaluate_games(
         self,
@@ -1276,9 +1306,10 @@ class PpoTrainer(Trainer):
         pilot: bool = False,
         learner_list: str | None = None,
     ) -> list[dict]:
-        """The listed games of ``learner``, each with its opponent, seat and
-        seed, by their index.  With ``learner_list`` the learner's seat
-        plays the deck list of that ``.ydk`` file (``pool.evaluate_games``).
+        """The listed games of ``learner``, or of the ``learner`` a game names,
+        each with its opponent, seat and seed, by their index.  With
+        ``learner_list`` the learner's seat plays the deck list of that
+        ``.ydk`` file (``pool.evaluate_games``).
         """
         if self._closed:
             raise RuntimeError("This trainer has been closed.")
@@ -1286,7 +1317,13 @@ class PpoTrainer(Trainer):
             raise ValueError(
                 "a run's duels in flight hold its pool: it is not evaluated as it goes"
             )
-        for name in [learner, *(str(item["opponent"]) for item in assignments)]:
+        named = [
+            str(item[seat])
+            for item in assignments
+            for seat in ("learner", "opponent")
+            if seat in item
+        ]
+        for name in [learner, *named]:
             if name not in self.decks:
                 raise ValueError(f"Unknown deck: {name}")
         with self._playing():
