@@ -5,7 +5,9 @@ answer's play is the one a duel played again to the decision and on by the same 
 and the term moves each answer's score by its lead over the first choice. Aimed (`train
 --branch-aimed`; experiments/2026-12-25-what-changes-the-play.md), the decisions are the learner's
 own seat's that a reader scores likeliest to be a large mistake, their likeliest answers played on
-with both seats at their first choice."""
+with both seats at their first choice. Confirmed (`--branch-confirm`), an answer that looked good in
+the duel's own world is played on again beside the first choice in others, dealt afresh, and pushed
+by its lead there."""
 
 from __future__ import annotations
 
@@ -128,12 +130,27 @@ def either(model):
     return streamed(model, 2, 0.3, branch_most=3, branch_aimed=Reader(), branch_either=True)
 
 
+@pytest.fixture(scope="module")
+def confirmed(model):
+    # An untrained network's values lie close together: its good looks are of a point or so.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(branches, "LOOKED_GOOD", 0.5)
+        return streamed(model, 2, 0.3, branch_most=3, branch_aimed=Reader(), branch_confirm=2)
+
+
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed", "either"])
-def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs, aimed, either, which):
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed"])
+def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(
+    runs, aimed, either, confirmed, which
+):
     plain, _ = runs[0]
-    branched, told = {"drawn": runs[1], "aimed": aimed, "either": either}[which]
+    branched, told = {
+        "drawn": runs[1],
+        "aimed": aimed,
+        "either": either,
+        "confirmed": confirmed,
+    }[which]
     steps = [step for trajectory in branched for step in trajectory["steps"]]
     found = [step["branch"] for step in steps if "branch" in step]
     assert sum(asked.get("branched_decisions", 0.0) for asked in told) >= len(found) > 10
@@ -188,6 +205,100 @@ def test_aimed_the_cut_is_set_again_by_the_scores_seen_since(model, monkeypatch)
     # and not the four of the reader's cut.
     assert cuts[0] == math.log(4.0) and cuts[1] > cuts[0]
     assert told[2]["branched_decisions"] < told[0]["branched_decisions"]
+
+
+@pytest.mark.integration
+@built
+def test_confirmed_every_answer_that_looked_good_is_played_again_beside_the_first_choice(
+    aimed, confirmed, monkeypatch
+):
+    monkeypatch.setattr(branches, "LOOKED_GOOD", 0.5)
+    trajectories, told = confirmed
+    found = [step["branch"] for each in trajectories for step in each["steps"] if "branch" in step]
+    good = [branch for branch in found if branches.looked_good(branch)]
+    assert len(good) > 5 and len(good) < len(found)
+    for branch in found:
+        asked = [(world, answer) for world, answer, _ in branch["fresh"]]
+        again = [branch["first"], *branches.looked_good(branch)]
+        assert asked == [
+            (world, answer) for world in range(2) for answer in again if len(again) > 1
+        ]
+    assert sum(asked["branched_again"] for asked in told) >= sum(len(b["fresh"]) for b in good) > 0
+    # What an answer is worth in another world is not what it was in the duel's own.
+    own = [dict(zip(b["answers"], b["values"], strict=True)) for b in good]
+    differ = [
+        value != mine[answer]
+        for branch, mine in zip(good, own, strict=True)
+        for _, answer, value in branch["fresh"]
+    ]
+    assert sum(differ) > len(differ) / 2
+    # The looks themselves are those of the practice that believes them.
+    looks = {
+        (game_of(each), place): step["branch"]["values"]
+        for each in aimed[0]
+        for place, step in enumerate(each["steps"])
+        if "branch" in step
+    }
+    same = [
+        step["branch"]["values"] == pytest.approx(looks[(game_of(each), place)], abs=1e-4)
+        for each in trajectories
+        for place, step in enumerate(each["steps"])
+        if "branch" in step and (game_of(each), place) in looks
+    ]
+    assert len(same) > 10 and sum(same) >= len(same) - 2
+
+
+@pytest.mark.integration
+@built
+def test_confirmed_an_answer_is_read_in_the_world_a_duel_played_again_to_it_is_dealt(
+    model, confirmed
+):
+    from ygo_training import apart
+    from ygo_training.pool import DuelPool, _setups, _turn_of
+
+    games = {}
+    for index in range(4):
+        listed, seed = block(index)
+        for game in listed:
+            games[(int(game["episode_index"]), str(game["opponent"]))] = (game, seed)
+    plays = [
+        (trajectory, place, *play)
+        for trajectory in confirmed[0]
+        for place, step in enumerate(trajectory["steps"])
+        if "branch" in step
+        for play in step["branch"]["fresh"]
+    ][:24]
+    assert len(plays) >= 12 and {play[2] for play in plays} == {0, 1}
+    matched = 0
+    for trajectory, place, world, answer, kept in plays:
+        game, rollout_seed = games[game_of(trajectory)]
+        steps = trajectory["steps"]
+        root = duel_sample_seed(rollout_seed, int(game["episode_index"]), place)
+        seat = int(steps[place]["player"])
+        setup = _setups("blackwing", [game], {"control": "caller"}, 4096)[0]
+        with DuelPool(ROOT, threads=1, slots=1) as pool:
+            duel = pool.submit([setup])
+            round_ = pool.step()
+            for step in steps[:place]:
+                assert round_.duel.tolist() == [duel]
+                round_ = pool.step([int(step["chosen"])])
+            turn = _turn_of(round_, 0)
+            pool.deal(duel, branches.world_seed(root, world))
+            round_ = pool.step([answer])
+            while True:
+                if round_.finished:
+                    value = branches.result_value(round_.finished[0], seat)
+                    break
+                with torch.no_grad():
+                    logits, values = apart.answered(model, round_.arrays, "cpu")
+                if int(round_.player[0]) == seat and _turn_of(round_, 0) >= turn + branches.TURNS:
+                    value = float(values[0])
+                    break
+                round_ = pool.step([int(logits.argmax(-1)[0])])
+        matched += (value is None and kept is None) or (
+            value is not None and kept is not None and math.isclose(value, kept, abs_tol=1e-4)
+        )
+    assert matched >= len(plays) - 2
 
 
 @pytest.mark.integration
@@ -356,6 +467,65 @@ def test_a_play_that_ends_first_is_read_by_its_result():
     assert branches.result_value({"winner": None, "failure": "a script failed"}, 0) is None
 
 
+def test_confirmed_a_good_look_is_pushed_by_its_leads_in_other_worlds_alone():
+    # Four answers beside the first choice: 40, 20 and 4 points ahead in the duel's own world, and
+    # 15 behind.
+    branch = {
+        "answers": [0, 1, 2, 3, 4],
+        "values": [0.0, 0.8, 0.4, 0.08, -0.3],
+        "first": 0,
+        "fresh": [
+            *((0, 0, 0.2), (0, 1, 0.5), (0, 2, 0.0)),
+            *((1, 0, 0.1), (1, 1, 0.4), (1, 2, None)),
+            # A world the first choice's play has no value in tells nothing.
+            *((2, 0, None), (2, 1, 0.9), (2, 2, 0.9)),
+        ],
+    }
+    assert branches.looked_good(branch) == [1, 2]
+    again = branches.confirmed(branch)
+    assert again[1] == pytest.approx([15.0, 15.0]) and again[2] == pytest.approx([-10.0])
+    pushed = {answer: (lead, push) for answer, lead, push in branches.pushes(branch, points=30.0)}
+    # The look of 40 points is 15 in the others, that of 20 is 10 behind; the small one is not
+    # pushed, and the one behind is by its look.
+    assert set(pushed) == {1, 2, 4}
+    assert pushed[1] == pytest.approx((15.0, branches.CONFIRMED * 0.5))
+    assert pushed[2] == pytest.approx((-10.0, -branches.CONFIRMED / 3.0))
+    assert pushed[4] == pytest.approx((-15.0, -branches.UNCONFIRMED * 0.5))
+    # As ever where nothing is confirmed.
+    looks = {name: value for name, value in branch.items() if name != "fresh"}
+    assert [push for *_, push in branches.pushes(looks, points=30.0)] == pytest.approx(
+        [1.0, 2.0 / 3.0, 4.0 / 30.0, -0.5]
+    )
+    # An answer no other world tells of is not pushed, and none is where none looked good but by
+    # how far it looked behind.
+    unknown = {**branch, "fresh": [(0, 0, None), (0, 1, 0.5), (0, 2, 0.5)]}
+    assert [answer for answer, *_ in branches.pushes(unknown)] == [4]
+    none_good = {"answers": [0, 1, 2], "values": [0.0, 0.1, -0.1], "first": 0, "fresh": []}
+    assert branches.pushes(none_good) == [(2, pytest.approx(-5.0), pytest.approx(-0.5 / 3.0))]
+
+    logits = torch.zeros(1, 5, requires_grad=True)
+    term, told = branches.branch_term(logits, [{"branch": branch}], 1.0, points=30.0)
+    term.backward()
+    step = -logits.grad[0]
+    assert torch.allclose(
+        step - step[0], torch.tensor([0.0, 1.5, -1.0, 0.0, -0.5 / 3.0]), atol=1e-6
+    )
+    assert told["branch_answers"] == 3.0 and told["branch_large"] == 1.0
+    assert told["branch_confirmed"] == 2.0 and told["branch_confirmed_ahead"] == 1.0
+    assert told["branch_confirmed_lead"] == pytest.approx(5.0)
+    _, answers, _, pushes = branches.pairs_of(logits.detach(), [{"branch": branch}], 1, points=30.0)
+    assert answers == [1, 2, 4] and pushes == pytest.approx([1.5, -1.0, -0.5 / 3.0])
+    assert branches.probed([{"branch": branch, "_transaction_key": 0}])[0] == [0]
+
+
+def test_a_world_is_the_same_for_every_answer_and_another_each_time():
+    seeds = [branches.world_seed(7, world) for world in range(4)]
+    assert len(set(seeds)) == 4 and all(0 <= seed < 1 << 63 for seed in seeds)
+    assert seeds == [branches.world_seed(7, world) for world in range(4)]
+    assert not set(seeds) & {branches.world_seed(8, world) for world in range(4)}
+    assert branches.branch_seed(7, 0) not in seeds and branches.chosen_seed(7, 0) not in seeds
+
+
 def test_branches_are_played_in_duels_in_flight_by_the_networks_seated():
     TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_share=0.02)
     with pytest.raises(ValueError, match="duels kept in flight"):
@@ -368,6 +538,12 @@ def test_branches_are_played_in_duels_in_flight_by_the_networks_seated():
         TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_aimed=str(READER))
     with pytest.raises(ValueError, match="two answers or more"):
         TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_share=0.1, branch_most=1)
+    with pytest.raises(ValueError, match="number of worlds"):
+        TrainerConfig(
+            duels=4, duels_in_flight=8, pool_slots=16, branch_share=0.1, branch_confirm=-1
+        )
+    with pytest.raises(ValueError, match="looks again at what branch_share branches"):
+        TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_confirm=3)
 
 
 def test_a_push_is_whole_at_the_lead_named():
@@ -457,10 +633,12 @@ def test_the_likeliest_answers_are_those_offered():
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed", "either"])
-def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which):
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed"])
+def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which, monkeypatch):
     from ygo_training.ppo_trainer import PpoTrainer
 
+    if which == "confirmed":
+        monkeypatch.setattr(branches, "LOOKED_GOOD", 0.5)
     torch.set_num_threads(2)
     config = TrainerConfig(
         workers=2,
@@ -484,14 +662,16 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which)
                 "branch_most": 4,
                 "branch_points": 30.0,
                 "branch_aimed": str(READER),
-                "branch_either": which == "either",
+                "branch_either": which in ("either", "confirmed"),
+                "branch_confirm": 2 if which == "confirmed" else 0,
             }
         ),
     )
     with PpoTrainer(ROOT, config) as trainer:
         told = [trainer.train_update(None, update) for update in range(1, 4)]
         assert trainer._stream is not None
-        assert trainer._stream.branch_either == (which == "either")
+        assert trainer._stream.branch_either == (which in ("either", "confirmed"))
+        assert trainer._stream.branch_confirm == (2 if which == "confirmed" else 0)
     assert sum(metrics.get("branched_decisions", 0.0) for metrics in told) > 0
     trained = [metrics for metrics in told if metrics.get("branch_trained", 0.0) > 0]
     assert trained, "no update trained on a branched decision"
@@ -514,6 +694,13 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which)
         assert math.isfinite(metrics["branch_moved_up_slope"])
         assert math.isfinite(metrics["branch_moved_down_slope"])
         assert math.isfinite(metrics["branch_moved_unpushed"])
+        assert ("branch_confirmed" in metrics) == (which == "confirmed")
+    if which == "confirmed":
+        looked = sum(metrics.get("branched_looked", 0.0) for metrics in told)
+        assert looked > 0 and sum(metrics["branch_confirmed"] for metrics in trained) > 0
+        again = sum(metrics.get("branched_again", 0.0) for metrics in told)
+        # Each answer that looked good, and the first choice of its decision, in both worlds.
+        assert 2 * looked < again <= 4 * looked
 
 
 @pytest.mark.integration

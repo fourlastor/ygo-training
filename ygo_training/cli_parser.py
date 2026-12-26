@@ -723,6 +723,20 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--branch-confirm",
+        type=int,
+        default=0,
+        metavar="WORLDS",
+        help=(
+            "play an answer of a branched decision that looked ten points or more ahead of the "
+            "first choice in the duel's own world on again beside it in so many others, what its "
+            "seat cannot see dealt afresh, and push it by its mean lead there alone, three times "
+            "as hard; one that looked behind is pushed by that look, a third as hard, and none "
+            "other (experiments/2026-12-25-what-changes-the-play.md; default: 0, every answer "
+            "pushed by its look)"
+        ),
+    )
+    parser.add_argument(
         "--margin-weight",
         type=float,
         default=0.0,

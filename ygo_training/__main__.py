@@ -427,6 +427,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_points=args.branch_points,
         branch_aimed=args.branch_aimed,
         branch_either=args.branch_either,
+        branch_confirm=args.branch_confirm,
         margin_weight=args.margin_weight,
         rare_weight=args.rare_weight,
         thin_sure=(
@@ -830,6 +831,8 @@ def train(args: argparse.Namespace) -> None:
             }
         if config.branch_either:
             run_config["branch_either"] = True
+        if config.branch_confirm:
+            run_config["branch_confirm"] = config.branch_confirm
     if config.margin_weight > 0.0:
         # Kept with a run of a margin alone: it goes on with the reward it began with.
         run_config["margin_weight"] = config.margin_weight
@@ -925,6 +928,7 @@ def train(args: argparse.Namespace) -> None:
             "branch_points",
             "branch_aimed",
             "branch_either",
+            "branch_confirm",
             "margin_weight",
             "rare_weight",
             "thin_sure",

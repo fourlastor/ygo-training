@@ -513,6 +513,10 @@ class TrainerConfig:
     # Whether an answer's play is read at whichever player's first decision a turn on comes first
     # (`--branch-either`), and not at its own seat's alone.
     branch_either: bool = False
+    # In how many other worlds an answer that looked good in its duel's own is played on again
+    # beside the first choice, and pushed by its mean lead there alone (`--branch-confirm`,
+    # `branches.pushes`); 0, in none.
+    branch_confirm: int = 0
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
@@ -1006,6 +1010,10 @@ class TrainerConfig:
             raise ValueError("branch_aimed picks what branch_share branches: name a share")
         if self.branch_either and self.branch_share <= 0.0:
             raise ValueError("branch_either reads what branch_share branches: name a share")
+        if self.branch_confirm < 0:
+            raise ValueError("branch_confirm is a number of worlds, 0 for none")
+        if self.branch_confirm and self.branch_share <= 0.0:
+            raise ValueError("branch_confirm looks again at what branch_share branches")
         if self.branch_share > 0.0:
             if not self.duels_in_flight:
                 raise ValueError("decisions are branched in duels kept in flight alone")

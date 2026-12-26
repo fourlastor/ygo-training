@@ -1322,6 +1322,7 @@ class Stream:
         branch_most: int = branches.MOST,
         branch_aimed: Any = None,
         branch_either: bool = False,
+        branch_confirm: int = 0,
         hidden: bool = False,
         whole: bool = False,
         whole_deck: int = 0,
@@ -1381,6 +1382,9 @@ class Stream:
         # Whether an answer's play is read at whichever seat's first decision a turn on comes
         # first, of those the model answers, and not at the branched decision's alone.
         self.branch_either = branch_either
+        # In how many other worlds an answer that looked good in the duel's own is played on
+        # again, the first choice beside it (`branches.pushes`); 0, in none: its look is believed.
+        self.branch_confirm = branch_confirm
         self.risks: list[float] = []
         self.transactions: dict[int, dict[int, int]] = {}
         self.branching: dict[int, dict[str, Any]] = {}
@@ -1482,11 +1486,10 @@ class Stream:
             if over.get("parked"):
                 # A play of a branched decision's answer that ended before its turn came.
                 branch = self.branching[duel]
-                branch["values"].append(branches.result_value(over, branch["player"]))
                 asked["branched_ended"] = asked.get("branched_ended", 0.0) + 1.0
                 if over.get("failure") is not None:
                     asked["branched_failed"] = asked.get("branched_failed", 0.0) + 1.0
-                self._branch_next(duel)
+                self._branch_told(duel, branches.result_value(over, branch["player"]), asked)
                 continue
             self.ended.append((duel, over))
             if self.frozen is not None and self.frozen.how == "recorded":
@@ -1520,7 +1523,7 @@ class Stream:
         for row, duel in enumerate(duels):
             branch = self.branching.get(duel)
             if branch is not None:
-                playing[row] = branches.branch_seed(branch["root"], branch["decision"])
+                playing[row] = branches.branch_seed(branch["drawn"], branch["decision"])
                 branch["decision"] += 1
         # The decisions the network held in the other seat answers, and the
         # model's own.
@@ -1778,6 +1781,7 @@ class Stream:
             "player": player,
             "turn": _turn_of(round_, row),
             "root": seed,
+            "drawn": seed,
             "decision": 0,
             "step": step,
         }
@@ -1796,7 +1800,7 @@ class Stream:
         """The plays of branched decisions' answers come to their reading: at their seat's first
         decision a turn on, the model's value there kept and the play dropped where it waits,
         its duel given the next answer to play, or once every one is played its own
-        (`_branch_next`). With ``branch_either`` the other seat's first decision a turn on is one
+        (`_branch_told`). With ``branch_either`` the other seat's first decision a turn on is one
         too, its value turned round, where the model answers for it: a past self's is not."""
         found = values.tolist()
         for at, row in enumerate(mine.tolist()):
@@ -1809,27 +1813,49 @@ class Stream:
                 continue
             if _turn_of(round_, row) < branch["turn"] + branches.TURNS:
                 continue
-            branch["values"].append(float(found[at]) if own else -float(found[at]))
             asked["branched_read"] = asked.get("branched_read", 0.0) + 1.0
             self.pool.stop(duel)
-            self._branch_next(duel)
+            self._branch_told(duel, float(found[at]) if own else -float(found[at]), asked)
 
-    def _branch_next(self, duel: int) -> None:
-        """The duel of a branched decision, kept at its end, taken back to the decision with
-        its next answer to play; or, every one played, with its own answer, its save point let go
-        of and the values kept with the decision's step (`branches.leads`)."""
+    def _branch_told(self, duel: int, value: float | None, asked: dict[str, float]) -> None:
+        """What the play under way of a branched decision's answer came to, ``value``, kept, and
+        the duel, kept at its end, taken back to the decision with the next to play: each answer
+        in the duel's own world; then, where good looks are confirmed (``branch_confirm``), each
+        that looked good there and the first choice in so many others. Every one played, it is
+        given its own answer, its save point let go of and the values kept with the decision's
+        step (`branches.pushes`)."""
         branch = self.branching[duel]
-        played = len(branch["values"])
-        if played < len(branch["answers"]):
-            branch["decision"] = 0
-            self.pool.resume(duel, branch["answers"][played])
+        if "again" in branch:
+            world, answer = branch["again"][len(branch["fresh"])]
+            branch["fresh"].append((world, answer, value))
+        else:
+            branch["values"].append(value)
+            played = len(branch["values"])
+            if played < len(branch["answers"]):
+                branch["decision"] = 0
+                self.pool.resume(duel, branch["answers"][played])
+                return
+            if self.branch_confirm:
+                good = branches.looked_good(branch)
+                branch["fresh"] = []
+                branch["again"] = [
+                    (world, answer)
+                    for world in range(self.branch_confirm if good else 0)
+                    for answer in (branch["first"], *good)
+                ]
+                asked["branched_looked"] = asked.get("branched_looked", 0.0) + float(len(good))
+                asked["branched_again"] = asked.get("branched_again", 0.0) + float(
+                    len(branch["again"])
+                )
+        if "again" in branch and len(branch["fresh"]) < len(branch["again"]):
+            world, answer = branch["again"][len(branch["fresh"])]
+            seed = branches.world_seed(branch["root"], world)
+            branch["drawn"], branch["decision"] = seed, 0
+            self.pool.resume(duel, answer, world=seed)
             return
         del self.branching[duel]
-        branch["step"]["branch"] = {
-            "answers": branch["answers"],
-            "values": branch["values"],
-            "first": branch["first"],
-        }
+        kept = ("answers", "values", "first", "fresh")
+        branch["step"]["branch"] = {name: branch[name] for name in kept if name in branch}
         self.pool.resume(duel, branch["own"], release=True)
 
     def _handed(self, duels: int) -> tuple[list[dict[str, Any]], list[int]]:

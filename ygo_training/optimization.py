@@ -125,6 +125,9 @@ BRANCH_SUMS = (
     "branch_push",
     "branch_push_up",
     "branch_push_down",
+    "branch_confirmed",
+    "branch_confirmed_ahead",
+    "branch_confirmed_lead",
 )
 
 
@@ -2136,6 +2139,9 @@ class PpoOptimizer:
             "branch_push_down",
         ):
             found[name] = float(sum(sums.get(name, [])))
+        if self.config.branch_confirm:
+            for name in ("branch_confirmed", "branch_confirmed_ahead", "branch_confirmed_lead"):
+                found[name] = float(sum(sums.get(name, [])))
         steps = max(1, len(sums.get("branch_term", [])))
         found["branch_term"] = float(sum(sums.get("branch_term", []))) / steps
         found["policy_ppo"] = float(sum(sums.get("policy_ppo", []))) / steps

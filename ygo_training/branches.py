@@ -25,6 +25,12 @@ are not drawn at random: they are the learner's own seat's alone, and of those t
 reader scores likeliest to be a large mistake from what the network says there (`RiskReader`),
 the share asked for. Their likeliest answers are played on, and both seats take their first
 choice in those plays, for what an answer is worth is then not lost in what is drawn after it.
+
+Confirmed (`train --branch-confirm`; the same record), an answer whose play in the duel's own
+world looked good is not believed by it: it and the first choice are played on again in other
+worlds, what the seat cannot see dealt afresh in each (`pool.DuelPool.deal`), and it is pushed by
+its mean lead there alone, up or down (`pushes`). One play tells an answer that is worse, not
+one that is better: most of what looks better in one is luck, the likelier the better it looks.
 """
 
 from __future__ import annotations
@@ -48,6 +54,14 @@ POINTS = 10.0
 FLOOR = 5.0
 # A lead of so many points is told as a large one, as a search's is.
 LARGE = 10.0
+# Confirmed, an answer that looked so many points or more ahead of the first choice in the
+# duel's own world is played on again in others, and one that looked behind it is pushed by that
+# look; how much harder than another's push the first is pushed, and how much softer the second.
+# So the pushes of a decision keep the size they have together where none is confirmed, and a
+# large mistake is pushed three times as far (experiments/2026-12-25-what-changes-the-play.md).
+LOOKED_GOOD = 10.0
+CONFIRMED = 3.0
+UNCONFIRMED = 1.0 / 3.0
 # Aimed, the cut is set again once so many decisions have been scored since it was last.
 RISKS_LEAST = 1000
 # Two answers whose scores lie no farther apart are one answer offered twice, as by two copies of
@@ -56,10 +70,11 @@ RISKS_LEAST = 1000
 TWINS = 1e-4
 LOOKED = 16
 
-# What sets a branch's draws, and the draws that choose what is branched, apart from every
-# other draw of its duel.
+# What sets a branch's draws, the draws that choose what is branched, and the worlds an answer is
+# played on again in, apart from every other draw of its duel.
 BRANCH_DRAWS = 0x4252414E
 CHOSEN_DRAWS = 0x43484F53
+WORLD_DRAWS = 0x574F524C
 _MASK = 0xFFFF_FFFF_FFFF_FFFF
 
 
@@ -82,6 +97,13 @@ def chosen_seed(root: int, what: int = 0) -> int:
     """A seed of what is chosen at the decision whose own draw is seeded by ``root``: whether
     it is branched (0) and which answers (1 and on)."""
     return _mixed(_mixed(int(root) ^ CHOSEN_DRAWS) + int(what)) & 0x7FFF_FFFF_FFFF_FFFF
+
+
+def world_seed(root: int, world: int) -> int:
+    """The seed of the ``world``-th world dealt for the decision whose own draw is seeded by
+    ``root``, whichever answer is played on in it; its plays' draws are seeded by it too, in
+    ``root``'s place (`branch_seed`)."""
+    return _mixed(_mixed(int(root) ^ WORLD_DRAWS) + int(world)) & 0x7FFF_FFFF_FFFF_FFFF
 
 
 def _uniform(seed: int) -> float:
@@ -266,36 +288,91 @@ def leads(branch: dict[str, Any]) -> list[tuple[int, float]]:
     ]
 
 
+def looked_good(branch: dict[str, Any]) -> list[int]:
+    """The answers of a decision whose plays in its duel's own world were read `LOOKED_GOOD`
+    points or more ahead of its first choice's."""
+    return [answer for answer, lead in leads(branch) if lead >= LOOKED_GOOD]
+
+
+def confirmed(branch: dict[str, Any]) -> dict[int, list[float]]:
+    """The answers of a decision played on again in other worlds (its ``fresh``: each play's
+    world, answer and value), each with its lead over the first choice, in points, in every world
+    where both plays have a value."""
+    worlds: dict[int, dict[int, float | None]] = {}
+    for world, answer, value in branch["fresh"]:
+        worlds.setdefault(world, {})[answer] = value
+    found: dict[int, list[float]] = {}
+    for values in worlds.values():
+        first = values.get(branch["first"])
+        for answer, value in values.items():
+            if answer == branch["first"]:
+                continue
+            told = found.setdefault(answer, [])
+            if first is not None and value is not None:
+                told.append(50.0 * (value - first))
+    return found
+
+
+def pushes(branch: dict[str, Any], points: float = POINTS) -> list[tuple[int, float, float]]:
+    """Each answer pushed at a branched decision, with its lead over the first choice, in points,
+    and its push: the lead over ``points``, clipped at 1. Where good looks are confirmed (the
+    decision has its ``fresh`` plays, if only none), an answer played on again is pushed by its
+    mean lead there, `CONFIRMED` times as hard, and not at all where no world gave one; one that
+    looked behind by that look, `UNCONFIRMED` times as hard; and one that looked ahead by less
+    than is confirmed is not pushed."""
+
+    def push(lead: float) -> float:
+        return max(-1.0, min(1.0, lead / points))
+
+    if "fresh" not in branch:
+        return [(answer, lead, push(lead)) for answer, lead in leads(branch)]
+    again = confirmed(branch)
+    found = []
+    for answer, lead in leads(branch):
+        if answer in again:
+            if again[answer]:
+                mean = sum(again[answer]) / len(again[answer])
+                found.append((answer, mean, CONFIRMED * push(mean)))
+        elif lead < 0.0:
+            found.append((answer, lead, UNCONFIRMED * push(lead)))
+    return found
+
+
 def branch_term(
     logits: Any, steps: list[dict[str, Any]], temperature: float, points: float = POINTS
 ) -> Any:
     """The term of a minibatch's branched decisions, summed: for each, minus every answer's
-    score less the mean of its legal answers' scores times its lead clipped at ``points`` and
-    over it, an answer `FLOOR` or more under the first choice not pushed lower; and how many
-    decisions, answers, answers pushed up, answers pushed down and answers held at the floor
-    there were, and the pushes' sizes summed: all of them, those up and those down. None where
-    no decision of ``steps`` was branched."""
+    score less the mean of its legal answers' scores times its push (`pushes`), an answer `FLOOR`
+    or more under the first choice not pushed lower; and how many decisions, answers, answers
+    pushed up, answers pushed down and answers held at the floor there were, and the pushes'
+    sizes summed: all of them, those up and those down; and of the answers played on again in
+    other worlds, how many there were, how many were ahead there and their leads summed. None
+    where no decision of ``steps`` was branched."""
     import torch
 
     rows: list[int] = []
     answers: list[int] = []
     firsts: list[int] = []
-    pushes: list[float] = []
+    pushed_by: list[float] = []
+    again: list[float] = []
     decisions = large = 0
     for position, step in enumerate(steps):
         branch = step.get("branch")
         if not branch:
             continue
-        found = leads(branch)
+        found = pushes(branch, points)
         if not found:
             continue
         decisions += 1
-        for answer, lead in found:
+        looked = confirmed(branch) if "fresh" in branch else {}
+        for answer, lead, push in found:
             rows.append(position)
             answers.append(answer)
             firsts.append(int(branch["first"]))
-            pushes.append(max(-1.0, min(1.0, lead / points)))
+            pushed_by.append(push)
             large += lead >= LARGE
+            if answer in looked:
+                again.append(lead)
     if not rows:
         return None
     device = logits.device
@@ -311,7 +388,7 @@ def branch_term(
     with torch.no_grad():
         first = torch.tensor(firsts, dtype=torch.long, device=device)
         gaps = scores[at, pushed] - scores[at, first]
-    push = torch.tensor(pushes, dtype=centred.dtype, device=device)
+    push = torch.tensor(pushed_by, dtype=centred.dtype, device=device)
     held = (gaps <= -FLOOR) & (push < 0)
     push = torch.where(held, torch.zeros_like(push), push)
     return (
@@ -326,6 +403,9 @@ def branch_term(
             "branch_push": push.abs().sum(),
             "branch_push_up": push.clamp_min(0).sum(),
             "branch_push_down": (-push).clamp_min(0).sum(),
+            "branch_confirmed": float(len(again)),
+            "branch_confirmed_ahead": float(sum(lead > 0.0 for lead in again)),
+            "branch_confirmed_lead": float(sum(again)),
         },
     )
 
@@ -370,11 +450,11 @@ def below_floor(logits: Any, steps: list[dict[str, Any]], temperature: float) ->
 
 
 def probed(steps: list[dict[str, Any]], most: int = 512) -> tuple[list[int], list[int]]:
-    """The places among ``steps`` of the branched decisions with a lead, and of as many first
+    """The places among ``steps`` of the branched decisions with a push, and of as many first
     decisions of the kinds branched that were not (up to ``most``, the first of them), whose
     answers' scores are read before an update and after it (`moved`)."""
     branched_places = [
-        place for place, step in enumerate(steps) if step.get("branch") and leads(step["branch"])
+        place for place, step in enumerate(steps) if step.get("branch") and pushes(step["branch"])
     ]
     wanted = min(most, max(len(branched_places), 1))
     others = [place for place in firsts_of_kinds(steps) if not steps[place].get("branch")][:wanted]
@@ -386,21 +466,21 @@ def pairs_of(
 ) -> tuple[list[int], list[int], list[int], list[float]]:
     """The pairs of answers whose gaps are read (`moved`), for ``steps`` read as ``logits``,
     the first ``branched_count`` of them branched: at a branched decision each answer with a
-    lead and the first choice it was read against, with its push; at another every other legal
+    push and the first choice it was read against, with its push; at another every other legal
     answer, up to `MOST` in all, and the network's first choice now, with no push (nan)."""
     import torch
 
     rows: list[int] = []
     answers: list[int] = []
     firsts: list[int] = []
-    pushes: list[float] = []
+    pushed_by: list[float] = []
     for position, step in enumerate(steps[:branched_count]):
         branch = step["branch"]
-        for answer, lead in leads(branch):
+        for answer, _, push in pushes(branch, points):
             rows.append(position)
             answers.append(answer)
             firsts.append(int(branch["first"]))
-            pushes.append(max(-1.0, min(1.0, lead / points)))
+            pushed_by.append(push)
     if len(steps) > branched_count:
         scores = logits[branched_count:].detach().float().cpu()
         for offset, row in enumerate(scores):
@@ -413,8 +493,8 @@ def pairs_of(
                 rows.append(branched_count + offset)
                 answers.append(answer)
                 firsts.append(first)
-                pushes.append(float("nan"))
-    return rows, answers, firsts, pushes
+                pushed_by.append(float("nan"))
+    return rows, answers, firsts, pushed_by
 
 
 def gaps(

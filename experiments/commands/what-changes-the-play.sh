@@ -23,6 +23,9 @@
 #     points, the term weighted DRILL_WEIGHT (`train --branch-aimed`).
 #   sooner. With drills alone (drills+sooner): each answer read at the next turn's first decision,
 #     whichever player's it is (`train --branch-either`).
+#   confirmed. With drills alone (drills+sooner+confirmed): an answer that looks ten points or more
+#     ahead played on again beside the first choice in CONFIRMED other worlds, dealt afresh, and
+#     pushed by its lead there (`train --branch-confirm`).
 #
 # PARTS and the rest are theme-champion.sh's own: the run, its measures at POINTS, its search at
 # LAST and what it would play at every decision of TAKEN's search, its runs in RUNS/ARM and what is
@@ -92,6 +95,7 @@ for change in ${ARM//+/ }; do
       NETWORK="$NETWORK --branch-most 4 --branch-points 30 --branch-weight ${DRILL_WEIGHT:-3}"
       ;;
     sooner) NETWORK="$NETWORK --branch-either" ;;
+    confirmed) NETWORK="$NETWORK --branch-confirm ${CONFIRMED:-3}" ;;
     *)
       echo "No arm is named $change" >&2
       exit 1

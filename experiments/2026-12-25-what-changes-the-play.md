@@ -260,6 +260,21 @@ Each written here, with what is expected of it, before it runs.
   search at 0.59 for 0.53, for a fifth fewer decisions. Made only where `drills` pays. *Expected:* a little
   faster, and 0.02 to 0.05 fewer large mistakes than `drills`, which one arm cannot tell apart; its early
   look should be the better one by some 0.1.
+- **`confirmed`, with `drills` only (`drills+sooner+confirmed`): a good look believed only where other
+  deals bear it out.** Added on 26 December before the search of `drills` was made. An answer that looks 10
+  points or more ahead of the first choice in the duel's own world is played on again beside it in three
+  others, what the seat cannot see dealt afresh in each, and pushed by its mean lead there alone, up or
+  down, three times as hard; one that looked behind is pushed by that look, a third as hard; one a little
+  ahead is left alone (`train --branch-confirm 3`). Reckoned on the answers played on below, the pushes of
+  a decision are together no larger than those of `drills`, but:
+  - the better answer at a truly large mistake is pushed up by 0.81 on average for 0.27, every other
+    answer by as little as now (−0.09);
+  - what is pushed up is truly 6.7 points better than the first choice, for 1.2 worse;
+  - it takes a quarter more plays, each a fifth shorter.
+  - *Expected:* if better evidence of each is what the large mistakes want, this is where it shows: 0.05
+    to 0.10 fewer of them than `drills`, and fewer right choices undone. One chance in three that it
+    pays. Made whatever `drills` comes to, as `drills` pays or not by pushes most of which are luck;
+    where neither pays, practice at this dose is not the way.
 
 ## Readings, fixed before any arm runs
 
@@ -421,9 +436,17 @@ answers lie apart (14.5 points for 12.4). So where it says an answer is far bett
 than not, and the push up that follows teaches nothing on the whole; where it says far worse it is right.
 What `drills` can teach so is what to leave, not what to find. Four plays, each in another deal of what the
 seat cannot see, can tell: where their mean is 30 or more ahead the answer is ahead by 19.6 ± 1.8, by 20 to
-30 5.9 ± 0.7 (95,100 answers of the searches). Should `drills` pay, its next version plays an answer that
-looks 15 points or more ahead three times more, dealt afresh, and the first choice beside it, for some two
-fifths more plays.
+30 5.9 ± 0.7 (95,100 answers of the searches). So `confirmed` plays every answer that looks 10 points or more
+ahead in three more deals, and the first choice beside it.
+
+What a practice so made teaches, reckoned on those same answers (each scheme's looks from the plays, what an
+answer is truly worth from the search's other deals; a push is 1 at 30 points):
+
+| | plays a decision | what it pushes up is truly | mean push at a large mistake's better answer | at the others | the pushes' squares |
+| --- | --- | --- | --- | --- | --- |
+| `drills` | 4.0 | −1.2 | +0.27 | −0.09 | 0.41 |
+| `sooner` | 4.0, shorter | −1.4 | +0.25 | −0.10 | 0.35 |
+| `sooner+confirmed` | 5.0, shorter | +6.7 | +0.81 | −0.09 | 0.38 |
 
 ### The value it learns from is true
 
