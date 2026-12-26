@@ -22,8 +22,11 @@
 # report. tools/taught_by_champions.py report, into OUT/report.txt and OUT/report.json.
 #
 # The measures and the searches of the first network and of the champions are those made before
-# (CHAMPIONS_OUT/LIST/{taken,CHAMPION}/16000), copied into OUT. Asked to stop (STOP_FILE, a queue's
-# pause), it stops at the end of an update and goes on from there when started again.
+# (CHAMPIONS_OUT/LIST/{taken,CHAMPION}/16000), copied into OUT. A search's duels play again only with
+# the library they were played with: where the one those were made with is no longer the checkout's,
+# SEARCH_LIBRARY names it, and the student is searched and asked with it too. Asked to stop
+# (STOP_FILE, a queue's pause), it stops at the end of an update and goes on from there when started
+# again.
 #
 #   bash experiments/commands/taught-by-champions.sh
 set -euo pipefail
@@ -56,10 +59,19 @@ MEASURE_THREADS=${MEASURE_THREADS:-8}
 SLOTS=${SLOTS:-28}
 # A trial's: what makes a search a small one, as "--games 2 --most 3".
 SEARCH_TRIAL=${SEARCH_TRIAL:-}
+SEARCH_LIBRARY=${SEARCH_LIBRARY:-}
 STOP_FILE=${STOP_FILE:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
+searching=("${python[@]}")
+if [ -n "$SEARCH_LIBRARY" ]; then
+  if [ ! -f "$SEARCH_LIBRARY" ]; then
+    echo "Missing $SEARCH_LIBRARY" >&2
+    exit 1
+  fi
+  searching=(env YGO_ENV_LIBRARY="$(realpath "$SEARCH_LIBRARY")" "${python[@]}")
+fi
 here=$(dirname "${BASH_SOURCE[0]}")
 for part in $PARTS; do
   case $part in
@@ -185,7 +197,7 @@ if [[ " $PARTS " == *" search "* ]]; then
     mkdir -p "$(dirname "$at")"
     echo "$(date +%H:%M) searching $list, played by the student at $SEARCHED"
     # shellcheck disable=SC2086 # a trial's options, one word each
-    if ! "${python[@]}" tools/network_search.py play "$at.json.part" --checkpoint "$student" \
+    if ! "${searching[@]}" tools/network_search.py play "$at.json.part" --checkpoint "$student" \
       --opponent "$THIRD" --suite "$OUT/$list/suite.json" --seed "$SUITE_SEED" --screen \
       --threads "$THREADS" --device "$DEVICE" --records "$at.records.jsonl" \
       $SEARCH_TRIAL > "$at.log" 2>&1 < /dev/null; then
@@ -203,7 +215,7 @@ if [[ " $PARTS " == *" ask "* ]] && ! asked; then
   for list in $TAUGHT; do
     at=$OUT/$list/taken
     [ ! -f "$at/asked.json" ] || continue
-    "${python[@]}" tools/every_answer.py mistakes "$at/search.json" "student=$student" \
+    "${searching[@]}" tools/every_answer.py mistakes "$at/search.json" "student=$student" \
       "champion=${champions[$list]}" --start "$start" --to "$at/asked.json.part" \
       --device "$DEVICE" > "$at/asked.log" 2>&1 < /dev/null \
       || { tail -n 20 "$at/asked.log" >&2 && exit 1; }

@@ -5,7 +5,7 @@
 **Agreed:** 2026-12-25, among the tests of what makes the network play better
 ([2026-12-25](2026-12-25-what-changes-the-play.md)).
 
-**Last updated:** 2026-12-25 (designed, its readings fixed)
+**Last updated:** 2026-12-26 (designed, its readings fixed; the library of its searches)
 
 Gen 3 may be made of champions taught to one larger network (`docs/gen-3-candidates.md`, 31). That their
 wins survive it is known: gen 2's students kept 0.8 to 0.9 of their teachers' gains
@@ -37,7 +37,9 @@ wins survive it is known: gen 2's students kept 0.8 to 0.9 of their teachers' ga
 - **Measured** at 32, 128 and 512 updates on each champion's own suite, the recipe's network at 32,000
   updates in the other seat.
 - **Searched** at 512 with each list, a game against each of the 613 lists, on the deals of the searches of
-  the first network and of the champions.
+  the first network and of the champions, and with the library those were made with, the policies' pin of
+  then (`SEARCH_LIBRARY`): their duels play again only with it, and what the pin has changed since would
+  lie between the student and them.
 - **Asked,** with the champion, what it would play at every decision of the first network's searches.
 
 Launcher: `experiments/commands/taught-by-champions.sh`; read by `tools/taught_by_champions.py report`.
