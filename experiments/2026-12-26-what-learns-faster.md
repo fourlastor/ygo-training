@@ -1,0 +1,114 @@
+# What learns faster? One change at a time, an hour from nothing
+
+**Status:** FUTURE (its first runs begin on 2026-12-26)
+
+**Proposed:** 2026-12-26, beside [the series of one change at a time to a
+champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
+all kinds alike, so whatever makes a network learn faster makes it play better for the same hours, and a
+champion is a slow place to find it.
+
+## What is known
+
+- **A run from nothing tells more an hour.** A champion begun from the every-list network gains one or two
+  points with each doubling of its duels, and two runs of one recipe lie half a point apart: a change that
+  learns 1.3 times as fast would show as half a point after two and a half hours. From nothing a doubling
+  is worth seven points at the start: 31.2% of the games against batch seven on the tournament lists after
+  500 updates, 38.3% after 1,000, 45.0% after 2,000 (the entropy arm of
+  [2026-12-12](2026-12-12-sureness-dials-from-nothing.md)). The same change shows as two and a half points
+  after an hour.
+- **How far alike runs lie apart, and what an early lead is worth.** The runs from nothing made so far,
+  each less the entropy arm at the same updates on the same deals, in points (the deals' error is 0.5):
+
+  | Run | 500 | 1,000 | 2,000 | 4,000 | 8,000 | 16,000 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | `taken` (rows of its own a card, levels, kinds, the kept view) | +0.8 | −0.3 | +0.2 | −0.8 | +0.9 | +0.2 |
+  | `rows` | +0.4 | −0.7 | +1.5 | −0.4 | −0.1 | +0.4 |
+  | `answers` | +0.4 | −0.3 | +0.7 | −0.2 | | |
+  | `kept` | −0.2 | +0.1 | +1.9 | −0.6 | | |
+  | `adamw` | +1.0 | +0.1 | −0.4 | −0.9 | | |
+  | `attention` | +0.9 | +0.7 | +0.6 | −0.9 | +1.1 | +1.0 |
+  | `taken-sighted` | +1.9 | +1.1 | +1.0 | −0.4 | +1.0 | +1.3 |
+  | both dials, seed 2016 | −0.2 | −0.4 | +2.1 | +0.1 | +0.3 | +0.1 |
+  | both dials, seed 2012 | −1.8 | +0.4 | +1.4 | +0.2 | | |
+  | the entropy bonus first, then both | −0.7 | 0.0 | +1.5 | −0.2 | +1.0 | |
+  | the entropy bonus at 0.01, seed 2016 | −1.9 | −1.7 | −1.2 | −2.9 | −2.0 | −1.1 |
+  | the entropy bonus at 0.01, seed 2012 | −2.5 | −1.7 | −1.9 | −2.5 | | |
+  | the threshold on the scores alone (`ach`) | −3.1 | −2.9 | −0.4 | −0.8 | +0.1 | −1.1 |
+  | passes taken out of chain windows (`pass-lever`) | −0.3 | −0.4 | −2.0 | −3.1 | | |
+  | the belief head's push (`belief`) | −7.6 | −5.8 | −4.9 | −7.1 | −8.3 | −6.3 |
+
+  The ten whose changes came to little lie 0.4 points about their mean at 1,000 updates and at 4,000, 0.9
+  at 500 and at 2,000 (0.7 all together, the deals' share of it included). What was far behind at the end
+  was behind after an hour, but for `pass-lever`, whose harm came later; `ach` was behind after an hour and
+  nearly caught up. None was far ahead, early or late. Of small differences the early ones say little of
+  the later (from 1,000 to 4,000 updates r is 0.44 without `belief`): what an hour can find is a large one.
+
+- **How a network from nothing is stepped was never tried from nothing.** The rate (1e-4), the minibatch
+  (512 decisions), one pass over each update's duels and Adam itself are gen 1's and gen 2's, chosen on
+  networks already trained; the arms above changed the bonus, the network and its input.
+- **Adam's steps lie along few directions.** In the X-Sabers champion of
+  [2026-12-24](2026-12-24-theme-champion.md) after its 4,000 updates, the step Adam would take in each
+  matrix of its layers has half to three quarters of its squares in ten directions of 192, a quarter in the
+  largest alone (`state.0` 24 and 55%, `state.2` 30 and 72%, `value.0` 27 and 68%, `score.0` 19 and 58%,
+  `action.0` 11 and 49%, the LSTM's 18 and 49%, 7 and 35%). What most decisions ask for has those; what few
+  ask for has the rest.
+- **Muon steps as far along every direction.** It takes the momentum of a matrix's gradients and brings its
+  singular values near one (https://kellerjordan.github.io/posts/muon/). Beside Adam it learns the rare
+  classes of a heavy tail better and the common ones as well (https://arxiv.org/abs/2509.26030), and
+  language models need about half the computing with it, at steps whose numbers have a root mean square of
+  0.2 of the rate (https://arxiv.org/abs/2502.16982); Adam's own in the champion above come to 0.18 to
+  0.23. In self-play by PPO, PufferLib reports little difference at first and a large one once its settings
+  were swept (https://puffer.ai/blog.html). A network trained by Adam takes a change to Muon less well than
+  one trained by it throughout (https://arxiv.org/abs/2605.10468): from nothing is where to try it first.
+
+## Protocol
+
+Gen 3's recipe from nothing (`taken` of `experiments/commands/from-nothing-arms.sh`: seed 2016, a ring of
+four, 520 duels an update on the tournament lists of 2010-11), made again from the same first network with
+one change, for 1,000 updates: 0.52 million duels, about an hour. Its checkpoints after 500 and 1,000 play
+batch seven on the tournament lists at their first choice, every list against eight others, 9,808 games, on
+the deals `taken` was measured on. `experiments/commands/from-nothing-changes.sh` makes them, its changes
+those of the champions' series (`experiments/commands/changes.sh`), and `tools/learns_faster_report.py`
+reads them.
+
+The recipe itself is made once more so (`recipe`), at the revisions the changes are made at: `taken` is
+older than the pilots', the scripts' and the pool's last changes. A change is read beside the mean of the
+two.
+
+**How many times as fast.** The recipe's shares at its points make a curve over the logarithm of the
+updates; the updates at which it reaches the change's share, over the change's own, is how many times as
+fast the change learns a duel. That times the ratio of their updates an hour, on one machine, is how many
+times as fast it learns an hour: seven points a doubling, so 1.2 times is 1.8 points.
+
+### Its readings, fixed before the first runs
+
+At 1,000 updates, less the recipe's mean there, the time its updates take counted in (1.25 times the pace
+is worth 2.2 points):
+
+- **ahead**, 2.0 points or more: it goes on to 4,000 updates here, and is taken into the recipe where it is
+  still 1.2 times as fast an hour there, beside `taken`; a champion is made with it;
+- **level**, less than 1.0 either way: not taken;
+- **perhaps**, between the two: it goes on to 2,000 and is read there by the same marks;
+- **behind**, 2.0 or more under: dropped. As `ach` showed, that says nothing of a long run.
+
+Two runs read so lie 0.8 apart by chance, so a change that does nothing reads as ahead one time in a
+hundred. What is ahead is then put together, and the whole read by the same marks before a long run is made
+of it: 16,000 updates beside `taken`'s 62.6%.
+
+### The changes, and what is expected of each
+
+- **`muon`** and **`muon-0.8`** (`train --optimizer muon --muon-size 0.8`): the matrices of the layers
+  stepped by Muon (17 weights, 0.89 million numbers), the tables, the biases and the layers that give one
+  number by Adam as before. At 0.2 of the rate its steps are as large as Adam's, and the largest direction
+  moves some seven times less far; at 0.8 it moves half as far as Adam's and all the others farther. One
+  chance in three that one of the two is ahead.
+- **`twice`**: two passes over each update's duels. One chance in three to be ahead by the duel, one in
+  eight by the hour, as its pass takes twice as long.
+- **`fast`**: a rate of 3e-4. One chance in four.
+- **`rare`**: an answer's push counted one over the chance it was drawn at, ten times at most. One chance
+  in five.
+- **`margin`**: three tenths of the reward is the cards left over at the duel's end. A nearer signal while
+  the duels are won by chance: one chance in three to be ahead here, and less that it lasts.
+
+`twice`, `fast`, `rare` and `margin` are also arms of the champions' series, each two and a half hours
+there; read here first, only what is not behind is made there.

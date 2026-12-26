@@ -17,6 +17,7 @@ from .config import (
     IN_FLIGHT_UPDATES,
     LEAVE_OUT,
     MEMBER_VALUES,
+    OPTIMIZERS,
     OVERLAPS,
     PPO_VALUE_TARGETS,
     ROLLOUT_ESTIMATES,
@@ -372,6 +373,25 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         type=float,
         default=1.0,
         help="the cards' identity tables learn at this many times the learning rate",
+    )
+    parser.add_argument(
+        "--optimizer",
+        choices=OPTIMIZERS,
+        default="adam",
+        help=(
+            "what steps the network's weights: Adam, or muon, by which each matrix of its layers "
+            "moves as far along the directions few decisions ask for as along the common ones, by "
+            "steps of the size Adam's have; its tables and biases stay Adam's (default: adam)"
+        ),
+    )
+    parser.add_argument(
+        "--muon-size",
+        type=float,
+        default=0.2,
+        help=(
+            "with --optimizer muon, how large its step of a matrix is, the root mean square of "
+            "the step's numbers in the learning rate (default: 0.2, about Adam's own)"
+        ),
     )
     parser.add_argument(
         "--weight-decay",

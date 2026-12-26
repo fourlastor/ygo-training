@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# The changes to how a network is trained that are tried one at a time, the same for a champion
+# (experiments/commands/what-changes-the-play.sh) and from nothing
+# (experiments/commands/from-nothing-changes.sh). Sourced, with NETWORK the options of `train` it
+# starts from and RATE the learning rate:
+#
+#   changed NAME   adds NAME to NETWORK or to RATE; returns 1 where it is none of these:
+#
+#     calm      Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers
+#               drawn at a temperature of 0.5 for 1, and its past selves at their first choice.
+#     tempered  calm's temperature and past selves alone, the entropy bonus as it was.
+#     fast      A learning rate of 3e-4 for 1e-4.
+#     twice     Two passes over each update's duels for one.
+#     margin    A share of MARGIN of the reward is not the duel's result but how many more cards
+#               than the other player a seat has left at its end (`train --margin-weight`).
+#     rare      An answer's push counted one over the chance it was drawn at, RARE times at most
+#               (`train --rare-weight`).
+#     thinned   No change in what is learned, but in what is trained on: of the transactions whose
+#               answers were drawn at a chance of SURE or over, one in ONE_IN, counted for all of
+#               them (`train --thin-sure`), at the square root of two times the rate for half as
+#               many of the optimizer's steps.
+#     muon      Its layers' matrices stepped by Muon, as far along the directions few decisions ask
+#               for as along the common ones, and the rest by Adam (`train --optimizer muon`): steps
+#               of the size Adam's have, or muon-SIZE's, a multiple of the rate (Adam's: 0.2).
+#
+#   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
+#                  left. Where an update takes a part of them, each of as many decisions that say
+#                  something as all of theirs, Adam moves as far a duel, by what it learns and by
+#                  chance, at the square root of that times the rate.
+#
+# Of a setting named twice the last is the one taken.
+
+fewer_steps=1
+
+changed() {
+  case $1 in
+    calm)
+      NETWORK="$NETWORK --entropy-coefficient 0.004 --rollout-temperature 0.5"
+      NETWORK="$NETWORK --past-self-temperature 0"
+      ;;
+    tempered) NETWORK="$NETWORK --rollout-temperature 0.5 --past-self-temperature 0" ;;
+    fast) RATE=3e-4 ;;
+    twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
+    margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
+    rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;
+    thinned)
+      NETWORK="$NETWORK --thin-sure ${SURE:-0.95} ${ONE_IN:-8}"
+      fewer_steps=2
+      ;;
+    muon) NETWORK="$NETWORK --optimizer muon" ;;
+    muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;
+    *) return 1 ;;
+  esac
+}
+
+settle_rate() {
+  [ "$fewer_steps" = 1 ] ||
+    RATE=$(LC_ALL=C awk -v rate="$RATE" -v fewer="$fewer_steps" 'BEGIN { printf "%.3g", rate * sqrt(fewer) }')
+}

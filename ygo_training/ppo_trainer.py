@@ -44,6 +44,7 @@ from .environment import Environment, listed, pool
 from .frozen_play import FrozenPlay
 from .graphs import Graphs
 from .model import PolicyValueNet
+from .muon import Muon, matrices
 from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
 from .orchestration import Coordinator, evaluation_assignments
 from .past_selves import PastSelves
@@ -130,12 +131,15 @@ def parameter_groups(
 def optimizer_of(model: torch.nn.Module, config: TrainerConfig) -> torch.optim.Optimizer:
     """The learner's optimizer: Adam, or with a decay (`TrainerConfig.
     weight_decay`) AdamW, its decay on the weights `parameter_groups` sets
-    apart for it."""
+    apart for it, or Muon for the layers' matrices and Adam for the rest
+    (`TrainerConfig.optimizer`)."""
     groups = parameter_groups(
         model, config.learning_rate, config.identity_learning_rate_scale, config.weight_decay
     )
     if config.weight_decay > 0.0:
         return torch.optim.AdamW(groups, lr=config.learning_rate, weight_decay=config.weight_decay)
+    if config.optimizer == "muon":
+        return Muon(groups, matrices(model), config.muon_size, lr=config.learning_rate)
     return torch.optim.Adam(groups, lr=config.learning_rate)
 
 

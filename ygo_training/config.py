@@ -35,6 +35,8 @@ CARD_ROWS = ("halves", "cards")
 # (`TrainerConfig.effect_index`).
 MEMBER_VALUES = ("whole", "levels")
 EFFECT_INDEXES = ("number", "kinds")
+# What steps the network's weights (`TrainerConfig.optimizer`).
+OPTIMIZERS = ("adam", "muon")
 # What a network's seat is shown of a duel (`TrainerConfig.seat_view`).
 SEAT_VIEWS = ("shown", "kept", "full")
 # What an update of PPO trains with at each decision of its games
@@ -163,6 +165,12 @@ class TrainerConfig:
     # `learning_rate` times it, whatever its gradient; the biases are not.
     # At 0, Adam as every run before it.
     weight_decay: float = 0.0
+    # What steps the network's weights (`OPTIMIZERS`): Adam, or with "muon" Muon the matrices of
+    # its layers and Adam the rest (`ygo_training/muon.py`).
+    optimizer: str = "adam"
+    # How large Muon's step of a matrix is, the root mean square of its numbers in the learning
+    # rate: Adam's own steps come to about 0.2 of it.
+    muon_size: float = 0.2
     # The norm every step's gradient of the network is clipped to (docs/gen-
     # 3-candidates.md, 16); at 0, none is, the norm still read.
     max_grad_norm: float = 1.0
@@ -821,6 +829,14 @@ class TrainerConfig:
             )
         if not (math.isfinite(self.weight_decay) and self.weight_decay >= 0.0):
             raise ValueError("weight_decay is 0 or more")
+        if self.optimizer not in OPTIMIZERS:
+            raise ValueError(f"optimizer is one of {', '.join(OPTIMIZERS)}, not {self.optimizer!r}")
+        if self.weight_decay and self.optimizer != "adam":
+            raise ValueError("weight_decay is AdamW's: Muon has none")
+        if not (math.isfinite(self.muon_size) and self.muon_size > 0.0):
+            raise ValueError("muon_size is more than 0")
+        if self.muon_size != 0.2 and self.optimizer != "muon":
+            raise ValueError("muon_size is the size of Muon's steps: Adam sizes its own")
         if not (math.isfinite(self.max_grad_norm) and self.max_grad_norm >= 0.0):
             raise ValueError("max_grad_norm is 0, for none, or more")
         if any(part not in LEAVE_OUT for part in self.leave_out) or len(set(self.leave_out)) != len(

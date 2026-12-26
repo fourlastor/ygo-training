@@ -5,27 +5,15 @@
 # and to the same updates, with one change, and read beside it on the same deals. Run from the
 # repository root, an arm a job of the queue.
 #
-# ARM names the change, or several joined by a plus (calm+margin), each made:
-#   calm. Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers drawn
-#     at a temperature of 0.5 for 1, and its past selves at their first choice.
-#   tempered. calm's temperature and past selves alone, the entropy bonus left at 0.03.
-#   fast. A learning rate of 3e-4 for 1e-4.
-#   twice. Two passes over each update's duels for one.
+# ARM names the change, or several joined by a plus (calm+margin), each made: one of
+# experiments/commands/changes.sh (calm, tempered, fast, twice, margin, rare, thinned, muon), or
 #   full. Shown all a player can tell of the duel (`train --seat-view full`), begun from the same
 #     network made to read it (tools/widen_checkpoint.py).
-#   margin. A share of MARGIN of the reward is not the duel's result but how many more cards than
-#     the other player a seat has left at its end (`train --margin-weight`).
 #   released. The last 1,000 of margin's made again, from its 3,000, by the result alone.
 #   settled. The plain champion's last 1,000 made again, from its 3,000 (its run in PLAIN_RUNS), the
 #     entropy bonus lowered over them from 0.03 to SETTLED (`train --entropy-decay`).
 #   held. The network it began from in the other seat of every duel, held as it is, at its first
 #     choice: the champion's own seat alone is learned from (from-nothing.sh's HELD).
-#   rare. An answer's push counted one over the chance it was drawn at, RARE times at most
-#     (`train --rare-weight`).
-#   thinned. No change in what is learned, but in what is trained on: of the transactions whose
-#     answers were drawn at a chance of SURE or over, one in ONE_IN, counted for all of them
-#     (`train --thin-sure`): it tells what the time saved costs. At the square root of two times
-#     the rate, for half as many of the optimizer's steps.
 #   longer. No change: the plain champion gone on for as many updates again, from its last (its run
 #     in PLAIN_RUNS), measured at half of them and at their end.
 #   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
@@ -58,24 +46,12 @@ here=$(dirname "${BASH_SOURCE[0]}")
 NETWORK="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
 NETWORK="$NETWORK --entropy-coefficient 0.03"
 RATE=${RATE:-1e-4}
-fewer_steps=1
 START_AT=${START_AT:-}
+# shellcheck source=experiments/commands/changes.sh
+source "$here/changes.sh"
 for change in ${ARM//+/ }; do
+  ! changed "$change" || continue
   case $change in
-    # The last of a setting named twice is the one taken.
-    calm)
-      NETWORK="$NETWORK --entropy-coefficient 0.004 --rollout-temperature 0.5"
-      NETWORK="$NETWORK --past-self-temperature 0"
-      ;;
-    tempered) NETWORK="$NETWORK --rollout-temperature 0.5 --past-self-temperature 0" ;;
-    fast) RATE=3e-4 ;;
-    twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
-    margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
-    rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;
-    thinned)
-      NETWORK="$NETWORK --thin-sure ${SURE:-0.95} ${ONE_IN:-8}"
-      fewer_steps=2
-      ;;
     full)
       NETWORK=${NETWORK/--seat-view kept/--seat-view full}
       START_AT=$RUNS/start.pt
@@ -122,11 +98,7 @@ for change in ${ARM//+/ }; do
       ;;
   esac
 done
-# Where an update takes a part of the optimizer's steps, each of as many decisions that say
-# something as all of theirs, Adam moves as far a duel, by what it learns and by chance, at the
-# square root of that times the rate.
-[ "$fewer_steps" = 1 ] ||
-  RATE=$(LC_ALL=C awk -v rate="$RATE" -v fewer="$fewer_steps" 'BEGIN { printf "%.3g", rate * sqrt(fewer) }')
+settle_rate
 
 for theme in $THEMES; do
   name=${theme%%=*}

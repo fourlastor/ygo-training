@@ -11,16 +11,22 @@ import torch
 
 from ygo_training.__main__ import _resume_path
 from ygo_training.config import TrainerConfig
+from ygo_training.muon import Muon
 from ygo_training.ring import CARDS, Ring, RingStopped
 
 RUNS = 3
 PASSES = 3
-# The optimizers a ring hands on: Adam, and AdamW, whose decay keeps no state
-# of its own (`ygo_training.ppo_trainer.optimizer_of`).
+# The optimizers a ring hands on: Adam, AdamW, whose decay keeps no state of
+# its own, and Muon, whose state is Adam's (`ygo_training.ppo_trainer.optimizer_of`).
 OPTIMIZERS = {
     "adam": lambda weights: torch.optim.Adam(weights, lr=0.1),
     "adamw": lambda weights: torch.optim.AdamW(weights, lr=0.1, weight_decay=0.5),
+    "muon": lambda weights: _muon(list(weights)),
 }
+
+
+def _muon(weights: list[torch.nn.Parameter]) -> Muon:
+    return Muon(weights, {weight: 1 for weight in weights if weight.ndim == 2}, lr=0.1)
 
 
 class Net(torch.nn.Module):

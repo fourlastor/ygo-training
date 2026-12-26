@@ -2652,6 +2652,15 @@ since the first training; at 0 none is, its norm read all the same, which
 the update's `gradient_norm` reports (docs/gen-3-candidates.md, 16). The
 run's description keeps either where it is not the default.
 
+`train --optimizer muon` steps the matrices of the network's layers by Muon
+and the rest, its tables, its biases and the layers that give one number, by
+Adam as before (`ygo_training/muon.py`; docs/gen-3-candidates.md, 37). A
+matrix's step goes as far along each of its directions, where Adam's lies
+along a few, and its numbers have a root mean square of `--muon-size` in the
+learning rate, 0.2 unless said, about what Adam's have. Its state is Adam's,
+by its names: a run of Adam goes on with Muon, one of Muon with Adam, and a
+ring hands both on.
+
 `train --board-representation attended-mean` reads the cards of the seat's
 view once each has read the others (`model.AttendedCards`;
 docs/gen-3-candidates.md, 1): each card brought to 96 numbers, two layers of
@@ -3569,6 +3578,23 @@ each, up to ten, and the rest is the result.
 
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
+
+### One change at a time from nothing, an hour each
+
+```sh
+CHANGES="muon muon-0.8 recipe" bash experiments/commands/from-nothing-changes.sh
+uv run python tools/learns_faster_report.py
+```
+
+makes gen 3's recipe from nothing again with one change, for its first 1,000 updates, measures it at 500
+and 1,000 against batch seven on the tournament lists, and reads it beside the recipe's own runs on the same
+deals ([the record](../experiments/2026-12-26-what-learns-faster.md)). `CHANGES` names the runs, one after
+another, each a change of `experiments/commands/changes.sh`, which the champions' arms share, or several
+joined by a plus; `recipe` is none. The report says how many times as fast as the recipe a change learns, by
+the duel and by the hour; the hour's needs a run of the recipe on the same machine (`--pace`). To go on with
+what is ahead: `LAST=4000 POINTS="500 1000 2000 4000"`.
+
+### Taught by champions
 
 ```sh
 bash experiments/commands/taught-by-champions.sh

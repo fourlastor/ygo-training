@@ -1,0 +1,177 @@
+"""What makes a network learn faster? Each change to gen 3's recipe from nothing, read beside the
+recipe itself (experiments/2026-12-26-what-learns-faster.md;
+experiments/commands/from-nothing-changes.sh).
+
+    uv run python tools/learns_faster_report.py [CHANGE ...] [--output REPORT.json]
+
+For each change made (a folder of CHANGES) and each point both were measured at, its share of the
+games against batch seven on the tournament lists, and that less the recipe's, each pairing on the
+same deals, with its standard error. The recipe is `taken` of the runs from nothing and, where it is
+made at that point, its second run among the changes (`recipe`): each pairing's mean of the two.
+
+Then how much faster it learns. `taken`'s shares at 500, 1,000, 2,000 updates and on make a curve,
+a straight line between two points over the logarithm of the updates (and gone on with before the
+first and after the last), moved to pass through the recipe's mean at the point read. The updates at
+which it reaches the change's share, over the change's own, is how many times as fast the change
+learns **a duel**; between what bounds, by the error of two runs of one recipe (`APART`, of the runs
+from nothing made by 2026-12-26) by the curve's slope there. That times how many times as fast its
+updates come is how many times as fast it learns **an hour**: beside the recipe's second run, or
+`--pace`, a run of the recipe on the machine the change was made on. An update's time is the median
+of a row's wall seconds from its `SETTLED`th row to its last: a run's first rows ready its kernels,
+and a machine's other work slows some.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import math
+import statistics
+import sys
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from from_nothing_report import Pairings, difference, pairings, rate
+
+CHANGES = ROOT / "analysis/gen-3/what-learns-faster"
+CHANGES_RUNS = ROOT / "runs/gen-3/what-learns-faster"
+RECIPE = ROOT / "analysis/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016"
+RECIPE_RUN = ROOT / "runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016"
+READING = "lists.json"
+SETTLED = 20
+# How far one run's share lies from its recipe's by chance, its deals and all else.
+APART = 0.007
+AGAIN = "recipe"
+
+Curve = list[tuple[int, float]]
+
+
+def curve(out: Path) -> Curve:
+    """The share of the games at every point measured in ``out``, by its updates."""
+    points = sorted(int(at.name) for at in out.glob("*") if at.name.isdigit())
+    found = [(point, pairings(out / str(point) / READING)) for point in points]
+    return [(point, rate(played)["rate"]) for point, played in found if played]
+
+
+def reached(shares: Curve, share: float) -> tuple[float, float]:
+    """The updates at which the curve reaches ``share``, and its slope there, by a doubling."""
+    if len(shares) < 2:
+        raise ValueError("a curve has two points at least")
+    pieces = list(itertools.pairwise(shares))
+    piece = next((piece for piece in pieces if share <= piece[1][1]), pieces[-1])
+    (first, low), (last, high) = piece
+    slope = (high - low) / math.log2(last / first)
+    if slope <= 0.0:
+        raise ValueError(f"the curve does not rise between {first} and {last} updates")
+    return first * 2.0 ** ((share - low) / slope), slope
+
+
+def together(runs: list[Pairings]) -> Pairings:
+    """The mean of several runs' shares, over the pairings all of them played."""
+    all_played = set(runs[0]).intersection(*runs[1:])
+    return {
+        key: (statistics.mean(played[key][0] for played in runs), runs[0][key][1])
+        for key in sorted(all_played)
+    }
+
+
+def pace(run: Path) -> float | None:
+    """The updates an hour a ring's learner makes, by its last run's metrics; none without them."""
+    path = run / "r3/metrics.jsonl"
+    if not path.is_file():
+        return None
+    seconds = []
+    with path.open(encoding="utf8") as rows:
+        for row in rows:
+            told = json.loads(row)
+            if "wall_seconds" in told:
+                seconds.append(float(told["wall_seconds"]))
+    settled = seconds[SETTLED:]
+    # A row is four of the learner's updates, one of each of its runs.
+    return 4 * 3600.0 / statistics.median(settled) if settled else None
+
+
+def read(change: Path, run: Path, recipes: list[Path], paced: Path) -> dict[str, Any]:
+    """What one change came to, point by point, beside the recipe's runs, the first of which gives
+    the curve; ``paced`` tells how fast the recipe's updates come."""
+    shares = curve(recipes[0])
+    ours, theirs = pace(run), pace(paced)
+    quicker = ours / theirs if ours and theirs else None
+    told: dict[str, Any] = {"updates an hour": ours, "the recipe's": theirs, "points": {}}
+    for point, share in curve(change):
+        found = [pairings(recipe / str(point) / READING) for recipe in recipes]
+        made = [played for played in found if played]
+        mine = pairings(change / str(point) / READING)
+        if point not in dict(shares) or not mine:
+            continue
+        played = together(made)
+        apart = difference(mine, played)
+        moved = rate(played)["rate"] - dict(shares)[point]
+        updates, slope = reached([(at, held + moved) for at, held in shares], share)
+        faster = updates / point
+        error = APART * math.sqrt(1.0 + 1.0 / len(made)) / slope
+        told["points"][point] = {
+            "share": share,
+            "recipe": rate(played)["rate"],
+            "its runs": len(made),
+            "less": apart["difference"],
+            "error": apart["error"],
+            "doubling": slope,
+            "a duel": faster,
+            "between": [faster * 2.0**-error, faster * 2.0**error],
+            "an hour": faster * quicker if quicker else None,
+        }
+    return told
+
+
+def line(point: int, told: dict[str, Any]) -> str:
+    hour = f", {told['an hour']:.2f} times an hour" if told["an hour"] else ""
+    low, high = told["between"]
+    return (
+        f"  {point:>6,} updates: {100 * told['share']:.1f}% won, the recipe {100 * told['recipe']:.1f}"
+        f" ({100 * told['less']:+.1f} ± {100 * told['error']:.1f}; a doubling is worth "
+        f"{100 * told['doubling']:.1f}): it learns {told['a duel']:.2f} times as fast a duel "
+        f"({low:.2f} to {high:.2f}){hour}"
+    )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("changes", nargs="*", help="the changes to read (default: all made)")
+    parser.add_argument("--changes-from", type=Path, default=CHANGES)
+    parser.add_argument("--runs-from", type=Path, default=CHANGES_RUNS)
+    parser.add_argument("--recipe", type=Path, default=RECIPE)
+    parser.add_argument("--recipe-run", type=Path, default=RECIPE_RUN)
+    parser.add_argument(
+        "--pace", type=Path, help="a run of the recipe on the machine the changes were made on"
+    )
+    parser.add_argument("--seed", type=int, default=2016)
+    parser.add_argument("--output", type=Path)
+    args = parser.parse_args()
+    seed = f"seed-{args.seed}"
+    made = args.changes or sorted(
+        at.name for at in args.changes_from.glob("*") if (at / seed).is_dir() and at.name != AGAIN
+    )
+    again = args.runs_from / AGAIN / seed
+    paced = args.pace or (again if pace(again) else args.recipe_run)
+    report = {}
+    for name in made:
+        recipes = [args.recipe]
+        if name != AGAIN:
+            recipes.append(args.changes_from / AGAIN / seed)
+        report[name] = told = read(
+            args.changes_from / name / seed, args.runs_from / name / seed, recipes, paced
+        )
+        hour = told["updates an hour"]
+        print(f"{name}{f': {hour:,.0f} updates an hour' if hour else ''}")
+        for point, points in told["points"].items():
+            print(line(point, points))
+    if args.output:
+        args.output.write_text(json.dumps(report, indent=1) + "\n", encoding="utf8")
+
+
+if __name__ == "__main__":
+    main()

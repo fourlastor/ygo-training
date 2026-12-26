@@ -48,7 +48,9 @@
 # its turn. Then at the points of the confirmed marks and at SAMPLED, the network drawing its
 # answers at SAMPLED_AT against the four marked opponents on the fixed deals, batch seven, the
 # student and the champions drawing theirs at it too, the pilots as they are
-# (OUT/POINT/sampled).
+# (OUT/POINT/sampled). With READINGS, those readings alone at each point, by their files' names
+# (batch-seven, pilots, student, champions, lists, unseen, unseen-student, before), and neither
+# the confirmations nor the drawn answers.
 #
 # exploit. Exploiters of the network, as of each generation before it
 # (tools/from_nothing_exploiters.py). Their pairings: EXPLOIT_COUNT ordered pairings of the
@@ -96,6 +98,7 @@ NETWORK=${NETWORK:-}
 # which would sit without them (experiments/commands/from-nothing-lever.sh).
 PLAY=${PLAY:-}
 read -ra play <<< "$PLAY"
+READINGS=${READINGS:-}
 OF=${OF:-4}
 # 80 million duels, gen 1's cost (2026-12-10), at the nearest learner's update a ring of four
 # makes.
@@ -408,6 +411,11 @@ against() {
   esac
 }
 
+# wanted NAME: whether the reading NAME is one of those to make.
+wanted() {
+  [ -z "$READINGS" ] || [[ " $READINGS " == *" $1 "* ]]
+}
+
 if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   if [ ! -f "$SUITES/pairings.json" ]; then
     read_on=()
@@ -428,9 +436,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     network=$(checkpoint "$point")
     at=$OUT/$point
     for opponent in batch-seven pilots student champions; do
-      against "$point" "" "$opponent"
+      ! wanted "$opponent" || against "$point" "" "$opponent"
     done
-    if have "$BATCH_SEVEN"; then
+    if wanted lists && have "$BATCH_SEVEN"; then
       played "$at/lists" "$SUITES/lists.json" "$SUITE_SEED" "$network" \
         --opponent-checkpoint "$BATCH_SEVEN" "${play[@]}"
     fi
@@ -445,14 +453,14 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
           held=$STUDENT
           name=unseen-student
         fi
-        if have "$held"; then
+        if wanted "$name" && have "$held"; then
           played "$at/$name" "$SUITES/unseen.json" "$SUITE_SEED" "$network" \
             --opponent-checkpoint "$held" "${play[@]}"
         fi
       done
       export YGO_EXTRA_DECKS=$LISTS
     fi
-    if [ -n "$before" ] && ((${#play[@]} == 0)); then
+    if [ -n "$before" ] && ((${#play[@]} == 0)) && wanted before; then
       played "$at/before" "$SUITES/pairings.json" "$SUITE_SEED" "$network" \
         --opponent-checkpoint "$(checkpoint "$before")"
     fi
@@ -463,7 +471,7 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   # not meet it, the next point that meets it in its turn, until none is left or none is new
   # (a measure that failed is not played again in the same part).
   waited=
-  while ! asked; do
+  while [ -z "$READINGS" ] && ! asked; do
     waiting=$(reported --to-confirm)
     if [ -z "$waiting" ] || [ "$waiting" = "$waited" ]; then
       break
@@ -477,7 +485,7 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   done
   # The drawn answers, at the points of the confirmed marks and at SAMPLED, those made.
   # shellcheck disable=SC2086
-  for point in $({ reported --marked; printf '%s\n' $SAMPLED; } | sort -nu); do
+  for point in $([ -n "$READINGS" ] || { reported --marked; printf '%s\n' $SAMPLED; } | sort -nu); do
     ((point <= reached)) || continue
     for opponent in batch-seven pilots student champions; do
       against "$point" sampled "$opponent"

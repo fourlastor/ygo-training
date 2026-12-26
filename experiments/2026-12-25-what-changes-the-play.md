@@ -7,7 +7,8 @@ makes the network play better, before gen 3 settles whether it trains champions 
 decks.
 
 **Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; an early look does
-not foretell a search; arms are screened at 2,000 updates by their strength)
+not foretell a search; arms are screened at 2,000 updates by their strength, those of how it learns read from
+nothing first)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -105,6 +106,10 @@ whose other answer is ten points or more better, and spend cards a person would 
   are 0.5 or more under it. `drills` and `longer` are made whole. So twice as many changes are tried in the
   same hours; a change worth two points at 4,000 passes some four times in five, one worth nothing one time
   in four.
+- **Read from nothing first,** from 26 December on: `fast`, `twice`, `rare`, `margin` and `muon`, changes
+  of how it learns that can be made without a network to begin from. An hour there tells what a day tells
+  here ([2026-12-26](2026-12-26-what-learns-faster.md)). What is behind there by its marks is not made
+  here.
 
 Launcher: `experiments/commands/what-changes-the-play.sh`; the first two readings and the early look are
 read by `tools/what_changes_the_play_report.py`.
@@ -198,6 +203,13 @@ Each written here, with what is expected of it, before it runs.
   - *Expected:* the better answers' odds at `taken`'s mistakes rise further than the plain champion's by
     1,000 updates already (reading 4's figure, here without a mark); 0.05 fewer large mistakes, as many
     cards for nothing, up to a point weaker. That it pays: one chance in eight.
+- **`muon`: its layers' matrices stepped by Muon.** Adam's steps in a champion lie along few directions,
+  what most decisions ask for; Muon's go as far along every one (`train --optimizer muon`, its steps as
+  large as Adam's). The exceptions are what the champions miss, and this is a lever on how much they count
+  that gives up nothing of the rest. Against it: the network a champion begins from was trained by Adam for
+  16,000 updates, and elsewhere such a network gains less by the change than one trained by Muon
+  throughout. *Expected:* 0.5 points or more ahead at 2,000 updates, one chance in four; fewer large
+  mistakes than its strength brings, one in eight.
 - **`held`: its start in the other seat, held as it is.** Gen 2's recipe
   ([2026-11-26](2026-11-26-champion-other-seat.md)): the network it began from sits in the other seat of
   every duel, at its first choice, and the champion's seat alone is learned from. In strength the two were

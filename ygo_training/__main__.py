@@ -307,6 +307,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         ),
         identity_learning_rate_scale=args.identity_learning_rate_scale,
         weight_decay=args.weight_decay,
+        optimizer=args.optimizer,
+        muon_size=args.muon_size,
         max_grad_norm=args.max_grad_norm,
         distill_reference=str(args.distill_reference) if args.distill_reference else None,
         distill_weight=args.distill_weight,
@@ -700,6 +702,9 @@ def train(args: argparse.Namespace) -> None:
     # run's before them (Adam, a norm of 1).
     if config.weight_decay:
         run_config["weight_decay"] = config.weight_decay
+    if config.optimizer != "adam":
+        run_config["optimizer"] = config.optimizer
+        run_config["muon_size"] = config.muon_size
     if config.max_grad_norm != 1.0:
         run_config["max_grad_norm"] = config.max_grad_norm
     if config.whole_card_tables:

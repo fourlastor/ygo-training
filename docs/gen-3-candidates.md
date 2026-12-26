@@ -1738,6 +1738,22 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - So it buys some 1.15 times, half of what the bare speed would say, and risks how it closes out
       or saves a duel. After 35, and only if the duels are then what the ring waits for.
 
+37. **Muon for the layers' matrices.** Proposed on 2026-12-26, its runs queued
+    ([its record](../experiments/2026-12-26-what-learns-faster.md)).
+    - Adam's step in a champion's layers lies along few directions: ten of 192 hold half to three
+      quarters of its squares. Muon steps as far along every one, so that what few decisions ask for
+      moves the weights as what most ask for does (`train --optimizer muon`).
+    - Elsewhere it learns rare classes better than Adam, and language models in about half the
+      computing. In self-play by PPO one report found it far ahead once its settings were swept.
+    - Tried from nothing first, for an hour at two sizes of its steps, beside the recipe.
+
+38. **How the network is stepped, swept from nothing.** Proposed on 2026-12-26, its first runs queued
+    ([its record](../experiments/2026-12-26-what-learns-faster.md)).
+    - The rate, the minibatch, one pass over each update's duels and Adam are gen 1's and gen 2's,
+      chosen on networks already trained; none was tried from nothing.
+    - There an hour tells two recipes apart by what 1.2 times the duels are worth, where a champion
+      takes a day to. One change at a time, those ahead put together, then a long run of the whole.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
