@@ -136,6 +136,9 @@ class TrainerConfig:
     # decision's scores then differ in their last digits from those of its
     # own batch.  0: every call as it is.
     inference_graphs: int | None = None
+    # The pool's threads run only where no other thread wants the processor
+    # (`pool._give_way`): the network's calls and passes go before the duels.
+    pool_yields: bool = False
     # The threads that build a pass's coming minibatches where the pool keeps the
     # decisions, each a whole one, while the card works on this one: the same
     # minibatches in the same order.  Some 40 microseconds a decision, one thread

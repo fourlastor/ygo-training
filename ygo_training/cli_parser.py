@@ -920,6 +920,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--pool-yields",
+        action="store_true",
+        help=(
+            "run the duels' threads only where no other thread wants the processor (Linux's "
+            "SCHED_IDLE): the network's calls and passes, other runs' among them, go before "
+            "the duels, which may then have more threads than the machine; the same duels"
+        ),
+    )
+    parser.add_argument(
         "--minibatch-builders",
         type=int,
         default=1,

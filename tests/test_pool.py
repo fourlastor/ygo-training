@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -248,6 +249,27 @@ def test_games_that_fail_where_they_stand_leave_the_next_a_pool_of_their_own(tra
         assert other._duel_pool is None
         played = other.evaluate_pool("blackwing", opponents, 4, seed=91)
         assert played == alone(environment, trainer.model, evaluation_assignments(opponents, 4, 91))
+
+
+@pytest.mark.skipif(not hasattr(os, "SCHED_IDLE"), reason="Linux alone has SCHED_IDLE")
+def test_the_duels_threads_that_give_way_play_the_same_duels(trainer):
+    """Theirs alone are given the scheduler's idle policy, and the games are those of a pool
+    whose threads are run as any other."""
+
+    def policies() -> dict[int, int]:
+        return {
+            int(name): os.sched_getscheduler(int(name)) for name in os.listdir("/proc/self/task")
+        }
+
+    asked = {"learner": "blackwing", "assignments": assignments(6), "limit": 4096}
+    before = policies()
+    with DuelPool(ROOT, threads=3, slots=2, yields=True) as pool:
+        idle = {thread for thread, policy in policies().items() if policy == os.SCHED_IDLE}
+        assert len(idle) == 3 and not idle & set(before)
+        yielding = evaluate_games(pool, trainer.model, "cpu", **asked)
+    with DuelPool(ROOT, threads=3, slots=2) as pool:
+        assert os.SCHED_IDLE not in policies().values()
+        assert evaluate_games(pool, trainer.model, "cpu", **asked) == yielding
 
 
 def test_a_round_is_the_decisions_of_the_duels_in_flight():

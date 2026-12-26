@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import ctypes
 import json
+import os
 import threading
 import time
 from collections import Counter, deque
@@ -94,6 +95,20 @@ class Round:
         return len(self.duel)
 
 
+def _threads() -> set[int]:
+    """This process's threads, by the numbers the system knows them by."""
+    return {int(name) for name in os.listdir("/proc/self/task")}
+
+
+def _give_way(others: set[int]) -> None:
+    """Has the threads started since OTHERS were counted run only where no thread of the
+    usual kind wants the processor (Linux's SCHED_IDLE): the network's calls, its passes
+    and the building of their minibatches go before the duels, a machine's other runs'
+    among them. Which duels are played, and how, does not change."""
+    for thread in _threads() - others:
+        os.sched_setscheduler(thread, os.SCHED_IDLE, os.sched_param(0))
+
+
 class DuelPool:
     """Duels spread over the library's threads and taken forward together."""
 
@@ -105,6 +120,7 @@ class DuelPool:
         slots: int,
         shared: bool = False,
         groups: int = 1,
+        yields: bool = False,
     ):
         """``shared``: the threads draw their duels from one queue, each
         taking the next as a slot of its own comes free, where a duel is
@@ -114,9 +130,13 @@ class DuelPool:
         groups, which :meth:`begin` and :meth:`finish` take forward one at a
         time, so that the engines of one run while the decisions of another
         are answered.  :meth:`step` takes all of them forward together, as
-        it does a pool of one group."""
+        it does a pool of one group.
+
+        ``yields``: the duels' threads run where no other thread wants the
+        processor (:func:`_give_way`)."""
         root = Path(root).resolve()
         self._lib = _load(str(library_path(root)))
+        others = _threads() if yields else set()
         self._handle = self._lib.ygo_pool_open(
             *card_paths(root),
             deck_folders(root),
@@ -127,6 +147,8 @@ class DuelPool:
         )
         if not self._handle:
             raise self._error("cannot open the pool")
+        if yields:
+            _give_way(others)
         self.capacity = int(threads) * int(slots)
         self.groups = int(groups)
         # What each duel in flight was submitted as, for a report of it if

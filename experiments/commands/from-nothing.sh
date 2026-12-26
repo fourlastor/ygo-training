@@ -115,6 +115,8 @@ THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 # The threads that build a pass's minibatches (`train --minibatch-builders`).
 BUILDERS=${BUILDERS:-3}
+# Options of `train` that change how fast it goes and nothing it learns (`--pool-yields`).
+MACHINE=${MACHINE:-}
 DUELS=${DUELS:-520}
 IN_FLIGHT=${IN_FLIGHT:-1040}
 MINIBATCH=${MINIBATCH:-512}
@@ -261,7 +263,8 @@ recipe=(
   --inference-graphs 0 --pool-groups 2 --minibatch-builders "$BUILDERS" --learning-rate "$RATE" "${others[@]}"
 )
 read -ra network <<< "$NETWORK"
-recipe+=("${network[@]}")
+read -ra machine <<< "$MACHINE"
+recipe+=("${network[@]}" "${machine[@]}")
 
 if [[ " $PARTS " == *" run "* ]] && ! asked; then
   # The run's own stop file: there once HOURS have passed, or once STOP_FILE is.

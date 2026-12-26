@@ -821,6 +821,7 @@ class PpoTrainer(Trainer):
                 slots=self.config.pool_slots,
                 shared=self.config.pool_shared,
                 groups=self.calls.groups,
+                yields=self.config.pool_yields,
             )
             self._duel_pool = Locked(duels) if self.config.overlap else duels
         return self._duel_pool  # type: ignore[return-value]

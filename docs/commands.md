@@ -1015,6 +1015,11 @@ made twice, each beside the same update as it was.
   the bit; `pool_minibatch_wait_seconds` tells how long the pass still
   waits for them. The runs from nothing and the champions' take three
   (`BUILDERS` of `experiments/commands/from-nothing.sh`).
+  `--pool-yields` runs the duels' threads only where no other thread wants
+  the processor (Linux's SCHED_IDLE), the same duels: in a ring one run
+  makes its pass while the others' duels want the same processors.
+  `experiments/commands/ring-pace.sh` goes on from one checkpoint under
+  several settings of a machine's threads and tells each one's pace.
 - **The same updates.** On the card the games, every figure, the model,
   the optimizer and the random state were those of the trainer as it was
   after each of the twelve updates of every change. On a processor two
