@@ -11,7 +11,8 @@ to the network however many already lie Set, less each time. In some 86,000 duel
 another game's computer player those who kept a trap in hand won no more often at any number, and less
 often where little lay Set. A sweep of two cards or more follows a turn in some 25 only. Nor is attacking
 into a full back row, which persons shy from and the network does not. What the network does misjudge is
-what Set cards are worth to who faces them: its value is too kind to each by nearly two points.
+what Set cards are worth to who faces them: its value is too kind to each by nearly two points. And a card
+it was shown in the other's hand is forgotten once any is Set, so it cannot play around one.
 
 ## What one more is worth to the network
 
@@ -166,6 +167,38 @@ to be what keeps the large mistakes ([2026-12-23](2026-12-23-can-the-network-tel
 change of training is made for this. It is to be asked again of a network shown all a player can tell,
 which sees when each card was Set.
 
+## Can it play around a card it was shown? Not once the card is Set
+
+In the one duel played by hand where holding back paid, the card was known: a Mirror Force searched for,
+then Set. The network's view cannot follow such a card. A card shown in the other player's hand is known
+there without its place once the hand is shuffled, as it is after a search. When a card then leaves the
+hand unseen, as one that is Set does, the view drops all it so knew there, for it may have been any of
+them. In 240 games of the network the champions begin from, against itself, no card Set opposite was known
+at any of the 7,705 decisions that had one.
+
+In as many games again 2.17 cards of a hand came to be known a game, both seats together, and 0.98 of them
+were later dropped without being seen to leave:
+
+| What was Set | the card dropped | where it was | a game |
+| --- | --- | --- | --- |
+| a Spell or Trap | a monster | still in the hand | 0.42 |
+| | a Spell or Trap | it was the card Set | 0.14 |
+| | a Spell or Trap | still in the hand | 0.10 |
+| a monster | a monster | still in the hand | 0.12 |
+| | a monster | it was the card Set | 0.05 |
+| | a Spell or Trap | still in the hand | 0.03 |
+| otherwise | | | 0.12 |
+
+- The first line and the sixth need not be lost, for the one kind of card is not Set where the other is.
+  Over 360 more games it had forgotten such a card at 4.9% of its decisions. With the card named again its
+  first choice is another at 1.2 ± 0.2% of those, one decision in ten games, and its value moves by 1.9
+  points in size, +0.2 ± 0.3 on the whole. So little is lost there.
+- The second line is the bait's case, one game in seven. Named to it, a Mirror Force among the cards Set
+  opposite takes 1.0 ± 0.2 points off its chance of attacking, 89.7%. It was never shown one in training,
+  so it had no occasion to learn what to do about it.
+- The view of all a player can tell (`--seat-view full`) drops them by the same rule. Both views are to be
+  put right with the next change of the input ([gen 3's list](../docs/gen-3-candidates.md), 4).
+
 ## Cards used for nothing, there
 
 By the rule of [2026-12-25](2026-12-25-what-changes-the-play.md), a card used at a chain window that leaves
@@ -181,8 +214,8 @@ compare: the cards and the windows differ.
 - What holding back costs is highest where little lies Set: the first trap or two should go down at once.
 - Persons hold their attack back before a full back row and the network does not. On the whole that costs
   it nothing either. It can pay where the card is known: in one of the duels played by hand a Mirror Force
-  had been searched for, and was baited with a weak monster. Whether the network sees such cases was not
-  asked.
+  had been searched for, and was baited with a weak monster. That play is closed to the network, whose view
+  forgets the card as it is Set. It is one game in seven, so not what holds its play back.
 - Its value hardly tells what the other player holds from what it has Set, though Set cards cost it more.
 - The recorded duels of persons can be read this way for other habits, with the same two cautions.
 
@@ -190,6 +223,6 @@ compare: the cards and the windows differ.
 
 The scripts and what they gathered are kept outside the repository:
 `analysis/gen-3/what-changes-the-play/backrow/` (`set_all.py`, `traps.py` for the searches, `kept.py` for
-the hands, `attacks.py`, `hold.py` and `hold_large.py` for the attacks, `met.py`, `reads.py` for the value)
-and, for the persons' duels, a folder beside the archive. No duel, name or list of theirs is in this
-repository.
+the hands, `attacks.py`, `hold.py` and `hold_large.py` for the attacks, `met.py`, `reads.py` for the
+value), `known/` beside it (`known.py`, `forgets.py`, `restored.py`) and, for the persons' duels, a folder
+beside the archive. No duel, name or list of theirs is in this repository.

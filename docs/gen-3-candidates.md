@@ -218,6 +218,14 @@ smaller effect needs runs of more seeds.
      Its side reading: where a kept identity is shown, the arm's first choice is another without
      it at 2.3% of the decisions, the entropy arm's network, never trained on one, at 2.9% where
      it is shown: at 4,000 updates the arm makes little of what it keeps yet.
+   - **Found on 2026-12-26: it still forgets once a card is Set.** A card searched for is known
+     in the hand without its place, and when any card then leaves the hand unseen the view drops
+     every one it so knew: 0.98 of the 2.17 a game that come to be known. A monster still in the
+     hand when a Spell or Trap is Set need not be dropped (0.42 a game), and a Spell or Trap may
+     be shown as in the hand or Set (0.14 a game are the card Set). Such a card named again
+     changes its first choice once in ten games, so it is no reason for a change of the input by
+     itself: to be put right with the next one, in the kept view and the full one alike
+     ([2026-12-26](../experiments/2026-12-26-setting-every-trap.md)).
 
 ## The champions
 
