@@ -227,10 +227,14 @@ falling at the end.
   16,000 updates, at 1.45 times the time ([2026-12-16](2026-12-16-attention-from-nothing.md)). Answers that
   read the field's cards by a single head led early from nothing for one deck, 58.4% and 53.7% head to
   head, less after twice the training, and not at all at fourteen decks
-  ([2026-11-09](2026-11-09-network-screen.md), [2026-11-12](2026-11-12-fourteen-tokens.md)). One chance in
-  four to be ahead, two that it is level; as what it is for, the answer that is right for one board and
-  wrong for its like, is learned late, its mark is `full`'s: unless it is behind it goes on to 4,000. Where
-  it is ahead there a champion is made with it.
+  ([2026-11-09](2026-11-09-network-screen.md), [2026-11-12](2026-11-12-fourteen-tokens.md)). And taught the
+  search's leads of 13,000 games from a trained network's own encoding of the cards, answers and cards
+  related to one another by attention told no more of them than a mean does, +1.8 ± 0.8, −0.3 ± 0.7 and
+  +0.7 ± 0.8 points of the pairs in one, two and four layers
+  ([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)): what more games would teach such a
+  network is what a run can say. One chance in five to be ahead, two in five that it is level; as what it
+  is for, the answer that is right for one board and wrong for its like, is learned late, its mark is
+  `full`'s: unless it is behind it goes on to 4,000. Where it is ahead there a champion is made with it.
 - **`rows`** (`train --identity-learning-rate-scale 10`): the cards' rows at ten times the rate. One chance
   in six, from what it gave gen 1.
 - **`full`** (`train --seat-view full`, checkpoint format 21; added on 26 December): shown from its first
