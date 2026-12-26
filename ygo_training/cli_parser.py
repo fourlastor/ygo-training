@@ -377,6 +377,18 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         default=GOLDEN_TRAINING_PROTOCOL.learning_rate,
     )
     parser.add_argument(
+        "--learning-rate-decay",
+        type=float,
+        nargs=3,
+        default=None,
+        metavar=("FINAL", "FROM", "TO"),
+        help=(
+            "the learning rate lowered over the run as --entropy-decay lowers the bonus: "
+            "--learning-rate to the learner's update FROM, FINAL from its update TO on, on a "
+            "straight line between"
+        ),
+    )
+    parser.add_argument(
         "--identity-learning-rate-scale",
         type=float,
         default=1.0,

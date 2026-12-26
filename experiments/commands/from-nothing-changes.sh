@@ -25,6 +25,7 @@ RUNS=${RUNS:-runs/gen-3/what-learns-faster}
 OUT=${OUT:-analysis/gen-3/what-learns-faster}
 STOP_FILE=${STOP_FILE:-}
 rate=${RATE:-1e-4}
+MADE=0
 here=$(dirname "${BASH_SOURCE[0]}")
 # shellcheck source=experiments/commands/changes.sh
 source "$here/changes.sh"
@@ -39,6 +40,7 @@ for name in $CHANGES; do
   NETWORK="$NETWORK --entropy-coefficient 0.03"
   RATE=$rate
   fewer_steps=1
+  falls=
   if [ "$name" != recipe ]; then
     for change in ${name//+/ }; do
       if ! changed "$change"; then

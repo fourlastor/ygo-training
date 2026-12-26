@@ -2,7 +2,8 @@
 # The changes to how a network is trained that are tried one at a time, the same for a champion
 # (experiments/commands/what-changes-the-play.sh) and from nothing
 # (experiments/commands/from-nothing-changes.sh). Sourced, with NETWORK the options of `train` it
-# starts from and RATE the learning rate:
+# starts from, RATE the learning rate, LAST the updates the run is to make and MADE those the network
+# it begins from had made (0 from nothing):
 #
 #   changed NAME   adds NAME to NETWORK or to RATE; returns 1 where it is none of these:
 #
@@ -10,6 +11,9 @@
 #               drawn at a temperature of 0.5 for 1, and its past selves at their first choice.
 #     tempered  calm's temperature and past selves alone, the entropy bonus as it was.
 #     fast      A learning rate of 3e-4 for 1e-4; rate-R one of R.
+#     falling   The rate, whatever it is, lowered on a straight line from the run's first update to
+#               its last, to a tenth of it (`train --learning-rate-decay`). Of a run that is to end at
+#               LAST: it does not go on from there.
 #     bonus-B   An entropy bonus of B for 0.03.
 #     twice     Two passes over each update's duels for one.
 #     margin    A share of MARGIN of the reward is not the duel's result but how many more cards
@@ -35,11 +39,12 @@
 #   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
 #                  left. Where an update takes a part of them, each of as many decisions that say
 #                  something as all of theirs, Adam moves as far a duel, by what it learns and by
-#                  chance, at the square root of that times the rate.
+#                  chance, at the square root of that times the rate. And where it falls, its fall.
 #
 # Of a setting named twice the last is the one taken.
 
 fewer_steps=1
+falls=
 
 changed() {
   case $1 in
@@ -50,6 +55,7 @@ changed() {
     tempered) NETWORK="$NETWORK --rollout-temperature 0.5 --past-self-temperature 0" ;;
     fast) RATE=3e-4 ;;
     rate-*) RATE=${1#rate-} ;;
+    falling) falls=1 ;;
     bonus-*) NETWORK="$NETWORK --entropy-coefficient ${1#bonus-}" ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
@@ -71,4 +77,9 @@ changed() {
 settle_rate() {
   [ "$fewer_steps" = 1 ] ||
     RATE=$(LC_ALL=C awk -v rate="$RATE" -v fewer="$fewer_steps" 'BEGIN { printf "%.3g", rate * sqrt(fewer) }')
+  if [ -n "$falls" ]; then
+    local low
+    low=$(LC_ALL=C awk -v rate="$RATE" 'BEGIN { printf "%.3g", rate / 10 }')
+    NETWORK="$NETWORK --learning-rate-decay $low $MADE $((MADE + LAST))"
+  fi
 }

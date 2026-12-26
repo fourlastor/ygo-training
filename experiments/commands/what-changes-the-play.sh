@@ -98,6 +98,9 @@ for change in ${ARM//+/ }; do
       ;;
   esac
 done
+# The updates it begins at and makes, for a rate that falls over them.
+MADE=$TAKEN_LAST
+LAST=${LAST:-4000}
 settle_rate
 
 for theme in $THEMES; do
@@ -122,7 +125,7 @@ if [ "$START_AT" = "$RUNS/start.pt" ] && [ ! -f "$START_AT" ]; then
     --seat-view full --output "$START_AT"
 fi
 
-export THEMES PARTS RUNS OUT TAKEN TAKEN_LAST NETWORK RATE START_AT PYTHON
+export THEMES PARTS RUNS OUT TAKEN TAKEN_LAST NETWORK RATE START_AT PYTHON LAST
 # No champion of one list is read beside these.
 export ONE_LIST_SEEDS=${ONE_LIST_SEEDS:-none}
 exec bash "$here/theme-champion.sh"

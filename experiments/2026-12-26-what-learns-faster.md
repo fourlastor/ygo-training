@@ -46,6 +46,15 @@ champion is a slow place to find it.
 - **How a network from nothing is stepped was never tried from nothing.** The rate (1e-4), the minibatch
   (512 decisions), one pass over each update's duels and Adam itself are gen 1's and gen 2's, chosen on
   networks already trained; the arms above changed the bonus, the network and its input.
+- **What the weights move is learning at first, and mostly chance later** (measured on 2026-12-26 on the
+  checkpoints kept). In the entropy arm's run from nothing, what the layers move in 500 updates is as alike
+  to what they moved in the 500 before as 0.20 after 1,000 updates, 0.16 after 1,500, 0.08 after 2,500,
+  0.02 after 4,500, and from 8,500 on it is −0.02 to −0.06: they undo a little of what they did. Two
+  champions of one list alike but for their seed share 39% (Heralds) and 23% (X-Sabers) of what they move
+  in their first 500 updates, 22% and 10% in the next 500; two of Blackwings with one change between them
+  19, 9, 7 and 5% in four times 500. The rest is each one's own chance. What they share lies in no few
+  directions: in every tenth of a matrix's it is a like part of the movement. In play the chance costs a
+  champion little so far: the mean of two seeds' weights after 1,000 updates won 0.3 points more than each.
 - **Adam's steps lie along few directions.** In the X-Sabers champion of
   [2026-12-24](2026-12-24-theme-champion.md) after its 4,000 updates, the step Adam would take in each
   matrix of its layers has half to three quarters of its squares in ten directions of 192, a quarter in the
@@ -116,6 +125,12 @@ Two runs read so lie 0.8 apart by chance, so a change that does nothing reads as
 hundred. What is ahead is then put together, and the whole read by the same marks before a long run is made
 of it: 16,000 updates beside `taken`'s 62.6%.
 
+A larger rate goes farther along what the duels say and leaves more chance in the weights, nine times the
+squares at three times the rate, and a mean of checkpoints takes that chance out where a run has had the
+time to make it. So the runs keep a checkpoint every 100 updates, and `fast`, `muon-0.8` and what else
+steps farther are read a second time, by the mean of the checkpoints after 600 to 1,000 updates beside the
+recipe's own mean of the same: ahead by that alone, a change goes on with its rate falling at the end.
+
 ### The changes, and what is expected of each
 
 - **`muon`** and **`muon-0.8`** (`train --optimizer muon --muon-size 0.8`): the matrices of the layers
@@ -129,6 +144,10 @@ of it: 16,000 updates beside `taken`'s 62.6%.
   weights drift with what the duels say and wander with what they do not, both by the rate: while the
   network is far from where it is going, a larger one goes there in fewer duels. One chance in four; 1e-3
   (`rate-1e-3`) follows where it is ahead.
+- **`fast+falling`**: 3e-4 lowered on a straight line over the run to 3e-5 (`train --learning-rate-decay`):
+  in all as far as 1.65 times the recipe's rate goes, and little chance left in the weights at its end. One
+  chance in three. Where it is ahead a rate that falls over a whole run is what follows, from nothing and
+  for a champion.
 - **`bonus-0.06`**: the entropy bonus at twice its size. From nothing 0.01 and 0.03 were tried, and 0.03
   was 1.7 points ahead after 1,000 updates and 2.9 after 4,000
   ([2026-12-12](2026-12-12-sureness-dials-from-nothing.md)); for a trained champion 0.05 was too much. One

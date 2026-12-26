@@ -397,6 +397,16 @@ def decayed_logits_threshold(
     return decayed_entropy_coefficient(initial, decay, update)
 
 
+def decayed_learning_rate(
+    initial: float, decay: tuple[float, int, int] | None, update: int
+) -> float:
+    """The learning rate at the pass made after ``update`` of the learner's updates
+    (`train --learning-rate-decay FINAL FROM TO`), lowered as the bonus is
+    (`decayed_entropy_coefficient`): ``initial`` to the learner's update FROM, FINAL from its
+    update TO on, on a straight line between."""
+    return decayed_entropy_coefficient(initial, decay, update)
+
+
 def early_pilot_duels(pilots: tuple[int, int, int, int] | None, update: int) -> int:
     """In how many of a rollout's duels against itself a pilot sits in the network's place,
     dealt once the learner has made ``update`` updates of the run (`train --early-pilots DUELS

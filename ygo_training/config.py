@@ -217,6 +217,12 @@ class TrainerConfig:
     # straight line between (`schedules.decayed_entropy_coefficient`). The learner's updates
     # are counted as its checkpoints count them, a ring's every run's passes; none, constant.
     entropy_decay: tuple[float, int, int] | None = None
+    # The learning rate lowered over the run (`--learning-rate-decay`): FINAL, FROM and TO, as
+    # `entropy_decay` lowers the bonus (`schedules.decayed_learning_rate`). While a network is far
+    # from where it is going a large rate takes it there in fewer duels; where it has come, what
+    # its steps still move is mostly chance, and a small one leaves less of it
+    # (experiments/2026-12-26-what-learns-faster.md). None, constant.
+    learning_rate_decay: tuple[float, int, int] | None = None
     # ACH's threshold (`--logits-threshold`, `ppo.joint_ppo_loss_components`): a decision whose
     # answer already scores this far above the mean of its legal answers is not pushed higher
     # when it won, nor one as far below pushed lower when it lost. None holds none.
@@ -858,16 +864,18 @@ class TrainerConfig:
             raise ValueError("a card_table is read for card_descriptions or hide_identities")
         if self.entropy_coefficient < 0.0:
             raise ValueError("entropy_coefficient must be non-negative")
-        if self.entropy_decay is not None:
-            final, begin, end = self.entropy_decay
+        for name in ("entropy_decay", "learning_rate_decay"):
+            if getattr(self, name) is None:
+                continue
+            final, begin, end = getattr(self, name)
             if final < 0.0:
-                raise ValueError("entropy_decay's final bonus must be non-negative")
+                raise ValueError(f"{name}'s final value must be non-negative")
             if int(begin) != begin or int(end) != end or not 0 <= begin <= end:
                 raise ValueError(
-                    "entropy_decay runs from a learner's update to one not before it, "
+                    f"{name} runs from a learner's update to one not before it, "
                     "both whole numbers from 0"
                 )
-            self.entropy_decay = (float(final), int(begin), int(end))
+            setattr(self, name, (float(final), int(begin), int(end)))
         if self.logits_threshold is not None and not self.logits_threshold > 0.0:
             raise ValueError("logits_threshold must be positive where given")
         if self.logits_threshold_decay is not None:

@@ -27,7 +27,12 @@ from .ppo import (
 )
 from .rewards import RewardModel
 from .rotation import in_turns
-from .schedules import decayed_entropy_coefficient, decayed_logits_threshold, learner_update
+from .schedules import (
+    decayed_entropy_coefficient,
+    decayed_learning_rate,
+    decayed_logits_threshold,
+    learner_update,
+)
 
 
 class PreparedSample(NamedTuple):
@@ -352,6 +357,9 @@ class PpoOptimizer:
         # The entropy bonus of the pass under way (`begin_update`): the run's, or where it
         # decays (`TrainerConfig.entropy_decay`) what it has come to at the learner's update.
         self._entropy_coefficient = float(config.entropy_coefficient)
+        # The learning rate of the pass under way where it is lowered over the run
+        # (`TrainerConfig.learning_rate_decay`).
+        self._learning_rate = float(config.learning_rate)
         # ACH's threshold of the pass under way, moved as the bonus is where it decays
         # (`TrainerConfig.logits_threshold_decay`).
         self._logits_threshold = config.logits_threshold
@@ -474,6 +482,14 @@ class PpoOptimizer:
                 self.config.entropy_decay,
                 learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
             )
+        if self.config.learning_rate_decay is not None:
+            self._learning_rate = decayed_learning_rate(
+                self.config.learning_rate,
+                self.config.learning_rate_decay,
+                learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
+            )
+            for group in self.optimizer.param_groups:
+                group["lr"] = self._learning_rate * group.get("lr_scale", 1.0)
         if self.config.logits_threshold_decay is not None:
             assert self.config.logits_threshold is not None
             self._logits_threshold = decayed_logits_threshold(
@@ -532,6 +548,8 @@ class PpoOptimizer:
         metrics["ppo_value_positions"] = float(positions)
         if self.config.entropy_decay is not None:
             metrics["entropy_coefficient"] = self._entropy_coefficient
+        if self.config.learning_rate_decay is not None:
+            metrics["learning_rate"] = self._learning_rate
         if self.config.logits_threshold_decay is not None:
             metrics["logits_threshold"] = self._logits_threshold
         metrics["ppo_value_target"] = self.config.ppo_value_target

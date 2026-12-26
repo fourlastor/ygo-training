@@ -43,7 +43,7 @@ often the first choice is the pilot's for each deck
 | --- | --- |
 | learner | `blackwing` |
 | workers / duels per update | 16 / 512 |
-| PPO | 1 epoch (`--ppo-epochs`: one pass over an update's games), minibatch 256, learning rate 3e-4, entropy 0.01, constant (`--entropy-decay`, below) |
+| PPO | 1 epoch (`--ppo-epochs`: one pass over an update's games), minibatch 256, learning rate 3e-4, constant (`--learning-rate-decay`, below), entropy 0.01, constant (`--entropy-decay`, below) |
 | GAE lambda (`--duel-gae-lambda`) | 0.95 |
 | rollout temperature | 1 |
 | evaluation | the learner's screen (`eval_suites/ygo-policies-<learner>-screen.json`) every 5 updates |
@@ -63,6 +63,13 @@ to 4,000 updates and comes to seed B's 0.01 at 16,000, whatever its ring.
 Each update tells the bonus its pass was given (`entropy_coefficient`), and
 `run.json` keeps the decay (`entropy_decay`, none where the bonus stays). A
 decay that has not begun trains as the run without it, bit for bit.
+
+`--learning-rate-decay FINAL FROM TO` lowers the learning rate the same way,
+from `--learning-rate` to `FINAL`, the cards' rows' in step with it, and
+tells it in the metrics (`learning_rate`). While a network is far from where
+it is going a large rate takes it there in fewer duels; where it has come,
+most of what its steps still move is chance, and a small rate leaves less of
+it ([the record](../experiments/2026-12-26-what-learns-faster.md)).
 
 `--logits-threshold-decay FINAL FROM TO` moves ACH's threshold
 (`--logits-threshold`, which it needs) the same way: the threshold up to the

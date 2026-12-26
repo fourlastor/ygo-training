@@ -1753,6 +1753,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       chosen on networks already trained; none was tried from nothing.
     - There an hour tells two recipes apart by what 1.2 times the duels are worth, where a champion
       takes a day to. One change at a time, those ahead put together, then a long run of the whole.
+    - What the weights move is learning at first and mostly chance later: from some 4,500 updates on
+      each 500 updates' movement is unlike the 500 before. A rate high at first that falls over the
+      run is built (`train --learning-rate-decay`) and read from nothing with the others.
 
 39. **The layers normalised.** Proposed on 2026-12-26, its first run queued ([its
     record](../experiments/2026-12-26-what-learns-faster.md)).

@@ -348,6 +348,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         target_kl=args.target_kl,
         entropy_coefficient=args.entropy_coefficient,
         entropy_decay=None if args.entropy_decay is None else tuple(args.entropy_decay),
+        learning_rate_decay=(
+            None if args.learning_rate_decay is None else tuple(args.learning_rate_decay)
+        ),
         logits_threshold=args.logits_threshold,
         branch_share=args.branch_share,
         branch_weight=args.branch_weight,
@@ -553,7 +556,13 @@ def train(args: argparse.Namespace) -> None:
         range(start, start + args.updates),
         allow_overwrite=args.allow_overwrite,
     )
-    effective_learning_rate = float(trainer.optimizer.param_groups[0]["lr"])
+    # The rate a run that lowers it began with: what a checkpoint of it carries is what it had
+    # come to.
+    effective_learning_rate = (
+        float(trainer.optimizer.param_groups[0]["lr"])
+        if config.learning_rate_decay is None
+        else config.learning_rate
+    )
     run_config = {
         "device": trainer.device,
         "workers": args.workers,
@@ -576,6 +585,11 @@ def train(args: argparse.Namespace) -> None:
             None
             if config.entropy_decay is None
             else dict(zip(("final", "from", "to"), config.entropy_decay, strict=True))
+        ),
+        "learning_rate_decay": (
+            None
+            if config.learning_rate_decay is None
+            else dict(zip(("final", "from", "to"), config.learning_rate_decay, strict=True))
         ),
         "logits_threshold": config.logits_threshold,
         # As the bonus's decay: none where the threshold stays.
@@ -810,6 +824,7 @@ def train(args: argparse.Namespace) -> None:
     # learner's update the run goes on from or later. Where it was given is kept with the run.
     for key, flag in (
         ("entropy_decay", "--entropy-decay"),
+        ("learning_rate_decay", "--learning-rate-decay"),
         ("logits_threshold_decay", "--logits-threshold-decay"),
     ):
         decay = getattr(config, key)
