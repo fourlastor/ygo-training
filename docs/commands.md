@@ -2659,6 +2659,11 @@ since the first training; at 0 none is, its norm read all the same, which
 the update's `gradient_norm` reports (docs/gen-3-candidates.md, 16). The
 run's description keeps either where it is not the default.
 
+`train --value-coefficient V` is the value's part in the loss beside the
+policy's, 0.5 unless said. The value's head steps as far whatever it is,
+since Adam sizes its steps itself; what it settles is how much of what moves
+the layers both read is the value's.
+
 `train --optimizer muon` steps the matrices of the network's layers by Muon
 and the rest, its tables, its biases and the layers that give one number, by
 Adam as before (`ygo_training/muon.py`; docs/gen-3-candidates.md, 37). A

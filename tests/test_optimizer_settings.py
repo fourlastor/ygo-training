@@ -134,11 +134,48 @@ def test_each_step_is_clipped_to_the_run_s_norm(monkeypatch, given, clipped):
     assert asked and set(asked) == {clipped}
 
 
+def test_the_value_s_part_settles_what_moves_the_layers_both_read_and_not_its_own_steps():
+    def stepped(part):
+        torch.manual_seed(0)
+        model = PolicyValueNet(embedding_dim=8, hidden_dim=16)
+        before = {name: value.detach().clone() for name, value in model.named_parameters()}
+        optimizer = PpoOptimizer(
+            model,
+            # A bound far under the gradient's squares, so that a step's size is Adam's alone.
+            torch.optim.Adam(model.parameters(), lr=1e-3, eps=1e-20),
+            TrainerConfig(ppo_epochs=1, minibatch=64, max_grad_norm=0.0, value_coefficient=part),
+            OutcomeRewardModel(),
+            "cpu",
+        )
+        optimizer.kept = SHOWN
+        steps = [step(chosen=index % 2, value=0.1 * index) for index in range(4)]
+        told = optimizer.update(
+            [{"terminal": True, "learner_player": 0, "winner": 0, "steps": steps}]
+        )
+        moved = {name: value.detach() - before[name] for name, value in model.named_parameters()}
+        return told, moved
+
+    (_, whole), (_, less), (_, none) = (stepped(part) for part in (0.5, 0.05, 0.0))
+    assert not torch.allclose(whole["state.0.weight"], less["state.0.weight"])
+    assert not torch.allclose(less["state.0.weight"], none["state.0.weight"])
+    # The value's own layers step as far with a tenth of it, and none of it leaves them be.
+    torch.testing.assert_close(whole["value.0.weight"], less["value.0.weight"])
+    assert not none["value.0.weight"].any()
+    # What only the policy reads steps the same with any.
+    torch.testing.assert_close(whole["score.0.weight"], none["score.0.weight"])
+
+
 @pytest.mark.parametrize(
     ("setting", "value"),
-    [("weight_decay", -0.01), ("weight_decay", math.nan), ("max_grad_norm", -1.0)],
+    [
+        ("weight_decay", -0.01),
+        ("weight_decay", math.nan),
+        ("max_grad_norm", -1.0),
+        ("value_coefficient", -0.5),
+        ("value_coefficient", math.inf),
+    ],
 )
-def test_a_decay_or_a_norm_under_0_is_refused(setting, value):
+def test_a_decay_a_norm_or_a_value_s_part_under_0_is_refused(setting, value):
     with pytest.raises(ValueError, match=setting):
         TrainerConfig(**{setting: value})
 
@@ -154,6 +191,8 @@ def test_training_is_told_the_optimizer_s_settings():
             "0.01",
             "--max-grad-norm",
             "0",
+            "--value-coefficient",
+            "0.05",
             "--member-values",
             "levels",
             "--effect-index",
@@ -162,7 +201,8 @@ def test_training_is_told_the_optimizer_s_settings():
     )
     config = trainer_config(args)
     assert (config.weight_decay, config.max_grad_norm) == (0.01, 0.0)
+    assert config.value_coefficient == 0.05
     assert (config.member_values, config.effect_index) == ("levels", "kinds")
     plain = trainer_config(parser().parse_args(["train"]))
-    assert (plain.weight_decay, plain.max_grad_norm) == (0.0, 1.0)
+    assert (plain.weight_decay, plain.max_grad_norm, plain.value_coefficient) == (0.0, 1.0, 0.5)
     assert (plain.member_values, plain.effect_index) == ("whole", "number")

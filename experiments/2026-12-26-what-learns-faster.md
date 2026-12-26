@@ -55,6 +55,18 @@ champion is a slow place to find it.
   19, 9, 7 and 5% in four times 500. The rest is each one's own chance. What they share lies in no few
   directions: in every tenth of a matrix's it is a like part of the movement. In play the chance costs a
   champion little so far: the mean of two seeds' weights after 1,000 updates won 0.3 points more than each.
+- **The layers the answers and the value both read are pushed one way by the value, hardly by the answers,
+  and by either less and less** (measured on 2026-12-26 on `taken` after 500, 4,000 and 16,000 updates: the
+  gradient of each term of the loss on 16 groups of 65 duels it plays against itself, in the measure of
+  Adam's steps; what the groups share is a push that stays from one step to the next, the rest is chance).
+  Of a step's length in those layers the value's steady push is 13%, 4.4% and 1.4%, the answers' 1.6%, 1.9%
+  and none that can be told (1.0% at most), and the entropy bonus's, against it, 2.4%, 1.4% and 0.8%. In
+  the layers only the answers read theirs is 4.0%, 1.9% and none that can be told, the bonus's 4.5%, 1.5%
+  and 0.5%. So early the shared layers learn who is winning, and the answers are read from that; an extra
+  push of that size there for another end, the head that guesses the hidden cards, had cost 5.8 points
+  after 1,000 updates and 7.1 after 4,000. Late, the weights stand about where chance and what pulls them
+  back balance. Of the squares of a step in those layers the value's part is a half after 500 updates, 12%
+  after 4,000 and 4% after 16,000.
 - **Adam's steps lie along few directions.** In the X-Sabers champion of
   [2026-12-24](2026-12-24-theme-champion.md) after its 4,000 updates, the step Adam would take in each
   matrix of its layers has half to three quarters of its squares in ten directions of 192, a quarter in the
@@ -139,7 +151,8 @@ recipe's own mean of the same: ahead by that alone, a change goes on with its ra
   moves some seven times less far; at 0.8 it moves half as far as Adam's and all the others farther. One
   chance in three that one of the two is ahead.
 - **`twice`**: two passes over each update's duels. One chance in three to be ahead by the duel, one in
-  eight by the hour, as its pass takes twice as long.
+  eight by the hour, as its pass takes twice as long. Made only where `fast` is ahead: to the first order it
+  moves the weights as far as one pass at twice the rate, for twice the time.
 - **`fast`**: a rate of 3e-4. A minibatch is some three duels, a few hundredths of them signal, so the
   weights drift with what the duels say and wander with what they do not, both by the rate: while the
   network is far from where it is going, a larger one goes there in fewer duels. One chance in four; 1e-3
@@ -148,6 +161,12 @@ recipe's own mean of the same: ahead by that alone, a change goes on with its ra
   in all as far as 1.65 times the recipe's rate goes, and little chance left in the weights at its end. One
   chance in three. Where it is ahead a rate that falls over a whole run is what follows, from nothing and
   for a champion.
+- **`value-0.1`** (`train --value-coefficient 0.1`): the value's part in the loss at a fifth. Its own
+  layers step as far with any part, since Adam sizes its steps itself; in the shared ones its push then is
+  about as large as the answers', and theirs goes a quarter farther. What these layers learn first would be
+  what the answers ask for. Against it: the value's is the one clear signal a young network has, and after
+  16,000 updates there is little left to turn down. One chance in five; where it is behind, 2.0 is made,
+  which keeps the value's push up as it fades.
 - **`bonus-0.06`**: the entropy bonus at twice its size. From nothing 0.01 and 0.03 were tried, and 0.03
   was 1.7 points ahead after 1,000 updates and 2.9 after 4,000
   ([2026-12-12](2026-12-12-sureness-dials-from-nothing.md)); for a trained champion 0.05 was too much. One

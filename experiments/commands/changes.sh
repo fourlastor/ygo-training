@@ -24,6 +24,8 @@
 #               answers were drawn at a chance of SURE or over, one in ONE_IN, counted for all of
 #               them (`train --thin-sure`), at the square root of two times the rate for half as
 #               many of the optimizer's steps.
+#     batch-N   Minibatches of N decisions for 512 (1024 or 2048), at the rate that moves as far a
+#               duel: a pass of fewer, larger steps, which a card makes in less time.
 #     muon      Its layers' matrices stepped by Muon, as far along the directions few decisions ask
 #               for as along the common ones, and the rest by Adam (`train --optimizer muon`): steps
 #               of the size Adam's have, or muon-SIZE's, a multiple of the rate (Adam's: 0.2).
@@ -32,6 +34,7 @@
 #               one in 1 - L of its seat's transactions after it.
 #     upgo      A credit that goes on along what followed for as long as each answer went at least as
 #               well as was expected (`train --upgo`).
+#     value-V   The value's part in the loss at V for 0.5 (`train --value-coefficient`).
 #     normed    What the network's layers give normalised (`train --layer-norm`): another network,
 #               from nothing alone.
 #     rows      The cards' rows at ten times the rate (`train --identity-learning-rate-scale 10`).
@@ -62,10 +65,15 @@ changed() {
     rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;
     thinned)
       NETWORK="$NETWORK --thin-sure ${SURE:-0.95} ${ONE_IN:-8}"
-      fewer_steps=2
+      fewer_steps=$((fewer_steps * 2))
+      ;;
+    batch-*)
+      export MINIBATCH=${1#batch-}
+      fewer_steps=$((fewer_steps * MINIBATCH / 512))
       ;;
     lambda-*) NETWORK="$NETWORK --duel-gae-lambda ${1#lambda-}" ;;
     upgo) NETWORK="$NETWORK --upgo" ;;
+    value-*) NETWORK="$NETWORK --value-coefficient ${1#value-}" ;;
     normed) NETWORK="$NETWORK --layer-norm" ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;

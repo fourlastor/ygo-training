@@ -39,6 +39,7 @@ for name in $CHANGES; do
   NETWORK="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
   NETWORK="$NETWORK --entropy-coefficient 0.03"
   RATE=$rate
+  MINIBATCH=512
   fewer_steps=1
   falls=
   if [ "$name" != recipe ]; then
@@ -53,6 +54,7 @@ for name in $CHANGES; do
   echo "$(date +%H:%M) $name: a rate of $RATE, $NETWORK"
   env PARTS="$PARTS" SEED="$SEED" LAST="$LAST" POINTS="$POINTS" READINGS="$READINGS" \
     SAMPLED="$LAST" EXPLOIT_AT="$LAST" NETWORK="$NETWORK" RATE="$RATE" STOP_FILE="$STOP_FILE" \
+    MINIBATCH="$MINIBATCH" \
     RUN="$RUNS/$name/seed-$SEED" OUT="$OUT/$name/seed-$SEED" LOGS="$OUT/$name/seed-$SEED/logs" \
     bash "$here/from-nothing.sh"
 done

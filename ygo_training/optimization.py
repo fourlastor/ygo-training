@@ -1478,6 +1478,7 @@ class PpoOptimizer:
         ppo_config = PpoConfig(
             clip_epsilon=self.config.clip_epsilon,
             entropy_coefficient=self._entropy_coefficient,
+            value_coefficient=self.config.value_coefficient,
             rollout_temperature=self.config.rollout_temperature,
             logits_threshold=self._logits_threshold,
             rare_weight=self.config.rare_weight,

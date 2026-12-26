@@ -171,6 +171,10 @@ class TrainerConfig:
     # How large Muon's step of a matrix is, the root mean square of its numbers in the learning
     # rate: Adam's own steps come to about 0.2 of it.
     muon_size: float = 0.2
+    # The value's part in the loss beside the policy's. The value's head steps as far whatever it is,
+    # an optimizer as Adam sizing its steps itself; what it settles is how much of what moves the
+    # layers both read is the value's (experiments/2026-12-26-what-learns-faster.md).
+    value_coefficient: float = 0.5
     # The norm every step's gradient of the network is clipped to (docs/gen-
     # 3-candidates.md, 16); at 0, none is, the norm still read.
     max_grad_norm: float = 1.0
@@ -849,6 +853,8 @@ class TrainerConfig:
             raise ValueError("muon_size is more than 0")
         if self.muon_size != 0.2 and self.optimizer != "muon":
             raise ValueError("muon_size is the size of Muon's steps: Adam sizes its own")
+        if not (math.isfinite(self.value_coefficient) and self.value_coefficient >= 0.0):
+            raise ValueError("value_coefficient is 0 or more")
         if not (math.isfinite(self.max_grad_norm) and self.max_grad_norm >= 0.0):
             raise ValueError("max_grad_norm is 0, for none, or more")
         if any(part not in LEAVE_OUT for part in self.leave_out) or len(set(self.leave_out)) != len(

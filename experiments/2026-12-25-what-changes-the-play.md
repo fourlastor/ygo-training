@@ -80,7 +80,8 @@ whose other answer is ten points or more better, and spend cards a person would 
   that it plays better. It is blind to a card spent on something at the wrong time.
 - **Two champions made alike lose little to chance.** The mean of the weights of two of X-Sabers, made with
   one list from the same network for 1,000 updates on two seeds, wins 48.7% where they win 48.4 and 48.5. An
-  arm that would take that noise out at the end, by a lower learning rate, is not made.
+  arm that would take that noise out at the end, by a lower learning rate, is not made; one that begins at
+  a higher rate for it is (`fast+falling`, 26 December).
 - **A champion's change is read beside another network's.** At the 871 large mistakes of the network both
   themes' champions began from, the odds of the better answer rose with 4,000 updates of the theme by 0.46
   ± 0.11 more than where the other answer is no better. With as many updates of every deck (the wider
@@ -148,10 +149,21 @@ Each written here, with what is expected of it, before it runs.
 - **`fast`: a learning rate of 3e-4** for 1e-4. If practice is what lowers the mistakes and is slow, does
   a larger step make it faster? The rate is the one settled for PPO in October, on one deck, and has not
   been tried on a champion begun from a strong network.
+- **`fast+falling`: 3e-4 at first, falling to 3e-5** on a straight line over the run (`train
+  --learning-rate-decay`; written in on 26 December). What a champion's weights do is mostly chance: two
+  alike but for their seed share a fifth to two fifths of what they move in their first 500 updates, and a
+  tenth to a fifth in the next ([2026-12-26](2026-12-26-what-learns-faster.md)). Yet that chance costs it
+  nothing yet: the mean of the plain champion's checkpoints at 3,000, 3,500 and 4,000 updates, which takes
+  much of it out, wins 0.05 ± 0.26 points more than the last alone. So a larger step should be affordable,
+  and a fall at the end takes out what more of chance it brings. Of a run that ends at 2,000 updates: one
+  that is ahead is made anew over 4,000. *Expected:* a point ahead at 2,000; two chances in five that it is
+  0.5 or more ahead.
 - **`twice`: two passes over each update's duels** for one. The same question as `fast`, asked otherwise:
-  more learned of each duel, at a fifth or so more time. Settled at one pass from nothing, where duels
-  are cheap beside a pass; a champion has another balance to strike. If either makes practice faster, both
-  should show some of it.
+  more learned of each duel. In a ring the runs' passes wait for one another, so its updates come at about
+  half the pace (put right on 26 December: written first as a fifth more time). Settled at one pass from
+  nothing, where duels are cheap beside a pass; a champion has another balance to strike. If either makes
+  practice faster, both should show some of it. *Made only where `fast` is ahead* (26 December): to the
+  first order a second pass moves the weights as far as one at twice the rate does, for twice the time.
 - **`longer`: no change but time.** The plain champion gone on for 4,000 updates more, as it was made, to
   8,000. Practice is the one thing known to lower the mistakes, and gen 2's champions learnt patience late
   ([2026-12-24](2026-12-24-too-eager-with-its-cards.md)). It is the yardstick of the others: a change that

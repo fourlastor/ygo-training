@@ -424,6 +424,12 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--value-coefficient",
+        type=float,
+        default=0.5,
+        help="the value's part in the loss beside the policy's (default: 0.5)",
+    )
+    parser.add_argument(
         "--max-grad-norm",
         type=float,
         default=1.0,

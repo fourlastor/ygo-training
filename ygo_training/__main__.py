@@ -310,6 +310,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         weight_decay=args.weight_decay,
         optimizer=args.optimizer,
         muon_size=args.muon_size,
+        value_coefficient=args.value_coefficient,
         max_grad_norm=args.max_grad_norm,
         distill_reference=str(args.distill_reference) if args.distill_reference else None,
         distill_weight=args.distill_weight,
@@ -722,6 +723,8 @@ def train(args: argparse.Namespace) -> None:
     if config.optimizer != "adam":
         run_config["optimizer"] = config.optimizer
         run_config["muon_size"] = config.muon_size
+    if config.value_coefficient != 0.5:
+        run_config["value_coefficient"] = config.value_coefficient
     if config.max_grad_norm != 1.0:
         run_config["max_grad_norm"] = config.max_grad_norm
     if config.whole_card_tables:
