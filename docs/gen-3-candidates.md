@@ -1758,24 +1758,32 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - So it buys some 1.15 times, half of what the bare speed would say, and risks how it closes out
       or saves a duel. After 35, and only if the duels are then what the ring waits for.
 
-37. **Muon for the layers' matrices.** Proposed on 2026-12-26, its runs queued
-    ([its record](../experiments/2026-12-26-what-learns-faster.md)).
+37. **Muon for the layers' matrices.** Proposed on 2026-12-26, ahead after an hour from nothing
+    by the mark, just ([its record](../experiments/2026-12-26-what-learns-faster.md)).
     - Adam's step in a champion's layers lies along few directions: ten of 192 hold half to three
-      quarters of its squares. Muon steps as far along every one, so that what few decisions ask for
-      moves the weights as what most ask for does (`train --optimizer muon`).
+      quarters of its squares. Muon steps as far along every one, so that what few decisions ask
+      for moves the weights as what most ask for does (`train --optimizer muon`).
     - Elsewhere it learns rare classes better than Adam, and language models in about half the
       computing. In self-play by PPO one report found it far ahead once its settings were swept.
-    - Tried from nothing first, for an hour at two sizes of its steps, beside the recipe.
+    - Tried from nothing first, for an hour at two sizes of its steps, beside the recipe. As
+      large as Adam's: 40.1% for the recipe's 38.0 at 1,000 updates, as 1.2 times the duels would
+      give, by one run. It goes on to 4,000 updates, where that must hold, then a champion is
+      made with it.
 
-38. **How the network is stepped, swept from nothing.** Proposed on 2026-12-26, its first runs queued
-    ([its record](../experiments/2026-12-26-what-learns-faster.md)).
-    - The rate, the minibatch, one pass over each update's duels and Adam are gen 1's and gen 2's,
-      chosen on networks already trained; none was tried from nothing.
-    - There an hour tells two recipes apart by what 1.2 times the duels are worth, where a champion
-      takes a day to. One change at a time, those ahead put together, then a long run of the whole.
-    - What the weights move is learning at first and mostly chance later: from some 4,500 updates on
-      each 500 updates' movement is unlike the 500 before. A rate high at first that falls over the
-      run is built (`train --learning-rate-decay`) and read from nothing with the others.
+38. **How the network is stepped, swept from nothing.** Proposed on 2026-12-26, its first runs
+    read ([its record](../experiments/2026-12-26-what-learns-faster.md)).
+    - The rate, the minibatch, one pass over each update's duels and Adam are gen 1's and gen
+      2's, chosen on networks already trained; none was tried from nothing.
+    - There an hour tells two recipes apart by what 1.2 times the duels are worth, where a
+      champion takes a day to. One change at a time, those ahead put together, then a long run of
+      the whole.
+    - What the weights move is learning at first and mostly chance later: from some 4,500 updates
+      on each 500 updates' movement is unlike the 500 before. A rate high at first that falls
+      over the run is built (`train --learning-rate-decay`) and read from nothing with the
+      others.
+    - Read: three times the rate, constant, is level. Minibatches of 1,024 learn as much a duel,
+      and with three threads that prepare them and the duels' threads giving way to the network's
+      (`--minibatch-builders 3`, `--pool-yields`) a ring's updates come 1.14 times as fast.
 
 39. **The layers normalised.** Proposed on 2026-12-26, its first run queued ([its
     record](../experiments/2026-12-26-what-learns-faster.md)).
@@ -1788,6 +1796,25 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - The cards' rows begin as large numbers drawn at random and hardly move: at ten times the
       rate, or begun small, more of what is learned of a card would lie in its row. Gen 1 gained
       +0.6 on new cards by it and lost 0.8 on the old. Tried from nothing beside.
+
+40. **The riskiest decisions practised.** Built on 2026-12-25, its first champion read on
+    2026-12-26 ([its record](../experiments/2026-12-25-what-changes-the-play.md)).
+    - At the decisions a small reader scores likeliest to be a large mistake, the likeliest
+      answers are each played on in the duel's own deal to the next turn, both seats at their
+      first choice, and pushed by how far each lies ahead of the first choice there (`train
+      --branch-aimed`).
+    - Practised on Main Phase commands alone, a champion as strong as the plain one makes a
+      quarter fewer large mistakes in the Main Phase and as many at the chain windows: 0.075 ±
+      0.041 fewer a game in all, to be searched a second time. Strength does not explain them.
+      Its updates take 2.4 times as long, so what the plain champion does with as much time is
+      the yardstick (`longer`).
+    - What a push must not do is move the answers nobody tried: measured from the mean of all of
+      them, stronger pushes had a run fall apart within eighty updates. In pairs only the two
+      answers a look compared are moved.
+    - One look believed teaches three times what it does with every good look confirmed in other
+      deals, for the same plays.
+    - Next: in pairs, read at the next turn's first decision, whole at 60 points, chain windows
+      practised beside the Main Phase.
 
 ## An extension of a generation, not a priority
 
