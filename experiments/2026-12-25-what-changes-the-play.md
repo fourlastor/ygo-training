@@ -272,9 +272,11 @@ after it how often each plays the better answer first at the 411 and how often a
 | 4,000 | +0.40 ± 0.15; 15.3, 7.8% | | |
 
 The two do not say the same of `calm`. Its scores lie about a sixth farther apart than the plain
-champion's, its bonus being smaller, so part of its lead in odds is scale; by what it plays first it is
-where the plain champion is, not ahead. A search judges first choices, so the second figure is the nearer
-to it, and it speaks for `drills` alone.
+champion's, its bonus being smaller, so part of its lead in odds is scale. By what is played first, over
+the four ages from 500 to 2,000 and beside the plain champion at the same age, `calm` has the better answer
+1.3 ± 0.8 points less often and a third one 0.6 ± 1.0 more, `drills` the better one 3.6 ± 1.2 more and a
+third one 5.8 ± 1.3 more. A search judges first choices, so this is the nearer to it, and it speaks for
+`drills` alone.
 
 - One look says little by itself: the plain champion's own goes up and down by 0.2 to 0.3 from one
   checkpoint to the next.
