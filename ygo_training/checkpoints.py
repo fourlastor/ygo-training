@@ -49,7 +49,11 @@ from .schema import model_policy_input_schema, schema_digest
 # Format 22 (2026-12-26) is a network whose layers are normalised (`layer_norm`,
 # `model.NormedLinear`, experiments/2026-12-26-what-learns-faster.md), whatever else it
 # reads, whose description says all of it: no revision before it reads such a
-# network, whose input is the one its view has.
+# network, whose input is the one its view has. Format 23 (2026-12-26) is a
+# network whose answers read the cards of the state and each other
+# (`answer_layers`, `model.ReadingAnswers`, docs/gen-3-candidates.md, 1), whatever
+# else it reads, its layers normalised or not, its input its view's: no
+# revision before it reads one.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
@@ -58,6 +62,7 @@ ATTENDED_FORMAT = 19
 KEPT_FORMAT = 20
 FULL_FORMAT = 21
 NORMED_FORMAT = 22
+READING_FORMAT = 23
 LOADED_FORMATS = (
     FORMAT_VERSION,
     CARDS_FORMAT,
@@ -67,6 +72,7 @@ LOADED_FORMATS = (
     KEPT_FORMAT,
     FULL_FORMAT,
     NORMED_FORMAT,
+    READING_FORMAT,
 )
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
@@ -144,6 +150,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "answer_layers", 0):
+        return READING_FORMAT
     if getattr(model, "layer_norm", False):
         return NORMED_FORMAT
     seen = {"kept": KEPT_FORMAT, "full": FULL_FORMAT}.get(getattr(model, "seat_view", "shown"))
@@ -171,6 +179,13 @@ def saved_layer_norm(metadata: dict[str, Any]) -> bool:
     (`PolicyValueNet.layer_norm`): as its description says, which says it
     only of one whose are."""
     return bool(metadata.get("layer_norm", False))
+
+
+def saved_answer_layers(metadata: dict[str, Any]) -> int:
+    """In how many layers the answers of a checkpoint's network read the cards
+    and each other (`PolicyValueNet.answer_layers`): as its description says,
+    which says it only of one whose do."""
+    return int(metadata.get("answer_layers", 0))
 
 
 def saved_card_rows(metadata: dict[str, Any]) -> str:
@@ -379,6 +394,15 @@ def write(
             f"Checkpoint metadata says the network's layers are "
             f"{'normalised' if saved_layer_norm(metadata) else 'not normalised'}, the model's "
             f"{'are' if normed else 'are not'}"
+        )
+    # And one whose answers read the cards and each other; one whose do not, as before.
+    layers = int(getattr(model, "answer_layers", 0))
+    if layers:
+        metadata.setdefault("answer_layers", layers)
+    if saved_answer_layers(metadata) != layers:
+        raise ValueError(
+            f"Checkpoint metadata says the network's answers read the cards in "
+            f"{saved_answer_layers(metadata)} layers, the model's in {layers}"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -589,6 +613,13 @@ def load(
                 f"one's {'are' if model.layer_norm else 'are not'}: build it as the checkpoint "
                 "says (`checkpoints.saved_layer_norm`)"
             )
+        if saved_answer_layers(saved_metadata) != model.answer_layers:
+            raise ValueError(
+                f"The answers of the checkpoint's network read the cards in "
+                f"{saved_answer_layers(saved_metadata)} layers, this one's in "
+                f"{model.answer_layers}: build it as the checkpoint says "
+                "(`checkpoints.saved_answer_layers`)"
+            )
         saved_codes = saved_identity_codes(payload["model"])
         if saved_codes is not None and not torch.equal(
             saved_codes, model.card_identity.codes.detach().to("cpu")
@@ -650,6 +681,7 @@ def load_inference_model(
         **saved_answer_reading(described),
         seat_view=saved_seat_view(described),
         layer_norm=saved_layer_norm(described),
+        answer_layers=saved_answer_layers(described),
     ).to(device)
     payload = load(path, model, map_location=device, pairings=pairings)
     model.eval()

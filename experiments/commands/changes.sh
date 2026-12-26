@@ -37,6 +37,9 @@
 #     value-V   The value's part in the loss at V for 0.5 (`train --value-coefficient`).
 #     normed    What the network's layers give normalised (`train --layer-norm`): another network,
 #               from nothing alone.
+#     reading   Each answer reads every card of the state apart and every other answer before it is
+#               scored, over two layers of attention (`train --answer-layers 2`): another network, from
+#               nothing, or from a trained one given the layers first (`tools/widen_checkpoint.py`).
 #     rows      The cards' rows at ten times the rate (`train --identity-learning-rate-scale 10`).
 #
 #   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
@@ -75,6 +78,7 @@ changed() {
     upgo) NETWORK="$NETWORK --upgo" ;;
     value-*) NETWORK="$NETWORK --value-coefficient ${1#value-}" ;;
     normed) NETWORK="$NETWORK --layer-norm" ;;
+    reading) NETWORK="$NETWORK --answer-layers 2" ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;

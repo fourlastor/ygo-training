@@ -159,6 +159,12 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
             f"{checkpoint} normalises what its layers give (`train --layer-norm`), which a "
             "forward pass written elsewhere does not: it is not exported"
         )
+    if model.answer_layers:
+        # Nor do its answers read the cards and each other (format 23).
+        raise ValueError(
+            f"{checkpoint}'s answers read the cards and each other (`train --answer-layers`), "
+            "which a forward pass written elsewhere does not: it is not exported"
+        )
     if model.seat_view != "shown":
         # Nor a network trained on more than a pilot is shown (formats 20 and
         # 21): a seat elsewhere shows it what a pilot is.

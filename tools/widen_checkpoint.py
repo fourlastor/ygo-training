@@ -1,12 +1,14 @@
-"""A checkpoint's network made wider, or made to read all a player can tell, and
-playing as it did: every answer, value and lead it gives is the narrower
-network's, to the rounding of its sums.
+"""A checkpoint's network made wider, or made to read more, and playing as it did:
+every answer, value and lead it gives is the narrower network's, to the rounding of
+its sums.
 
     uv run python tools/widen_checkpoint.py runs/expanded-pool/batch-seven-mean/3840.pt \\
         --embedding-dim 192 --hidden-dim 384 \\
         --output runs/expanded-pool/batch-seven-wide/3840.pt
     uv run python tools/widen_checkpoint.py RUN/checkpoints/model-03999.pt \\
         --seat-view full --output RUN/full/model-03999.pt
+    uv run python tools/widen_checkpoint.py RUN/checkpoints/model-03999.pt \\
+        --answer-layers 2 --output RUN/reading/model-03999.pt
 
 The wider network (`PolicyValueNet` at the widths named) begins as one drawn
 under SEED. Each of the narrower network's units is a unit of it, its weights
@@ -38,6 +40,12 @@ the card in whose words a question is asked are shown to that view alone, and
 read by weights it has: there its answers may differ. Its optimizer goes on,
 each weight it had with its moments and each new one with none, so that ``train
 --resume`` trains it as the run it is from would have gone on.
+
+With ``--answer-layers N`` its answers are made to read the cards themselves and each
+other over N layers of attention (`PolicyValueNet.answer_layers`, format 23), those
+layers drawn under SEED. What an answer reads is added to it by weights that begin at
+0: it answers as it did, everywhere, until training moves them. Its optimizer goes on
+as with a view.
 """
 
 from __future__ import annotations
@@ -153,6 +161,9 @@ def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: i
         # What a layer gives is normalised over the numbers it has: more of them read
         # otherwise.
         raise ValueError("A network whose layers are normalised is not widened here")
+    if narrow.answer_layers:
+        # What its answers read the cards by has a width of its own.
+        raise ValueError("A network whose answers read the cards is not widened here")
     cards = None
     if narrow.reads_descriptions or narrow.hides_identities:
         cards = CardTable.of_state(narrow.state_dict())
@@ -270,25 +281,43 @@ def seeing_all(narrow: PolicyValueNet, seed: int) -> PolicyValueNet:
             f"A network shown what its seat keeps is made to read all a player can tell, not one "
             f"shown {narrow.seat_view!r}"
         )
+    return with_more(narrow, seed, seat_view="full")
+
+
+def reading_cards(narrow: PolicyValueNet, layers: int, seed: int) -> PolicyValueNet:
+    """``narrow``, its answers made to read the cards and each other over
+    ``layers`` layers, as the module docstring says."""
+    if narrow.answer_layers or layers < 1:
+        raise ValueError(
+            f"A network whose answers read the cards in {narrow.answer_layers} layers is not made "
+            f"to read them in {layers}: one whose answers do not is, in one or more"
+        )
+    return with_more(narrow, seed, answer_layers=layers)
+
+
+def with_more(narrow: PolicyValueNet, seed: int, **more: object) -> PolicyValueNet:
+    """``narrow`` built with what it reads ``more``: what it has not drawn
+    under ``seed``, its own weights as they are, and the columns that read
+    what is new at 0."""
     cards = None
     if narrow.reads_descriptions or narrow.hides_identities:
         cards = CardTable.of_state(narrow.state_dict())
     old = narrow.state_dict()
+    built = {
+        "board_representation": narrow.board_representation,
+        "leave_out": tuple(narrow.leave_out),
+        "cards": cards,
+        "descriptions": narrow.reads_descriptions,
+        "hide_identities": narrow.hide_identities,
+        "identity_codes": checkpoints.saved_identity_codes(old),
+        "member_values": narrow.member_values,
+        "effect_index": narrow.effect_index,
+        "seat_view": narrow.seat_view,
+        "layer_norm": narrow.layer_norm,
+        "answer_layers": narrow.answer_layers,
+    }
     torch.manual_seed(seed)
-    wide = PolicyValueNet(
-        narrow.embedding_dim,
-        narrow.hidden_dim,
-        board_representation=narrow.board_representation,
-        leave_out=tuple(narrow.leave_out),
-        cards=cards,
-        descriptions=narrow.reads_descriptions,
-        hide_identities=narrow.hide_identities,
-        identity_codes=checkpoints.saved_identity_codes(old),
-        member_values=narrow.member_values,
-        effect_index=narrow.effect_index,
-        seat_view="full",
-        layer_norm=narrow.layer_norm,
-    )
+    wide = PolicyValueNet(narrow.embedding_dim, narrow.hidden_dim, **{**built, **more})
     new = wide.state_dict()
     if missing := set(old) - set(new):
         raise ValueError(f"The network that reads more has no {', '.join(sorted(missing))}")
@@ -339,18 +368,23 @@ def main() -> None:
     parser.add_argument("--embedding-dim", type=int)
     parser.add_argument("--hidden-dim", type=int)
     parser.add_argument("--seat-view", choices=["full"])
+    parser.add_argument("--answer-layers", type=int)
     parser.add_argument("--seed", type=int, default=2012)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     widths = (args.embedding_dim, args.hidden_dim)
-    if (args.seat_view is None) == (widths == (None, None)) or widths.count(None) == 1:
-        parser.error("name both widths, or a view alone: one is changed at a time")
+    more = [args.seat_view is not None, args.answer_layers is not None]
+    if sum([*more, widths != (None, None)]) != 1 or widths.count(None) == 1:
+        parser.error("name both widths, a view or layers alone: one is changed at a time")
     # Made on the processor: the generators' states written are the narrower
     # checkpoint's, not a card's of this machine.
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     narrow, payload = checkpoints.load_inference_model(args.checkpoint)
     if args.seat_view:
         wide = seeing_all(narrow, args.seed)
+        optimizer = going_on(payload["optimizer"], narrow, wide)
+    elif args.answer_layers is not None:
+        wide = reading_cards(narrow, args.answer_layers, args.seed)
         optimizer = going_on(payload["optimizer"], narrow, wide)
     else:
         wide = widened(narrow, *widths, args.seed)
@@ -361,6 +395,7 @@ def main() -> None:
         for key, value in payload["metadata"].items()
         if key not in ("embedding_dim", "hidden_dim", "board_attention_parameter_count")
         and not (args.seat_view and key in SAID_OF_A_VIEW)
+        and not (args.answer_layers and key == "model_parameter_count")
     }
     metadata["board_attention_parameter_count"] = float(
         sum(
@@ -386,7 +421,7 @@ def main() -> None:
         torch.save(written, args.output)
     print(
         f"{args.output}: {args.checkpoint} widened to {wide.embedding_dim} and {wide.hidden_dim}, "
-        f"shown {wide.seat_view}, "
+        f"shown {wide.seat_view}, its answers' layers {wide.answer_layers}, "
         f"{sum(p.numel() for p in narrow.parameters()):,} weights to "
         f"{sum(p.numel() for p in wide.parameters()):,}"
     )

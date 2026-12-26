@@ -2704,6 +2704,22 @@ network as the first checkpoint's, `tools/widen_checkpoint.py` makes one
 shown what its seat keeps read all a player can tell but does not make one
 wider, and `tools/export_checkpoint.py` refuses it.
 
+`train --answer-layers N` lets each answer read the cards themselves before
+it is scored (`model.ReadingAnswers`; docs/gen-3-candidates.md, 1): the
+answer with the state it would be given in, and each card of the state, are
+brought to 96 numbers, and over N layers of attention with four heads, each
+with LayerNorm, residual connections and a feedforward, every answer reads
+every card apart and every other answer. The answers of a decision of more
+than 64, a card named from the pool, read the cards alone. What it reads is
+added to it by a last layer that begins at 0, so under one seed the network
+begins with the weights of the one without and answers as it does; the value
+reads what it did. It is checkpoint format 23, whatever else the network
+reads. `checkpoints.load` refuses a network with another number of layers,
+`evaluate-suite` builds its network as the first checkpoint's,
+`tools/export_checkpoint.py` refuses it, and `tools/widen_checkpoint.py
+CHECKPOINT --answer-layers N --output FILE` gives a trained network the
+layers: it plays as it did, and its optimizer goes on.
+
 `train --seat-view VIEW` says what the network's seat is shown of a duel
 (`PolicyValueNet.seat_view`): what a pilot is, `shown`, unless said. A
 checkpoint keeps it, and everything that seats one shows it that: a run's

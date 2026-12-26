@@ -193,6 +193,7 @@ class PpoTrainer(Trainer):
             effect_index=config.effect_index,
             seat_view=config.seat_view,
             layer_norm=config.layer_norm,
+            answer_layers=config.answer_layers,
         ).to(self.device)
         if config.init_seed is not None:
             # What follows draws from the run's own seed, as it would.

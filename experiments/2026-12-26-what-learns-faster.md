@@ -218,6 +218,19 @@ falling at the end.
   recipe normalises what a network reads (https://arxiv.org/abs/2006.05990), and the networks of the
   strongest programs of this kind what their layers give (https://arxiv.org/abs/2511.07312). Two chances in
   five; the largest risk is that steps at the same rate are too large for it.
+- **`reading`** (`train --answer-layers 2`, checkpoint format 23; added on 26 December): before it is
+  scored each answer reads every card of the state apart, and every other answer, over two layers of
+  attention with four heads. Until now an answer has its own cards and one mean of all the others: which
+  monster stands opposite, or what lies Set beside it, reaches it blurred. What it reads is added to it by
+  weights that begin at 0, so the network begins as the recipe's and answers as it does, and a trained one
+  can be given it. Cards that read each other and are then averaged gave nothing that could be told at
+  16,000 updates, at 1.45 times the time ([2026-12-16](2026-12-16-attention-from-nothing.md)). Answers that
+  read the field's cards by a single head led early from nothing for one deck, 58.4% and 53.7% head to
+  head, less after twice the training, and not at all at fourteen decks
+  ([2026-11-09](2026-11-09-network-screen.md), [2026-11-12](2026-11-12-fourteen-tokens.md)). One chance in
+  four to be ahead, two that it is level; as what it is for, the answer that is right for one board and
+  wrong for its like, is learned late, its mark is `full`'s: unless it is behind it goes on to 4,000. Where
+  it is ahead there a champion is made with it.
 - **`rows`** (`train --identity-learning-rate-scale 10`): the cards' rows at ten times the rate. One chance
   in six, from what it gave gen 1.
 - **`full`** (`train --seat-view full`, checkpoint format 21; added on 26 December): shown from its first

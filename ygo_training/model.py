@@ -70,6 +70,15 @@ MEMBER_LEVELS = 16
 ATTENDED_WIDTH = 96
 ATTENDED_LAYERS = 2
 ATTENDED_HEADS = 4
+# The answers of a network that read the cards themselves and each other
+# (`PolicyValueNet.answer_layers`, format 23): as wide and with as many heads
+# as the block above, in as many layers as the network is made with.
+READING_WIDTH = 96
+READING_HEADS = 4
+# The answers of a decision that has no more of them than this read each
+# other. A card named from the whole pool has thousands, each of which would
+# read all the rest: they read the cards alone.
+READING_ANSWERS = 64
 
 # What a network that reads all a player can tell (`PolicyValueNet.seat_view`
 # ``full``, format 21) brings to its first layers beside the rest: an option
@@ -411,6 +420,94 @@ class AttendedCards(nn.Module):
         return PolicyValueNet._masked_mean(self.last(x), present)
 
 
+class _ReadingLayer(nn.Module):
+    """A layer of answers that read: ``x + attention(LayerNorm(x))``, where
+    each answer asks and the cards and the answers themselves tell, then
+    ``x + feedforward(LayerNorm(x))``, the feedforward twice as wide. The
+    attention is `nn.MultiheadAttention`'s, its weights begun as it begins
+    them, and worked out by its sums, as `_AttendingLayer`'s is."""
+
+    def __init__(self, width: int, heads: int):
+        super().__init__()
+        if width % heads:
+            raise ValueError(f"A width of {width} is not shared among {heads} heads")
+        self.heads = heads
+        self.first = nn.LayerNorm(width)
+        self.asks = nn.Linear(width, width)
+        self.keys = nn.Linear(width, width)
+        self.values = nn.Linear(width, width)
+        self.attend_out = nn.Linear(width, width)
+        for layer in (self.asks, self.keys, self.values):
+            # A third each of `nn.MultiheadAttention`'s in_proj, drawn as the whole of it is.
+            nn.init.xavier_uniform_(layer.weight, gain=2**-0.5)
+            nn.init.zeros_(layer.bias)
+        nn.init.zeros_(self.attend_out.bias)
+        self.second = nn.LayerNorm(width)
+        self.forward_layers = nn.Sequential(
+            nn.Linear(width, 2 * width), nn.ReLU(), nn.Linear(2 * width, width)
+        )
+
+    def _of_heads(self, given: Tensor) -> Tensor:
+        batch, many, width = given.shape
+        return given.view(batch, many, self.heads, width // self.heads).transpose(1, 2)
+
+    def forward(self, x: Tensor, cards: Tensor, telling: Tensor) -> Tensor:
+        # The cards tell, and as many of the first answers as ``telling`` has
+        # places after them.
+        asking = self.first(x)
+        told = torch.cat((cards, asking[:, : telling.shape[1] - cards.shape[1]]), dim=1)
+        queries = self._of_heads(self.asks(asking))
+        keys, values = self._of_heads(self.keys(told)), self._of_heads(self.values(told))
+        scores = queries @ keys.transpose(-1, -2) * (x.shape[-1] // self.heads) ** -0.5
+        scores = scores.masked_fill(~telling[:, None, None, :], float("-inf"))
+        x = x + self.attend_out((scores.softmax(-1) @ values).transpose(1, 2).reshape(x.shape))
+        return x + self.forward_layers(self.second(x))
+
+
+class ReadingAnswers(nn.Module):
+    """What each answer reads of the cards of the state, each apart, and of
+    the other answers: an answer and the state it would be given in brought
+    to ``width`` numbers, and so each card; ``layers`` layers of answers that
+    read the cards and each other (`_ReadingLayer`); a LayerNorm; and what
+    was read brought back to an answer's numbers, to be added to them. That
+    last layer begins at 0: until training moves it an answer is what it was
+    without. The answers of a decision of more than `READING_ANSWERS` read the
+    cards alone."""
+
+    def __init__(
+        self,
+        card: int,
+        hidden: int,
+        layers: int,
+        width: int = READING_WIDTH,
+        heads: int = READING_HEADS,
+    ):
+        super().__init__()
+        self.answer = nn.Linear(2 * hidden, width)
+        self.card = nn.Linear(card, width)
+        self.cards = nn.LayerNorm(width)
+        self.layers = nn.ModuleList(_ReadingLayer(width, heads) for _ in range(layers))
+        self.last = nn.LayerNorm(width)
+        self.read = nn.Linear(width, hidden)
+        nn.init.zeros_(self.read.weight)
+        nn.init.zeros_(self.read.bias)
+
+    def forward(self, answers: Tensor, offered: Tensor, cards: Tensor, present: Tensor) -> Tensor:
+        # As a decision has its own answers, not as its batch is filled out:
+        # few enough to read each other, or with no card to read.
+        few = offered.sum(1, keepdim=True) <= READING_ANSWERS
+        tells = offered & (few | ~present.any(1, keepdim=True))
+        telling = torch.cat((present, tells[:, :READING_ANSWERS]), dim=1)
+        # A row of no card and no answer, as one a batch is filled out with,
+        # reads its first place, so that no attention is over nothing; what
+        # it reads is an answer that is not offered.
+        telling[:, 0] |= ~telling.any(1)
+        x, cards = self.answer(answers), self.cards(self.card(cards))
+        for layer in self.layers:
+            x = layer(x, cards, telling)
+        return self.read(self.last(x))
+
+
 class PolicyValueNet(nn.Module):
     """Scores only the answers a decision offers.
 
@@ -466,6 +563,14 @@ class PolicyValueNet(nn.Module):
     is, small when it begins: normalised, an LSTM that has learned nothing
     would be two thirds of what the state reads. Under one seed it begins with
     the weights of the one without.
+
+    From format 23 its answers may read the cards themselves (``answer_layers``,
+    `ReadingAnswers`): each, before it is scored, every card of the state apart
+    and every other answer, over that many layers of attention, where without
+    an answer has its own cards and the state's one mean of all of them. What
+    an answer reads is added to it, and begins at 0: under one seed it begins
+    with the weights of the one without and answers as it does. The value
+    reads the state as before.
     """
 
     def __init__(
@@ -483,6 +588,7 @@ class PolicyValueNet(nn.Module):
         effect_index: str = "number",
         seat_view: str = "shown",
         layer_norm: bool = False,
+        answer_layers: int = 0,
     ):
         super().__init__()
         if board_representation not in BOARD_REPRESENTATIONS:
@@ -670,6 +776,15 @@ class PolicyValueNet(nn.Module):
                 (self.state, NOTE_WIDTH + TOLD_SCALAR_COUNT),
             ):
                 layer[0] = _with_columns(layer[0], layer[0].in_features, columns)
+        # The answers' reading of the cards and of each other, drawn after
+        # every other weight and adding nothing at first.
+        if isinstance(answer_layers, bool) or answer_layers != int(answer_layers):
+            raise ValueError(f"answer_layers is a number of layers, not {answer_layers!r}")
+        if answer_layers < 0:
+            raise ValueError("answer_layers is 0 or more")
+        self.answer_layers = int(answer_layers)
+        if self.answer_layers:
+            self.reading_answers = ReadingAnswers(card, hidden_dim, self.answer_layers)
         # The layers normalised, once each is as wide as what it reads.
         self.layer_norm = bool(layer_norm)
         if self.layer_norm:
@@ -1176,9 +1291,14 @@ class PolicyValueNet(nn.Module):
         )
         if self.board_representation == "individual-tokens":
             action = self._attend_board(action, board_tokens, board_mask)
-        state_action = torch.cat(
-            (state.unsqueeze(1).expand(-1, action.shape[1], -1), action), dim=-1
-        )
+        many = state.unsqueeze(1).expand(-1, action.shape[1], -1)
+        state_action = torch.cat((many, action), dim=-1)
+        if self.answer_layers:
+            present = self._present(tensor["state_lengths"], board_tokens.shape[1])
+            action = action + self.reading_answers(
+                state_action, tensor["action_mask"], board_tokens, present
+            )
+            state_action = torch.cat((many, action), dim=-1)
         logits = (
             self.score(state_action).squeeze(-1).masked_fill(~tensor["action_mask"], float("-inf"))
         )

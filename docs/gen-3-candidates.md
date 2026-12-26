@@ -91,6 +91,15 @@ smaller effect needs runs of more seeds.
      the time an update on the CUDA machine, where the learner's pass sets the pace. The
      block stays built (format 19), the base of the second half, which is designed and agreed
      on its own.
+   - **The second half, the answers that read the cards, built on 2026-12-26** (`train
+     --answer-layers 2`, format 23) and to be read from nothing ([its
+     record](../experiments/2026-12-26-what-learns-faster.md), `reading`): each answer reads
+     every card of the state apart, not the field's alone, and every other answer, over two
+     layers of four heads with LayerNorm, residual connections and a feedforward; the cards are
+     not made to read each other first, as that read nothing more at play. It adds nothing when
+     it begins, so a trained network can be given it (`tools/widen_checkpoint.py
+     --answer-layers`) and a champion begun from there. It is also depth (20) where an answer
+     meets the board.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).

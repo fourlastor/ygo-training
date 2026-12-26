@@ -23,6 +23,7 @@ from .checkpoints import (
     finish,
     folded_pairing,
     load,
+    saved_answer_layers,
     saved_answer_reading,
     saved_card_options,
     saved_card_rows,
@@ -386,6 +387,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         effect_index=args.effect_index,
         seat_view=args.seat_view,
         layer_norm=args.layer_norm,
+        answer_layers=args.answer_layers,
         leave_out=args.leave_out,
         card_table=None if args.card_table is None else str(args.card_table),
         card_descriptions=args.card_descriptions,
@@ -668,6 +670,7 @@ def train(args: argparse.Namespace) -> None:
         "effect_index": config.effect_index,
         "seat_view": config.seat_view,
         "layer_norm": config.layer_norm,
+        "answer_layers": config.answer_layers,
         "leave_out": list(config.leave_out),
         # What the model is told of a card beside its input (format 16).
         "card_table": None
@@ -1042,6 +1045,9 @@ def _told_as(checkpoints: list[Path]) -> dict[str, Any]:
     # And one whose layers are normalised (format 22).
     if saved_layer_norm(metadata):
         built["layer_norm"] = True
+    # And one whose answers read the cards and each other (format 23).
+    if saved_answer_layers(metadata):
+        built["answer_layers"] = saved_answer_layers(metadata)
     told = saved_card_options(metadata)
     if told["card_descriptions"] or told["hide_identities"]:
         built.update(

@@ -234,6 +234,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--answer-layers",
+        type=int,
+        default=0,
+        help=(
+            "each answer reads every card of the state and every other answer before it is "
+            "scored, in this many layers of attention (format 23); a checkpoint keeps it "
+            "(default: 0, its own cards and the state alone)"
+        ),
+    )
+    parser.add_argument(
         "--leave-out",
         type=_parts_left_out,
         default=(),

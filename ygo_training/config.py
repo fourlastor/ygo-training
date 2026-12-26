@@ -354,6 +354,11 @@ class TrainerConfig:
     # (`PolicyValueNet.layer_norm`, `model.NormedLinear`): a network of
     # checkpoint format 22.
     layer_norm: bool = False
+    # In how many layers of attention each answer reads every card of the
+    # state and every other answer before it is scored; 0, as before: its own
+    # cards and the state (`PolicyValueNet.answer_layers`,
+    # `model.ReadingAnswers`): a network of checkpoint format 23.
+    answer_layers: int = 0
     # A measure's count (`evaluate-suite --count-kept`): at each of the
     # learner's decisions, what its kept view would name of the other
     # player's cards beyond what it is shown (`SeatSetup::count_kept` in
@@ -843,6 +848,10 @@ class TrainerConfig:
             )
         if self.layer_norm and (self.critic or self.card_head):
             raise ValueError("a critic or a card head begins as a network without layer_norm")
+        if self.answer_layers < 0:
+            raise ValueError("answer_layers is 0 or more")
+        if self.answer_layers and (self.critic or self.card_head):
+            raise ValueError("a critic or a card head begins as a network without answer_layers")
         if not (math.isfinite(self.weight_decay) and self.weight_decay >= 0.0):
             raise ValueError("weight_decay is 0 or more")
         if self.optimizer not in OPTIMIZERS:
