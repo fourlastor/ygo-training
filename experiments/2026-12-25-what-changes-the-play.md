@@ -6,7 +6,8 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`drills` passed its early look; what the noise of its duels hides)
+**Last updated:** 2026-12-26 (`calm` is weaker and not taken; an early look does not foretell a search;
+arms are screened at 2,000 updates by their strength)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -96,6 +97,14 @@ whose other answer is ten points or more better, and spend cards a person would 
 - **Searched** at 4,000 as that one was, on the same deals: a game against each list.
 - **Asked** what it would play at 1,000 and at 4,000 at every decision of `taken`'s search.
 - What pays with Blackwings is made with X-Sabers, beside that theme's plain champion.
+- **Screened at 2,000 updates,** from the second arm of the CUDA machine on: changed on 26 December, when
+  `calm` alone had been measured, for the reasons under *How early an arm can be told*. An arm is stopped
+  there and its strength read beside the plain champion's 51.2% after as many. One that is 0.5 points or
+  more over it goes on to 4,000, to its search and all that is fixed below, the farthest ahead first; one
+  that is not ends there. `rare` and `margin`, made for the mistakes and for the cards, go on unless they
+  are 0.5 or more under it. `drills` and `longer` are made whole. So twice as many changes are tried in the
+  same hours; a change worth two points at 4,000 passes some four times in five, one worth nothing one time
+  in four.
 
 Launcher: `experiments/commands/what-changes-the-play.sh`; the first two readings and the early look are
 read by `tools/what_changes_the_play_report.py`.
@@ -114,8 +123,11 @@ Each written here, with what is expected of it, before it runs.
   well as those it draws from, so it can undo it by scores twice as far apart: the bonus sets where the
   chances come to rest, the temperature where they begin. In `calm` the drawn answers' entropy fell from
   0.40 to 0.25 at once, which is the temperature's doing, and to 0.15 in the 3,000 updates after; the plain
-  champion's lies at 0.39 all along. Made only where `calm` pays, to tell which of its parts did it.
-  *Expected:* the entropy climbs back towards 0.39, and part of what `calm` gained goes with it.
+  champion's lies at 0.39 all along. It was to be made only where `calm` pays, to tell which of its parts
+  did it. `calm` learned less, and `tempered` is screened all the same: whether it is the smaller bonus
+  that costs.
+  *Expected:* the entropy climbs back towards 0.39, and it stands nearer to the plain champion than `calm`
+  did.
 - **`full`: shown all a player can tell.** `train --seat-view full`, begun from the same network made to
   read it, which plays as it did. The champion from nothing with this view
   ([2026-12-23](2026-12-23-champion-with-the-full-view.md)) is put off for it: at a quarter less time, and
@@ -234,7 +246,8 @@ Each written here, with what is expected of it, before it runs.
 2. **Is it as strong?** Points won of the measure at 4,000 with the lists it trained on, less the plain
    champion's 53.1%, on the same deals. *No weaker:* not under it by 1.5 points or more. An arm that is
    weaker by more is not taken, whatever its mistakes. *Stronger:* by 2.0 or more, told as a gain of its
-   own.
+   own; and, added on 26 December before any arm but `calm` was measured, made with X-Sabers too, as large
+   mistakes go with strength (below).
 3. **Its style,** told without a mark, from the same games: the plainly wasteful plays a game
    ([2026-12-24](2026-12-24-early-pilots.md)), how often its first choice is followed once the duel is
    decided, and at chain windows how often it acts and how often what it uses does nothing.
@@ -249,6 +262,21 @@ Each written here, with what is expected of it, before it runs.
    persons spend as many (above), so whether the arm plays better is for readings 1 and 2.
 
 ## What came of them
+
+### `calm`: weaker, not taken
+
+Points won of the measure with the 24 lists it trained on, on the same deals as the plain champion's; both
+begin at 47.3:
+
+| Updates | the plain champion | `calm` | |
+| --- | --- | --- | --- |
+| 500 | 48.7 | 48.5 | -0.3 ± 0.3 |
+| 1,000 | 50.6 | 49.3 | -1.2 ± 0.3 |
+| 2,000 | 51.2 | 50.6 | -0.6 ± 0.3 |
+| 4,000 | 53.1 | 51.2 | -1.9 ± 0.3 |
+
+It learned a third less. What the draws hide of an answer's worth (below) they pay back by what they try.
+By reading 2 it is not taken, whatever its search finds.
 
 ### `drills`, the early look: it goes on
 
@@ -269,7 +297,7 @@ after it how often each plays the better answer first at the 411 and how often a
 | 2,500 | | +0.73 ± 0.16; 14.1, 8.0% | |
 | 3,000 | +0.33 ± 0.14; 16.5, 7.3% | +0.76 ± 0.16; 14.4, 7.8% | |
 | 3,500 | | +0.68 ± 0.17; 15.3, 7.8% | |
-| 4,000 | +0.40 ± 0.15; 15.3, 7.8% | | |
+| 4,000 | +0.40 ± 0.15; 15.3, 7.8% | +0.56 ± 0.17; 14.6, 9.5% | |
 
 The two do not say the same of `calm`. Its scores lie about a sixth farther apart than the plain
 champion's, its bonus being smaller, so part of its lead in odds is scale. By what is played first, over
@@ -315,18 +343,94 @@ several places, each beside that answer's lead in the search. Read at its own fi
 turn on they do at 0.59, for 16: 1.7 times as telling a decision spent. Two turns on, 0.47 for 36; at the
 duel's end hardly, for 139.
 
-### No quick score from the searches there are
+Nor is there a shorter way. At the very next decision the two hardly go together (0.07), and at the 146
+large mistakes among those answers the value then favours the mistake two times in three; at the other
+player's first decision, some five on, 0.46, but still the wrong way at two in five of them. So what the
+network thinks of an answer just given shares the mistake, and a head that learned each answer's worth from
+there, or a look one answer ahead, would teach it back. It takes a turn of play to tell.
 
-A network could be scored without a game or a search of its own: at the positions `taken` was searched at,
-what are its other first choices worth, by the plays that search made? By the first eight worlds of each,
-before any lead was looked at, every champion is worse than its start: the plain one of Blackwings by 1.5
-to 3.1 points a game at its six ages, that of X-Sabers by 3.7 and 2.7, `calm` and `drills` by 2.6 to 3.2.
-Their measures say they are some five points stronger. The plays are gone on with, and judged, by `taken`,
-and other choices do not fit its habits. So a champion is told by its own search and its own games. The
-early look's figure is read from the same plays: it is for orientation until these arms' searches show
-whether it foretells them.
+### Practice helps where it does not practise too
+
+The reader picks 4.9% of the decisions of 498 of the start's games, 96 of their 371 large mistakes among
+them. Beside the plain champion at the same age, over the four ages from 500 to 2,000, `drills` plays the
+better answer first 4.7 ± 2.6 points more often at those 96 and 3.7 ± 1.4 at the others. So what it learns
+carries over, and a larger share is not needed to reach more of them. At the decisions picked where the
+start's choice was right, its first choice is another at 32 to 35%, the plain champion's at 15 to 18%.
+Whether those are good its own search will tell: the start's plays, which call every champion worse than it
+is (below), do not.
+
+### The use of a card is not spread too thin
+
+A quarter of the large mistakes is passing where a card should be used. A card can be used at many windows
+of a turn, and a network that means to use it at one of them, no matter which, may pass at each as its
+first choice and so never use it. That is not what happens. In 938 of the recipe's searched games, at the
+window where a play drawn from its chances would more often than not have used the card by then and its
+first choice is still to pass, using it is worth 1.24 ± 0.15 points less than passing. So no rule at play
+is made of it.
+
+### An early look does not foretell a search
+
+A network could be scored without a game or a search of its own: at the positions another was searched at,
+what does it play first, and what is that worth by the plays that search made? Thirteen searches there were
+could tell, of seven networks with X-Sabers and six with Heralds, on the same deals. Each network was asked
+at every decision of every other's, and what that says of two of them, 120 pairs, held beside their
+strength, measured in other games, and beside their own searches.
+
+| Points of strength between the two | 0–4 | 4–10 | 10–30 |
+| --- | --- | --- | --- |
+| pairs | 28 | 40 | 52 |
+| the stronger puts more of the other search's large mistakes right | 71% | 68% | 62% |
+| the stronger's first choices are worth more by its plays | 79% | 95% | 94% |
+| the one of fewer large mistakes' are | 50% | 85% | 94% |
+
+- **How many of another's large mistakes it puts right,** the early look's figure by first choices, tells
+  little of either: networks of one run repeat each other's mistakes, and that is most of what it sees.
+- **What its first choices are worth** tells networks four points or more apart, for which the measure of
+  strength takes a quarter of an hour and errs by 0.3 points, where this errs by 1.2.
+- **It does not tell a champion from its start.** By `taken`'s plays, their first eight worlds, every
+  champion is worse than `taken`: the plain one of Blackwings by 1.5 to 3.1 points a game at its six ages,
+  that of X-Sabers by 3.7 and 2.7, `calm` and `drills` by 2.6 to 3.2. Their measures say they are some five
+  points stronger. The plays are gone on with, and judged, by `taken`, and other choices do not fit its
+  habits.
+
+`calm` led the plain champion by the odds at every age, and is weaker. So the early look stays what it was fixed for, the stop
+of `drills`, and nothing else is read from it.
+
+### Large mistakes go with strength, and of every kind alike
+
+Nineteen networks are searched and measured in other games as well, on five suites. Each less its suite's
+mean, ten points of strength go with 0.094 ± 0.017 fewer large mistakes a game (r = -0.84) and 2.5 ± 0.4
+points less judged lead. They lie off that line by 0.052, for a search's own error of 0.037.
+
+| Large mistakes a hundred games, 14 networks of three decks | the weakest and the strongest with X-Sabers | with Heralds | ten points stronger |
+| --- | --- | --- | --- |
+| another act of the Main Phase was better, of another kind | 21.5, 17.5 | 19.9, 11.4 | -13 ± 4% |
+| passed at a window where a card was better | 19.7, 15.8 | 7.5, 5.9 | -12 ± 7% |
+| acted where moving on was better | 12.4, 6.7 | 12.7, 5.4 | -17 ± 6% |
+| another act of the same kind was better | 10.4, 7.2 | 7.3, 3.6 | -17 ± 3% |
+| used a card at a window where passing was better | 3.8, 4.1 | 8.8, 3.4 | -15 ± 8% |
+| all | 79.6, 58.9 | 66.7, 38.0 | -15 ± 3% |
+
+- **No kind is a blind spot** that practice leaves alone, and none goes first. All of them go slowly: what
+  the search finds falls by a quarter of what the network gains.
+- **The search is near a ceiling.** Networks that win 43 to 58% of these games by themselves all win 60 to
+  67% with it.
+- **Reading 1 asks a great deal:** 0.10 fewer is what ten points of strength bring, and the plain champion
+  gained six. A change that does not aim at the mistakes is told by its strength, sooner and ten times as
+  finely; one that aims at them, as `drills` and `rare` do, pays where it lies under that line, and only a
+  search can say so.
+
+### How early an arm can be told
+
+By strength. Sixteen runs from nothing, one lever apart, were measured by the same three opponents at 500,
+1,000, 2,000 and 4,000 updates. Leaving out the one that lay five points under the others, a lead at 1,000
+says next to nothing of the lead at 4,000 (r = 0.21). At 2,000 it does (0.69): of the pairs two points or
+more apart 88% stand in the same order at 4,000, 1.8 of 2.4 points apart, and of those one to two points
+apart 69%. So an arm is read at 2,000, and what is ahead goes on.
 
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
-half an hour to measure, an hour to search. `drills` trains at a bit over half that pace.
+half an hour to measure, an hour to search. A screen takes 2.5 or two. `drills` trains at a bit over half
+that pace. On a processor of eight cores a measure of the 24 lists takes some 25 minutes, on the same
+deals.
