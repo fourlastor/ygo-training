@@ -205,6 +205,14 @@ falling at the end.
   five; the largest risk is that steps at the same rate are too large for it.
 - **`rows`** (`train --identity-learning-rate-scale 10`): the cards' rows at ten times the rate. One chance
   in six, from what it gave gen 1.
+- **`full`** (`train --seat-view full`, checkpoint format 21; added on 26 December): shown from its first
+  update all a player can tell of the duel, what was done to each card and by it, what was activated this
+  turn, what lies under a monster, with no pilot beside the seat to place its cards. It is to be taken for
+  being right, unless it costs ([2026-12-23](2026-12-23-champion-with-the-full-view.md)), and here its cost
+  can be read: there is more to learn to read, while the network decides 15% sooner and trains on a
+  decision 10% sooner ([gen 3's candidates](../docs/gen-3-candidates.md), 22). Three chances in five that
+  it is level a duel, one in five each that it is ahead or behind. Its mark is its own: unless it is behind
+  it goes on to 4,000, and is taken into what follows where it is not 1.0 points or more behind there.
 
 `twice`, `fast`, `rare` and `margin` are also arms of the champions' series, each two and a half hours
 there; read here first, only what is not behind is made there.
