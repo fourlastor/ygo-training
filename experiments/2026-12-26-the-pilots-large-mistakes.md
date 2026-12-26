@@ -1,6 +1,6 @@
 # Do the pilots make as many large mistakes as the network?
 
-**Status:** COMPLETED (2026-12-26: they make more, 1.84 large mistakes a game for the network's 0.72 in the
+**Status:** COMPLETED (2026-12-26: they make more, 1.85 large mistakes a game for the network's 0.71 in the
 same games, and at the network's own they seldom know better)
 
 **Asked:** 2026-12-26, once changes to how the network learns had left its large mistakes where they were.
@@ -46,27 +46,26 @@ own play going on between them.
 
 ## What was read
 
-160 games, 80 with each deck: all of those begun in an hour and three quarters but one, the longest, which
-had not ended.
+161 games, 81 and 80 with the two decks: those begun in an hour and three quarters, each played to its end.
 
 | | the pilots | the network, in the same games | less |
 |---|---|---|---|
-| large mistakes a game | 1.84 | 0.72 | +1.12 ± 0.18 |
-| Blackwings | 1.38 | 0.71 | +0.66 ± 0.19 |
+| large mistakes a game | 1.85 | 0.71 | +1.14 ± 0.18 |
+| Blackwings | 1.41 | 0.70 | +0.70 ± 0.19 |
 | X-Sabers | 2.30 | 0.73 | +1.58 ± 0.30 |
-| Main Phase commands | 1.23 | 0.41 | +0.83 ± 0.16 |
-| chain windows | 0.54 | 0.26 | +0.28 ± 0.08 |
+| Main Phase commands | 1.23 | 0.40 | +0.83 ± 0.16 |
+| chain windows | 0.55 | 0.26 | +0.29 ± 0.08 |
 | Battle Phase commands | 0.06 | 0.04 | +0.02 ± 0.02 |
-| games won, its own answers | 25.6% | 44.4% | -18.8 ± 4.8 |
-| games won, put right | 48.1% | 63.1% | -15.0 ± 4.5 |
+| games won, its own answers | 26.1% | 44.7% | -18.6 ± 4.8 |
+| games won, put right | 47.8% | 63.4% | -15.5 ± 4.5 |
 
 1. **More**, two and a half times as many, as expected. Three times as many in the Main Phase, twice at the
    chain windows.
-2. Put right they win the pilots 22.5 ± 4.0 points for the network's 18.8 ± 4.0. Judged one by one they
+2. Put right they win the pilots 21.7 ± 4.0 points for the network's 18.6 ± 4.0. Judged one by one they
    would be worth 53 points a game to the pilots, for the network's 17.5, which gains what is judged: a
    good answer that a pilot does not follow up is worth less in its hands than in the network's that judged
    it.
-3. At 142 of the pilots' 294 large mistakes the better answer is the network's own first choice. At 174 of
+3. At 142 of the pilots' 298 large mistakes the better answer is the network's own first choice. At 174 of
    them the network gave the pilot's answer a chance under 5%.
 4. **No, a pilot does not know better where the network errs.** Read on every game of the two decks that
    plays again with a pilot beside, 439 and 325 of 613. At the network's 474 large mistakes there the pilot
