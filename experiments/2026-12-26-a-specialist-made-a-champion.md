@@ -12,19 +12,27 @@ specialist's play was learned by winning with it, and here both seats have it.
 
 ## Protocol
 
-- **The specialist:** December's exploiter that gained most, Monarchs against Blackwings, 240 updates
-  against seed B's network at 16,000 held at its first choice (`itself` of
-  [2026-12-21](2026-12-21-exploiters-from-the-network.md), +21.2 ± 0.9 points against it there).
-- **Two champions of that hand-made Monarch deck**, alike in all but the network they begin from:
+- **The specialist:** December's exploiter of Zombies against Lightsworn, 240 updates against seed B's
+  network at 16,000 held at its first choice (`itself` of
+  [2026-12-21](2026-12-21-exploiters-from-the-network.md)): +16.2 ± 0.9 points against it there, +16.9 ±
+  0.9 against the network it is measured with here.
+- **Two champions of that hand-made Zombie deck**, alike in all but the network they begin from:
   `specialist`, from it, and `plain`, from seed B's network, which it was made from. Self-play as a
   champion's: the deck against each of the 613 tournament lists, each kind by the square root of its lists,
   both seats learned from, a ring of four, 520 duels an update, 1,000 updates. The entropy coefficient
   stays the two networks' own, 0.01, so that nothing of the training changes but whom they meet.
 - **Measured** at their starts and after 100, 200, 500 and 1,000 updates, each at its first choice against
   the arm of both dials at 16,000, which neither has met, the same deals for all: the specialist's pairing
-  (4,096 games); the deck against the 49 tournament lists of Blackwings (kinds 3 and 21, 40 games each);
-  and against the 564 others (eight games each). So a gain that never reached beyond the pairing is told
-  from one that self-play took back.
+  (4,096 games); the deck against the 25 tournament lists of Lightsworn (kind 9, 80 games each); and
+  against the 588 others (eight games each). So a gain that never reached beyond the pairing is told from
+  one that self-play took back.
+- **The deck was changed before any run,** on 2026-12-26, from Monarchs against Blackwings, the pairing
+  that had gained most: that deck keeps its own Spells and Traps off the field for Treeborn Frog and holds
+  a single trap, which hardly another deck does. The Zombies hold eight, gained nearly as much, and all of
+  it against the network never met. Their specialist is known to be some 4 to 5 points better than its
+  start with its own list against other kinds ([what an exploiter
+  carries](2026-12-26-what-exploiters-carry.md)), so a better start against every list would not by itself
+  be news; its lasting would.
 - `experiments/commands/specialist-to-champion.sh`, `tools/specialist_to_champion_report.py`; about two
   hours of training and a quarter of an hour of measures on the development machine.
 
@@ -40,7 +48,7 @@ specialist's play was learned by winning with it, and here both seats have it.
    where `specialist` is ahead by 1.0 point or more and by two errors, *a worse one* where it is as far
    behind.
 3. **How far the specialist's play reaches, and how it goes:** the lead at the start against the lists of
-   Blackwings and against the others, and each lead along the four points, told without a mark.
+   Lightsworn and against the others, and each lead along the four points, told without a mark.
 
 Where the lead lasts and the start is no worse, a specialist of two whole groups of lists is made next and
 trained on in the same way; its big mistakes are searched before and after. Where it is forgotten,
@@ -49,7 +57,6 @@ two paces, the taught start's softer odds within 500 updates and the [early
 pilots'](2026-12-24-early-pilots.md) restraint by 4,000: a lead still there at 1,000 is followed to 4,000
 in both arms before it is believed. One run an arm: a reading at the edge of a mark asks for a second seed.
 
-**Expected:** a lead of some 15 points at the start against the network not met; a third of it at 1,000
-updates, most of the loss in the first 200 and more of it the specialist's fall than the other's rise;
-level against every list, the specialist 1 to 3 points behind at its start. One chance in four that it
-lasts.
+**Expected:** a lead of some 17 points at the start; a third of it at 1,000 updates, most of the loss in
+the first 200 and more of it the specialist's fall than the other's rise; against every list some 4 points
+ahead at the start and level at 1,000. One chance in four that it lasts.

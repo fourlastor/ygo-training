@@ -22,10 +22,10 @@
 #   bash experiments/commands/specialist-to-champion.sh
 set -euo pipefail
 PARTS=${PARTS:-run measure report}
-DECK=${DECK:-monarch}
-OTHER=${OTHER:-blackwing}
-NEAR=${NEAR:-3 21}
-SPECIALIST=${SPECIALIST:-runs/gen-3/exploiters-from-the-network/itself/monarch-vs-blackwing/checkpoints/model-04239.pt}
+DECK=${DECK:-zombie}
+OTHER=${OTHER:-lightsworn}
+NEAR=${NEAR:-9}
+SPECIALIST=${SPECIALIST:-runs/gen-3/exploiters-from-the-network/itself/$DECK-vs-$OTHER/checkpoints/model-04239.pt}
 PLAIN=${PLAIN:-runs/gen-3/from-nothing/seed-2016/r3/checkpoints/model-03999.pt}
 VICTIM=${VICTIM:-runs/gen-3/from-nothing/dials/both/seed-2016/r3/checkpoints/model-03999.pt}
 RUNS=${RUNS:-runs/gen-3/specialist-to-champion/$DECK}
@@ -41,7 +41,7 @@ LAST=${LAST:-1000}
 POINTS=${POINTS:-100 200 500 1000}
 STEP=${STEP:-$((100 / OF))}
 GAMES=${GAMES:-4096}
-EACH=${EACH:-40 8}
+EACH=${EACH:-80 8}
 DEVICE=${DEVICE:-cuda}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
