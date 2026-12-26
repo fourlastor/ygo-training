@@ -1,7 +1,7 @@
 # What learns faster? One change at a time, an hour from nothing
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `fast` and `batch-1024` level, `muon` ahead, just,
-`bonus-0.06` perhaps)
+`bonus-0.06` perhaps, `normed` behind)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -261,6 +261,7 @@ there; read here first, only what is not behind is made there.
 | `batch-1024` | 30.3% | 38.6% | -1.7 ± 0.5, +0.6 ± 0.5 | level by its play |
 | `muon` | 32.0% | 40.1% | +0.0 ± 0.5, +2.1 ± 0.5 | ahead, just: goes on to 4,000 |
 | `bonus-0.06` | 31.8% | 39.3% | -0.2 ± 0.5, +1.3 ± 0.5 | perhaps: goes on to 2,000 |
+| `normed` | 28.3% | 33.2% | -3.7 ± 0.5, -4.8 ± 0.5 | behind: dropped |
 
 The errors are of the games alone; two runs of one recipe lie 0.85 apart by chance at 500 updates and some
 0.6 at 1,000. The recipe here is `taken` alone until its second run is made.
@@ -287,6 +288,17 @@ checkpoint to 4,000 updates.
 points ahead at 1,000, between the marks: it goes on from there to 2,000. Its answers stay more open, their
 entropy 0.96 for 0.62 by the end, and its updates move them a little less (a KL of 0.0069 for 0.0076). The
 mean of its checkpoints of 600 to 1,000 won 38.3 ± 0.5%, to be read beside the recipe's.
+
+**Normalised layers learn much less (`normed`).** Behind by 3.7 points at 500 updates and by 4.8 at 1,000,
+as if it had met 0.57 times the duels, and the mean of its checkpoints of 600 to 1,000 won no more, 33.2%.
+Two chances in five were given it to be ahead. Its steps are not too small: its updates move the answers
+further than the recipe's (a KL of 0.0098 for 0.0075) with gradients a third larger, and it ends with more
+open answers (an entropy of 0.70 for 0.62) and a value that explains less of the results (0.28 for 0.30).
+So a larger rate would not mend it; a smaller one might, but five points are more than any rate has moved
+here. That steps at this rate are too large for it was the risk written down beforehand. Another reading is
+that a normalised layer no longer tells how much of a thing there is, only which, where counts and ATK
+decide much; nothing here tells the two apart. It is not joined to any other change, and no champion is
+made with it.
 
 ### What a ring's pace follows
 

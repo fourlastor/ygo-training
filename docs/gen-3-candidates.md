@@ -1787,14 +1787,16 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       and with three threads that prepare them and the duels' threads giving way to the network's
       (`--minibatch-builders 3`, `--pool-yields`) a ring's updates come 1.14 times as fast.
 
-39. **The layers normalised.** Proposed on 2026-12-26, its first run queued ([its
+39. **The layers normalised.** Proposed on 2026-12-26, dropped the same day ([its
     record](../experiments/2026-12-26-what-learns-faster.md)).
     - Nothing in the network is normalised but the attention's layers (20). When it begins, the
       cards on the table and those a question is about are 4% of what reaches the state's first
       layer and the kind of question three quarters; after 16,000 updates they are four fifths.
       ATK, DEF and whose card it is begin as quiet in a card's own encoding.
     - What each layer gives normalised (`train --layer-norm`, format 22), and the cards' mean:
-      the parts begin in balance, and a step counts for as much late as early.
+      the parts begin in balance, and a step counts for as much late as early. An hour from
+      nothing says no: 33.2% for the recipe's 38.0 at 1,000 updates, as 0.57 times the duels
+      would give. The parts might still be brought in at an even size with no layer changed.
     - The cards' rows begin as large numbers drawn at random and hardly move: at ten times the
       rate, or begun small, more of what is learned of a card would lie in its row. Gen 1 gained
       +0.6 on new cards by it and lost 0.8 on the old. Tried from nothing beside.
@@ -1805,9 +1807,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       answers are each played on in the duel's own deal to the next turn, both seats at their
       first choice, and pushed by how far each lies ahead of the first choice there (`train
       --branch-aimed`).
-    - Practised on Main Phase commands alone, a champion as strong as the plain one makes a
-      quarter fewer large mistakes in the Main Phase and as many at the chain windows: 0.075 ±
-      0.041 fewer a game in all, to be searched a second time. Strength does not explain them.
+    - Practised on Main Phase commands alone it does not pay: a first search found 0.075 ± 0.041
+      large mistakes fewer a game, a second on other deals none, 0.040 ± 0.028 over both, at the
+      same strength. The next pushes a look's two answers alone and practises chain windows too.
       Its updates take 2.4 times as long, so what the plain champion does with as much time is
       the yardstick (`longer`).
     - What a push must not do is move the answers nobody tried: measured from the mean of all of
