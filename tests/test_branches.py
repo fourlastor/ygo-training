@@ -42,6 +42,7 @@ built = pytest.mark.skipif(
 OPPONENTS = ["monarch", "heroes", "burn", "gladiator", "lightsworn", "blackwing"]
 GAMES = 6
 READER = ROOT / "data" / "risky-decisions.npz"
+BY_KIND = ROOT / "data" / "risky-by-kind.npz"
 
 
 def block(index: int) -> tuple[list[dict], int]:
@@ -102,13 +103,14 @@ def played(trajectory: dict) -> tuple:
 
 class Reader:
     """A reader that scores a decision by how many answers it offers, over a cut that leaves
-    those of four or more, and keeps what it was given to read."""
+    those of four or more (of a chain window's, two), and keeps what it was given to read."""
 
-    def __init__(self) -> None:
+    def __init__(self, facts: bool = False) -> None:
+        self.facts = facts
         self.read: list[torch.Tensor] = []
 
-    def cut(self, share: float) -> float:
-        return math.log(4.0)
+    def cut(self, share: float, kind: int | None = None) -> float:
+        return math.log(2.0 if kind == 3 else 4.0)
 
     def scores(self, features: torch.Tensor) -> torch.Tensor:
         self.read.append(features)
@@ -131,6 +133,13 @@ def either(model):
 
 
 @pytest.fixture(scope="module")
+def by_kind(model):
+    reader = Reader(facts=True)
+    shares = (0.3, 0.0, 0.2, 0.0)
+    return reader, streamed(model, 2, 0.0, branch_most=3, branch_aimed=reader, branch_kinds=shares)
+
+
+@pytest.fixture(scope="module")
 def confirmed(model):
     # An untrained network's values lie close together: its good looks are of a point or so.
     with pytest.MonkeyPatch.context() as patch:
@@ -140,9 +149,9 @@ def confirmed(model):
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed"])
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed", "by kind"])
 def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(
-    runs, aimed, either, confirmed, which
+    runs, aimed, either, confirmed, by_kind, which
 ):
     plain, _ = runs[0]
     branched, told = {
@@ -150,6 +159,7 @@ def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(
         "aimed": aimed,
         "either": either,
         "confirmed": confirmed,
+        "by kind": by_kind[1],
     }[which]
     steps = [step for trajectory in branched for step in trajectory["steps"]]
     found = [step["branch"] for step in steps if "branch" in step]
@@ -193,6 +203,45 @@ def test_aimed_the_decisions_branched_are_the_learners_own_over_the_cut_and_thei
     # Both seats of these duels are the learner's, and the other's decisions were as many.
     assert {step["player"] for each in branched for step in each["steps"]} == {0, 1}
     assert told[0]["branched_risk_cut"] == math.log(4.0)
+
+
+@pytest.mark.integration
+@built
+def test_with_a_share_for_each_kind_each_is_picked_over_its_own_cut(model, by_kind, monkeypatch):
+    reader, (trajectories, told) = by_kind
+    found = [
+        (step["prompt_type"], step["branch"])
+        for each in trajectories
+        for step in each["steps"]
+        if "branch" in step
+    ]
+    # A kind given no share is not branched, and the chain windows, over a cut of their own, are.
+    kinds = {kind for kind, _ in found}
+    assert kinds == {"Idle", "Chain"}
+    # The reader was given the numbers of the duel and its phase beside what the network says.
+    wide = len(branches.RISK_FEATURES) + len(SCALARS) + len(branches.RISK_PHASES)
+    assert {features.shape[1] for features in reader.read} == {wide}
+    assert told[0]["branched_risk_cut_main"] == math.log(4.0)
+    assert told[0]["branched_risk_cut_windows"] == math.log(2.0)
+    assert not {"branched_risk_cut", "branched_risk_cut_battle"} & set(told[0])
+    for name in ("main", "windows"):
+        assert sum(asked.get(f"branched_decisions_{name}", 0.0) for asked in told) > 0
+    assert sum(asked["branched_decisions"] for asked in told) == sum(
+        asked.get(f"branched_decisions_{name}", 0.0)
+        for asked in told
+        for name in branches.KINDS_TOLD.values()
+    )
+    # Each kind's cut is set again by the scores of its own decisions.
+    monkeypatch.setattr(branches, "RISKS_LEAST", 20)
+    shares = (0.1, 0.0, 0.1, 0.0)
+    _, told = streamed(
+        model, 3, 0.0, branch_most=3, branch_aimed=Reader(facts=True), branch_kinds=shares
+    )
+    main, windows = (
+        [asked[f"branched_risk_cut_{kind}"] for asked in told] for kind in ("main", "windows")
+    )
+    assert main[0] == math.log(4.0) and windows[0] == math.log(2.0)
+    assert main[1] > main[0] and windows[1] >= windows[0] and main[1] > windows[1]
 
 
 @pytest.mark.integration
@@ -504,18 +553,45 @@ def test_confirmed_a_good_look_is_pushed_by_its_leads_in_other_worlds_alone():
     assert branches.pushes(none_good) == [(2, pytest.approx(-5.0), pytest.approx(-0.5 / 3.0))]
 
     logits = torch.zeros(1, 5, requires_grad=True)
-    term, told = branches.branch_term(logits, [{"branch": branch}], 1.0, points=30.0)
+    term, told = branches.branch_term(logits, [{"branch": branch}], 1.0, 30.0, pairs=True)
     term.backward()
     step = -logits.grad[0]
-    assert torch.allclose(
-        step - step[0], torch.tensor([0.0, 1.5, -1.0, 0.0, -0.5 / 3.0]), atol=1e-6
-    )
+    # Each push is taken half by its answer and half, the other way, by the first choice; the
+    # answer given no push is left where it is.
+    assert torch.allclose(step[1:], torch.tensor([0.75, -0.5, 0.0, -0.5 / 6.0]), atol=1e-6)
+    assert torch.allclose(step[0], -step[1:].sum(), atol=1e-6)
     assert told["branch_answers"] == 3.0 and told["branch_large"] == 1.0
     assert told["branch_confirmed"] == 2.0 and told["branch_confirmed_ahead"] == 1.0
     assert told["branch_confirmed_lead"] == pytest.approx(5.0)
     _, answers, _, pushes = branches.pairs_of(logits.detach(), [{"branch": branch}], 1, points=30.0)
     assert answers == [1, 2, 4] and pushes == pytest.approx([1.5, -1.0, -0.5 / 3.0])
     assert branches.probed([{"branch": branch, "_transaction_key": 0}])[0] == [0]
+
+
+def test_in_pairs_a_push_moves_its_answer_and_the_first_choice_alone():
+    # Six answers offered, three played: 6 points ahead of the first choice, and 15 behind.
+    logits = torch.tensor([[2.0, 1.0, 0.0, -1.0, -9.0, 0.5]])
+    steps = [_step([0, 1, 2], [0.0, 0.12, -0.3], 0)]
+
+    def step(pairs: bool) -> torch.Tensor:
+        scores = logits.clone().requires_grad_(True)
+        term, _ = branches.branch_term(scores, steps, 1.0, 30.0, pairs)
+        term.backward()
+        return -scores.grad[0]
+
+    alone, among_all = step(True), step(False)
+    assert torch.allclose(alone, torch.tensor([0.15, 0.1, -0.25, 0.0, 0.0, 0.0]), atol=1e-6)
+    # Each gap to the first choice moves as far either way; measured from the mean of all of them,
+    # the pushes down outweighing those up, the answers not played rise, as far as each other.
+    assert torch.allclose(alone[1:3] - alone[0], torch.tensor([0.1 - 0.15, -0.25 - 0.15]))
+    assert torch.allclose(among_all[1:3] - among_all[0], torch.tensor([0.2, -0.5]), atol=1e-6)
+    assert torch.allclose(among_all[3:], torch.full((3,), 0.05), atol=1e-6)
+    # Held at the floor as ever: an answer 5 or more under is not pushed lower, and is pushed up.
+    logits = torch.tensor([[2.0, -4.0]])
+    steps = [_step([0, 1], [0.0, -0.3], 0)]
+    assert not step(True).any()
+    steps = [_step([0, 1], [0.0, 0.3], 0)]
+    assert torch.allclose(step(True), torch.tensor([-0.25, 0.25]))
 
 
 def test_a_world_is_the_same_for_every_answer_and_another_each_time():
@@ -544,6 +620,21 @@ def test_branches_are_played_in_duels_in_flight_by_the_networks_seated():
         )
     with pytest.raises(ValueError, match="looks again at what branch_share branches"):
         TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_confirm=3)
+    kinds = {"duels": 4, "duels_in_flight": 8, "pool_slots": 16, "branch_kinds": (0.2, 0, 0.1, 0)}
+    aimed = {**kinds, "branch_aimed": str(BY_KIND)}
+    assert TrainerConfig(**aimed, branch_confirm=3, branch_pairs=True).branched
+    with pytest.raises(ValueError, match="name branch_pairs too"):
+        TrainerConfig(**aimed, branch_confirm=3)
+    with pytest.raises(ValueError, match="pushes what branch_share branches"):
+        TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, branch_pairs=True)
+    assert not TrainerConfig(duels=4).branched
+    with pytest.raises(ValueError, match="in branch_share's place"):
+        TrainerConfig(**kinds, branch_aimed=str(BY_KIND), branch_share=0.1)
+    with pytest.raises(ValueError, match="name branch_aimed"):
+        TrainerConfig(**kinds)
+    for shares, told in (((0.2, 0.1), "of each of four"), ((0, 0, 0, 0), "one kind at the least")):
+        with pytest.raises(ValueError, match=told):
+            TrainerConfig(**{**kinds, "branch_kinds": shares}, branch_aimed=str(BY_KIND))
 
 
 def test_a_push_is_whole_at_the_lead_named():
@@ -617,6 +708,37 @@ def test_a_reader_reads_what_the_network_says_of_a_decision():
         hidden = np.maximum(hidden @ arrays[f"weights_{layer}"].T + arrays[f"biases_{layer}"], 0)
     score = (hidden @ arrays["weights_2"].T + arrays["biases_2"])[0, 0]
     assert float(reader.scores(decisions(-0.5, 7))[0]) == pytest.approx(float(score), abs=1e-4)
+    assert not reader.facts
+    with pytest.raises(ValueError, match="no cuts by kind"):
+        reader.cut(0.05, 3)
+
+
+def test_a_reader_of_the_duels_facts_reads_them_beside_and_has_a_cut_for_each_kind():
+    reader = branches.RiskReader(BY_KIND)
+    assert reader.facts
+    scalars = np.zeros((2, 32), dtype=np.float32)
+    scalars[:, 0], scalars[1, 5], scalars[:, 30] = 0.7, 0.4, 9.0
+    given = {
+        "scalars": scalars,
+        "action_mask": np.ones((2, 3), dtype=bool),
+        "decision_kind": np.array([[3], [1]]),
+        "phase": np.array([4, 12]),
+    }
+    logits = torch.tensor([[1.0, 0.0, -1.0], [1.0, 0.0, -1.0]])
+    alone = branches.risk_of(logits, torch.zeros(2), given)
+    beside = branches.risk_of(logits, torch.zeros(2), given, facts=True)
+    said, numbers = len(branches.RISK_FEATURES), len(SCALARS)
+    assert torch.equal(beside[:, :said], alone)
+    # The numbers of the two players alone, and the phase where it is one the reader knows.
+    assert torch.equal(beside[:, said : said + numbers], torch.from_numpy(scalars[:, :numbers]))
+    assert beside[:, said + numbers :].tolist() == [[0.0, 0.0, 0.0, 1.0, 0.0, 0.0], [0.0] * 6]
+    assert reader.scores(beside).shape == (2,)
+    # The surest twentieth of all decisions lie over a higher cut than that of the chain windows,
+    # and under that of the Main Phase's commands.
+    assert reader.cut(0.05, 3) < reader.cut(0.05) < reader.cut(0.05, 1)
+    for kind in branches.KINDS:
+        cuts = [reader.cut(share, kind) for share in (0.5, 0.2, 0.05, 0.01)]
+        assert cuts == sorted(cuts) and len(set(cuts)) == 4
 
 
 def test_the_likeliest_answers_are_those_offered():
@@ -633,11 +755,12 @@ def test_the_likeliest_answers_are_those_offered():
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed"])
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either", "confirmed", "by kind"])
 def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which, monkeypatch):
     from ygo_training.ppo_trainer import PpoTrainer
 
-    if which == "confirmed":
+    looks_again = which in ("confirmed", "by kind")
+    if looks_again:
         monkeypatch.setattr(branches, "LOOKED_GOOD", 0.5)
     torch.set_num_threads(2)
     config = TrainerConfig(
@@ -654,24 +777,26 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which,
         opponent_decks=["blackwing", "lightsworn"],
         self_play_duels=4,
         minibatch=64,
-        branch_share=0.5,
+        branch_share=0.0 if which == "by kind" else 0.5,
+        branch_kinds=(0.5, 0.0, 0.5, 0.0) if which == "by kind" else None,
         **(
             {}
             if which == "drawn"
             else {
                 "branch_most": 4,
                 "branch_points": 30.0,
-                "branch_aimed": str(READER),
-                "branch_either": which in ("either", "confirmed"),
-                "branch_confirm": 2 if which == "confirmed" else 0,
+                "branch_aimed": str(BY_KIND if which == "by kind" else READER),
+                "branch_either": which != "aimed",
+                "branch_confirm": 2 if looks_again else 0,
+                "branch_pairs": which != "aimed",
             }
         ),
     )
     with PpoTrainer(ROOT, config) as trainer:
         told = [trainer.train_update(None, update) for update in range(1, 4)]
         assert trainer._stream is not None
-        assert trainer._stream.branch_either == (which in ("either", "confirmed"))
-        assert trainer._stream.branch_confirm == (2 if which == "confirmed" else 0)
+        assert trainer._stream.branch_either == (which not in ("drawn", "aimed"))
+        assert trainer._stream.branch_confirm == (2 if looks_again else 0)
     assert sum(metrics.get("branched_decisions", 0.0) for metrics in told) > 0
     trained = [metrics for metrics in told if metrics.get("branch_trained", 0.0) > 0]
     assert trained, "no update trained on a branched decision"
@@ -694,8 +819,14 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which,
         assert math.isfinite(metrics["branch_moved_up_slope"])
         assert math.isfinite(metrics["branch_moved_down_slope"])
         assert math.isfinite(metrics["branch_moved_unpushed"])
-        assert ("branch_confirmed" in metrics) == (which == "confirmed")
-    if which == "confirmed":
+        assert ("branch_confirmed" in metrics) == looks_again
+    if which == "by kind":
+        for kind in ("main", "windows"):
+            assert sum(metrics.get(f"branched_decisions_{kind}", 0.0) for metrics in told) > 0
+        assert not any("branched_decisions_battle" in metrics for metrics in told)
+        leads = [name for metrics in told for name in metrics if "again_lead_" in name]
+        assert leads and set(leads) <= {"branched_again_lead_main", "branched_again_lead_windows"}
+    if looks_again:
         looked = sum(metrics.get("branched_looked", 0.0) for metrics in told)
         assert looked > 0 and sum(metrics["branch_confirmed"] for metrics in trained) > 0
         again = sum(metrics.get("branched_again", 0.0) for metrics in told)
@@ -705,7 +836,8 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which,
 
 @pytest.mark.integration
 @built
-def test_the_update_adds_the_term_to_the_policy_loss_by_its_weight(model):
+@pytest.mark.parametrize("pairs", [False, True])
+def test_the_update_adds_the_term_to_the_policy_loss_by_its_weight(model, pairs):
     """What an update descends holds the term as `branches.branch_term` gives it, whose step moves
     each answer by its push (the test above), weighted by the weight over the transactions."""
     from ygo_training.optimization import PpoOptimizer
@@ -728,6 +860,7 @@ def test_the_update_adds_the_term_to_the_policy_loss_by_its_weight(model):
                 pool_slots=16,
                 branch_share=0.3,
                 branch_weight=weight,
+                branch_pairs=pairs,
             )
             optimizer = PpoOptimizer(
                 model,
@@ -746,7 +879,7 @@ def test_the_update_adds_the_term_to_the_policy_loss_by_its_weight(model):
 
         weighted, roots = evaluated(3.0)
         plain, _ = evaluated(0.0)
-    term, told = branches.branch_term(weighted.logits, weighted.steps, 1.0)
+    term, told = branches.branch_term(weighted.logits, weighted.steps, 1.0, pairs=pairs)
     assert told["branch_decisions"] > 0
     parts, without = weighted.components, plain.components
     assert float(parts["branch_term"]) == pytest.approx(3.0 * float(term) / roots, rel=1e-5)

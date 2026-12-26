@@ -522,6 +522,11 @@ class TrainerConfig:
     branch_most: int = 8
     branch_points: float = 10.0
     branch_aimed: str | None = None
+    # In place of one share of every kind of decision together, the share of each kind's own that
+    # the reader scores likeliest, of the Main Phase's commands, the Battle Phase's, the chain
+    # windows and the yes or no (`--branch-kinds`): the surest of all together are nearly all of
+    # the Main Phase.
+    branch_kinds: tuple[float, float, float, float] | None = None
     # Whether an answer's play is read at whichever player's first decision a turn on comes first
     # (`--branch-either`), and not at its own seat's alone.
     branch_either: bool = False
@@ -529,6 +534,9 @@ class TrainerConfig:
     # beside the first choice, and pushed by its mean lead there alone (`--branch-confirm`,
     # `branches.pushes`); 0, in none.
     branch_confirm: int = 0
+    # Whether an answer's push moves its score and the first choice's alone (`--branch-pairs`),
+    # and not every legal answer's of its decision.
+    branch_pairs: bool = False
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
@@ -589,6 +597,11 @@ class TrainerConfig:
     # the run's own (`seed`) unless told.  The runs of a ring begin from one
     # network, each playing duels of its own seed.
     init_seed: int | None = None
+
+    @property
+    def branched(self) -> bool:
+        """Whether some of the learner's decisions have their answers played on (`branches`)."""
+        return self.branch_share > 0.0 or self.branch_kinds is not None
 
     @property
     def learners(self) -> list[str]:
@@ -1022,15 +1035,31 @@ class TrainerConfig:
             raise ValueError(
                 "branch_most is two answers or more, and branch_points a lead over nought"
             )
-        if self.branch_aimed is not None and self.branch_share <= 0.0:
+        if self.branch_kinds is not None:
+            if self.branch_share > 0.0:
+                raise ValueError("branch_kinds gives each kind its share in branch_share's place")
+            if self.branch_aimed is None:
+                raise ValueError("branch_kinds shares out what a reader picks: name branch_aimed")
+            if len(self.branch_kinds) != 4 or not all(0 <= each <= 1 for each in self.branch_kinds):
+                raise ValueError("branch_kinds is a share, from 0 to 1, of each of four kinds")
+            if not any(self.branch_kinds):
+                raise ValueError("branch_kinds names a share of one kind at the least")
+        if self.branch_aimed is not None and not self.branched:
             raise ValueError("branch_aimed picks what branch_share branches: name a share")
-        if self.branch_either and self.branch_share <= 0.0:
+        if self.branch_either and not self.branched:
             raise ValueError("branch_either reads what branch_share branches: name a share")
         if self.branch_confirm < 0:
             raise ValueError("branch_confirm is a number of worlds, 0 for none")
-        if self.branch_confirm and self.branch_share <= 0.0:
+        if self.branch_confirm and not self.branched:
             raise ValueError("branch_confirm looks again at what branch_share branches")
-        if self.branch_share > 0.0:
+        if self.branch_confirm and not self.branch_pairs:
+            raise ValueError(
+                "branch_confirm pushes up more than down, which moves the answers not played "
+                "without end unless they are pushed in pairs: name branch_pairs too"
+            )
+        if self.branch_pairs and not self.branched:
+            raise ValueError("branch_pairs pushes what branch_share branches: name a share")
+        if self.branched:
             if not self.duels_in_flight:
                 raise ValueError("decisions are branched in duels kept in flight alone")
             if self.floor > 0.0 or self.frozen_play is not None:

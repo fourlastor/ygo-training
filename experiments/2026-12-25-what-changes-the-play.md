@@ -6,9 +6,10 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; an early look does
-not foretell a search; arms are screened at 2,000 updates by their strength, those of how it learns read from
-nothing first)
+**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; `drills` has
+fewer, as strong, by a margin that asks for a second search, all of them in the Main Phase, the only kind
+it practises; an early look does not foretell a search; arms are screened at 2,000 updates by their
+strength, those of how it learns read from nothing first)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -297,6 +298,32 @@ Each written here, with what is expected of it, before it runs.
     to 0.10 fewer of them than `drills`, and fewer right choices undone. One chance in three that it
     pays. Made whatever `drills` comes to, as `drills` pays or not by pushes most of which are luck;
     where neither pays, practice at this dose is not the way.
+  - *It fell apart within its first eighty updates (below), and is not made again:* it was reckoned by how
+    far its pushes lean alone, without what they cost and how much they scatter, and by those it teaches a
+    third of what one look does for the same plays.
+- **`pairs`, with `drills` only: a push moves its answer and the first choice, and no other.** Added on 26
+  December, once `drills` was read and `confirmed` had fallen apart. `drills` measures an answer's score
+  from the mean of the decision's, so that a push down raises every answer that was not played on, and one
+  up lowers them. In pairs (`train --branch-pairs`) the two answers a look compared are moved apart, half
+  each, and the others stay. Each look is believed, as with `drills`, and its push is whole at 60 points
+  ahead or behind and not at 30, with twice the weight: a small lead's push stays as large, a great one's
+  is no longer cut.
+- **`windows`, with `drills` only: each kind of decision picked among its own.** Added the same day.
+  `drills` practises Main Phase commands alone, as one cut over all decisions picks no others, and mends
+  those alone. Here the riskiest 16% of the Main Phase's commands and the riskiest 5% of the chain windows
+  are played on (`train --branch-kinds 0.16 0 0.05 0`), 3.3 and 1.8 a duel, picked by a reader that is told
+  the duel's numbers beside what the network says (`data/risky-by-kind.npz`: of the games it was not
+  taught, those hold half the Main Phase's large mistakes and a quarter of the windows'). The Battle
+  Phase's are too few to practise for what they cost.
+  - *The arm made is `drills+sooner+pairs+windows`, one run for all of it:* practice hardly carries from
+    one kind of decision to the other (below), so its Main Phase tells of the pushes in pairs, beside
+    `drills`, and its windows of being practised. It plays on as many decisions as `drills`.
+  - *Read* as every arm at 4,000 updates, and told by kind beside the plain champion and `drills`, and
+    whole beside `longer`, as its updates take more than twice as long as the plain ones.
+  - *Watched* as it begins, and stopped where an update moves its answers by a KL of over 0.03 or their
+    entropy falls under 0.25 (0.0055 and 0.44 with `drills`).
+  - *Expected:* 0.06 to 0.12 fewer large mistakes a game in the Main Phase and 0.02 to 0.05 fewer at the
+    windows. Two chances in five that it pays.
 
 ## Readings, fixed before any arm runs
 
@@ -392,6 +419,33 @@ ahead, and 51.8% at 2,000 for 51.2%, 0.5 ± 0.3 ahead. An update of it takes abo
 many hours the plain champion makes 4,000, with 53.1%. So it is not its strength that can speak for it, but
 fewer large mistakes than its strength brings.
 
+### `drills`, read whole: perhaps; a quarter fewer in the Main Phase, which alone it practises
+
+Its search at 4,000 updates finds 0.485 large mistakes a game for the plain champion's 0.560, 0.075 ± 0.041
+fewer on the same 613 deals. By reading 1 that is *perhaps*: both are searched again on the deals of seed
+7012. It is no weaker by reading 2, 52.9% for 53.1% (-0.2 ± 0.4), after 50.0, 51.3 and 51.8% at 500, 1,000
+and 2,000 updates for 48.7, 50.6 and 51.2%. So the fewer mistakes are not strength's, and it is the first
+arm of which that can be said. The search gains it as much, 13.4 points for 13.5 (-0.2 ± 2.3).
+
+By the kind of the decision, large mistakes a game:
+
+| | `drills` | the plain champion | less |
+| --- | --- | --- | --- |
+| Main Phase commands | 0.219 | 0.299 | -0.080 ± 0.029 |
+| Chain windows | 0.228 | 0.232 | -0.003 ± 0.026 |
+| Battle Phase commands | 0.029 | 0.026 | +0.003 ± 0.009 |
+| Yes or no | 0.008 | 0.003 | +0.005 ± 0.004 |
+
+All of it lies in the Main Phase, a quarter of what the plain champion has there, and the Main Phase is all
+that is practised. Of the 2,009 decisions the reader picks in `taken`'s games 1,980 are Main Phase
+commands, a fifth of all of them and with them half of their 193 large mistakes; 29 are chain windows, one
+in 900, with none of the 151 large mistakes there; none is a Battle Phase command. One Main Phase command
+in 52 is a large mistake and one window in 166, so one cut over all of them never comes to the windows.
+
+So practice mends the kind of decision it is given, as far as one search can tell, and leaves the others as
+they were. This was looked for once the whole was read, so it is a lead and no reading; the second search
+is split the same way. The next arm practises windows too (`windows`).
+
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
 The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
@@ -428,15 +482,17 @@ player's first decision, some five on, 0.46, but still the wrong way at two in f
 network thinks of an answer just given shares the mistake, and a head that learned each answer's worth from
 there, or a look one answer ahead, would teach it back. It takes a turn of play to tell.
 
-### Practice helps where it does not practise too
+### Practice helps beyond what it practises, within the same kind of decision
 
 The reader picks 4.9% of the decisions of 498 of the start's games, 96 of their 371 large mistakes among
 them. Beside the plain champion at the same age, over the four ages from 500 to 2,000, `drills` plays the
-better answer first 4.7 ± 2.6 points more often at those 96 and 3.7 ± 1.4 at the others. So what it learns
-carries over, and a larger share is not needed to reach more of them. At the decisions picked where the
+better answer first 4.7 ± 2.6 points more often at those 96 and 3.7 ± 1.4 at the others. By kind (told
+apart on 26 December, once its search was read): 6.7 ± 2.8 points more often at the 97 Main Phase commands
+not picked, 1.8 ± 1.5 at the 151 chain windows. So what it learns carries over to other decisions of the
+Main Phase, and hardly to the windows; its search says the same (above). At the decisions picked where the
 start's choice was right, its first choice is another at 32 to 35%, the plain champion's at 15 to 18%.
-Whether those are good its own search will tell: the start's plays, which call every champion worse than it
-is (below), do not.
+Whether those are good its own search tells: the start's plays, which call every champion worse than it is
+(below), do not.
 
 ### One play tells a worse answer, hardly a better one
 
@@ -469,6 +525,64 @@ answer is truly worth from the search's other deals; a push is 1 at 30 points):
 | `drills` | 4.0 | −1.2 | +0.27 | −0.09 | 0.41 |
 | `sooner` | 4.0, shorter | −1.4 | +0.25 | −0.10 | 0.35 |
 | `sooner+confirmed` | 5.0, shorter | +6.7 | +0.81 | −0.09 | 0.38 |
+
+### `confirmed` fell apart within eighty updates: its pushes moved the answers nobody had tried
+
+`drills+sooner+confirmed` was stopped after its first eighty updates. By tens of updates, an update moved
+its answers by a KL of 0.005, 0.010, 0.014, 0.020, 0.030, 0.077, 0.93 and 31, and their entropy went from
+0.44 to 0.14. At the last the scores of a Main Phase command lay 2,435 apart where they had lain 3.8 (the
+standard deviation over a decision's answers, the mean of some 400 decisions), and its first choice was the
+start's at 48% of the Main Phase's commands and 22% of the Battle Phase's.
+
+Its pushes up outweighed those down, some 340 an update for 170 to 200. A push up was measured from the
+mean of the decision's legal answers, so each one lowered every answer that had not been played on,
+whatever it was worth. Only a push down had a floor. So the kinds of answer that are seldom among the four
+likeliest fell without end: a change of position by 12,800, an attack by 12,200, a Set by 2,960.
+
+`drills` has the same fault turned round, held by what is learned from the duels: its pushes down outweigh
+those up (580 to 700 an update for 440 to 480), and raise the answers not played on. The scores of its Main
+Phase commands lie 2.4 to 2.7 apart at 500, 2,000 and 3,500 updates, for the plain champion's 3.8 to 4.1.
+
+**The forms of a push beside each other, by the practice alone.** The recipe's network at 16,000 updates
+was taught nothing but the practice on the recorded searches of
+[2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md): 1,500 steps of 32 of its 19,900 riskiest
+Main Phase commands, a decision's looks drawn from the search's own deals. Read on 2,500 of the riskiest
+commands of 999 other games:
+
+| the push | the evidence | first choices moved | points of winning lost there | entropy (0.79 before) | scores' spread (3.8 before) |
+| --- | --- | --- | --- | --- | --- |
+| from the mean of all (`drills`) | one look | 95% | 7.6 ± 0.3 | 0.28 | 8.0 |
+| from the mean of all | good looks confirmed | 40% | 1.4 ± 0.1 | 1.21 | 2.1 |
+| in pairs, the less the farther the pair already lies its way | good looks confirmed | 35% | 1.4 ± 0.2 | 1.90 | 1.0 |
+| in pairs | good looks confirmed | 18% | 0.6 ± 0.1 | 0.80 | 3.6 |
+| in pairs | one look | 14% | 0.5 ± 0.1 | 0.78 | 3.6 |
+
+None teaches these games anything: so few decisions met again and again teach their own luck, and nothing
+here holds the network to what it knows, as its duels do. What the table tells is what each form does
+beside its lesson. In pairs it does the least, and leaves the scores as spread as they were. The two that
+measure from the mean, and the one whose pushes fade, undo the network's own order of its answers.
+
+### One look teaches the most for its price
+
+What a push teaches is what it tells of an answer's worth beyond what the network says of it already, for
+the plays it takes, its scatter counted. On the answers played on above, and on 1,067 of the riskiest chain
+windows played on the same way: the push and the answer's true lead (the mean of five other deals of the
+search) each less what the answer's own chance foretells, their correlation, and its square times the
+answers for 1,000 plays:
+
+| the push | Main Phase: r | for 1,000 plays | windows: r | for 1,000 plays |
+| --- | --- | --- | --- | --- |
+| one look at its own seat's next decision, whole at 30 points (`drills`) | 0.40 ± 0.02 | 111 | 0.49 ± 0.03 | 124 |
+| one look at either seat's, whole at 30 (`sooner`) | 0.44 ± 0.02 | 140 | 0.45 ± 0.04 | 106 |
+| the same, whole at 60 | 0.49 ± 0.02 | 170 | 0.49 ± 0.04 | 124 |
+| good looks confirmed in three deals, three times as hard, the others a third (`confirmed`) | 0.28 ± 0.02 | 44 | 0.24 ± 0.03 | 24 |
+| good looks confirmed, all as hard, the others whole | 0.50 ± 0.02 | 143 | 0.50 ± 0.03 | 99 |
+| every answer in two deals | 0.52 ± 0.02 | 95 | 0.55 ± 0.03 | 80 |
+
+So `confirmed` was the worst of them, and the table before it, which counts how far the pushes lean and not
+how they scatter, misled. One look at the next turn's first decision, its push whole only at 60 points,
+tells the most for its plays, a fifth shorter than those to its own seat's: the arm `pairs` pushes so. A
+window's look tells as much as a Main Phase command's.
 
 ### The value it learns from is true
 

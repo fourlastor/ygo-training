@@ -3634,8 +3634,16 @@ YGO_EXTRA_DECKS=$HOME/ygo-training/tournament-lists-2011 \
 not taught and in the searches named.
 
 With `drills`, `sooner` reads each answer at the next turn's first decision, whichever player's it is
-(`--branch-either`), and `confirmed` believes an answer that looks ten points or more ahead only by plays in
-three other deals of what the seat cannot see (`--branch-confirm 3`): `ARM=drills+sooner+confirmed`.
+(`--branch-either`), and `pairs` moves the answer looked at and the first choice alone, no other answer of
+the decision (`--branch-pairs`). One share of all decisions together is nearly all of the Main Phase's;
+`windows` gives each kind its own (`--branch-kinds 0.16 0 0.05 0`: of the Main Phase's commands, the Battle
+Phase's, the chain windows, yes or no) by a reader told the duel's numbers beside, whose file has a cut for
+each kind:
+
+```sh
+uv run python tools/risky_decisions.py teach analysis/gen-3/separability/data --facts \
+  --output data/risky-by-kind.npz
+```
 
 The arm `margin` counts the cards left (`train --margin-weight 0.3`): that share of a duel's reward is how
 many more cards than the other player a seat has in the hand and on the field at its end, a tenth of it

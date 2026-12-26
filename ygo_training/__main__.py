@@ -428,8 +428,10 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_most=args.branch_most,
         branch_points=args.branch_points,
         branch_aimed=args.branch_aimed,
+        branch_kinds=None if args.branch_kinds is None else tuple(args.branch_kinds),
         branch_either=args.branch_either,
         branch_confirm=args.branch_confirm,
+        branch_pairs=args.branch_pairs,
         margin_weight=args.margin_weight,
         rare_weight=args.rare_weight,
         decided_entropy=args.decided_entropy,
@@ -817,7 +819,7 @@ def train(args: argparse.Namespace) -> None:
             "weight": config.searched_weight,
             "passes": config.searched_passes,
         }
-    if config.branch_share > 0.0:
+    if config.branched:
         # Kept with a run that branches alone: a run goes on with the share it began with
         # (`RunRepository.initialize`), one begun without it goes on with one.
         run_config["branch_share"] = config.branch_share
@@ -832,10 +834,14 @@ def train(args: argparse.Namespace) -> None:
                 "reader": config.branch_aimed,
                 "sha256": hashlib.sha256(Path(config.branch_aimed).read_bytes()).hexdigest(),
             }
+        if config.branch_kinds is not None:
+            run_config["branch_kinds"] = list(config.branch_kinds)
         if config.branch_either:
             run_config["branch_either"] = True
         if config.branch_confirm:
             run_config["branch_confirm"] = config.branch_confirm
+        if config.branch_pairs:
+            run_config["branch_pairs"] = True
     if config.margin_weight > 0.0:
         # Kept with a run of a margin alone: it goes on with the reward it began with.
         run_config["margin_weight"] = config.margin_weight
@@ -932,8 +938,10 @@ def train(args: argparse.Namespace) -> None:
             "branch_most",
             "branch_points",
             "branch_aimed",
+            "branch_kinds",
             "branch_either",
             "branch_confirm",
+            "branch_pairs",
             "margin_weight",
             "rare_weight",
             "decided_entropy",

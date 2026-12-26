@@ -715,6 +715,19 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--branch-kinds",
+        type=float,
+        nargs=4,
+        default=None,
+        metavar=("MAIN", "BATTLE", "WINDOWS", "YES_NO"),
+        help=(
+            "in --branch-share's place, the share of each kind of decision's own that "
+            "--branch-aimed's reader scores likeliest a large mistake: the Main Phase's "
+            "commands, the Battle Phase's, the chain windows, yes or no. The surest of all kinds "
+            "together are nearly all of the Main Phase (a reader taught with --facts)"
+        ),
+    )
+    parser.add_argument(
         "--branch-either",
         action="store_true",
         help=(
@@ -732,8 +745,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "first choice in the duel's own world on again beside it in so many others, what its "
             "seat cannot see dealt afresh, and push it by its mean lead there alone, three times "
             "as hard; one that looked behind is pushed by that look, a third as hard, and none "
-            "other (experiments/2026-12-25-what-changes-the-play.md; default: 0, every answer "
-            "pushed by its look)"
+            "other (needs --branch-pairs; experiments/2026-12-25-what-changes-the-play.md; "
+            "default: 0, every answer pushed by its look)"
+        ),
+    )
+    parser.add_argument(
+        "--branch-pairs",
+        action="store_true",
+        help=(
+            "a branched answer's push moves its score and the first choice's alone, half each; "
+            "without it the answers of the decision that were not played move the other way "
+            "(experiments/2026-12-25-what-changes-the-play.md)"
         ),
     )
     parser.add_argument(

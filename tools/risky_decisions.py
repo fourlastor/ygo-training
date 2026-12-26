@@ -3,6 +3,7 @@ games, by which a run picks the decisions it plays out (`train --branch-aimed`,
 `ygo_training/branches.py`).
 
     uv run python tools/risky_decisions.py teach DATA --output data/risky-decisions.npz
+    uv run python tools/risky_decisions.py teach DATA --facts --output data/risky-by-kind.npz
     uv run python tools/risky_decisions.py told data/risky-decisions.npz --data DATA SEARCH.json...
 
 DATA is the folder of the decisions kept of a network's searched games
@@ -12,12 +13,16 @@ a large mistake where its search left the first choice for an answer judged ten 
 ahead of it in fresh worlds.
 
 It reads what the network itself says at a decision (`branches.risk_features`), and neither a card
-nor any of its layers, so that it goes on reading a network that trains.
+nor any of its layers, so that it goes on reading a network that trains. With --facts it reads the
+numbers of the duel beside, the two players' life points and cards, and the phase
+(`branches.risk_facts`), which tell more of a chain window than of a command; and its cuts are
+kept kind by kind too, for a run that picks a share of each (`train --branch-kinds`).
 
 told: the share of the large mistakes, and of what the search gains, among the decisions it is
 surest of, by the share of all decisions they are; and the same for the searches of other networks
 (`tools/network_search.py play`), their games played again and the network asked at each decision
 (their lists in YGO_EXTRA_DECKS), with the share of their decisions over the reader's own cuts.
+Of a reader with cuts by kind, the same of each kind's.
 """
 
 from __future__ import annotations
@@ -65,32 +70,39 @@ def behind(scores: np.ndarray) -> np.ndarray:
     return -np.sort(-np.clip(others, -20.0, 0.0), axis=1)[:, :2]
 
 
-def recorded(path: Path) -> dict[str, Any]:
-    """A file's decisions with two answers or more: their features, whether each is a large
-    mistake, what its search gains there, and how many games they are of."""
+def recorded(path: Path, facts: bool = False) -> dict[str, Any]:
+    """A file's decisions with two answers or more: their features (the duel's facts among them
+    with FACTS), whether each is a large mistake, what its search gains there, and how many games
+    they are of."""
+    from ygo_training.branches import risk_facts
+
     kept = np.load(path)
     some = np.isfinite(kept["c_logit"][:, 1:]).any(1)
     left = kept["d_chosen"] != kept["d_first"]
     lead = np.where(left, np.nan_to_num(kept["judged"][:, 0]), 0.0)[some]
+    read = features(
+        {
+            "behind": behind(kept["c_logit"][some].astype(np.float32)),
+            "chance": kept["c_chance"][some, 0],
+            "answers": kept["d_answers"][some],
+            "value": kept["d_value"][some],
+            "turn": kept["d_turn"][some],
+            "own": kept["scalars"][some, TURN_PLAYER] > 0.5,
+            "kind": kept["asked"][some, 1],
+        }
+    )
+    if facts:
+        beside = risk_facts(kept["scalars"][some], kept["asked"][some, 0])
+        read = np.concatenate((read, beside), axis=1)
     return {
-        "features": features(
-            {
-                "behind": behind(kept["c_logit"][some].astype(np.float32)),
-                "chance": kept["c_chance"][some, 0],
-                "answers": kept["d_answers"][some],
-                "value": kept["d_value"][some],
-                "turn": kept["d_turn"][some],
-                "own": kept["scalars"][some, TURN_PLAYER] > 0.5,
-                "kind": kept["asked"][some, 1],
-            }
-        ),
+        "features": read,
         "large": lead >= LARGE,
         "lead": lead,
         "games": len(np.unique(kept["d_game"])),
     }
 
 
-def searched(path: Path, device: str) -> dict[str, Any]:
+def searched(path: Path, device: str, facts: bool = False) -> dict[str, Any]:
     """The same of a search's decisions (`tools/network_search.py play`), its games played again
     and the network it searched asked there, as a run asks its own (`branches.risk_of`)."""
     sys.path.insert(0, str(ROOT / "tools"))
@@ -115,7 +127,7 @@ def searched(path: Path, device: str) -> dict[str, Any]:
         def ask() -> None:
             given = environment.batch([shown for _, shown in batch])
             logits, values = apart.answered(network, given, device)
-            read.append(risk_of(logits, values, given).detach().cpu().numpy())
+            read.append(risk_of(logits, values, given, facts).detach().cpu().numpy())
             for each, _ in batch:
                 left = each["chosen"] != each["first"]
                 leads.append(judged.get(id(each), 0.0) if left else 0.0)
@@ -150,7 +162,22 @@ def scored(reader: Any, found: dict[str, Any]) -> np.ndarray:
     return reader.scores(torch.from_numpy(found["features"])).numpy()
 
 
-def told(name: str, scores: np.ndarray, found: dict[str, Any], reader: Any) -> None:
+def told_by_kind(name: str, scores: np.ndarray, found: dict[str, Any], reader: Any) -> None:
+    from ygo_training.branches import KINDS, KINDS_TOLD, RISK_FEATURES
+
+    told(name, scores, found, reader)
+    if f"cuts_{min(KINDS)}" not in reader.arrays:
+        return
+    for place, kind in enumerate(sorted(KINDS)):
+        of = found["features"][:, len(RISK_FEATURES) - len(KINDS) + place] > 0.5
+        some = {**found, "large": found["large"][of], "lead": found["lead"][of]}
+        if some["large"].any():
+            told(f"  {KINDS_TOLD[kind]}", scores[of], some, reader, kind)
+
+
+def told(
+    name: str, scores: np.ndarray, found: dict[str, Any], reader: Any, kind: int | None = None
+) -> None:
     order = np.argsort(-scores, kind="stable")
     large, lead = found["large"][order], found["lead"][order]
     print(
@@ -159,7 +186,7 @@ def told(name: str, scores: np.ndarray, found: dict[str, Any], reader: Any) -> N
     )
     for share in SHARES:
         top = int(len(order) * share)
-        over = scores >= reader.cut(share)
+        over = scores >= reader.cut(share, kind)
         print(
             f"  its surest {share:4.0%} hold {large[:top].sum() / large.sum():4.0%} of them, one in "
             f"{top / max(1, large[:top].sum()):3.0f}, and {lead[:top].sum() / lead.sum():4.0%} of the "
@@ -168,13 +195,15 @@ def told(name: str, scores: np.ndarray, found: dict[str, Any], reader: Any) -> N
         )
 
 
-def teach(data: Path, output: Path) -> None:
+def teach(data: Path, output: Path, facts: bool = False) -> None:
     import torch
+
+    from ygo_training.branches import KINDS, RISK_FEATURES
 
     torch.manual_seed(0)
     torch.set_num_threads(4)
-    taught = pooled([recorded(data / f"chunk-{place}.npz") for place in range(13)])
-    stops = recorded(data / f"{STOPS}.npz")
+    taught = pooled([recorded(data / f"chunk-{place}.npz", facts) for place in range(13)])
+    stops = recorded(data / f"{STOPS}.npz", facts)
     mean = taught["features"].mean(0)
     deviation = taught["features"].std(0) + 1e-2
     given, given_stops = (
@@ -220,6 +249,10 @@ def teach(data: Path, output: Path) -> None:
         "shares": shares,
         "cuts": np.quantile(scores, 1.0 - shares),
     }
+    if facts:
+        kinds = taught["features"][:, len(RISK_FEATURES) - len(KINDS) : len(RISK_FEATURES)] > 0.5
+        for place, kind in enumerate(sorted(KINDS)):
+            arrays[f"cuts_{kind}"] = np.quantile(scores[kinds[:, place]], 1.0 - shares)
     for place, layer in enumerate((0, 2, 4)):
         arrays[f"weights_{place}"] = best[1][f"{layer}.weight"].numpy()
         arrays[f"biases_{place}"] = best[1][f"{layer}.bias"].numpy()
@@ -234,6 +267,7 @@ def main() -> None:
     taught = commands.add_parser("teach")
     taught.add_argument("data", type=Path)
     taught.add_argument("--output", type=Path, required=True)
+    taught.add_argument("--facts", action="store_true", help="read the duel's facts beside")
     read = commands.add_parser("told")
     read.add_argument("reader", type=Path)
     read.add_argument("searches", type=Path, nargs="*")
@@ -241,7 +275,7 @@ def main() -> None:
     read.add_argument("--device", default="cpu")
     args = parser.parse_args()
     if args.command == "teach":
-        teach(args.data, args.output)
+        teach(args.data, args.output, args.facts)
         return
     import torch
 
@@ -250,12 +284,12 @@ def main() -> None:
     torch.set_num_threads(4)
     reader = RiskReader(args.reader)
     if args.data is not None:
-        found = pooled([recorded(args.data / f"{name}.npz") for name in READ])
-        told("the games it was not taught", scored(reader, found), found, reader)
+        found = pooled([recorded(args.data / f"{name}.npz", reader.facts) for name in READ])
+        told_by_kind("the games it was not taught", scored(reader, found), found, reader)
     for path in args.searches:
         with torch.no_grad():
-            found = searched(path, args.device)
-        told(str(path), scored(reader, found), found, reader)
+            found = searched(path, args.device, reader.facts)
+        told_by_kind(str(path), scored(reader, found), found, reader)
 
 
 if __name__ == "__main__":

@@ -606,7 +606,7 @@ class PpoOptimizer:
         # network unweighted, beside the policy loss's, at the update's first minibatch.
         belief_gradients: dict[str, Any] = {}
         # The gaps of the branched decisions' answers, and of others', before the update.
-        probe = self._branch_probe(samples) if self.config.branch_share > 0.0 else None
+        probe = self._branch_probe(samples) if self.config.branched else None
         kind_held_sums: dict[str, list[Any]] = defaultdict(list)
         kind_held_counts: dict[str, int] = defaultdict(int)
         # KL-targeted early stopping: each minibatch's approximate KL against
@@ -830,7 +830,7 @@ class PpoOptimizer:
             metrics["belief_head_gradient_ratio"] = metrics["belief_head_gradient_norm"] / max(
                 metrics["belief_head_policy_gradient_norm"], 1e-12
             )
-        if self.config.branch_share > 0.0:
+        if self.config.branched:
             metrics.update(
                 self._branch_metrics(
                     branch_sums, branch_decisions, floor_decisions, gradients, probe
@@ -1550,11 +1550,15 @@ class PpoOptimizer:
         )
         if openness is not None:
             components["duel_open"] = openness.mean()
-        if self.config.branch_share > 0.0:
+        if self.config.branched:
             # Every answer of a branched decision pushed by its lead a turn on (`branches`),
             # added to the policy loss as a transaction's term.
             found = branch_term(
-                logits, chunk, self.config.rollout_temperature, self.config.branch_points
+                logits,
+                chunk,
+                self.config.rollout_temperature,
+                self.config.branch_points,
+                self.config.branch_pairs,
             )
             if found is not None:
                 term, told = found

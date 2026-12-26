@@ -1343,13 +1343,15 @@ class Stream:
         branch_share: float = 0.0,
         branch_most: int = branches.MOST,
         branch_aimed: Any = None,
+        branch_kinds: tuple[float, ...] | None = None,
         branch_either: bool = False,
         branch_confirm: int = 0,
         hidden: bool = False,
         whole: bool = False,
         whole_deck: int = 0,
     ) -> None:
-        if branch_share > 0.0 and (floor > 0.0 or frozen is not None):
+        branched = branch_share > 0.0 or branch_kinds is not None
+        if branched and (floor > 0.0 or frozen is not None):
             raise ValueError("a branched decision's answers are drawn by the networks seated")
         self.pool = pool
         # The learner's seat, with the settings a run gives it (`sampled_games`).
@@ -1393,21 +1395,32 @@ class Stream:
         # transaction of each seat that has a step, by which a transaction's first decision
         # is known; and each duel whose decision is branched, with its branch's state.
         self.branch_share = branch_share
+        self.branched = branched
         # How many answers of a branched decision are played on, at most.
         self.branch_most = branch_most
         # With a reader of how likely a decision is to be a large mistake (`branches.RiskReader`)
         # the decisions branched are the learner's own seat's that score over a cut, which leaves
         # the share asked for over it: the reader's own to begin with, then by the scores of the
-        # decisions seen since it was last set (`play`).
+        # decisions seen since it was last set (`play`). One share and one cut for every kind
+        # together (0), or with ``branch_kinds`` each kind's own, in the order of their numbers.
         self.branch_aimed = branch_aimed
-        self.risk_cut = 0.0 if branch_aimed is None else branch_aimed.cut(branch_share)
+        self.branch_kinds = branch_kinds
+        self.risk_shares = (
+            {0: branch_share}
+            if branch_kinds is None
+            else dict(zip(sorted(branches.KINDS), branch_kinds, strict=True))
+        )
+        self.risk_cuts = {
+            kind: 0.0 if branch_aimed is None else branch_aimed.cut(share, kind or None)
+            for kind, share in self.risk_shares.items()
+        }
         # Whether an answer's play is read at whichever seat's first decision a turn on comes
         # first, of those the model answers, and not at the branched decision's alone.
         self.branch_either = branch_either
         # In how many other worlds an answer that looked good in the duel's own is played on
         # again, the first choice beside it (`branches.pushes`); 0, in none: its look is believed.
         self.branch_confirm = branch_confirm
-        self.risks: list[float] = []
+        self.risks: dict[int, list[float]] = {kind: [] for kind in self.risk_shares}
         self.transactions: dict[int, dict[int, int]] = {}
         self.branching: dict[int, dict[str, Any]] = {}
 
@@ -1428,9 +1441,10 @@ class Stream:
         self.update += 1
         if self.graphs is not None:
             self.graphs.begin_update()
-        if len(self.risks) >= branches.RISKS_LEAST:
-            self.risk_cut = float(np.quantile(self.risks, 1.0 - self.branch_share))
-            self.risks.clear()
+        for kind, risks in self.risks.items():
+            if len(risks) >= branches.RISKS_LEAST:
+                self.risk_cuts[kind] = float(np.quantile(risks, 1.0 - self.risk_shares[kind]))
+                risks.clear()
         first = index if self.until is None else self.until + 1
         for block in range(first, index + ahead + 1):
             games, rollout_seed = blocks(block)
@@ -1637,9 +1651,10 @@ class Stream:
             )
             # The first choices, where decisions may be branched; aimed, how likely each is a
             # large mistake and its likeliest answers besides.
-            beside = [] if self.branch_share <= 0.0 else [logits.argmax(-1)]
+            beside = [logits.argmax(-1)] if self.branched else []
             if self.branch_aimed is not None:
-                beside.append(self.branch_aimed.scores(branches.risk_of(logits, values, given)))
+                read = branches.risk_of(logits, values, given, self.branch_aimed.facts)
+                beside.append(self.branch_aimed.scores(read))
                 beside.extend(logits.topk(min(branches.LOOKED, logits.shape[1]), dim=1))
             if floored is not None and len(floored):
                 beside.append(logits[copies.moved(torch.from_numpy(floored), logits.device)])
@@ -1659,7 +1674,7 @@ class Stream:
             chosen[theirs] = held_chosen.numpy()
         _drawn_from_finite(log_probs)
         scores = iter(beside)
-        firsts = None if self.branch_share <= 0.0 else next(scores).tolist()
+        firsts = next(scores).tolist() if self.branched else None
         aims = None
         if self.branch_aimed is not None:
             risks, best, places = (next(scores).tolist() for _ in range(3))
@@ -1684,7 +1699,7 @@ class Stream:
         if self.graphs is not None:
             asked["pool_graph_batches"] += float(made is not None)
         kinds = round_.arrays["action_kind"][mine, chosen[mine]]
-        branching = self.branch_share > 0.0
+        branching = self.branched
         if playing:
             self._branches_read(round_, mine, playing, values, asked)
         for at, (
@@ -1745,10 +1760,17 @@ class Stream:
                 if begun:
                     asked["branched_decisions"] = asked.get("branched_decisions", 0.0) + 1.0
                     asked["branched_answers"] = asked.get("branched_answers", 0.0) + float(begun)
+                    if aims is not None:
+                        told = branches.KINDS_TOLD[self.branching[duel]["kind"]]
+                        name = f"branched_decisions_{told}"
+                        asked[name] = asked.get(name, 0.0) + 1.0
         if branching:
             asked["branched_prompts"] = asked.get("branched_prompts", 0.0) + float(len(playing))
         if self.branch_aimed is not None:
-            asked["branched_risk_cut"] = self.risk_cut
+            for kind, cut in self.risk_cuts.items():
+                if self.risk_shares[kind]:
+                    of_kind = f"_{branches.KINDS_TOLD[kind]}" if kind else ""
+                    asked[f"branched_risk_cut{of_kind}"] = cut
         return chosen
 
     def _branch_begun(
@@ -1789,8 +1811,11 @@ class Stream:
             if player != int(self.games[duel]["learner_player"]):
                 return 0
             risk, order, scores = aimed
-            self.risks.append(risk)
-            if risk < self.risk_cut:
+            together = kind if self.branch_kinds is not None else 0
+            if not self.risk_shares[together]:
+                return 0
+            self.risks[together].append(risk)
+            if risk < self.risk_cuts[together]:
                 return 0
             answers = branches.likeliest(order, scores, first, offered, self.branch_most)
             if len(answers) < 2:
@@ -1801,6 +1826,7 @@ class Stream:
             "first": first,
             "own": int(step["chosen"]),
             "player": player,
+            "kind": kind,
             "turn": _turn_of(round_, row),
             "root": seed,
             "drawn": seed,
@@ -1876,6 +1902,14 @@ class Stream:
             self.pool.resume(duel, answer, world=seed)
             return
         del self.branching[duel]
+        if "again" in branch:
+            # What the good looks of each kind of decision came to in the other worlds.
+            again = [sum(each) / len(each) for each in branches.confirmed(branch).values() if each]
+            if again:
+                of_kind = branches.KINDS_TOLD[branch["kind"]]
+                count, lead = f"branched_again_{of_kind}", f"branched_again_lead_{of_kind}"
+                asked[count] = asked.get(count, 0.0) + float(len(again))
+                asked[lead] = asked.get(lead, 0.0) + sum(again)
         kept = ("answers", "values", "first", "fresh")
         branch["step"]["branch"] = {name: branch[name] for name in kept if name in branch}
         self.pool.resume(duel, branch["own"], release=True)

@@ -25,12 +25,22 @@ are not drawn at random: they are the learner's own seat's alone, and of those t
 reader scores likeliest to be a large mistake from what the network says there (`RiskReader`),
 the share asked for. Their likeliest answers are played on, and both seats take their first
 choice in those plays, for what an answer is worth is then not lost in what is drawn after it.
+One share of all kinds of decision together is nearly all of the Main Phase's, where a decision is
+likeliest a large mistake; with a share for each kind (`train --branch-kinds`) the surest of each
+are picked among its own, and the answers at a chain window are practised too.
 
 Confirmed (`train --branch-confirm`; the same record), an answer whose play in the duel's own
 world looked good is not believed by it: it and the first choice are played on again in other
 worlds, what the seat cannot see dealt afresh in each (`pool.DuelPool.deal`), and it is pushed by
 its mean lead there alone, up or down (`pushes`). One play tells an answer that is worse, not
 one that is better: most of what looks better in one is luck, the likelier the better it looks.
+
+In pairs (`train --branch-pairs`; the same record), a push moves the scores of its answer and of
+the first choice alone, half each. Measured from the mean of the legal answers' scores a push down
+raises every answer that was not played, and one up lowers them all: where those down outweigh
+those up the scores of a decision draw together, and where those up do, as with good looks
+confirmed, nothing stops the fall of the answers not played. The first run made so had its scores
+spread hundreds of times as wide within eighty updates, and fell apart.
 """
 
 from __future__ import annotations
@@ -117,11 +127,25 @@ def branched(root: int, share: float) -> bool:
     return share > 0.0 and _uniform(chosen_seed(root)) < share
 
 
+# How a kind of decision is named in what a run tells of those it branches.
+KINDS_TOLD = {1: "main", 2: "battle", 3: "windows", 4: "yes_no"}
 # What `risk_features` reads of a decision, in its order.
 RISK_FEATURES = (
     "second", "third", "chance", "answers", "value", "value squared", "value's size", "turn",
     "own turn", "main phase", "battle phase", "chain", "yes or no",
 )  # fmt: skip
+# The phases a reader of the duel's facts tells apart (`risk_facts`), as the input numbers them.
+RISK_PHASES = (1, 2, 3, 4, 9, 10)
+
+
+def risk_facts(scalars: np.ndarray, phase: np.ndarray) -> np.ndarray:
+    """The facts of the duel some readers read beside what the network says (`RiskReader.facts`),
+    a row a decision: the numbers its input holds of the two players (`schema.SCALARS`) and
+    which of `RISK_PHASES` it is in."""
+    from .schema import SCALARS
+
+    hot = np.asarray(phase).reshape(-1, 1) == np.array(RISK_PHASES)
+    return np.concatenate((scalars[:, : len(SCALARS)], hot), axis=1).astype(np.float32)
 
 
 def risk_features(
@@ -158,15 +182,21 @@ def risk_features(
 
 class RiskReader:
     """How likely a decision is to be a large mistake, from what the network itself says there
-    (`risk_features`): a small network of two hidden layers, taught on another network's searched
-    games (`tools/risky_decisions.py teach`), its arrays those of the file at ``path``. ``cut``
-    gives the score a share of those games' decisions lay above, from which a run begins."""
+    (`risk_features`) and, where its file was taught them (``facts``), from the facts of the duel
+    beside (`risk_facts`): a small network of two hidden layers, taught on another network's
+    searched games (`tools/risky_decisions.py teach`), its arrays those of the file at ``path``.
+    ``cut`` gives the score a share of those games' decisions lay above, all of them or those of a
+    kind, from which a run begins."""
 
     def __init__(self, path: Any) -> None:
         with np.load(path) as kept:
             self.arrays = {name: kept[name].astype(np.float32) for name in kept.files}
-        if len(self.arrays["mean"]) != len(RISK_FEATURES):
-            raise ValueError(f"{path} reads {len(self.arrays['mean'])} features of a decision")
+        from .schema import SCALARS
+
+        reads = len(self.arrays["mean"])
+        self.facts = reads == len(RISK_FEATURES) + len(SCALARS) + len(RISK_PHASES)
+        if not self.facts and reads != len(RISK_FEATURES):
+            raise ValueError(f"{path} reads {reads} features of a decision")
         self.placed: dict[Any, dict[str, Any]] = {}
 
     def scores(self, features: Any) -> Any:
@@ -184,9 +214,13 @@ class RiskReader:
         read = torch.relu(read @ at["weights_1"].T + at["biases_1"])
         return (read @ at["weights_2"].T + at["biases_2"]).squeeze(-1)
 
-    def cut(self, share: float) -> float:
-        """The score a SHARE of the taught games' decisions lay above."""
-        return float(np.interp(share, self.arrays["shares"], self.arrays["cuts"]))
+    def cut(self, share: float, kind: int | None = None) -> float:
+        """The score a SHARE of the taught games' decisions lay above, of those of KIND where one
+        is named (`KINDS`)."""
+        cuts = "cuts" if kind is None else f"cuts_{kind}"
+        if cuts not in self.arrays:
+            raise ValueError("the reader's file has no cuts by kind (tools/risky_decisions.py)")
+        return float(np.interp(share, self.arrays["shares"], self.arrays[cuts]))
 
 
 def answers_of(offered: np.ndarray, first: int, root: int, most: int = MOST) -> list[int]:
@@ -222,9 +256,10 @@ def likeliest(
     return kept
 
 
-def risk_of(logits: Any, values: Any, given: dict[str, np.ndarray]) -> Any:
+def risk_of(logits: Any, values: Any, given: dict[str, np.ndarray], facts: bool = False) -> Any:
     """What a `RiskReader` reads of the decisions of a call, a row each on the scores' device,
-    from the scores and the values the network gave there and the arrays it was given."""
+    from the scores and the values the network gave there and the arrays it was given; with
+    FACTS what a reader of the duel's facts does (`RiskReader.facts`)."""
     import torch
 
     from . import copies
@@ -251,7 +286,7 @@ def risk_of(logits: Any, values: Any, given: dict[str, np.ndarray]) -> Any:
     kind = copies.moved(
         torch.from_numpy(given["decision_kind"].astype(np.int64).reshape(-1)), scores.device
     )
-    return risk_features(
+    found = risk_features(
         behind,
         torch.softmax(scores, dim=-1).max(-1).values,
         told[:, 0],
@@ -260,6 +295,10 @@ def risk_of(logits: Any, values: Any, given: dict[str, np.ndarray]) -> Any:
         told[:, 2],
         kind,
     )
+    if not facts:
+        return found
+    beside = copies.moved(torch.from_numpy(risk_facts(scalars, given["phase"])), scores.device)
+    return torch.cat((found, beside), dim=1)
 
 
 def result_value(over: dict[str, Any], seat: int) -> float | None:
@@ -339,15 +378,20 @@ def pushes(branch: dict[str, Any], points: float = POINTS) -> list[tuple[int, fl
 
 
 def branch_term(
-    logits: Any, steps: list[dict[str, Any]], temperature: float, points: float = POINTS
+    logits: Any,
+    steps: list[dict[str, Any]],
+    temperature: float,
+    points: float = POINTS,
+    pairs: bool = False,
 ) -> Any:
     """The term of a minibatch's branched decisions, summed: for each, minus every answer's
     score less the mean of its legal answers' scores times its push (`pushes`), an answer `FLOOR`
-    or more under the first choice not pushed lower; and how many decisions, answers, answers
-    pushed up, answers pushed down and answers held at the floor there were, and the pushes'
-    sizes summed: all of them, those up and those down; and of the answers played on again in
-    other worlds, how many there were, how many were ahead there and their leads summed. None
-    where no decision of ``steps`` was branched."""
+    or more under the first choice not pushed lower; in ``pairs``, minus half its gap to the first
+    choice's score times its push, so that its gap moves as far and no other answer does; and how
+    many decisions, answers, answers pushed up, answers pushed down and answers held at the floor
+    there were, and the pushes' sizes summed: all of them, those up and those down; and of the
+    answers played on again in other worlds, how many there were, how many were ahead there and
+    their leads summed. None where no decision of ``steps`` was branched."""
     import torch
 
     rows: list[int] = []
@@ -379,20 +423,22 @@ def branch_term(
     at = torch.tensor(rows, dtype=torch.long, device=device)
     pushed = torch.tensor(answers, dtype=torch.long, device=device)
     scores = logits / temperature
-    # Each decision's scores from the mean of its legal answers' (`model.PolicyValueNet` scores
-    # the places with no answer -inf).
-    legal = torch.isfinite(scores)
-    total = torch.where(legal, scores, torch.zeros_like(scores)).sum(-1)
-    mean = total / legal.sum(-1).clamp_min(1)
-    centred = scores[at, pushed] - mean[at]
-    with torch.no_grad():
-        first = torch.tensor(firsts, dtype=torch.long, device=device)
-        gaps = scores[at, pushed] - scores[at, first]
-    push = torch.tensor(pushed_by, dtype=centred.dtype, device=device)
-    held = (gaps <= -FLOOR) & (push < 0)
+    first = torch.tensor(firsts, dtype=torch.long, device=device)
+    gaps = scores[at, pushed] - scores[at, first]
+    if pairs:
+        moved_by = 0.5 * gaps
+    else:
+        # Each decision's scores from the mean of its legal answers' (`model.PolicyValueNet`
+        # scores the places with no answer -inf).
+        legal = torch.isfinite(scores)
+        total = torch.where(legal, scores, torch.zeros_like(scores)).sum(-1)
+        mean = total / legal.sum(-1).clamp_min(1)
+        moved_by = scores[at, pushed] - mean[at]
+    push = torch.tensor(pushed_by, dtype=scores.dtype, device=device)
+    held = (gaps.detach() <= -FLOOR) & (push < 0)
     push = torch.where(held, torch.zeros_like(push), push)
     return (
-        -(push * centred).sum(),
+        -(push * moved_by).sum(),
         {
             "branch_decisions": float(decisions),
             "branch_answers": float(len(rows)),
