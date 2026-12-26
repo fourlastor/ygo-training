@@ -9,7 +9,8 @@
 #     calm      Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers
 #               drawn at a temperature of 0.5 for 1, and its past selves at their first choice.
 #     tempered  calm's temperature and past selves alone, the entropy bonus as it was.
-#     fast      A learning rate of 3e-4 for 1e-4.
+#     fast      A learning rate of 3e-4 for 1e-4; rate-R one of R.
+#     bonus-B   An entropy bonus of B for 0.03.
 #     twice     Two passes over each update's duels for one.
 #     margin    A share of MARGIN of the reward is not the duel's result but how many more cards
 #               than the other player a seat has left at its end (`train --margin-weight`).
@@ -48,6 +49,8 @@ changed() {
       ;;
     tempered) NETWORK="$NETWORK --rollout-temperature 0.5 --past-self-temperature 0" ;;
     fast) RATE=3e-4 ;;
+    rate-*) RATE=${1#rate-} ;;
+    bonus-*) NETWORK="$NETWORK --entropy-coefficient ${1#bonus-}" ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
     rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;

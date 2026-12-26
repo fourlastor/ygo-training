@@ -125,7 +125,14 @@ of it: 16,000 updates beside `taken`'s 62.6%.
   chance in three that one of the two is ahead.
 - **`twice`**: two passes over each update's duels. One chance in three to be ahead by the duel, one in
   eight by the hour, as its pass takes twice as long.
-- **`fast`**: a rate of 3e-4. One chance in four.
+- **`fast`**: a rate of 3e-4. A minibatch is some three duels, a few hundredths of them signal, so the
+  weights drift with what the duels say and wander with what they do not, both by the rate: while the
+  network is far from where it is going, a larger one goes there in fewer duels. One chance in four; 1e-3
+  (`rate-1e-3`) follows where it is ahead.
+- **`bonus-0.06`**: the entropy bonus at twice its size. From nothing 0.01 and 0.03 were tried, and 0.03
+  was 1.7 points ahead after 1,000 updates and 2.9 after 4,000
+  ([2026-12-12](2026-12-12-sureness-dials-from-nothing.md)); for a trained champion 0.05 was too much. One
+  chance in six.
 - **`rare`**: an answer's push counted one over the chance it was drawn at, ten times at most. One chance
   in five.
 - **`margin`**: three tenths of the reward is the cards left over at the duel's end. A nearer signal while
