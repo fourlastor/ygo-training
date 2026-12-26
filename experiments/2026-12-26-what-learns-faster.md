@@ -55,18 +55,20 @@ champion is a slow place to find it.
   19, 9, 7 and 5% in four times 500. The rest is each one's own chance. What they share lies in no few
   directions: in every tenth of a matrix's it is a like part of the movement. In play the chance costs a
   champion little so far: the mean of two seeds' weights after 1,000 updates won 0.3 points more than each.
-- **The layers the answers and the value both read are pushed one way by the value, hardly by the answers,
-  and by either less and less** (measured on 2026-12-26 on `taken` after 500, 4,000 and 16,000 updates: the
+- **The layers the answers and the value both read are held by the value, hardly by the answers, and by
+  either less and less** (measured on 2026-12-26 on `taken` after 500, 4,000 and 16,000 updates: the
   gradient of each term of the loss on 16 groups of 65 duels it plays against itself, in the measure of
-  Adam's steps; what the groups share is a push that stays from one step to the next, the rest is chance).
-  Of a step's length in those layers the value's steady push is 13%, 4.4% and 1.4%, the answers' 1.6%, 1.9%
-  and none that can be told (1.0% at most), and the entropy bonus's, against it, 2.4%, 1.4% and 0.8%. In
-  the layers only the answers read theirs is 4.0%, 1.9% and none that can be told, the bonus's 4.5%, 1.5%
-  and 0.5%. So early the shared layers learn who is winning, and the answers are read from that; an extra
-  push of that size there for another end, the head that guesses the hidden cards, had cost 5.8 points
-  after 1,000 updates and 7.1 after 4,000. Late, the weights stand about where chance and what pulls them
-  back balance. Of the squares of a step in those layers the value's part is a half after 500 updates, 12%
-  after 4,000 and 4% after 16,000.
+  Adam's steps; what the groups share is what every minibatch of that moment pushes alike, the rest is
+  chance). Of a step's length in those layers the value's steady push is 13%, 4.4% and 1.4% (12% at 500 on
+  1,040 other duels), the answers' 1.6%, 1.9% and none that can be told (1.0% at most), and the entropy
+  bonus's, against it, 2.4%, 1.4% and 0.8%. In the layers only the answers read theirs is 4.0%, 1.9% and
+  none that can be told, the bonus's 4.5%, 1.5% and 0.5%. An extra push there as large as the value's, for
+  another end, the head that guesses the hidden cards, had cost 5.8 points after 1,000 updates and 7.1
+  after 4,000. These are pushes of the moment, not where the weights go: over the 500 updates after the
+  first of these, their movement was as alike as 0.04 to the value's and 0.03 to 0.06 to the answers', and
+  over the next 500 to neither. So most of a push answers what the steps before it had moved by chance; the
+  answers' part of these layers has little to bring it back. Of the squares of a step there the value's
+  part is a half after 500 updates, 12% after 4,000 and 4% after 16,000.
 - **Adam's steps lie along few directions.** In the X-Sabers champion of
   [2026-12-24](2026-12-24-theme-champion.md) after its 4,000 updates, the step Adam would take in each
   matrix of its layers has half to three quarters of its squares in ten directions of 192, a quarter in the
@@ -161,6 +163,13 @@ recipe's own mean of the same: ahead by that alone, a change goes on with its ra
   in all as far as 1.65 times the recipe's rate goes, and little chance left in the weights at its end. One
   chance in three. Where it is ahead a rate that falls over a whole run is what follows, from nothing and
   for a champion.
+- **`batch-1024`** (added on 26 December): minibatches of 1,024 decisions for 512, at 1.41e-4 for 1e-4, the
+  rate at which half as many steps, each half as noisy, go as far a duel by what they learn and by chance.
+  A step's time is mostly the processor's, launching the card's work, so a pass of half the steps takes
+  some two thirds of its time, and a ring's updates should come 1.25 to 1.3 times as fast: what leaving out
+  the surest decisions brings ([2026-12-26](2026-12-26-the-surest-decisions-left-out.md)), with every
+  decision kept. For champions minibatches of 128 were level with 512
+  ([2026-11-29](2026-11-29-step-fork.md)). Three chances in five to be ahead, by its pace alone.
 - **`value-0.1`** (`train --value-coefficient 0.1`): the value's part in the loss at a fifth. Its own
   layers step as far with any part, since Adam sizes its steps itself; in the shared ones its push then is
   about as large as the answers', and theirs goes a quarter farther. What these layers learn first would be

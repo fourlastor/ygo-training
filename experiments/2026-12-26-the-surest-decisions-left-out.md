@@ -1,6 +1,6 @@
 # Must every decision be trained on? The surest left out of the learner's pass
 
-**Status:** FUTURE (its run begins on 2026-12-26)
+**Status:** FUTURE (read at 2,000 updates on 2026-12-26: neither taken nor dropped)
 
 **Proposed:** 2026-12-26, from a look at where an update's time goes and at what its decisions teach. A
 change of the training's speed, not of what it learns.
@@ -64,3 +64,29 @@ that was wrong. By the times its checkpoints were written the plain champion mad
 
 **What is expected:** no difference in strength, and 1.25 to 1.35 times the pace. With a pass half as long
 the duels become what the ring waits for, so more than that is not to be had from the pass alone.
+
+## What came of it
+
+**After 2,000 updates it is 0.6 ± 0.3 points behind, at 1.25 times the pace: neither taken nor dropped.**
+Against the reference network, on the plain champion's own deals:
+
+| Updates | Its games | The plain champion's | Less |
+| --- | --- | --- | --- |
+| 500 | 48.8% | 48.7% | +0.0 ± 0.2 |
+| 1,000 | 49.6% | 50.6% | -1.0 ± 0.4 |
+| 2,000 | 50.6% | 51.2% | -0.6 ± 0.3 |
+
+- Its updates came at 1,039 an hour for 829. A pass took 93 of the optimizer's steps for 165 and some three
+  seconds for four, and the duels are now as long as the four passes together.
+- The errors are of the deals alone. Two champions of one recipe lie about half a point apart by their
+  seeds, so this much can be chance. By the hour the two are level: a quarter more updates are worth some
+  0.6 points at this age.
+- Nothing in its updates is amiss beside the plain champion's: the entropy of its answers, how far an
+  update moves them and the share of them clipped are the same.
+- One thing it does take away. The value is taught at half the decisions, and a minibatch says no more of
+  it than before, so with half the steps at 1.41 times the rate it goes 0.7 times as far a duel.
+
+By its reading it goes on to 4,000 updates. That waits for another way to the same time that leaves nothing
+out, minibatches of 1,024 decisions at the rate this has (`batch-1024` of [an hour from
+nothing](2026-12-26-what-learns-faster.md), where chance is a tenth of a doubling and not a third): where
+that is level a duel and as fast, this is not gone on with.
