@@ -109,6 +109,17 @@ of it: 16,000 updates beside `taken`'s 62.6%.
   in five.
 - **`margin`**: three tenths of the reward is the cards left over at the duel's end. A nearer signal while
   the duels are won by chance: one chance in three to be ahead here, and less that it lasts.
+- **`lambda-0.8`** (`train --duel-gae-lambda 0.8`): an answer's credit reckoned over some five of its
+  seat's transactions for twenty, the value's return with it. An update is nearly all noise: at 0.95 its
+  step was a fortieth signal in October's mix of 71 decks, and at 1 it had a third as much of it a duel
+  ([2026-10-22](2026-10-22-update-signal.md)). At 0.8 it had 3.8 times as much offline, for a champion that
+  learned no faster by it over 1,200 updates ([2026-12-01](2026-12-01-fresh-agent.md)). Against it: a
+  credit so near trusts the value, which knows nothing at first. One chance in four; should it be ahead,
+  0.9 and 0.65 are made too.
+- **`upgo`** (`train --upgo`): a transaction's credit goes on along what followed it for as long as each
+  answer went at least as well as was expected. It came nearest of three settings tried in October, 1.9 ±
+  0.8 points over for one deck copied from its pilot, under that reading's mark
+  ([2026-10-16](2026-10-16-training-differences.md)). One chance in five.
 
 `twice`, `fast`, `rare` and `margin` are also arms of the champions' series, each two and a half hours
 there; read here first, only what is not behind is made there.

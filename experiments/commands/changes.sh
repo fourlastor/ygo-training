@@ -23,6 +23,11 @@
 #               for as along the common ones, and the rest by Adam (`train --optimizer muon`): steps
 #               of the size Adam's have, or muon-SIZE's, a multiple of the rate (Adam's: 0.2).
 #
+#     lambda-L  An answer's credit reckoned at a λ of L for 0.95 (`train --duel-gae-lambda`): over some
+#               one in 1 - L of its seat's transactions after it.
+#     upgo      A credit that goes on along what followed for as long as each answer went at least as
+#               well as was expected (`train --upgo`).
+#
 #   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
 #                  left. Where an update takes a part of them, each of as many decisions that say
 #                  something as all of theirs, Adam moves as far a duel, by what it learns and by
@@ -47,6 +52,8 @@ changed() {
       NETWORK="$NETWORK --thin-sure ${SURE:-0.95} ${ONE_IN:-8}"
       fewer_steps=2
       ;;
+    lambda-*) NETWORK="$NETWORK --duel-gae-lambda ${1#lambda-}" ;;
+    upgo) NETWORK="$NETWORK --upgo" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;
     *) return 1 ;;

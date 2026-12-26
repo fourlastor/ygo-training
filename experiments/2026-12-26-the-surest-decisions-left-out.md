@@ -26,8 +26,8 @@ change of the training's speed, not of what it learns.
 - **They move the answers next to nothing.** What a decision's draw can push a score by is what its
   chance leaves of 1, times the advantage. The decisions drawn under 0.95 hold 99.93% of the sum of its
   squares, those under 0.98 99.99%.
-- **The value does not miss them.** What it is taught at a decision, how the duel ended for its seat, is
-  the same however many like it are left out, and an update's decisions share the results of 520 duels.
+- **The value does not miss them.** What it is taught at a decision, how the duel went on and ended for its
+  seat, is reckoned before any is left out, and an update's decisions share the results of 520 duels.
 
 ## What changes
 
