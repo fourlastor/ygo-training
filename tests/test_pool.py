@@ -1401,7 +1401,7 @@ def test_a_pass_builds_its_next_minibatch_while_a_step_is_made(monkeypatch):
 
     torch.set_num_threads(2)
 
-    def config() -> TrainerConfig:
+    def config(builders: int = 1) -> TrainerConfig:
         return TrainerConfig(
             workers=1,
             duels=6,
@@ -1412,6 +1412,7 @@ def test_a_pass_builds_its_next_minibatch_while_a_step_is_made(monkeypatch):
             pool_slots=3,
             ppo_epochs=2,
             minibatch=48,
+            minibatch_builders=builders,
         )
 
     class WhenAsked:
@@ -1463,6 +1464,26 @@ def test_a_pass_builds_its_next_minibatch_while_a_step_is_made(monkeypatch):
             for position in range(steps)
         ]
         assert optimizer._ahead == {} and optimizer._builder is None
+
+        # Three threads build three ahead, each a whole one, once, and the update is the same.
+        with PpoTrainer(ROOT, config(builders=3)) as several:
+            optimizer = several.policy_optimizer
+            build, step = optimizer.kept, optimizer._step
+            built.clear()
+            waiting.clear()
+            optimizer.kept, optimizer._step = kept, stepped
+            assert measured(several.train_update()) == first
+            by_threads = {name for name, _ in built if name.startswith("minibatch")}
+            assert 1 <= len(by_threads) <= 3
+            rows = [rows for name, rows in built if name.startswith("minibatch")]
+            assert sorted(rows) == sorted(threaded)
+            assert waiting == [
+                threaded[position + 1 : min(position + 4, (position // passes + 1) * passes)]
+                for position in range(steps)
+            ]
+            assert value_fingerprint(several.model.state_dict()) == value_fingerprint(
+                ahead.model.state_dict()
+            )
 
         monkeypatch.setattr(optimization, "ThreadPoolExecutor", WhenAsked)
         assert measured(asked.train_update()) == first

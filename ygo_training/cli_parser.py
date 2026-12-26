@@ -920,6 +920,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--minibatch-builders",
+        type=int,
+        default=1,
+        metavar="THREADS",
+        help=(
+            "threads that build a pass's coming minibatches from the decisions the pool keeps, "
+            "each a whole one, while the card works on this one: the same minibatches in the "
+            "same order (default: 1)"
+        ),
+    )
+    parser.add_argument(
         "--compile",
         action="store_true",
         help=(

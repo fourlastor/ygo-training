@@ -8,6 +8,7 @@ import json
 import os
 import random
 import sys
+import threading
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -474,6 +475,7 @@ class PpoTrainer(Trainer):
         # How long an update's minibatches took to come from the pool, where
         # its decisions are kept.
         self._kept_seconds = 0.0
+        self._kept_lock = threading.Lock()
         # The run's place in a ring of runs that make their passes in turn,
         # one learner among them (`ring.py`); none for a run alone.
         self.ring = (
@@ -729,7 +731,7 @@ class PpoTrainer(Trainer):
                     for name, array in self._pool().hidden(rows).items()
                 }
             )
-        self._kept_seconds += time.perf_counter() - started
+        self._built(started)
         if self.device != "cpu":
             labels = {name: copies.moved(value, self.device) for name, value in labels.items()}
         return {**batch, **labels}
@@ -1090,14 +1092,22 @@ class PpoTrainer(Trainer):
                 )
         return played
 
+    def _built(self, started: float) -> None:
+        """Counts what building a minibatch took, on whichever of the threads that build
+        them (`minibatch_builders`)."""
+        took = time.perf_counter() - started
+        with self._kept_lock:
+            self._kept_seconds += took
+
     def _kept(self, rows: list[int]) -> dict[str, torch.Tensor]:
         """Decisions kept in the pool as the batch the model is given: what
         an update trains on, the cards in it shown with their identities kept
-        among those trained on."""
+        among those trained on. Several threads may ask at once."""
         started = time.perf_counter()
         arrays = self._pool().batch(rows)
         if self.batches_seen is not None:
-            self.batches_seen(arrays)
+            with self._kept_lock:
+                self.batches_seen(arrays)
         if self._hidden is not None:
             self._shown(arrays)
         if self.device == "cpu":
@@ -1105,7 +1115,7 @@ class PpoTrainer(Trainer):
         else:
             # In one copy from pinned memory, not waited for (`copies`).
             batch = copies.sent(arrays, self.device)
-        self._kept_seconds += time.perf_counter() - started
+        self._built(started)
         return batch
 
     def _kept_whole(self, rows: list[int]) -> dict[str, torch.Tensor]:
@@ -1120,7 +1130,7 @@ class PpoTrainer(Trainer):
         else:
             # In one copy from pinned memory, not waited for (`copies`).
             batch = copies.sent(arrays, self.device)
-        self._kept_seconds += time.perf_counter() - started
+        self._built(started)
         return batch
 
     def _hide(self, step: int) -> dict[str, float]:
@@ -1579,8 +1589,10 @@ class PpoTrainer(Trainer):
         if isinstance(self._duel_pool, Locked):
             metrics["overlap_pass_lock_seconds"] = self._duel_pool.take_waited()
         # Of the update and of what precedes it: the building of the
-        # minibatches where the decisions are kept.
+        # minibatches where the decisions are kept, on every thread that builds
+        # them; and how long the pass waited for them.
         metrics["pool_minibatch_seconds"] = self._kept_seconds
+        metrics["pool_minibatch_wait_seconds"] = self.policy_optimizer.waited_for_minibatches
         if checkpoint:
             self.save_checkpoint(checkpoint, step, metrics, finish=finish)
         return metrics

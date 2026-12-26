@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from collections import defaultdict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -378,6 +379,8 @@ class PpoOptimizer:
         # is building or has built, by their rows, and that thread.
         self._ahead: dict[tuple[int, ...], Future] = {}
         self._builder: ThreadPoolExecutor | None = None
+        # How long the pass waited for its minibatches to be built, in the last update.
+        self.waited_for_minibatches = 0.0
         # The frozen networks' answers for the update under way (`_frozen_answers`).
         self._answers: FrozenAnswers | None = None
         # An update's samples and those answers worked out ahead of its pass
@@ -621,13 +624,16 @@ class PpoOptimizer:
             self._answers.kept_on(self.device)
         metrics["distill_frozen_calls"] = float(0 if self._answers is None else self._answers.calls)
 
-        # Where the pool keeps the decisions, another thread builds the next
-        # minibatch and sends it to the card while the card works on this
-        # one: the same minibatches in the same order.  One thread, so that
-        # the pool is asked by one at a time; nothing else asks it in a pass.
+        # Where the pool keeps the decisions, other threads build the next
+        # minibatches, each a whole one, and send them to the card while the
+        # card works on this one: the same minibatches in the same order.  A
+        # minibatch is read from what the pool keeps, which nothing changes in
+        # a pass: they ask it at the same time, and nothing else asks it.
         builder = None
+        builders = int(self.config.minibatch_builders)
+        self.waited_for_minibatches = 0.0
         if self.kept is not None and samples and "row" in samples[0].step:
-            builder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="minibatch")
+            builder = ThreadPoolExecutor(max_workers=builders, thread_name_prefix="minibatch")
         self._builder = builder
         try:
             for epoch in range(self.config.ppo_epochs):
@@ -647,8 +653,8 @@ class PpoOptimizer:
                     else []
                 )
                 for position, indices in enumerate(chunks):
-                    # This minibatch, where a pass has only begun, and the next.
-                    for coming in rows[position : position + 2]:
+                    # This minibatch, where a pass has only begun, and the next: one a thread.
+                    for coming in rows[position : position + 1 + builders]:
                         if coming not in self._ahead:
                             self._ahead[coming] = builder.submit(self.kept, list(coming))
                     objective = self.objective(
@@ -1680,9 +1686,14 @@ class PpoOptimizer:
         rows = [int(step["row"]) for step in steps]
         ahead = self._ahead.pop(tuple(rows), None)
         if ahead is None and self._builder is not None:
-            # In a pass the pool is asked by the one thread that builds ahead.
+            # In a pass the pool is asked by the threads that build ahead.
             ahead = self._builder.submit(self.kept, rows)
-        return self.kept(rows) if ahead is None else ahead.result()
+        if ahead is None:
+            return self.kept(rows)
+        asked = time.perf_counter()
+        batch = ahead.result()
+        self.waited_for_minibatches += time.perf_counter() - asked
+        return batch
 
     @staticmethod
     def _joint_groups(

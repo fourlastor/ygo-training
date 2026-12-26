@@ -136,6 +136,11 @@ class TrainerConfig:
     # decision's scores then differ in their last digits from those of its
     # own batch.  0: every call as it is.
     inference_graphs: int | None = None
+    # The threads that build a pass's coming minibatches where the pool keeps the
+    # decisions, each a whole one, while the card works on this one: the same
+    # minibatches in the same order.  Some 40 microseconds a decision, one thread
+    # builds a minibatch no sooner than the card is done with the one before.
+    minibatch_builders: int = 1
     # The run's tensors in CUDA's managed memory, which the driver pages out to
     # the machine's RAM where the card's memory does not hold them
     # (ygo_training/managed.py): RMM's pool in the place of PyTorch's
@@ -648,6 +653,8 @@ class TrainerConfig:
             raise ValueError("pool_groups_over must be non-negative")
         if self.inference_graphs is not None and self.inference_graphs < 0:
             raise ValueError("inference_graphs must be non-negative")
+        if self.minibatch_builders < 1:
+            raise ValueError("minibatch_builders must be at least 1")
         if self.managed_memory and not str(self.device).startswith("cuda"):
             raise ValueError("managed_memory is the card's memory: a run on a card")
         if self.managed_memory and self.inference_graphs != 0:

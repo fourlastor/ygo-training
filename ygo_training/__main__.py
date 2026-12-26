@@ -366,6 +366,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         pool_groups=args.pool_groups,
         pool_groups_over=args.pool_groups_over,
         inference_graphs=args.inference_graphs,
+        minibatch_builders=args.minibatch_builders,
         ppo_epochs=args.ppo_epochs,
         minibatch=args.minibatch,
         limit=args.limit,

@@ -1007,6 +1007,14 @@ made twice, each beside the same update as it was.
   a pass the pool is asked by that thread alone. An update's
   `pool_minibatch_seconds` is still the time the building took, and is no
   longer time the pass waits for. The card holds a megabyte or two more.
+  Since 2026-12-26 `--minibatch-builders THREADS` has several threads build
+  ahead, each a whole minibatch: one takes some 40 microseconds a decision,
+  19 ms for 512, about as long as the card takes for the step before, so
+  that minibatches of 1,024 at half the steps made a pass no shorter. The
+  same minibatches come in the same order, and the update is the same to
+  the bit; `pool_minibatch_wait_seconds` tells how long the pass still
+  waits for them. The runs from nothing and the champions' take three
+  (`BUILDERS` of `experiments/commands/from-nothing.sh`).
 - **The same updates.** On the card the games, every figure, the model,
   the optimizer and the random state were those of the trainer as it was
   after each of the twelve updates of every change. On a processor two

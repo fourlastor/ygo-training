@@ -113,6 +113,8 @@ WEIGHTS=${WEIGHTS:-}
 HELD=${HELD:-}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
+# The threads that build a pass's minibatches (`train --minibatch-builders`).
+BUILDERS=${BUILDERS:-3}
 DUELS=${DUELS:-520}
 IN_FLIGHT=${IN_FLIGHT:-1040}
 MINIBATCH=${MINIBATCH:-512}
@@ -256,7 +258,7 @@ recipe=(
   --learner "$decks" --opponents "$OPPONENTS" --duels "$DUELS" --self-play-duels "$DUELS"
   "${pairs[@]}" --eval-every 0 --seed "$SEED" --workers "$WORKERS" --ppo-epochs 1
   --rollout-estimates kept --duels-in-flight "$IN_FLIGHT" --minibatch "$MINIBATCH"
-  --inference-graphs 0 --pool-groups 2 --learning-rate "$RATE" "${others[@]}"
+  --inference-graphs 0 --pool-groups 2 --minibatch-builders "$BUILDERS" --learning-rate "$RATE" "${others[@]}"
 )
 read -ra network <<< "$NETWORK"
 recipe+=("${network[@]}")
