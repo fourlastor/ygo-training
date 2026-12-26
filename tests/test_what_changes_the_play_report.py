@@ -64,7 +64,8 @@ def champion(folder: Path, large: int, rate: float, new: float, moves) -> None:
     lists(folder, "blackwings")
     at = folder / "blackwings" / "continued-2016" / "4000"
     measure(at / "recipe-32000.json", {**dict.fromkeys(OWN, rate), **dict.fromkeys(NEW, new)})
-    left = [decision(game, "Chain", 0.15) for game in range(large)]
+    # A third of them at chain windows, the rest commands of the Main Phase.
+    left = [decision(game, "Idle" if game % 3 else "Chain", 0.15) for game in range(large)]
     searched(at / "search.json", [(0.0, 1.0)] * GAMES, left)
     answers(folder / "blackwings" / "taken" / "16000" / "asked.json", moves)
 
@@ -88,6 +89,11 @@ def test_an_arm_is_read_beside_the_plain_champion(tmp_path, capsys, monkeypatch)
     assert drills["search"]["arm"]["large"][0] == pytest.approx(0.3)
     assert drills["search"]["less"]["large"][0] == pytest.approx(-0.25)
     assert drills["search"]["reading"] == "it pays"
+    # By the kind of decision: 40 and 20 of its 60, 73 and 37 of the plain champion's 110.
+    assert drills["search"]["less"]["main"][0] == pytest.approx((40 - 73) / GAMES)
+    assert drills["search"]["less"]["windows"][0] == pytest.approx((20 - 37) / GAMES)
+    assert "Main Phase commands 0.20, 0.36: -0.165" in told
+    assert "chain windows 0.10, 0.18: -0.085" in told
     assert calm["search"]["less"]["large"][0] == pytest.approx(-0.025)
     assert calm["search"]["reading"] == "it does not"
     # The lists it trained on alone: the new ones, far apart, are not read.

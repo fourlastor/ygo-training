@@ -133,6 +133,7 @@ OF_A_SEARCH = {
     "gain": "the gain",
     "lead": "lead judged",
     "large": "large mistakes",
+    "main": "Main Phase",
     "windows": "chain windows",
     "passed": "pass, activate",
     "asked": "decisions",
@@ -467,6 +468,7 @@ class Searched:
             if 100 * lead < LARGE:
                 continue
             told["large"] += 1
+            told["main"] += decision["kind"] == "Idle"
             if decision["kind"] == "Chain":
                 told["windows"] += 1
                 kinds = {one["answer"]: one["kind"] for one in decision["candidates"]}

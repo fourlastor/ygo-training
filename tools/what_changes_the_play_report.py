@@ -193,8 +193,15 @@ def lines_of(arm: str, theme: str, told: dict[str, Any]) -> list[str]:
         )
         lines.append(
             f"  what the search gains {ours['gain'][0]:.1f} points, {theirs['gain'][0]:.1f}: "
-            f"{pair(apart['gain'], 1)}; at chain windows {ours['windows'][0]:.2f} large, "
-            f"{theirs['windows'][0]:.2f}: {pair(apart['windows'], 3)}"
+            f"{pair(apart['gain'], 1)}"
+        )
+        # Practice mends the kind of decision it practises, and hardly another.
+        lines.append(
+            "  of the large mistakes, "
+            + "; ".join(
+                f"{words} {ours[kind][0]:.2f}, {theirs[kind][0]:.2f}: {pair(apart[kind], 3)}"
+                for kind, words in (("main", "Main Phase commands"), ("windows", "chain windows"))
+            )
         )
     for point, found in told["points"].items():
         lines.append(

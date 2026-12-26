@@ -506,6 +506,7 @@ def test_what_the_search_finds_in_a_champion_and_whose_mistakes_they_are(tmp_pat
             "gain": 50.0,
             "lead": (30 + 20 + 5 + 10) / 4,
             "large": 3 / 4,
+            "main": 1 / 4,
             "windows": 2 / 4,
             "passed": 1 / 4,
             "asked": 5 / 4,
