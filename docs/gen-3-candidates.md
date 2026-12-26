@@ -245,6 +245,8 @@ smaller effect needs runs of more seeds.
      at 960 updates, +7.35 ± 0.28 ([2026-12-01](../experiments/2026-12-01-longer-champion-exploiters.md)).
      Longer training does not close the holes.
    - Agreed on 2026-12-01 as a change for gen 3, not gen 2.
+   - Never yet among a champion's opponents. One round of them is designed
+     ([2026-12-26](../experiments/2026-12-26-exploiters-in-training.md)).
    - Exploiters by pairing grow as the square of the decks. Which exploiters, and how
      many, is the design's question.
    - Whether an exploiter finds the holes the network's own search finds, read on 2026-12-21
