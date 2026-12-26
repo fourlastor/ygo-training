@@ -467,6 +467,29 @@ not*. The first search's gain was mostly its deals'.
   with X-Sabers. The arm that pushes in pairs, whole at 60 points, and practises windows goes on to its own
   reading; what is expected of it stands as it was written, before this was known.
 
+### Practice in pairs, with chain windows: its first search says that it pays
+
+`drills+sooner+pairs+windows` trained steadily to 4,000 updates (a KL of 0.0067 and 0.009 at most, its
+entropy 0.36 or more). Its search finds 0.434 large mistakes a game for the plain champion's 0.560 on the
+same 613 deals:
+
+| Large mistakes a game, less | All | Main Phase | Chain windows |
+| --- | --- | --- | --- |
+| the plain champion's, at 4,000 | −0.126 ± 0.039 | −0.077 ± 0.029 | −0.051 ± 0.025 |
+| those of `drills` | −0.051 ± 0.038 | +0.003 ± 0.025 | −0.047 ± 0.024 |
+| those of `longer`, at 8,000 | −0.060 ± 0.036 | −0.042 ± 0.027 | −0.023 ± 0.022 |
+| the start's | −0.237 ± 0.042 | −0.113 ± 0.030 | −0.109 ± 0.027 |
+
+By reading 1 *it pays*. Both kinds lie where they were expected, the windows at the far end of it: they are
+what it has over `drills`' own first search, whose Main Phase it equals. It is no weaker: 54.1% for 53.1%,
++1.0 ± 0.3, ahead at each of its four points; what the search still gains is 10.6 points for 13.5.
+
+Two cautions. `drills` had 0.075 fewer in its first search and 0.005 in its second, so this one is searched
+on the deals of seed 7012 as well before it is believed, though its mark does not ask for that. And its
+training took 9.6 hours, about what the plain champion's 8,000 updates take: for the same hours it has
+0.060 ± 0.036 fewer large mistakes than `longer`, not yet told apart, and `longer` is the stronger by some
+half a point. It is made with X-Sabers, as reading 1 has it.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
