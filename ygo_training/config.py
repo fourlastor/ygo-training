@@ -5,7 +5,9 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
+from .exploiters import read as read_exploiters
 from .schedules import MAX_EPISODES_PER_ROLLOUT, MAX_SEEDED_WORKERS, SELF_PLAY_PAIRS
 
 
@@ -461,6 +463,12 @@ class TrainerConfig:
     past_self_first: int = 2000
     past_self_uniform: float = 0.1
     past_self_temperature: float = 1.0
+    # Exploiters opposite, in the past selves' place (`ygo_training/exploiters.py`): the file that
+    # names them, each a checkpoint and the deck it plays; in `exploiter_duels` of each rollout's
+    # duels against itself one of them, each in as many, sits in the other seat with its own
+    # deck, drawing its answers, and only the learner's own seat is learned from.
+    exploiters: str | None = None
+    exploiter_duels: int = 104
     # Pilots opposite while the learner is young (`--early-pilots`): DUELS, ENTER, LEAVE and
     # GONE, in so many of each rollout's duels against itself the pilot of the deck in the other
     # seat in the network's place from the learner's update ENTER of the run to its update
@@ -1103,6 +1111,24 @@ class TrainerConfig:
                 raise ValueError("past_self_uniform is a share, from 0 to 1")
             if self.past_self_temperature < 0.0:
                 raise ValueError("past_self_temperature is 0 (the first choice) or more")
+        if self.exploiters:
+            if self.past_selves:
+                raise ValueError("the exploiters sit in the past selves' place: name one of them")
+            if self.self_play_held:
+                raise ValueError(
+                    "self_play_held holds a checkpoint in every duel against itself: "
+                    "no exploiter sits there"
+                )
+            if not 0 < self.exploiter_duels <= self.self_play_duels:
+                raise ValueError(
+                    "exploiter_duels are of the duels against itself: from 1 to self_play_duels"
+                )
+            played = {one["plays"] for one in read_exploiters(Path(self.exploiters))}
+            missing = sorted(played.difference(self.learners))
+            if missing:
+                raise ValueError(
+                    f"the exploiters play decks the run does not name: {', '.join(missing)}"
+                )
         if self.early_pilots is not None:
             duels, enter, leave, gone = (int(given) for given in self.early_pilots)
             if not 0 < duels <= self.self_play_duels:

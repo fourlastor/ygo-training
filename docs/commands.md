@@ -315,6 +315,17 @@ uv run python -m ygo_training train --device cuda --run runs/itself \
   (experiments/2026-10-24-specialist-distillation.md). `all`, the default,
   is every pair as above. The duels against the pilots are the same either
   way.
+- `--exploiters FILE --exploiter-duels N`: a round of exploiters among the
+  learner's opponents, in the past selves' place. `FILE` names them,
+  `[{"checkpoint": PATH, "plays": DECK}, ...]`, each made beforehand to beat
+  one network in one pairing. In `N` of an update's duels against itself
+  (104 by default) one of them sits in the other seat with the deck it
+  plays, whatever deck was dealt there, each in as many. It draws its
+  answers as a past self does, and only the learner's own seat is learned
+  from. They are held as they are for the whole run, and must have been
+  trained on the view the learner is shown. `run.json` keeps their names
+  (`exploiters`), and each update tells the duels won against each
+  (`experiments/commands/exploited-champion.sh` makes a champion so).
 - `--early-pilots DUELS ENTER LEAVE GONE`: pilots opposite while the learner
   is young. In `DUELS` of an update's duels against itself the pilot of the
   deck in the other seat plays it in the network's place, from the

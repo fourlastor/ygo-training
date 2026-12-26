@@ -124,6 +124,10 @@ MINIBATCH=${MINIBATCH:-512}
 # updates, the first at as many.
 PAST_DUELS=${PAST_DUELS:-104}
 PAST_EVERY=${PAST_EVERY:-2000}
+# Exploiters in the past selves' place: the file that names them (`train --exploiters`), and in so
+# many of an update's duels (experiments/commands/exploited-champion.sh).
+EXPLOITERS_FILE=${EXPLOITERS_FILE:-}
+EXPLOITER_DUELS=${EXPLOITER_DUELS:-$PAST_DUELS}
 # Named as the batches name them; no duel is played against them (every duel is self-play).
 OPPONENTS=${OPPONENTS:-blackwing,lightsworn,gishki,burn,crystal,dragunity,gladiator,heroes,infernity,monarch,morphtronic,rock-block,spellcaster}
 STOP_FILE=${STOP_FILE:-}
@@ -249,6 +253,13 @@ others=(
   --past-selves "$learner" --past-self-duels "$PAST_DUELS" --past-self-every "$PAST_EVERY"
   --past-self-first "$PAST_EVERY"
 )
+if [ -n "$EXPLOITERS_FILE" ]; then
+  if [ ! -f "$EXPLOITERS_FILE" ]; then
+    echo "Missing $EXPLOITERS_FILE, the exploiters the learner meets" >&2
+    exit 1
+  fi
+  others=(--exploiters "$EXPLOITERS_FILE" --exploiter-duels "$EXPLOITER_DUELS")
+fi
 if [ -n "$HELD" ]; then
   if [ ! -f "$HELD" ]; then
     echo "Missing $HELD, the network held in the other seat" >&2

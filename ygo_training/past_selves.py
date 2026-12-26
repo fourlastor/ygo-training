@@ -62,6 +62,30 @@ CACHED = 4
 RECENT = 16
 
 
+def loaded(
+    path: Path, *, device: Any = "cpu", pairings: Any = None, keep: Any = None
+) -> tuple[Any, dict[str, Any]]:
+    """The network of ``path`` for the other seat, and what its checkpoint
+    says, the generators left where the learner's left them; ``keep`` what it
+    keeps of the card tables (`card_identity.keep`)."""
+    import torch
+
+    from .checkpoints import load_inference_model
+
+    drawn = torch.get_rng_state()
+    cards = torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None
+    try:
+        network, saved = load_inference_model(path, device=device, pairings=pairings)
+    finally:
+        torch.set_rng_state(drawn)
+        if cards is not None:
+            torch.cuda.set_rng_state_all(cards)
+    network.requires_grad_(False)
+    if keep is not None:
+        network.card_identity.keep(keep)
+    return network, saved
+
+
 class PastSelves:
     """The learner's past selves: which one a block's duels meet, the network
     that plays them, and the learner's results against each."""
@@ -163,28 +187,14 @@ class PastSelves:
         if snapshot in self.networks:
             self.networks.move_to_end(snapshot)
             return self.networks[snapshot]
-        import torch
-
-        from .checkpoints import load_inference_model
-
         path = self.path(snapshot)
-        drawn = torch.get_rng_state()
-        cards = torch.cuda.get_rng_state_all() if torch.cuda.is_initialized() else None
-        try:
-            network, saved = load_inference_model(path, device=self.device, pairings=self.pairings)
-        finally:
-            torch.set_rng_state(drawn)
-            if cards is not None:
-                torch.cuda.set_rng_state_all(cards)
+        network, saved = loaded(path, device=self.device, pairings=self.pairings, keep=self.keep)
         step = int(saved.get("step", -1))
         if step != self.origin + snapshot // self.of:
             raise ValueError(
                 f"{path} is the learner's step {step}, not the {snapshot}th update's "
                 f"({self.origin + snapshot // self.of})"
             )
-        network.requires_grad_(False)
-        if self.keep is not None:
-            network.card_identity.keep(self.keep)
         # Those not met of late are let go, the longest unasked first.
         for kept in list(self.networks):
             if len(self.networks) < CACHED:

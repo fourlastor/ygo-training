@@ -1120,6 +1120,23 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         help="the temperature a past self draws its answers at; 0, its first choice",
     )
     parser.add_argument(
+        "--exploiters",
+        type=Path,
+        help=(
+            "a file of networks made to exploit the learner, [{checkpoint, plays}, ...]: in "
+            "--exploiter-duels of each rollout's duels against itself one of them, each in as "
+            "many, sits in the other seat with the deck it plays, drawing its answers, and only "
+            "the learner's own seat is learned from; in the past selves' place "
+            "(ygo_training/exploiters.py)"
+        ),
+    )
+    parser.add_argument(
+        "--exploiter-duels",
+        type=int,
+        default=104,
+        help="of each rollout's duels against itself, how many meet an exploiter",
+    )
+    parser.add_argument(
         "--early-pilots",
         type=int,
         nargs=4,

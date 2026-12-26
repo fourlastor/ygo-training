@@ -43,6 +43,8 @@ from .config import TrainerConfig
 from .critic import SightedCritic, drawn, transaction_roots
 from .distill_records import DistillRecord, RecordedPlay, Unasked
 from .environment import Environment, listed, pool
+from .exploiters import Exploiters
+from .exploiters import read as read_exploiters
 from .frozen_play import FrozenPlay
 from .graphs import Graphs
 from .model import PolicyValueNet
@@ -420,7 +422,7 @@ class PpoTrainer(Trainer):
         # where the run names its learner's checkpoints (`past_selves.py`).
         # Its updates are counted from version 0 until the run says where it
         # began (`begin_past_selves`).
-        self.past_selves: PastSelves | None = None
+        self.past_selves: PastSelves | Exploiters | None = None
         if config.past_selves:
             self.past_selves = PastSelves(
                 Path(config.past_selves),
@@ -433,6 +435,18 @@ class PpoTrainer(Trainer):
                 device=self.device,
                 keep=self.card_rows,
             )
+        elif config.exploiters:
+            # A round of exploiters in their place, all loaded before anything is played: one
+            # that cannot sit there stops the run at once.
+            self.past_selves = Exploiters(
+                read_exploiters(Path(config.exploiters)),
+                duels=config.exploiter_duels,
+                seat_view=config.seat_view,
+                device=self.device,
+                keep=self.card_rows,
+            )
+            for place in range(len(self.past_selves.named)):
+                self.past_selves.network(place)
         self.coordinator = Coordinator(
             config=config,
             reward_model=self.reward_model,
@@ -1418,7 +1432,11 @@ class PpoTrainer(Trainer):
                 "board_representation": self.config.board_representation,
                 # The learner's recent results against its past selves, for a
                 # run that goes on from here (`begin_past_selves`).
-                **({} if self.past_selves is None else {"past_selves": self.past_selves.state()}),
+                **(
+                    {"past_selves": self.past_selves.state()}
+                    if isinstance(self.past_selves, PastSelves)
+                    else {}
+                ),
             },
         )
 
@@ -1426,7 +1444,7 @@ class PpoTrainer(Trainer):
         """Where the run's updates are counted from (`PastSelves.origin`), and
         what the checkpoint ``kept`` kept of its past selves, the run's own
         last where it goes on."""
-        if self.past_selves is None:
+        if not isinstance(self.past_selves, PastSelves):
             return
         self.past_selves.origin = origin
         if kept is not None:

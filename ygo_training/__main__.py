@@ -48,6 +48,7 @@ from .evaluation_suite import (
     joined_evaluation_suites,
     load_evaluation_suite,
 )
+from .exploiters import read as read_exploiters
 from .metrics import (
     evaluation_for,
     format_evaluation_suite_status,
@@ -484,6 +485,8 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         past_self_first=args.past_self_first,
         past_self_uniform=args.past_self_uniform,
         past_self_temperature=args.past_self_temperature,
+        exploiters=None if args.exploiters is None else str(args.exploiters.resolve()),
+        exploiter_duels=args.exploiter_duels,
         early_pilots=None if args.early_pilots is None else tuple(args.early_pilots),
         learner_seat=args.learner_seat,
         opponent_checkpoint=(
@@ -717,6 +720,14 @@ def train(args: argparse.Namespace) -> None:
             "first": config.past_self_first,
             "uniform": config.past_self_uniform,
             "temperature": config.past_self_temperature,
+        },
+        # Exploiters in the past selves' place in a share of those duels (`exploiters.py`).
+        "exploiters": None
+        if config.exploiters is None
+        else {
+            "file": config.exploiters,
+            "duels": config.exploiter_duels,
+            "met": read_exploiters(Path(config.exploiters)),
         },
         # Pilots in the network's place in some of those duels while the learner is young.
         "early_pilots": None
