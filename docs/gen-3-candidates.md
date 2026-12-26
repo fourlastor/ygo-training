@@ -1716,13 +1716,16 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       pool's](../experiments/2026-12-25-wider-pool.md) 4,000 updates.
     - It mends no mistakes: at those a search found, the mean gives the same answer in 85%.
 
-35. **The surest decisions left out of the learner's pass.** Proposed on 2026-12-26, its run queued
-    ([its record](../experiments/2026-12-26-the-surest-decisions-left-out.md)).
+35. **The surest decisions left out of the learner's pass.** Proposed and read on 2026-12-26, neither
+    taken nor dropped ([its record](../experiments/2026-12-26-the-surest-decisions-left-out.md)).
     - A ring's updates take as long as its learner's passes, and over half of the decisions trained on
       had their answer drawn at 0.95 or over: they hold 0.07% of what moves the answers. One in eight
       of them trained on, counted for eight, halves the pass (`train --thin-sure`).
     - Expected: the same strength at as many updates, 1.25 to 1.35 times the pace. The duels are then
       what the ring waits for.
+    - A champion made with it wins 0.6 ± 0.3 points less after as many updates (50.6 for 51.2% at
+      2,000), at 1.25 times the pace: level by the hour. Larger minibatches may give that pace for
+      nothing, and are read first (`batch-1024`, from nothing).
 
 36. **Duels ended once they are decided.** Thought through on 2026-12-26, not built.
     - A duel stopped at the first command or chain window whose value is over a bound, the value there
