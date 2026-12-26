@@ -58,6 +58,39 @@ def test_the_likeliest_answers_count_copies_of_a_card_once() -> None:
     assert tool.candidates(view, np.array([1.0, -np.inf, 0.0, -np.inf]), 6) == [0, 2]
 
 
+def test_a_pilots_answer_stands_first_whatever_the_network_thinks_of_it() -> None:
+    # Two copies of a card in hand to summon, another card, and the end of the turn.
+    view = {"choices": [choice(1, 100), choice(1, 100), choice(1, 200), choice(10, None)]}
+    scores = np.array([2.0, 2.5, -9.0, 0.5])
+    assert tool.candidates(view, scores, 6, given=2) == [2, 1, 3]
+    assert tool.candidates(view, scores, 2, given=2) == [2, 1]
+    # The copy it gives is kept for the likelier one.
+    assert tool.candidates(view, scores, 6, given=0) == [0, 3, 2]
+
+
+def test_a_pilot_named_plays_the_learners_list(tmp_path, monkeypatch) -> None:
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    (tmp_path / "two" / "tl-1.ydk").write_text("#main\n")
+    monkeypatch.setenv("YGO_EXTRA_DECKS", f"{tmp_path / 'one'}:{tmp_path / 'two'}")
+    listed = str((tmp_path / "two" / "tl-1.ydk").resolve())
+
+    def piloted(pilot: str | None, learner: str) -> tuple:
+        return tool.piloted(argparse.Namespace(pilot=pilot), learner)
+
+    # No pilot, the learner's deck's own, and the same one named: the deck as it is.
+    assert piloted(None, "tl-1") == ("tl-1", None)
+    assert piloted("", "blackwing") == ("blackwing", None)
+    assert piloted("blackwing", "blackwing") == ("blackwing", None)
+    assert piloted("blackwing", "tl-1") == ("blackwing", listed)
+    with pytest.raises(SystemExit, match="tl-2.ydk"):
+        piloted("blackwing", "tl-2")
+    game = {"learner_player": 1, "opponent": "lightsworn", "seed": 5}
+    setup = tool.setup_of("blackwing", game, 4096, ("shown", "shown"), learner_list=listed)
+    assert setup["decks"] == ["lightsworn", "blackwing"] and setup["lists"] == [None, listed]
+    assert "lists" not in tool.setup_of("blackwing", game, 4096, ("shown", "shown"))
+
+
 def test_a_decision_is_searched_unless_a_card_is_banished_unknown() -> None:
     cards = [{"location": 2, "code": 5}, {"location": 6, "code": 7}]
     # A Main and a Battle Phase command, a chain window, a yes-or-no question.
@@ -611,6 +644,51 @@ def test_games_among_lists_are_drawn_as_training_draws_its_pairs(tmp_path, monke
         assert setup["seats"][1 - seat] == {"control": "caller"}
     with pytest.raises(SystemExit, match="--games"):
         tool.suite_games(argparse.Namespace(lists=tmp_path, games=None, seed=11))
+
+
+@pytest.mark.integration
+@needs_the_environment
+def test_a_search_of_a_pilots_play_that_changes_nothing_plays_the_pilots_games() -> None:
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.orchestration import evaluation_assignments
+    from ygo_training.pool import DuelPool, evaluate_games
+
+    model = held = network(3)
+    games = [
+        {**game, "other": "checkpoint"} for game in evaluation_assignments(["blackwing"], 6, 52_000)
+    ][:4]
+    with DuelPool(ROOT, threads=2, slots=4) as pool:
+        plain = evaluate_games(
+            pool, model, "cpu", learner="blackwing", assignments=games, limit=4096, held=held,
+            pilot=True,
+        )  # fmt: skip
+    args = argparse.Namespace(
+        candidates=3, stages=[2, 3], judge=2, kept=2, z=math.inf, most=4, limit=4096, pilot=""
+    )
+    with Environment(ROOT) as environment, DuelPool(ROOT, threads=2, slots=64, groups=2) as pool:
+        ends, decisions, stats = tool.search_games(
+            pool, (model, held), held, "cpu", "blackwing", games, args, describer(environment),
+            pool.choice_names,
+        )  # fmt: skip
+    # An answer a caller's seat is never offered, in whose place the network's stands, is the one
+    # thing a game can differ by.
+    assert sum(end["withdrawn"] for end in ends) == stats["withdrawn"]
+    whole = [
+        (end["digest"], game["digest"])
+        for end, game in zip(ends, plain, strict=True)
+        if not end["withdrawn"]
+    ]
+    assert len(whole) >= 2
+    assert all(searched == played for searched, played in whole)
+    # An untrained network's first choices are not what the pilot answers.
+    assert decisions and all(decision["chosen"] == decision["first"] for decision in decisions)
+    likeliest = [
+        max(decision["candidates"], key=lambda one: one["chance"])["answer"]
+        for decision in decisions
+    ]
+    assert likeliest != [decision["first"] for decision in decisions]
+    assert stats["strayed"] == 0
 
 
 @pytest.mark.integration

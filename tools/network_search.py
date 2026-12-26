@@ -3,7 +3,7 @@
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT (--suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
         | --lists FOLDER --games N) \\
-        [--compare OTHER] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
+        [--compare OTHER] [--pilot [DECK]] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
         [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \\
         [--screen [TURNS BAR LEAST]] [--copies 8] \\
         [--threads 24] [--slots 256] [--shards 3] [--device cuda] [--records RECORDS.jsonl]
@@ -43,6 +43,13 @@ each searched decision is kept beside it. With WITHHOLD (draw, standby, main-end
 battle-end, end), the learner's seat passes the chain windows of those moments without asking, in
 the plain games, the searched ones and every game played on (`SeatSetup::chain_withhold` in
 crates/ygo-env): they are never searched.
+
+With PILOT, the learner's seat is played by its deck's pilot, or by DECK's with the learner's
+list (one of YGO_EXTRA_DECKS), in the plain games and in the searched ones, and it is the pilot's
+play that is searched: its answer stands in the first choice's place, beside CHECKPOINT's
+likeliest, and every answer is played on from by CHECKPOINT in that seat, as when its own play is
+searched. What a search finds in a pilot's games and in CHECKPOINT's on the same deals is so told
+by one judge.
 
 With HORIZONS, beside the search, the screens a value would make in its place
 (experiments/2026-12-12-value-screen.md). Every play keeps, for each horizon H, the value
@@ -103,6 +110,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 import time
 from collections import Counter, deque
@@ -174,11 +182,17 @@ def result(over: dict[str, Any], seat: int) -> float | None:
     return 1.0 if int(winner) == seat else 0.0
 
 
-def candidates(view: dict[str, Any], scores: np.ndarray, count: int) -> list[int]:
+def candidates(
+    view: dict[str, Any], scores: np.ndarray, count: int, given: int | None = None
+) -> list[int]:
     """The `count` likeliest answers of a decision by the network's scores, copies of one card
-    alike counted once (the likelier kept), the first choice first."""
+    alike counted once (the likelier kept), the first choice first. With GIVEN, the answer given
+    there whatever its score, it is the first of them."""
     offered = len(view["choices"])
     order = sorted(range(offered), key=lambda index: -float(scores[index]))
+    if given is not None:
+        order.remove(given)
+        order.insert(0, given)
     kept: list[int] = []
     for index in order:
         if not np.isfinite(scores[index]):
@@ -264,14 +278,34 @@ def bin_of(chance: float) -> str:
 # The play.
 
 
+def piloted(args: argparse.Namespace, learner: str) -> tuple[str, str | None]:
+    """The deck the learner's seat is set up with and the file of the list it plays in place of
+    that deck's own, none where it plays its own: with a pilot named (`--pilot DECK`), DECK's
+    pilot plays LEARNER's list, one YGO_EXTRA_DECKS names."""
+    pilot = getattr(args, "pilot", None)
+    if not pilot or pilot == learner:
+        return learner, None
+    folders = [Path(name) for name in os.environ.get("YGO_EXTRA_DECKS", "").split(":") if name]
+    for folder in folders:
+        if (folder / f"{learner}.ydk").is_file():
+            return str(pilot), str((folder / f"{learner}.ydk").resolve())
+    raise SystemExit(f"no list {learner}.ydk in the folders of YGO_EXTRA_DECKS for {pilot} to play")
+
+
 def setup_of(
-    learner: str, game: dict[str, Any], limit: int, views: Sequence[str], withhold: int = 0
+    learner: str,
+    game: dict[str, Any],
+    limit: int,
+    views: Sequence[str],
+    withhold: int = 0,
+    learner_list: str | None = None,
 ) -> dict[str, Any]:
     """A game's duel as an evaluation sets it up (`ygo_training.pool.evaluate_games`): the
     learner's seat and the held checkpoint's, both asked, each shown what its network was trained
     on, VIEWS in that order (`ygo_training.pool.views_of`); the learner's withholding the chain
     windows of the moments of WITHHOLD (`SeatSetup::chain_withhold` in crates/ygo-env). A game
-    that names its own learner's deck plays it in place of LEARNER."""
+    that names its own learner's deck plays it in place of LEARNER; with LEARNER_LIST the
+    learner's seat plays that file's list in place of its deck's (`piloted`)."""
     from ygo_training.pool import SHOWN
 
     learner = str(game.get("learner", learner))
@@ -281,12 +315,15 @@ def setup_of(
     seats: list[dict[str, Any]] = [mine, other] if seat == 0 else [other, mine]
     if withhold:
         seats[seat]["chain_withhold"] = int(withhold)
-    return {
+    setup = {
         "seed": int(game["seed"]),
         "decks": [learner, opponent] if seat == 0 else [opponent, learner],
         "seats": seats,
         "limit": int(limit),
     }
+    if learner_list is not None:
+        setup["lists"] = [learner_list, None] if seat == 0 else [None, learner_list]
+    return setup
 
 
 def views_again(found: dict[str, Any], views: Sequence[str]) -> list[str]:
@@ -692,16 +729,26 @@ def search_games(
         raise SystemExit(f"from 1 to {2 * stages[0]} copies: a game's duels share its first stage")
     withhold = withheld_moments(args)
     stats: Counter = Counter()
+    # Whose play is searched: its deck's pilot's, or the network's.
+    pilot = getattr(args, "pilot", None) is not None
     played = [
         {
             "game": game,
-            "setup": setup_of(learner, game, args.limit, views_of(*networks), withhold),
+            "setup": setup_of(
+                learner,
+                game,
+                args.limit,
+                views_of(*networks),
+                withhold,
+                getattr(args, "learner_list", None),
+            ),
             "answers": [],
             "over": None,
             "duels": [],
             "ended": 0,
             "search": None,
             "searched": 0,
+            "withdrawn": 0,
         }
         for game in games
     ]
@@ -855,6 +902,17 @@ def search_games(
                     chosen[own_rows] = scores.argmax(-1)
                 chosen[their_rows] = first_choices(held, round_.arrays, their_rows, device)
                 in_search = searching_now[places]
+                if pilot:
+                    # The game's own decisions are its deck's pilot's; what is played on from
+                    # them, the network's. Where the pilot's answer is one a caller's seat is
+                    # never offered (`Trail::offered`: a command given at the same position
+                    # before), the network's stands.
+                    pilots = own_rows[~in_search[own_rows]]
+                    offered = pilots[round_.label[pilots] >= 0]
+                    chosen[offered] = round_.label[offered]
+                    for place in set(places[pilots].tolist()) - set(places[offered].tolist()):
+                        played[place]["withdrawn"] += 1
+                        stats["withdrawn"] += 1
                 stats["decisions"] += int(in_search.sum())
                 # The games' own decisions: a game's duels wait at the same one, and are given
                 # its first duel's answer, or start its search.
@@ -910,7 +968,12 @@ def search_games(
                         kind = int(round_.arrays["decision_kind"][row])
                         if searchable(view, kind):
                             position = int(own_index[row])
-                            listed = candidates(view, scores[position], args.candidates)
+                            listed = candidates(
+                                view,
+                                scores[position],
+                                args.candidates,
+                                int(chosen[row]) if pilot else None,
+                            )
                             if len(listed) >= 2:
                                 logits = scores[position][: len(view["choices"])]
                                 finite = np.isfinite(logits)
@@ -1001,6 +1064,8 @@ def search_games(
                 "searched": result(game["over"], seat),
                 "searched_turns": int(game["over"]["turns"]),
                 "decisions_searched": game["searched"],
+                # At how many decisions the network's answer stood in for a pilot's.
+                **({"withdrawn": game["withdrawn"]} if pilot else {}),
                 # What plays the game again (`recorded_game`): its deal and every answer of
                 # both seats in order, and the digest and the winner it comes to.
                 "setup": game["setup"],
@@ -1262,6 +1327,7 @@ def play(args: argparse.Namespace) -> None:
         compare = load_inference_model(args.compare, device=device)[0].eval()
         one_view(model, compare)
     name, learner, games = suite_games(args)
+    learner, args.learner_list = piloted(args, learner)
     shard = getattr(args, "shard", None)
     if shard is not None:
         games = games[shard :: args.shards]
@@ -1272,7 +1338,8 @@ def play(args: argparse.Namespace) -> None:
         plain = evaluate_games(
             pool, model, device, learner=learner,
             assignments=[{**game, "keep_record": True} for game in games], limit=args.limit,
-            held=held, chain_withhold=withheld_moments(args),
+            held=held, chain_withhold=withheld_moments(args), pilot=args.pilot is not None,
+            learner_list=args.learner_list,
         )  # fmt: skip
         # A plain game the engine stopped counts in no pair, as a searched one.
         stopped = {int(failed["index"]) for failed in pool.failed() if "index" in failed}
@@ -1322,6 +1389,8 @@ def play(args: argparse.Namespace) -> None:
         "checkpoint": str(args.checkpoint),
         "opponent": str(args.opponent),
         "compare": None if args.compare is None else str(args.compare),
+        # The deck whose pilot's play was searched; none, CHECKPOINT's own.
+        "pilot": None if args.pilot is None else learner,
         "suite": None if args.suite is None else str(args.suite),
         "lists": None if getattr(args, "lists", None) is None else str(args.lists),
         "case": name,
@@ -2128,6 +2197,9 @@ def main() -> None:
     playing.add_argument("--per-opponent", type=int, default=1)
     playing.add_argument("--games", type=int)
     playing.add_argument("--compare", type=Path)
+    playing.add_argument("--pilot", nargs="?", const="", metavar="DECK",
+                         help="the learner's seat is a pilot's, its deck's or DECK's with the "
+                         "learner's list: its play is searched, and played on from by CHECKPOINT")
     playing.add_argument("--candidates", type=int, default=6)
     playing.add_argument("--stages", type=int, nargs="+", default=[8, 32])
     playing.add_argument("--judge", type=int, default=32)

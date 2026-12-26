@@ -4551,7 +4551,11 @@ chance the first choice was left; the leads judged in fresh worlds summed game
 by game (the game the unit), by the chance of the answer taken and by the
 kind of decision; every other answer's lead in the first worlds by its
 chance; OTHER's first choice beside the search's (`--compare`); and with the
-suite's measure of CHECKPOINT how many plain games ended as there. `decide`
+suite's measure of CHECKPOINT how many plain games ended as there. With
+`--pilot` it is the play of the deck's pilot that is searched, by the same
+judge: its answer stands where CHECKPOINT's first choice stood, beside
+CHECKPOINT's likeliest, and CHECKPOINT plays on from each; `--pilot DECK` has
+DECK's pilot play the learner's list, one of `YGO_EXTRA_DECKS`. `decide`
 reads the experiment's rules on a short champion's search and a long one's.
 `experiments/commands/network-search.sh` runs both of `game-0104`'s at the
 lowest priority (`THREADS`, and `CORES` to keep it to some processors). The
