@@ -10,7 +10,9 @@
 # experiments/commands/changes.sh or several joined by a plus (muon+thinned); `recipe` is none.
 # PARTS: run, each to LAST updates as from-nothing.sh makes it; measure, its checkpoints after POINTS
 # against batch seven on the tournament lists, two games a pairing (READINGS names from-nothing.sh's
-# others). The runs in RUNS/CHANGE, what is read of them in OUT/CHANGE; made already, neither is made
+# others); mean, the mean of its checkpoints after each of MEAN_OVER updates (tools/mean_checkpoint.py;
+# a run keeps them with STEP=25) on those lists and deals, the chance its steps leave in the weights
+# taken out. The runs in RUNS/CHANGE, what is read of them in OUT/CHANGE; made already, neither is made
 # again, and with a larger LAST a run goes on. tools/learns_faster_report.py reads them.
 #
 #   CHANGES="muon muon-0.8" bash experiments/commands/from-nothing-changes.sh
@@ -21,14 +23,47 @@ SEED=${SEED:-2016}
 LAST=${LAST:-1000}
 POINTS=${POINTS:-500 1000}
 READINGS=${READINGS:-lists}
+MEAN_OVER=${MEAN_OVER:-600 700 800 900 1000}
 RUNS=${RUNS:-runs/gen-3/what-learns-faster}
 OUT=${OUT:-analysis/gen-3/what-learns-faster}
 STOP_FILE=${STOP_FILE:-}
+PYTHON=${PYTHON:-}
+python=(uv run python)
+[ -z "$PYTHON" ] || python=("$PYTHON")
 rate=${RATE:-1e-4}
 MADE=0
 here=$(dirname "${BASH_SOURCE[0]}")
 # shellcheck source=experiments/commands/changes.sh
 source "$here/changes.sh"
+
+# averaged NAME: the mean of the checkpoints NAME's run kept after MEAN_OVER updates, measured.
+averaged() {
+  local run=$RUNS/$1/seed-$SEED made=() update file
+  local at=${MEAN_OVER%% *}-${MEAN_OVER##* }
+  if [ ! -f "$run/r3/checkpoints/$(printf 'model-%05d.pt' $((${MEAN_OVER##* } / 4 - 1)))" ]; then
+    echo "$1 has not made ${MEAN_OVER##* } updates: its mean is measured once it has"
+    return 0
+  fi
+  for update in $MEAN_OVER; do
+    file=$run/r3/checkpoints/$(printf 'model-%05d.pt' $((update / 4 - 1)))
+    if [ ! -f "$file" ]; then
+      echo "Not kept: $file, for the mean of $1's checkpoints (STEP=25 keeps it)" >&2
+      return 1
+    fi
+    made+=("$file")
+  done
+  local lists=$OUT/$1/seed-$SEED/mean-$at/lists.json
+  [ ! -f "$lists" ] || return 0
+  mkdir -p "$(dirname "$lists")"
+  "${python[@]}" tools/mean_checkpoint.py "${made[@]}" --output "$run/mean-$at.pt"
+  YGO_EXTRA_DECKS=${LISTS:-$HOME/ygo-training/tournament-lists-2011} "${python[@]}" -m ygo_training \
+    evaluate-suite "$run/mean-$at.pt" \
+    --opponent-checkpoint "${BATCH_SEVEN:-runs/expanded-pool/batch-seven-mean/3840.pt}" \
+    --device "${DEVICE:-cuda}" --workers 24 --pool-threads 8 --pool-slots 28 --seed 2012 \
+    --suite "${SUITES:-analysis/gen-3/from-nothing/suites}/lists.json" --output "$lists.part" > /dev/null
+  mv "$lists.part" "$lists"
+  echo "$(date +%H:%M) $lists"
+}
 
 for name in $CHANGES; do
   if [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; then
@@ -52,9 +87,14 @@ for name in $CHANGES; do
   fi
   settle_rate
   echo "$(date +%H:%M) $name: a rate of $RATE, $NETWORK"
-  env PARTS="$PARTS" SEED="$SEED" LAST="$LAST" POINTS="$POINTS" READINGS="$READINGS" \
-    SAMPLED="$LAST" EXPLOIT_AT="$LAST" NETWORK="$NETWORK" RATE="$RATE" STOP_FILE="$STOP_FILE" \
-    MINIBATCH="$MINIBATCH" \
-    RUN="$RUNS/$name/seed-$SEED" OUT="$OUT/$name/seed-$SEED" LOGS="$OUT/$name/seed-$SEED/logs" \
-    bash "$here/from-nothing.sh"
+  # Empty, from-nothing.sh would make all its parts.
+  parts=${PARTS/mean/}
+  if [ -n "${parts// /}" ]; then
+    env PARTS="$parts" SEED="$SEED" LAST="$LAST" POINTS="$POINTS" READINGS="$READINGS" \
+      SAMPLED="$LAST" EXPLOIT_AT="$LAST" NETWORK="$NETWORK" RATE="$RATE" STOP_FILE="$STOP_FILE" \
+      MINIBATCH="$MINIBATCH" \
+      RUN="$RUNS/$name/seed-$SEED" OUT="$OUT/$name/seed-$SEED" LOGS="$OUT/$name/seed-$SEED/logs" \
+      bash "$here/from-nothing.sh"
+  fi
+  case " $PARTS " in *" mean "*) averaged "$name" ;; esac
 done

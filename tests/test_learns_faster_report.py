@@ -15,7 +15,7 @@ import learns_faster_report as report
 RECIPE = {500: 0.32, 1000: 0.38, 2000: 0.44}
 
 
-def measured(out: Path, point: int, share: float) -> None:
+def measured(out: Path, point: int | str, share: float) -> None:
     """A measure of two hundred pairings of a hundred games, a share of them won."""
     at = out / str(point)
     at.mkdir(parents=True)
@@ -87,6 +87,21 @@ def test_the_curve_goes_on_before_its_first_point_and_after_its_last():
     assert updates == pytest.approx(4000) and slope == pytest.approx(0.06)
     with pytest.raises(ValueError, match="does not rise"):
         report.reached([(500, 0.4), (1000, 0.4)], 0.5)
+
+
+def test_the_mean_of_a_change_s_checkpoints_is_read_beside_the_recipe_s_mean(recipe):
+    measured(recipe / "change", "mean-600-1000", 0.45)
+    alone = report.means(recipe / "change", recipe / "again")
+    assert alone["mean-600-1000"].keys() == {"share"}
+    measured(recipe / "again", "mean-600-1000", 0.42)
+    told = report.means(recipe / "change", recipe / "again")["mean-600-1000"]
+    assert (told["share"], told["recipe"]) == pytest.approx((0.45, 0.42))
+    assert told["less"] == pytest.approx(0.03)
+    assert "of 600 to 1,000: 45.0% won, the recipe's 42.0 (+3.0" in report.mean_line(
+        "mean-600-1000", told
+    )
+    # The recipe's own second run is beside nothing.
+    assert report.means(recipe / "again", recipe / "again")["mean-600-1000"].keys() == {"share"}
 
 
 def test_without_its_metrics_a_change_is_read_by_the_duel_alone(recipe, capsys, monkeypatch):

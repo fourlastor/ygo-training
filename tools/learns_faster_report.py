@@ -19,6 +19,9 @@ updates come is how many times as fast it learns **an hour**: beside the recipe'
 `--pace`, a run of the recipe on the machine the change was made on. An update's time is the median
 of a row's wall seconds from its `SETTLED`th row to its last: a run's first rows ready its kernels,
 and a machine's other work slows some.
+
+Last, where the launcher's part `mean` measured it for both, the mean of the change's last checkpoints
+beside the mean of the recipe's second run's over the same updates.
 """
 
 from __future__ import annotations
@@ -127,6 +130,36 @@ def read(change: Path, run: Path, recipes: list[Path], paced: Path) -> dict[str,
     return told
 
 
+def means(change: Path, recipe: Path) -> dict[str, Any]:
+    """The means of the change's checkpoints measured, each beside the recipe's over the same
+    updates where that is measured too."""
+    told: dict[str, Any] = {}
+    for at in sorted(change.glob("mean-*")):
+        mine, theirs = pairings(at / READING), pairings(recipe / at.name / READING)
+        if not mine:
+            continue
+        told[at.name] = {"share": rate(mine)["rate"]}
+        if theirs and recipe != change:
+            apart = difference(mine, theirs)
+            told[at.name] |= {
+                "recipe": rate(theirs)["rate"],
+                "less": apart["difference"],
+                "error": apart["error"],
+            }
+    return told
+
+
+def mean_line(name: str, told: dict[str, Any]) -> str:
+    over = " to ".join(f"{int(update):,}" for update in name.split("-")[1:])
+    beside = ""
+    if "less" in told:
+        beside = (
+            f", the recipe's {100 * told['recipe']:.1f}"
+            f" ({100 * told['less']:+.1f} ± {100 * told['error']:.1f})"
+        )
+    return f"  the mean of its checkpoints of {over}: {100 * told['share']:.1f}% won{beside}"
+
+
 def line(point: int, told: dict[str, Any]) -> str:
     hour = f", {told['an hour']:.2f} times an hour" if told["an hour"] else ""
     low, high = told["between"]
@@ -169,6 +202,9 @@ def main() -> None:
         print(f"{name}{f': {hour:,.0f} updates an hour' if hour else ''}")
         for point, points in told["points"].items():
             print(line(point, points))
+        told["means"] = means(args.changes_from / name / seed, args.changes_from / AGAIN / seed)
+        for at, share in told["means"].items():
+            print(mean_line(at, share))
     if args.output:
         args.output.write_text(json.dumps(report, indent=1) + "\n", encoding="utf8")
 

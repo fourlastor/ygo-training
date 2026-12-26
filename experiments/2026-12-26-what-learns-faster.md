@@ -141,9 +141,10 @@ of it: 16,000 updates beside `taken`'s 62.6%.
 
 A larger rate goes farther along what the duels say and leaves more chance in the weights, nine times the
 squares at three times the rate, and a mean of checkpoints takes that chance out where a run has had the
-time to make it. So the runs keep a checkpoint every 100 updates, and `fast`, `muon-0.8` and what else
-steps farther are read a second time, by the mean of the checkpoints after 600 to 1,000 updates beside the
-recipe's own mean of the same: ahead by that alone, a change goes on with its rate falling at the end.
+time to make it. So the runs keep a checkpoint every 100 updates, and each is read a second time, by the
+mean of its checkpoints after 600 to 1,000 updates beside the recipe's own mean of the same (the launcher's
+part `mean`): `fast`, `muon-0.8` or whatever else steps farther, ahead by that alone, goes on with its rate
+falling at the end.
 
 ### The changes, and what is expected of each
 
