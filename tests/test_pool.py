@@ -9,7 +9,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from ygo_training.checkpoints import value_fingerprint
+from ygo_training.checkpoints import records_fingerprint, value_fingerprint
 from ygo_training.config import TrainerConfig
 from ygo_training.environment import DuelError, Environment, library_path
 from ygo_training.inference import _sample_with_seeds
@@ -560,7 +560,7 @@ def test_an_update_that_imitates_through_the_pool_is_the_same_every_time():
         # A whole update: other games, the same on both sides again.
         second = measured(one.train_update())
         assert measured(other.train_update()) == second
-        assert second["rollout_training_fingerprint"] != value_fingerprint(told(ours))
+        assert second["rollout_training_fingerprint"] != records_fingerprint(told(ours))
         assert value_fingerprint(one.model.state_dict()) == value_fingerprint(
             other.model.state_dict()
         )

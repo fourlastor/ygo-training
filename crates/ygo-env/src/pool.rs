@@ -147,8 +147,15 @@ enum Command {
         stops: Vec<usize>,
         spent: Vec<Shown>,
     },
+    /// Decisions this thread made that were kept and are let go of
+    /// ([`Pool::forget_rows`]), for it to free.
+    Free(Vec<Kept>),
     Stop,
 }
+
+/// A decision kept, as it is let go of: with nothing hidden and the other
+/// player's cards beside it, where its duel's setup asked for them.
+type Kept = (Packed, Option<Packed>, Vec<Hidden>);
 
 #[derive(Default)]
 struct Report {
@@ -370,7 +377,17 @@ fn work(
     let opened = Environment::open(&paths[0], &paths[1], &paths[2]);
     let mut queue = VecDeque::new();
     let mut running = Vec::new();
-    while let Ok(Command::Run { group, queued, answers, resumes, releases, stops, spent }) = commands.recv() {
+    while let Ok(command) = commands.recv() {
+        let (group, queued, answers, resumes, releases, stops, spent) = match command {
+            Command::Run { group, queued, answers, resumes, releases, stops, spent } => {
+                (group, queued, answers, resumes, releases, stops, spent)
+            }
+            Command::Free(kept) => {
+                drop(kept);
+                continue;
+            }
+            Command::Stop => break,
+        };
         queue.extend(queued);
         let started = Instant::now();
         let report = match &opened {
@@ -451,6 +468,8 @@ pub struct Pool {
     /// none where one was let go of before those ahead of it, and `held` of
     /// them there.
     kept: VecDeque<Option<Packed>>,
+    /// The thread that made each, which frees it once it is let go of.
+    kept_on: VecDeque<usize>,
     /// Beside each, the same decision with nothing hidden, where its duel's
     /// setup asked for it: under the same row.
     kept_whole: VecDeque<Option<Packed>>,
@@ -568,6 +587,7 @@ impl Pool {
             owners: Vec::new(),
             broken: false,
             kept: VecDeque::new(),
+            kept_on: VecDeque::new(),
             kept_whole: VecDeque::new(),
             kept_hidden: VecDeque::new(),
             kept_labels: VecDeque::new(),
@@ -957,6 +977,7 @@ impl Pool {
                 return -1;
             }
             self.kept.push_back(Some(std::mem::take(&mut decision.packed)));
+            self.kept_on.push_back(on[&decision.duel].0);
             self.kept_whole.push_back(decision.whole.take());
             self.kept_hidden.push_back(std::mem::take(&mut decision.hidden));
             self.kept_labels.push_back(None);
@@ -1158,6 +1179,7 @@ impl Pool {
         }
         self.forgotten += self.kept.len();
         self.kept.clear();
+        self.kept_on.clear();
         self.kept_whole.clear();
         self.kept_hidden.clear();
         self.kept_labels.clear();
@@ -1168,22 +1190,33 @@ impl Pool {
 
     /// Let go of the decisions of `rows`, each kept and named once, whatever
     /// is in flight: all of them, or none where one is not.  Rows are not
-    /// given again.
+    /// given again.  Each is freed by the thread that made it, before that
+    /// thread's next round: an update's, some 85,000 of a couple of hundred
+    /// pieces of memory each, took one thread over a second, all the others
+    /// standing idle.
     pub fn forget_rows(&mut self, rows: &[u64]) -> Result<()> {
         let mut places = rows.iter().map(|row| self.place(*row)).collect::<Result<Vec<_>>>()?;
         places.sort_unstable();
         if places.windows(2).any(|pair| pair[0] == pair[1]) {
             return Err("a row is named twice".into());
         }
+        let mut freed: Vec<Vec<Kept>> = self.workers.iter().map(|_| Vec::new()).collect();
         for place in places {
-            self.kept[place] = None;
-            self.kept_whole[place] = None;
-            self.kept_hidden[place] = Vec::new();
+            let packed = self.kept[place].take().expect("a kept place holds its decision");
+            let hidden = std::mem::take(&mut self.kept_hidden[place]);
+            freed[self.kept_on[place]].push((packed, self.kept_whole[place].take(), hidden));
             self.kept_labels[place] = None;
             self.held -= 1;
         }
+        for (worker, kept) in self.workers.iter().zip(freed) {
+            if !kept.is_empty() {
+                // One that has stopped frees nothing: what was sent to it is freed here.
+                let _ = worker.commands.send(Command::Free(kept));
+            }
+        }
         while self.kept.front().is_some_and(Option::is_none) {
             self.kept.pop_front();
+            self.kept_on.pop_front();
             self.kept_whole.pop_front();
             self.kept_hidden.pop_front();
             self.kept_labels.pop_front();

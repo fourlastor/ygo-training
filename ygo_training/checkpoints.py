@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import marshal
 import os
 import random
 from collections.abc import Iterable
@@ -105,6 +106,20 @@ def value_fingerprint(value: Any) -> str:
     digest = sha256()
     _fingerprint_value(digest, value)
     return digest.hexdigest()
+
+
+def records_fingerprint(records: Any) -> str:
+    """Return a stable digest of plain records: dictionaries, lists, numbers and words, each
+    dictionary's keys in the order they were set. It is not `value_fingerprint`'s, which takes
+    half a second over the decisions of an update where this takes a few hundredths; records
+    that hold anything else are given to that one."""
+    try:
+        # Written in version 2 the same values are the same bytes: no reference is made to a
+        # value met before, which would tell one object from another equal to it.
+        written = marshal.dumps(records, 2)
+    except ValueError:
+        return value_fingerprint(records)
+    return sha256(written).hexdigest()
 
 
 def training_state_fingerprints(

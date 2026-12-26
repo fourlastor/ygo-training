@@ -30,6 +30,7 @@ from .champion_records import Recordings
 from .checkpoints import (
     load_beside,
     load_inference_model,
+    records_fingerprint,
     save,
     saved_identity_codes,
     value_fingerprint,
@@ -1459,8 +1460,8 @@ class PpoTrainer(Trainer):
             }
             for trajectory in trajectories
         ]
-        metrics["rollout_decision_fingerprint"] = value_fingerprint(decision_records)
-        metrics["rollout_training_fingerprint"] = value_fingerprint(training_records)
+        metrics["rollout_decision_fingerprint"] = records_fingerprint(decision_records)
+        metrics["rollout_training_fingerprint"] = records_fingerprint(training_records)
         has_teacher_steps = any(
             sample.get("teacher") for trajectory in trajectories for sample in trajectory["steps"]
         )
