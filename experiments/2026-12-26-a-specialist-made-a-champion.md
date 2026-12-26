@@ -1,0 +1,48 @@
+# A specialist made a champion: does self-play keep what one pairing taught?
+
+**Status:** FUTURE (queued on 2026-12-26)
+
+**Proposed:** 2026-12-26, beside [what an exploiter carries](2026-12-26-what-exploiters-carry.md).
+
+Specialists of a pairing could be the start of champions: made fast on one pairing, then trained on in
+self-play against every deck. That pays only if self-play keeps what the pairing taught. A start [taught
+the search's answers](2026-12-19-search-taught-start.md) had lost its softer odds within 500 updates, but
+those answers were copied, few of them taken on at all, and nothing in the duels rewarded them; a
+specialist's play was learned by winning with it, and here both seats have it.
+
+## Protocol
+
+- **The specialist:** December's exploiter that gained most, Monarchs against Blackwings, 240 updates
+  against seed B's network at 16,000 held at its first choice (`itself` of
+  [2026-12-21](2026-12-21-exploiters-from-the-network.md), +21.2 ± 0.9 points against it there).
+- **Two champions of that hand-made Monarch deck**, alike in all but the network they begin from:
+  `specialist`, from it, and `plain`, from seed B's network, which it was made from. Self-play as a
+  champion's: the deck against each of the 613 tournament lists, each kind by the square root of its lists,
+  both seats learned from, a ring of four, 520 duels an update, 1,000 updates. The entropy coefficient
+  stays the two networks' own, 0.01, so that nothing of the training changes but whom they meet.
+- **Measured** at their starts and after 100, 200, 500 and 1,000 updates, each at its first choice against
+  the arm of both dials at 16,000, which neither has met, the same deals for all: the specialist's pairing
+  (4,096 games) and the deck against every list (eight games each, 4,904).
+- `experiments/commands/specialist-to-champion.sh`, `tools/specialist_to_champion_report.py`; about two
+  hours of training and a quarter of an hour of measures on the development machine.
+
+## Readings, fixed before the runs
+
+1. **The lead in the pairing**, `specialist` less `plain`, at 1,000 updates beside its size at the start.
+   *It lasts* at half of it or more and over two errors; *it is gone* at a quarter or less, or under two
+   errors; between them *a part of it lasts*. The error over the deals is some 0.9 points, and two runs
+   made alike end about two points apart there. The two arms' change since their starts is told beside: a
+   lead may go because the specialist forgets or because the plain champion learns the same, and only the
+   first says that self-play cancels it.
+2. **Against every list** at 1,000 updates: *a better start* where `specialist` is ahead by 1.0 point or
+   more and by two errors, *a worse one* where it is as far behind.
+
+Where the lead lasts and the start is no worse, a specialist of two whole groups of lists is made next and
+trained on in the same way; its big mistakes are searched before and after. Where it is forgotten,
+champions are not begun from specialists; distilling them stays open. One run an arm: a reading at the edge
+of a mark asks for a second seed.
+
+**Expected:** a lead of some 15 points at the start against the network not met; a third of it at 1,000
+updates, most of the loss in the first 200 and more of it the specialist's fall than the other's rise;
+level against every list, the specialist 1 to 3 points behind at its start. One chance in four that it
+lasts.
