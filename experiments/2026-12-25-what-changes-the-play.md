@@ -257,16 +257,24 @@ than where its first choice is as good, the plain champion's by 0.17 ± 0.11: 0.
 mark of 0.10. It plays the better answer first at 15.3% of them, the plain champion at 9.5% after as many
 updates, and at 15.3% after 4,000.
 
-For orientation, the same figure for each at every age there was, all asked at the same decisions:
+For orientation, the same figure for each at every age there was, all asked at the same decisions, and
+after it how often each plays the better answer first at the 411 and how often a third one:
 
 | Updates | the plain champion | `calm` | `drills` |
 | --- | --- | --- | --- |
-| 500 | +0.08 ± 0.10 | +0.50 ± 0.11 | +0.52 ± 0.15 |
-| 1,000 | +0.17 ± 0.11 | +0.54 ± 0.13 | +0.42 ± 0.15 |
-| 1,500 | +0.42 ± 0.14 | +0.57 ± 0.14 | |
-| 2,000 | +0.10 ± 0.14 | | |
-| 3,000 | +0.33 ± 0.14 | | |
-| 4,000 | +0.40 ± 0.15 | | |
+| 500 | +0.08 ± 0.10; 11.2, 6.3% | +0.50 ± 0.11; 10.5, 6.1% | +0.52 ± 0.15; 14.1, 10.5% |
+| 1,000 | +0.17 ± 0.11; 9.5, 7.1% | +0.54 ± 0.13; 10.0, 5.6% | +0.42 ± 0.15; 15.3, 11.9% |
+| 1,500 | +0.42 ± 0.14; 13.9, 5.4% | +0.57 ± 0.14; 11.2, 7.5% | +0.55 ± 0.17; 14.8, 13.1% |
+| 2,000 | +0.10 ± 0.14; 14.1, 6.1% | +0.61 ± 0.15; 11.7, 8.0% | +0.52 ± 0.17; 18.7, 12.7% |
+| 2,500 | | +0.73 ± 0.16; 14.1, 8.0% | |
+| 3,000 | +0.33 ± 0.14; 16.5, 7.3% | +0.76 ± 0.16; 14.4, 7.8% | |
+| 3,500 | | +0.68 ± 0.17; 15.3, 7.8% | |
+| 4,000 | +0.40 ± 0.15; 15.3, 7.8% | | |
+
+The two do not say the same of `calm`. Its scores lie about a sixth farther apart than the plain
+champion's, its bonus being smaller, so part of its lead in odds is scale; by what it plays first it is
+where the plain champion is, not ahead. A search judges first choices, so the second figure is the nearer
+to it, and it speaks for `drills` alone.
 
 - One look says little by itself: the plain champion's own goes up and down by 0.2 to 0.3 from one
   checkpoint to the next.
