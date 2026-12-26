@@ -1321,6 +1321,7 @@ class Stream:
         branch_share: float = 0.0,
         branch_most: int = branches.MOST,
         branch_aimed: Any = None,
+        branch_either: bool = False,
         hidden: bool = False,
         whole: bool = False,
         whole_deck: int = 0,
@@ -1377,6 +1378,9 @@ class Stream:
         # decisions seen since it was last set (`play`).
         self.branch_aimed = branch_aimed
         self.risk_cut = 0.0 if branch_aimed is None else branch_aimed.cut(branch_share)
+        # Whether an answer's play is read at whichever seat's first decision a turn on comes
+        # first, of those the model answers, and not at the branched decision's alone.
+        self.branch_either = branch_either
         self.risks: list[float] = []
         self.transactions: dict[int, dict[int, int]] = {}
         self.branching: dict[int, dict[str, Any]] = {}
@@ -1792,18 +1796,20 @@ class Stream:
         """The plays of branched decisions' answers come to their reading: at their seat's first
         decision a turn on, the model's value there kept and the play dropped where it waits,
         its duel given the next answer to play, or once every one is played its own
-        (`_branch_next`)."""
+        (`_branch_next`). With ``branch_either`` the other seat's first decision a turn on is one
+        too, its value turned round, where the model answers for it: a past self's is not."""
         found = values.tolist()
         for at, row in enumerate(mine.tolist()):
             if row not in playing:
                 continue
             duel = int(round_.duel[row])
             branch = self.branching[duel]
-            if int(round_.player[row]) != branch["player"]:
+            own = int(round_.player[row]) == branch["player"]
+            if not own and not self.branch_either:
                 continue
             if _turn_of(round_, row) < branch["turn"] + branches.TURNS:
                 continue
-            branch["values"].append(float(found[at]))
+            branch["values"].append(float(found[at]) if own else -float(found[at]))
             asked["branched_read"] = asked.get("branched_read", 0.0) + 1.0
             self.pool.stop(duel)
             self._branch_next(duel)

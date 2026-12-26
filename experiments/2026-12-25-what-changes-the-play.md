@@ -6,7 +6,7 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`drills` passed its early look)
+**Last updated:** 2026-12-26 (`drills` passed its early look; what the noise of its duels hides)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -109,6 +109,13 @@ Each written here, with what is expected of it, before it runs.
   and a card held back should pay what they are worth. Three of the six agents name it. Against it: with
   the bonus at 0.01 and at 0.03 two networks from nothing leave their searches as much and act as often at
   their first choice. Little is expected at the mistakes; it is the waste it is for.
+- **`tempered`: `calm` without its smaller bonus.** Answers drawn at 0.5 and past selves at their first
+  choice, the entropy bonus left at 0.03. The temperature divides the scores the network is trained on as
+  well as those it draws from, so it can undo it by scores twice as far apart: the bonus sets where the
+  chances come to rest, the temperature where they begin. In `calm` the drawn answers' entropy fell from
+  0.40 to 0.25 at once, which is the temperature's doing, and to 0.15 in the 3,000 updates after; the plain
+  champion's lies at 0.39 all along. Made only where `calm` pays, to tell which of its parts did it.
+  *Expected:* the entropy climbs back towards 0.39, and part of what `calm` gained goes with it.
 - **`full`: shown all a player can tell.** `train --seat-view full`, begun from the same network made to
   read it, which plays as it did. The champion from nothing with this view
   ([2026-12-23](2026-12-23-champion-with-the-full-view.md)) is put off for it: at a quarter less time, and
@@ -201,6 +208,14 @@ Each written here, with what is expected of it, before it runs.
   - *Expected:* fewer large mistakes, if they are many small lessons that practice teaches; none fewer, if
     nothing the network reads tells them from their neighbours, for then the pushes at the mistakes and at
     their neighbours cancel. One chance in three.
+- **`sooner`, with `drills` only (`drills+sooner`): each answer read at the next turn's first decision,
+  whosever it is.** `drills` plays an answer on to its own seat's next decision a turn on, most often
+  through the whole of the other player's turn. The other seat's network is the same one, so its value
+  there, turned round, tells the answer's worth as well (`train --branch-either`); only a past self's does
+  not. By what was found below on where a play is best read, that reading goes with an answer's lead in the
+  search at 0.59 for 0.53, for a fifth fewer decisions. Made only where `drills` pays. *Expected:* a little
+  faster, and 0.02 to 0.05 fewer large mistakes than `drills`, which one arm cannot tell apart; its early
+  look should be the better one by some 0.1.
 
 ## Readings, fixed before any arm runs
 
@@ -259,6 +274,47 @@ For orientation, the same figure for each at every age there was, all asked at t
   champion is at 4,000, and neither has gone further since.
 - What `drills` does it does everywhere it practises: the other answer's odds rise by 1.6 at the large
   mistakes and by 1.2 where it is no better, the plain champion's by 0.9 and 0.5 after 4,000 updates.
+
+### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
+
+The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
+measure judge it by first choices. If a large mistake were the right answer in duels as noisy as those, no
+practice in them would mend it. So both answers of `taken`'s 871 large mistakes (411 with Blackwings, 460
+with X-Sabers), and of 400 decisions it gets right by as much, were played to the duel's end in worlds
+dealt afresh, eight each with Blackwings and four with X-Sabers, both seats `taken`'s: at its first choice,
+drawn at 0.5 and drawn at 1. The better answer's lead, in points of winning, an error by decision:
+
+| | first choices | drawn at 0.5 | drawn at 1 | left at 0.5 | left at 1 |
+| --- | --- | --- | --- | --- | --- |
+| at its large mistakes | 17.6 ± 0.9 | 14.3 ± 0.9 | 12.1 ± 0.9 | 82 ± 5% | 69 ± 5% |
+| where it is right | 22.8 ± 1.4 | 22.5 ± 1.4 | 20.3 ± 1.5 | 99 ± 6% | 89 ± 6% |
+
+- They are mistakes in its own duels too: two thirds of what they cost is there to be learned. The noise is
+  not why they stay.
+- It takes more from them than from what the network gets right, 20 ± 8% of the lead more. That is what
+  `calm` can win back, some 40% of it at the temperature it draws at.
+- The first four worlds with Blackwings alone showed the lead halved, and nothing lost where the network is
+  right. Four more and X-Sabers do not bear that out: a first reading that stands out shrinks.
+
+### Where along a play an answer's worth is told best
+
+For the next version of `drills`, should this one pay. Of 2,009 decisions its reader picks in `taken`'s
+games with Blackwings, 5,997 answers were played on in the duel's own world and the network's value read at
+several places, each beside that answer's lead in the search. Read at its own first decision a turn on, as
+`drills` does, the two go together at 0.53, for 20 decisions a play. At either player's first decision a
+turn on they do at 0.59, for 16: 1.7 times as telling a decision spent. Two turns on, 0.47 for 36; at the
+duel's end hardly, for 139.
+
+### No quick score from the searches there are
+
+A network could be scored without a game or a search of its own: at the positions `taken` was searched at,
+what are its other first choices worth, by the plays that search made? By the first eight worlds of each,
+before any lead was looked at, every champion is worse than its start: the plain one of Blackwings by 1.5
+to 3.1 points a game at its six ages, that of X-Sabers by 3.7 and 2.7, `calm` and `drills` by 2.6 to 3.2.
+Their measures say they are some five points stronger. The plays are gone on with, and judged, by `taken`,
+and other choices do not fit its habits. So a champion is told by its own search and its own games. The
+early look's figure is read from the same plays: it is for orientation until these arms' searches show
+whether it foretells them.
 
 ## Cost
 

@@ -1055,6 +1055,7 @@ class PpoTrainer(Trainer):
                     if self.config.branch_aimed is None
                     else RiskReader(self.config.branch_aimed)
                 ),
+                branch_either=self.config.branch_either,
                 hidden=self.config.belief_head,
                 whole=self.config.critic,
                 whole_deck=self.config.critic_deck,

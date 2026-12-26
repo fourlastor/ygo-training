@@ -479,6 +479,9 @@ class TrainerConfig:
     branch_most: int = 8
     branch_points: float = 10.0
     branch_aimed: str | None = None
+    # Whether an answer's play is read at whichever player's first decision a turn on comes first
+    # (`--branch-either`), and not at its own seat's alone.
+    branch_either: bool = False
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
@@ -946,6 +949,8 @@ class TrainerConfig:
             )
         if self.branch_aimed is not None and self.branch_share <= 0.0:
             raise ValueError("branch_aimed picks what branch_share branches: name a share")
+        if self.branch_either and self.branch_share <= 0.0:
+            raise ValueError("branch_either reads what branch_share branches: name a share")
         if self.branch_share > 0.0:
             if not self.duels_in_flight:
                 raise ValueError("decisions are branched in duels kept in flight alone")

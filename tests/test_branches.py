@@ -123,11 +123,17 @@ def aimed(model):
     return streamed(model, 2, 0.3, branch_most=3, branch_aimed=Reader())
 
 
+@pytest.fixture(scope="module")
+def either(model):
+    return streamed(model, 2, 0.3, branch_most=3, branch_aimed=Reader(), branch_either=True)
+
+
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed"])
-def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs, aimed, which):
-    (plain, _), (branched, told) = runs if which == "drawn" else (runs[0], aimed)
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either"])
+def test_a_duel_whose_decisions_are_branched_plays_as_it_would_have(runs, aimed, either, which):
+    plain, _ = runs[0]
+    branched, told = {"drawn": runs[1], "aimed": aimed, "either": either}[which]
     steps = [step for trajectory in branched for step in trajectory["steps"]]
     found = [step["branch"] for step in steps if "branch" in step]
     assert sum(asked.get("branched_decisions", 0.0) for asked in told) >= len(found) > 10
@@ -186,15 +192,15 @@ def test_aimed_the_cut_is_set_again_by_the_scores_seen_since(model, monkeypatch)
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed"])
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either"])
 def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(
-    model, runs, aimed, which
+    model, runs, aimed, either, which
 ):
     from ygo_training import apart
     from ygo_training.inference import _sample_with_seeds
     from ygo_training.pool import DuelPool, _setups, _turn_of
 
-    branched, _ = runs[1] if which == "drawn" else aimed
+    branched, _ = {"drawn": runs[1], "aimed": aimed, "either": either}[which]
     games = {}
     for index in range(4):
         listed, seed = block(index)
@@ -208,7 +214,7 @@ def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(
         for answer in step["branch"]["answers"]
     ][:24]
     assert len(plays) >= 12
-    matched = 0
+    matched = others = 0
     for trajectory, place, answer in plays:
         game, rollout_seed = games[game_of(trajectory)]
         steps = trajectory["steps"]
@@ -231,13 +237,16 @@ def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(
                     break
                 with torch.no_grad():
                     logits, values = apart.answered(model, round_.arrays, "cpu")
-                if int(round_.player[0]) == seat and _turn_of(round_, 0) >= turn + branches.TURNS:
-                    value = float(values[0])
+                own = int(round_.player[0]) == seat
+                late = _turn_of(round_, 0) >= turn + branches.TURNS
+                if late and (own or which == "either"):
+                    value = float(values[0]) if own else -float(values[0])
+                    others += not own
                     break
                 seed = branches.branch_seed(root, decision)
                 decision += 1
                 drawn = _sample_with_seeds(logits, [seed], 1.0)
-                if which == "aimed":
+                if which != "drawn":
                     drawn = logits.argmax(-1)
                 round_ = pool.step([int(drawn[0])])
         kept = branch["values"][branch["answers"].index(answer)]
@@ -245,6 +254,7 @@ def test_an_answer_is_read_where_a_duel_played_again_to_it_and_on_reads_it(
             value is not None and kept is not None and math.isclose(value, kept, abs_tol=1e-4)
         )
     assert matched >= len(plays) - 2
+    assert (others > 0) == (which == "either")
 
 
 def _step(answers: list[int], values: list[float | None], first: int) -> dict:
@@ -447,7 +457,7 @@ def test_the_likeliest_answers_are_those_offered():
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize("which", ["drawn", "aimed"])
+@pytest.mark.parametrize("which", ["drawn", "aimed", "either"])
 def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which):
     from ygo_training.ppo_trainer import PpoTrainer
 
@@ -470,11 +480,18 @@ def test_an_update_trains_on_its_branched_decisions_and_tells_what_it_did(which)
         **(
             {}
             if which == "drawn"
-            else {"branch_most": 4, "branch_points": 30.0, "branch_aimed": str(READER)}
+            else {
+                "branch_most": 4,
+                "branch_points": 30.0,
+                "branch_aimed": str(READER),
+                "branch_either": which == "either",
+            }
         ),
     )
     with PpoTrainer(ROOT, config) as trainer:
         told = [trainer.train_update(None, update) for update in range(1, 4)]
+        assert trainer._stream is not None
+        assert trainer._stream.branch_either == (which == "either")
     assert sum(metrics.get("branched_decisions", 0.0) for metrics in told) > 0
     trained = [metrics for metrics in told if metrics.get("branch_trained", 0.0) > 0]
     assert trained, "no update trained on a branched decision"

@@ -8,6 +8,7 @@
 # ARM names the change, or several joined by a plus (calm+margin), each made:
 #   calm. Less left to chance as it trains: the entropy bonus at 0.004 for 0.03, its answers drawn
 #     at a temperature of 0.5 for 1, and its past selves at their first choice.
+#   tempered. calm's temperature and past selves alone, the entropy bonus left at 0.03.
 #   fast. A learning rate of 3e-4 for 1e-4.
 #   twice. Two passes over each update's duels for one.
 #   full. Shown all a player can tell of the duel (`train --seat-view full`), begun from the same
@@ -26,6 +27,8 @@
 #     tools/risky_decisions.py): each of the four likeliest answers played on to its next turn,
 #     both seats at their first choice, and its score moved by its lead there, a whole push at 30
 #     points, the term weighted DRILL_WEIGHT (`train --branch-aimed`).
+#   sooner. With drills alone (drills+sooner): each answer read at the next turn's first decision,
+#     whichever player's it is (`train --branch-either`).
 #
 # PARTS and the rest are theme-champion.sh's own: the run, its measures at POINTS, its search at
 # LAST and what it would play at every decision of TAKEN's search, its runs in RUNS/ARM and what is
@@ -57,6 +60,7 @@ for change in ${ARM//+/ }; do
       NETWORK="$NETWORK --entropy-coefficient 0.004 --rollout-temperature 0.5"
       NETWORK="$NETWORK --past-self-temperature 0"
       ;;
+    tempered) NETWORK="$NETWORK --rollout-temperature 0.5 --past-self-temperature 0" ;;
     fast) RATE=3e-4 ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
@@ -90,6 +94,7 @@ for change in ${ARM//+/ }; do
       NETWORK="$NETWORK --branch-share ${DRILLED:-0.05} --branch-aimed data/risky-decisions.npz"
       NETWORK="$NETWORK --branch-most 4 --branch-points 30 --branch-weight ${DRILL_WEIGHT:-3}"
       ;;
+    sooner) NETWORK="$NETWORK --branch-either" ;;
     *)
       echo "No arm is named $change" >&2
       exit 1

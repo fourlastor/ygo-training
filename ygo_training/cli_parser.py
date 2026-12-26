@@ -659,6 +659,14 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--branch-either",
+        action="store_true",
+        help=(
+            "read a branched decision's answer at whichever player's first decision a turn on "
+            "comes first, the other's value turned round (default: at its own seat's alone)"
+        ),
+    )
+    parser.add_argument(
         "--margin-weight",
         type=float,
         default=0.0,

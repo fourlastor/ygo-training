@@ -39,7 +39,8 @@ KINDS = frozenset({1, 2, 3, 4})
 # The answers branched at a decision: all of them up to so many, else the first choice and
 # others drawn among the rest to so many.
 MOST = 8
-# Where an answer's play is read: the seat's first decision this many turns on.
+# Where an answer's play is read: the seat's first decision this many turns on, or either
+# seat's (`--branch-either`).
 TURNS = 1
 # A lead of so many points over the first choice pushes an answer's score by 1, the most.
 POINTS = 10.0
