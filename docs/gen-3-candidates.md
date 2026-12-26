@@ -1724,6 +1724,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Less in a run that still rises: +0.5 ± 0.3 by the last three of [the wider
       pool's](../experiments/2026-12-25-wider-pool.md) 4,000 updates.
     - It mends no mistakes: at those a search found, the mean gives the same answer in 85%.
+    - **Several runs at once, to be distilled into one: no.** Measured on 2026-12-26. Four
+      networks of 16,000 updates, each of a recipe a little apart (the entropy arm's,
+      `attention`, `rows` and both dials), asked together at every decision, the answer of the
+      highest mean chance taken, win 65.0% against batch seven on the tournament lists (9,808
+      games) for 62.5, 63.4, 62.7 and 62.5% alone: 2.3 points over their mean, and 1.5 ± 0.5
+      under the one run of 32,000 updates, 66.6%. What is each network's own chance is worth some
+      three points in all, less than one doubling of its duels: four runs cost as much as two
+      doublings of one.
 
 35. **The surest decisions left out of the learner's pass.** Proposed and read on 2026-12-26, neither
     taken nor dropped ([its record](../experiments/2026-12-26-the-surest-decisions-left-out.md)).
