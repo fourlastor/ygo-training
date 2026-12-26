@@ -1,6 +1,6 @@
 # What learns faster? One change at a time, an hour from nothing
 
-**Status:** FUTURE (its first runs begin on 2026-12-26)
+**Status:** FUTURE (its first runs begin on 2026-12-26; `fast` and `batch-1024` level, `muon` ahead, just)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -257,6 +257,8 @@ there; read here first, only what is not behind is made there.
 | change | 500 updates | 1,000 updates | less the recipe there | read as |
 |---|---|---|---|---|
 | `fast` | 33.7% | 38.6% | +1.7 ± 0.5, +0.5 ± 0.5 | level: not taken |
+| `batch-1024` | 30.3% | 38.6% | -1.7 ± 0.5, +0.6 ± 0.5 | level by its play |
+| `muon` | 32.0% | 40.1% | +0.0 ± 0.5, +2.1 ± 0.5 | ahead, just: goes on to 4,000 |
 
 The errors are of the games alone; two runs of one recipe lie 0.85 apart by chance at 500 updates and some
 0.6 at 1,000. The recipe here is `taken` alone until its second run is made.
@@ -266,3 +268,33 @@ what it gains it gains at the start, as larger weights would have it. Its update
 far again (an approximate KL of 0.011 for 0.0075), clip more (10% for 8%), and its gradients are half as
 large. The mean of its checkpoints of 600 to 1,000 updates won 37.4 ± 0.5%, to be read beside the recipe's.
 `rate-1e-3` is not made.
+
+**Nor do minibatches twice as large (`batch-1024`), nor does it learn less.** Behind by 1.7 points at 500
+updates, ahead by 0.6 at 1,000, with half the steps. The mean of its checkpoints of 600 to 1,000 won 36.7 ±
+0.5%. It saves the card's steps: on the development machine a ring makes 1.08 times as many updates an hour
+with them (below).
+
+**Muon learns more from each duel, by the first look (`muon`).** Level at 500 updates, 2.1 ± 0.5 points
+ahead at 1,000, where 2.0 is the mark for *ahead*; the mean of its checkpoints of 600 to 1,000 won 38.2 ±
+0.5%, to be read beside the recipe's. Ahead by 2.1 points is 1.2 times as much learned from each duel. It
+made 1,076 updates an hour where `batch-1024` made 1,066 on the same machine; the recipe's own pace there
+is not measured yet. One run, just over the mark, where alike runs lie 0.6 apart: it goes on from its last
+checkpoint to 4,000 updates.
+
+### What a ring's pace follows
+
+A ring of four from nothing's network on the development machine, 76 updates of each after its first ones
+(`experiments/commands/ring-pace.sh`), updates an hour:
+
+| the duels' threads | threads that build a pass's minibatches | minibatches of | updates an hour | |
+|---|---|---|---|---|
+| 24 | 1 | 512 | 1,057 | |
+| 24 | 3 | 512 | 1,060 | |
+| 36 | 1 | 512 | 1,047 | |
+| 36, giving way to the network's (`--pool-yields`) | 3 | 512 | 1,117 | 1.06 times |
+| 36, giving way | 3 | 1,024 | 1,210 | 1.14 times |
+
+More threads alone bring nothing there: the card's passes hold the ring back. The four runs make theirs in
+turn, one takes 3.4 s, and a round of the ring, one pass of each, 13.6. With the duels' threads giving way
+a pass is a twentieth shorter, with half the steps a seventh. The other machine has fewer threads and is
+timed next.
