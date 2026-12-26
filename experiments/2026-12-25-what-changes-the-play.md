@@ -467,6 +467,19 @@ not*. The first search's gain was mostly its deals'.
   with X-Sabers. The arm that pushes in pairs, whole at 60 points, and practises windows goes on to its own
   reading; what is expected of it stands as it was written, before this was known.
 
+### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
+
+Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
+on at 6,000 and 54.7% at 8,000, for 53.1% at 4,000: 1.5 ± 0.3 points more. Its search finds 0.49 large
+mistakes a game for 0.56, 0.065 ± 0.037 fewer, 0.034 ± 0.028 of them commands of the Main Phase and 0.028 ±
+0.024 at chain windows; what the search gains it is as much as before, 13.2 points for 13.5. Both lie where
+they were expected, and by reading 1 it is *perhaps*: searched again on the deals of seed 7012.
+
+The champions of one list lost as much from 4,000 updates to 8,000: X-Sabers 0.747 to 0.679, Heralds 0.582
+to 0.504. So three champions of three say the same, 9 to 13% of the large mistakes gone for a doubling. A
+change that pays the series' mark of 0.10 has to do half as much again as that, and `drills` with 0.040 ±
+0.028 fewer over both its searches did less for about as many hours.
+
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
 The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
