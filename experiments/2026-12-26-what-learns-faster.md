@@ -1,6 +1,7 @@
 # What learns faster? One change at a time, an hour from nothing
 
-**Status:** FUTURE (its first runs begin on 2026-12-26; `fast` and `batch-1024` level, `muon` ahead, just)
+**Status:** FUTURE (its first runs begin on 2026-12-26; `fast` and `batch-1024` level, `muon` ahead, just,
+`bonus-0.06` perhaps)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -259,6 +260,7 @@ there; read here first, only what is not behind is made there.
 | `fast` | 33.7% | 38.6% | +1.7 ± 0.5, +0.5 ± 0.5 | level: not taken |
 | `batch-1024` | 30.3% | 38.6% | -1.7 ± 0.5, +0.6 ± 0.5 | level by its play |
 | `muon` | 32.0% | 40.1% | +0.0 ± 0.5, +2.1 ± 0.5 | ahead, just: goes on to 4,000 |
+| `bonus-0.06` | 31.8% | 39.3% | -0.2 ± 0.5, +1.3 ± 0.5 | perhaps: goes on to 2,000 |
 
 The errors are of the games alone; two runs of one recipe lie 0.85 apart by chance at 500 updates and some
 0.6 at 1,000. The recipe here is `taken` alone until its second run is made.
@@ -280,6 +282,11 @@ ahead at 1,000, where 2.0 is the mark for *ahead*; the mean of its checkpoints o
 made 1,076 updates an hour where `batch-1024` made 1,066 on the same machine; the recipe's own pace there
 is not measured yet. One run, just over the mark, where alike runs lie 0.6 apart: it goes on from its last
 checkpoint to 4,000 updates.
+
+**A bonus twice as strong learns a little more, perhaps (`bonus-0.06`).** Level at 500 updates, 1.3 ± 0.5
+points ahead at 1,000, between the marks: it goes on from there to 2,000. Its answers stay more open, their
+entropy 0.96 for 0.62 by the end, and its updates move them a little less (a KL of 0.0069 for 0.0076). The
+mean of its checkpoints of 600 to 1,000 won 38.3 ± 0.5%, to be read beside the recipe's.
 
 ### What a ring's pace follows
 
