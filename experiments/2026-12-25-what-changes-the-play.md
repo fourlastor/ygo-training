@@ -484,6 +484,11 @@ to 0.504. So three champions of three say the same, 9 to 13% of the large mistak
 change that pays the series' mark of 0.10 has to do half as much again as that, and `drills` with 0.040 ±
 0.028 fewer over both its searches did less for about as many hours.
 
+**The same with X-Sabers** is queued behind the screens (added on 2026-12-26, before it is made): their
+champion of 93 lists from 4,000 updates to 8,000, on the deals of its own search. It sets the price of a
+doubling for a second theme, beside which a change made with X-Sabers is read. Expected: some 1.5 points
+more strength, and 0.62 large mistakes a game for its 0.69 at 4,000, a tenth fewer.
+
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
 The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
