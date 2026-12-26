@@ -54,8 +54,13 @@ updates, its strength at 500, 1,000 and 2,000 measured on the plain champion's o
 
 **Its reading, fixed before it runs.** Taken into every run after it where at 2,000 updates it wins no more
 than 0.5 points less than the plain champion's 51.2% (two networks compared so are told apart to 0.3) and
-its updates come at least 1.15 times as fast as the plain champion's 924 an hour. More than 1.0 points
-less: not taken. Between the two: it goes on to 4,000 and is read there by the same marks, beside 53.1%.
+its updates come at least 1.15 times as fast as the plain champion's, 829 an hour over as many. More than
+1.0 points less: not taken. Between the two: it goes on to 4,000 and is read there by the same marks, beside
+53.1%.
+
+*Put right while it ran, before anything of it was measured:* the pace stood here as 924 an hour, a figure
+that was wrong. By the times its checkpoints were written the plain champion made its first 2,000 updates at
+829 an hour and its last 1,000 at 872.
 
 **What is expected:** no difference in strength, and 1.25 to 1.35 times the pace. With a pass half as long
 the duels become what the ring waits for, so more than that is not to be had from the pass alone.
