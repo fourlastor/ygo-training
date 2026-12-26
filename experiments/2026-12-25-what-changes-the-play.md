@@ -490,6 +490,10 @@ training took 9.6 hours, about what the plain champion's 8,000 updates take: for
 0.060 ± 0.036 fewer large mistakes than `longer`, not yet told apart, and `longer` is the stronger by some
 half a point. It is made with X-Sabers, as reading 1 has it.
 
+Its style is the plain champion's, over 613 games of each: 1.22 ± 0.05 plainly wasteful plays a game for
+1.30 ± 0.05, 0.95 cards for nothing for 1.01, 7.0% of its chain windows acted in for 7.2%. The plays it
+mends are not the visibly wasteful ones, as with every arm before it.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained

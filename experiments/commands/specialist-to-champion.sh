@@ -39,7 +39,9 @@ SEED=${SEED:-2016}
 OF=${OF:-4}
 LAST=${LAST:-1000}
 POINTS=${POINTS:-100 200 500 1000}
-STEP=${STEP:-$((100 / OF))}
+# A run's updates between kept checkpoints: a divisor of where each arm begins (4,240 and 4,000), as
+# its past selves must be among them.
+STEP=${STEP:-5}
 GAMES=${GAMES:-4096}
 EACH=${EACH:-80 8}
 DEVICE=${DEVICE:-cuda}
