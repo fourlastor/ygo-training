@@ -690,6 +690,20 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--thin-sure",
+        type=float,
+        nargs=2,
+        default=None,
+        metavar=("CHANCE", "ONE_IN"),
+        help=(
+            "of the transactions whose answers were drawn at a chance of CHANCE or over together, "
+            "train on one in ONE_IN, drawn afresh at each epoch, its part in the policy's loss "
+            "and the entropy bonus counted for all of them: they hold next to nothing of what "
+            "moves the answers, and half of an epoch's decisions "
+            "(optimization.PpoOptimizer._thinned; default: none)"
+        ),
+    )
+    parser.add_argument(
         "--logits-threshold-decay",
         type=float,
         nargs=3,

@@ -38,6 +38,17 @@ class PreparedSample(NamedTuple):
     cutoff: bool = False
 
 
+class Thinned(NamedTuple):
+    """What an epoch trains on where the surest transactions are thinned
+    (`PpoOptimizer._thinned`): the samples, and how many times each of their
+    transactions counts, over their mean: by its first sample one that stands
+    for others left out, and ``once`` every other."""
+
+    indices: list[int]
+    counted: dict[int, float]
+    once: float
+
+
 class ObjectiveBatch(NamedTuple):
     """One canonical evaluation of the production optimization objective."""
 
@@ -69,6 +80,9 @@ class ObjectiveBatch(NamedTuple):
     belief_parts: dict[str, float] | None = None
     belief_state: torch.Tensor | None = None
     belief_targets: dict[str, torch.Tensor] | None = None
+    # How many times each transaction counts, in the order of their first
+    # decisions, where the surest are thinned (`Thinned`).
+    counted: list[float] | None = None
 
 
 # The parameters of the three heads: all others are read by every one of them.
@@ -155,18 +169,25 @@ def decision_kind_metrics(
 
 
 def kind_entropy(
-    steps: list[dict[str, Any]], logits: torch.Tensor, temperature: float
-) -> dict[str, tuple[torch.Tensor, int]]:
+    steps: list[dict[str, Any]],
+    logits: torch.Tensor,
+    temperature: float,
+    counted: list[float] | None = None,
+) -> dict[str, tuple[torch.Tensor, float]]:
     """The entropy of the network's chances at the first decision of each transaction among a
     minibatch's ``steps`` (whose scores are ``logits``, at the rollouts' ``temperature``) that
     is of a kind a floor covers (`DECISION_KINDS`): summed by kind where it is worked out, on
-    the card, with how many. Nothing is waited for."""
+    the card, with how many. ``counted`` says how many times each transaction counts, in their
+    order, where not each once (`Thinned`). Nothing is waited for."""
     places: dict[str, list[int]] = {}
+    times: dict[int, float] = {}
     opened: set[object] = set()
     for position, step in enumerate(steps):
         key = step["_transaction_key"]
         if key in opened:
             continue
+        if counted is not None:
+            times[position] = counted[len(opened)]
         opened.add(key)
         name = DECISION_KINDS.get(step.get("prompt_type"))
         if name is not None:
@@ -179,10 +200,15 @@ def kind_entropy(
         entropy = torch.distributions.Categorical(
             logits=chosen / temperature, validate_args=False
         ).entropy()
-    told: dict[str, tuple[torch.Tensor, int]] = {}
+        if counted is not None:
+            entropy = entropy * copies.tensor(
+                [times[position] for position in ordered], logits.device
+            )
+    told: dict[str, tuple[torch.Tensor, float]] = {}
     at = 0
     for name, found in places.items():
-        told[name] = (entropy[at : at + len(found)].sum(), len(found))
+        many = len(found) if counted is None else sum(times[position] for position in found)
+        told[name] = (entropy[at : at + len(found)].sum(), many)
         at += len(found)
     return told
 
@@ -538,7 +564,7 @@ class PpoOptimizer:
         # The entropy of the network's chances at the first decisions of the kinds a floor
         # covers, summed by kind over the update's steps, and at how many (`kind_entropy`).
         kind_sums: dict[str, list[Any]] = defaultdict(list)
-        kind_counts: dict[str, int] = defaultdict(int)
+        kind_counts: dict[str, float] = defaultdict(float)
         # The decisions ACH's threshold held, summed over the update's steps, of how many
         # trained on; and among the first decisions of the kinds a floor covers, by kind
         # (`kind_held`, `ppo.joint_ppo_loss_components`).
@@ -583,9 +609,17 @@ class PpoOptimizer:
             builder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="minibatch")
         self._builder = builder
         try:
-            for _ in range(self.config.ppo_epochs):
+            for epoch in range(self.config.ppo_epochs):
                 epoch_kls = []
-                chunks = self._chunks(samples, list(range(len(samples))), self.config.minibatch)
+                # The surest transactions thinned, each epoch's drawn afresh.
+                thinned = self._thinned(samples, epoch)
+                trained = list(range(len(samples))) if thinned is None else thinned.indices
+                if thinned is not None:
+                    observed["thinned_decisions"].append(float(len(samples) - len(trained)))
+                    observed["thinned_times"].append(
+                        max(thinned.counted.values(), default=thinned.once) / thinned.once
+                    )
+                chunks = self._chunks(samples, trained, self.config.minibatch)
                 rows = (
                     [tuple(int(samples[index].step["row"]) for index in chunk) for chunk in chunks]
                     if builder is not None
@@ -602,6 +636,7 @@ class PpoOptimizer:
                         indices,
                         teacher_imitation_weight=teacher_imitation_weight,
                         value_carrying=value_carrying,
+                        thinned=thinned,
                     )
                     components = objective.components
                     total_loss = torch.zeros((), device=self.device) + components["total"]
@@ -657,7 +692,10 @@ class PpoOptimizer:
                     if "rare_mean" in components:
                         observed["rare_mean"].append(components["rare_mean"])
                     for name, (summed, counted) in kind_entropy(
-                        objective.steps, objective.logits, self.config.rollout_temperature
+                        objective.steps,
+                        objective.logits,
+                        self.config.rollout_temperature,
+                        objective.counted,
                     ).items():
                         kind_sums[name].append(summed)
                         kind_counts[name] += counted
@@ -1365,12 +1403,14 @@ class PpoOptimizer:
         *,
         teacher_imitation_weight: float = 0.0,
         value_carrying: set[int] | None = None,
+        thinned: Thinned | None = None,
     ) -> ObjectiveBatch:
         """Evaluate exactly the objective used by production and diagnostics.
 
         ``value_carrying`` holds the samples at which the value head is
         taught, among the first of every transaction: all of them when left
-        out (``ppo_value_positions``).
+        out (``ppo_value_positions``).  ``thinned`` says how many times each
+        transaction counts, where the surest are thinned (`_thinned`).
         """
         chunk = [samples[index].step for index in indices]
         card = None
@@ -1445,6 +1485,9 @@ class PpoOptimizer:
             ]
             forced = copies.tensor([weight >= 0.0 for weight in weights], self.device, torch.bool)
             forced_weights = copies.tensor([max(weight, 0.0) for weight in weights], self.device)
+        counted = None
+        if thinned is not None:
+            counted = [thinned.counted.get(index, thinned.once) for index in root_indices.tolist()]
         group_ids = copies.moved(group_ids, self.device)
         root_positions = copies.moved(root_positions, self.device)
         root_indices = copies.moved(root_indices, self.device)
@@ -1461,6 +1504,7 @@ class PpoOptimizer:
             value_roots=value_roots,
             forced=forced,
             forced_weights=forced_weights,
+            counted=None if counted is None else copies.tensor(counted, self.device),
         )
         if self.config.branch_share > 0.0:
             # Every answer of a branched decision pushed by its lead a turn on (`branches`),
@@ -1470,7 +1514,10 @@ class PpoOptimizer:
             )
             if found is not None:
                 term, told = found
-                weighted = self.config.branch_weight * term / max(1, int(root_positions.numel()))
+                # A branched decision's transaction is never thinned: it counts once.
+                once = 1.0 if thinned is None else thinned.once
+                transactions = max(1, int(root_positions.numel()))
+                weighted = self.config.branch_weight * once * term / transactions
                 components["policy_ppo"] = components["policy"]
                 components["branch_term"] = weighted
                 components["policy"] = components["policy"] + weighted
@@ -1586,6 +1633,7 @@ class PpoOptimizer:
             belief_parts=None if belief is None else belief[1],
             belief_state=None if belief is None else state,
             belief_targets=None if belief is None else targets,
+            counted=counted,
         )
 
     def forward_steps(
@@ -1833,6 +1881,56 @@ class PpoOptimizer:
         ordinary = [place for place in range(len(steps)) if place not in broad]
         chunks = [ordinary[start : start + size] for start in range(0, len(ordinary), size)]
         return chunks + [[place] for place in sorted(broad)]
+
+    def _thinned(self, samples: list[PreparedSample], epoch: int) -> Thinned | None:
+        """What an epoch trains on where the surest transactions are thinned
+        (`TrainerConfig.thin_sure`), or none where they are not.
+
+        A transaction whose answers were drawn at the chance asked for or
+        over, all of them together, moves the answers next to nothing: the
+        push on a score is what its answer's chance leaves of 1. Of these one
+        in so many is trained on, drawn at random, and counts for as many in
+        the policy's loss and the entropy bonus, so that both are in
+        expectation what they are with every one; one drawn at less is always
+        trained on, a rare answer at a decision the network is sure of among
+        them. The value is taught at those trained on, each once: another mix
+        of decisions, each taught what it was. One that is branched
+        (`branches`) or whose answer a floor forced is never thinned."""
+        if self.config.thin_sure is None:
+            return None
+        chance, one_in = self.config.thin_sure
+        units: dict[object, list[int]] = {}
+        for index, sample in enumerate(samples):
+            units.setdefault(sample.step["_transaction_key"], []).append(index)
+        least = math.log(chance)
+        sure = [
+            members
+            for members in units.values()
+            if sum(samples[index].step["log_prob"] for index in members) >= least
+            and not any(
+                "branch" in samples[index].step or "floor_weight" in samples[index].step
+                for index in members
+            )
+        ]
+        kept = -(-len(sure) // one_in)
+        if kept == len(sure):
+            return Thinned(list(range(len(samples))), {}, 1.0)
+        seed = int(self.config.seed) * 1_000_003 + self._shuffle_update * 10_007 + epoch
+        taken = set(random.Random(seed ^ 0x54484E44).sample(range(len(sure)), kept))
+        out: set[int] = set()
+        stands: list[int] = []
+        for place, members in enumerate(sure):
+            if place in taken:
+                stands.append(members[0])
+            else:
+                out.update(members)
+        # The mean over those trained on of how many transactions each stands for.
+        mean = len(units) / (len(units) - len(sure) + kept)
+        return Thinned(
+            [index for index in range(len(samples)) if index not in out],
+            dict.fromkeys(stands, len(sure) / kept / mean),
+            1.0 / mean,
+        )
 
     def _chunks(
         self, samples: list[PreparedSample], indices: list[int], size: int

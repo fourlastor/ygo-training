@@ -1716,6 +1716,28 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       pool's](../experiments/2026-12-25-wider-pool.md) 4,000 updates.
     - It mends no mistakes: at those a search found, the mean gives the same answer in 85%.
 
+35. **The surest decisions left out of the learner's pass.** Proposed on 2026-12-26, its run queued
+    ([its record](../experiments/2026-12-26-the-surest-decisions-left-out.md)).
+    - A ring's updates take as long as its learner's passes, and over half of the decisions trained on
+      had their answer drawn at 0.95 or over: they hold 0.07% of what moves the answers. One in eight
+      of them trained on, counted for eight, halves the pass (`train --thin-sure`).
+    - Expected: the same strength at as many updates, 1.25 to 1.35 times the pace. The duels are then
+      what the ring waits for.
+
+36. **Duels ended once they are decided.** Thought through on 2026-12-26, not built.
+    - A duel stopped at the first command or chain window whose value is over a bound, the value there
+      taken as its result for both seats, and a share of the duels played to their ends so that the
+      value stays true.
+    - The value can be trusted with it. In 448 duels as training plays them it is what it says at every
+      size (the result's slope on it is 1.04), at the first decision over 0.8 it says 0.84 where
+      0.82 ± 0.03 comes of it, and what the same seat thought before adds nothing to it.
+    - What it saves, every duel ended so: 33% of the decisions at 0.8, 26% at 0.85, 18% at 0.9.
+    - What it costs: those decisions are not empty. In 5,991 searched games they hold 23% of the
+      judged lead at 0.8 for 37% of the decisions, 16% for 30% at 0.85, 10% for 23% at 0.9. A decision
+      kept holds only 1.2 times as much as one of all, less with a fifth of the duels played out.
+    - So it buys some 1.15 times, half of what the bare speed would say, and risks how it closes out
+      or saves a duel. After 35, and only if the duels are then what the ring waits for.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**

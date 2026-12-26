@@ -354,6 +354,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_either=args.branch_either,
         margin_weight=args.margin_weight,
         rare_weight=args.rare_weight,
+        thin_sure=(
+            None if args.thin_sure is None else (args.thin_sure[0], round(args.thin_sure[1]))
+        ),
         logits_threshold_decay=(
             None if args.logits_threshold_decay is None else tuple(args.logits_threshold_decay)
         ),
@@ -738,6 +741,8 @@ def train(args: argparse.Namespace) -> None:
     if config.rare_weight is not None:
         # Kept with a run that has it alone, as the margin.
         run_config["rare_weight"] = config.rare_weight
+    if config.thin_sure is not None:
+        run_config["thin_sure"] = list(config.thin_sure)
     ring = getattr(trainer, "ring", None)
     if ring is not None:
         # Its place in a ring: not the folder the ring shares, the launch's.
@@ -826,6 +831,7 @@ def train(args: argparse.Namespace) -> None:
             "branch_either",
             "margin_weight",
             "rare_weight",
+            "thin_sure",
         },
     )
     logger = CompositeLogger((JsonlLogger(metrics_path), StdoutLogger()))

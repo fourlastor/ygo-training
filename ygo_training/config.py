@@ -222,6 +222,10 @@ class TrainerConfig:
     # (`--rare-weight`, `ppo.joint_ppo_loss_components`): one over its chance, this at most,
     # over the minibatch's mean. None counts every push as its answer was drawn.
     rare_weight: float | None = None
+    # The surest transactions thinned (`--thin-sure`, `optimization.PpoOptimizer._thinned`): CHANCE
+    # and ONE_IN, of the transactions whose answers were drawn at CHANCE or over together one in
+    # ONE_IN trained on, each counted for all of them. None trains on every one.
+    thin_sure: tuple[float, int] | None = None
     # PPO's clip on the ratio of an answer's chances to the rollout's.
     clip_epsilon: float = 0.2
     # UPGO, as ygo-agent's trainer adds it (`--upgo`): each transaction's
@@ -937,6 +941,12 @@ class TrainerConfig:
                 )
         if self.rare_weight is not None and not 1.0 < self.rare_weight < math.inf:
             raise ValueError("rare_weight is how many times as much at most: over 1, or none")
+        if self.thin_sure is not None:
+            chance, one_in = self.thin_sure
+            if not (0.0 < chance < 1.0 and one_in >= 2):
+                raise ValueError("thin_sure is a chance under 1 and one in how many, 2 or more")
+            if self.distill_reference or self.teacher_imitation_weight:
+                raise ValueError("thin_sure leaves out decisions a distillation teaches")
         if not 0.0 <= self.margin_weight < 0.5:
             raise ValueError("margin_weight is a share of the reward, from 0 to under a half")
         if not 0.0 <= self.branch_share <= 1.0:

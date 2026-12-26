@@ -189,6 +189,7 @@ def joint_ppo_loss_components(
     value_roots: Tensor | None = None,
     forced: Tensor | None = None,
     forced_weights: Tensor | None = None,
+    counted: Tensor | None = None,
 ) -> dict[str, Tensor]:
     """PPO over variable-length transactions of conditional policy choices.
 
@@ -229,6 +230,13 @@ def joint_ppo_loss_components(
     advantage is the bonus times its surprise less the decision's entropy,
     whatever either is multiplied by. The components then tell the mean
     (``rare_mean``).
+
+    ``counted`` says how many times each transaction counts in the policy's
+    loss, the entropy, the KL and the clipped fraction, one that stands for
+    others left out more than once (`optimization.PpoOptimizer._thinned`):
+    all of them once when left out. The value's loss counts each once
+    whatever it says: what it is taught at a decision is the same however
+    many like it are left out.
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
@@ -259,8 +267,12 @@ def joint_ppo_loss_components(
     rare_told: dict[str, Tensor] = {}
     if config.rare_weight is not None:
         with torch.no_grad():
-            counted = torch.exp(-old_log_probs).clamp(max=config.rare_weight)
-            mean_counted = counted.mean()
+            rarity = torch.exp(-old_log_probs).clamp(max=config.rare_weight)
+            if counted is None:
+                mean_counted = rarity.mean()
+            else:
+                each = counted[group_ids]
+                mean_counted = (each * rarity).sum() / each.sum()
             # What each answer's draws count, times its chance: its share of the bonus's push.
             chances = (distribution.probs * config.rare_weight).clamp(max=1.0) / mean_counted
             # The places with no answer have no chance.
@@ -270,7 +282,7 @@ def joint_ppo_loss_components(
                 torch.zeros_like(scores),
             )
         kept = step_log_probs.detach()
-        step_log_probs = kept + counted / mean_counted * (step_log_probs - kept)
+        step_log_probs = kept + rarity / mean_counted * (step_log_probs - kept)
         logs = torch.where(torch.isfinite(scores), distribution.logits, torch.zeros_like(scores))
         push = -(chances * surprise * logs).sum(-1)
         step_entropy = step_entropy.detach() + (push - push.detach())
@@ -300,7 +312,11 @@ def joint_ppo_loss_components(
             "floor_dual_clipped": (losing & (surrogate < bound)).sum(),
         }
         surrogate = torch.where(losing, forced_weights * torch.maximum(surrogate, bound), surrogate)
-    policy = -surrogate.mean()
+
+    def averaged(term: Tensor) -> Tensor:
+        return term.mean() if counted is None else (counted * term).mean()
+
+    policy = -averaged(surrogate)
     if value_roots is None:
         value = torch.nn.functional.mse_loss(values[root_positions], returns)
     elif value_roots.numel():
@@ -310,11 +326,11 @@ def joint_ppo_loss_components(
     else:
         # None of the batch's transactions carries a target.
         value = torch.zeros((), dtype=values.dtype, device=values.device)
-    entropy = joint_entropy.mean()
+    entropy = averaged(joint_entropy)
     weighted_value = config.value_coefficient * value
     weighted_entropy = -config.entropy_coefficient * entropy
-    approximate_kl = ((ratio - 1.0) - log_ratio).mean()
-    clip_fraction = ((ratio - 1.0).abs() > config.clip_epsilon).float().mean()
+    approximate_kl = averaged((ratio - 1.0) - log_ratio)
+    clip_fraction = averaged(((ratio - 1.0).abs() > config.clip_epsilon).float())
     return {
         "policy": policy,
         "value": value,

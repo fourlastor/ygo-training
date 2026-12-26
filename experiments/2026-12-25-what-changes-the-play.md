@@ -313,6 +313,10 @@ third one 5.8 ± 1.3 more. A search judges first choices, so this is the nearer 
 - What `drills` does it does everywhere it practises: the other answer's odds rise by 1.6 at the large
   mistakes and by 1.2 where it is no better, the plain champion's by 0.9 and 0.5 after 4,000 updates.
 
+Its strength at 2,000 updates, on the measure's own deals: 51.8% for the plain champion's 51.2%, 0.5 ± 0.3
+ahead. An update of it takes about twice as long, and in as many hours the plain champion makes 4,000, with
+53.1%. So it is not its strength that can speak for it, but fewer large mistakes than its strength brings.
+
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
 The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
@@ -358,6 +362,38 @@ carries over, and a larger share is not needed to reach more of them. At the dec
 start's choice was right, its first choice is another at 32 to 35%, the plain champion's at 15 to 18%.
 Whether those are good its own search will tell: the start's plays, which call every champion worse than it
 is (below), do not.
+
+### One play tells a worse answer, hardly a better one
+
+`drills` plays each answer on once. Of the same 5,997 answers, by what that one play said of each (its
+value a turn on less the first choice's, in points of winning) and how far ahead of the first choice the
+answer is in the search:
+
+| The one play says | of the answers | truly ahead by | by ten points or more |
+| --- | --- | --- | --- |
+| 15 or more behind | 11% | -19.6 ± 0.8 | 2% |
+| 5 to 15 behind | 14% | -7.9 ± 0.3 | 1% |
+| within 5 | 61% | -1.9 ± 0.1 | 2% |
+| 5 to 15 ahead | 8% | -1.6 ± 0.4 | 7% |
+| 15 to 30 ahead | 4% | +0.2 ± 1.0 | 18% |
+| 30 or more ahead | 1.5% | +0.8 ± 1.9 | 23% |
+
+An answer better by ten points is one in 34 of those played on, and one play's luck is as wide as the
+answers lie apart (14.5 points for 12.4). So where it says an answer is far better, luck says so more often
+than not, and the push up that follows teaches nothing on the whole; where it says far worse it is right.
+What `drills` can teach so is what to leave, not what to find. Four plays, each in another deal of what the
+seat cannot see, can tell: where their mean is 30 or more ahead the answer is ahead by 19.6 ± 1.8, by 20 to
+30 5.9 ± 0.7 (95,100 answers of the searches). Should `drills` pay, its next version plays an answer that
+looks 15 points or more ahead three times more, dealt afresh, and the first choice beside it, for some two
+fifths more plays.
+
+### The value it learns from is true
+
+In 448 duels of the start against itself as training plays them, answers drawn at 1, the result goes up
+with the value it was given by 1.04 for 1, at every size of it; nothing the same seat thought at its four
+decisions before adds to it, so it does not swing too far at what has just happened either. That holds at
+the first decision of a transaction, the only one it is taught at. At the selections that follow one its
+value is untrained and says nothing (a slope of 0.04), and nothing reads it there.
 
 ### The use of a card is not spread too thin
 
@@ -432,5 +468,6 @@ apart 69%. So an arm is read at 2,000, and what is ahead goes on.
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
 half an hour to measure, an hour to search. A screen takes 2.5 or two. `drills` trains at a bit over half
-that pace. On a processor of eight cores a measure of the 24 lists takes some 25 minutes, on the same
-deals.
+that pace. Leaving the surest decisions out of the learner's pass may make every arm faster
+([2026-12-26](2026-12-26-the-surest-decisions-left-out.md)). On a processor of eight cores a measure of the
+24 lists takes some 25 minutes, on the same deals.
