@@ -1,6 +1,7 @@
 # Do the pilots make as many large mistakes as the network?
 
-**Status:** FUTURE (its games are being searched)
+**Status:** COMPLETED (2026-12-26: they make more, 1.84 large mistakes a game for the network's 0.72 in the
+same games, and at the network's own they seldom know better)
 
 **Asked:** 2026-12-26, once changes to how the network learns had left its large mistakes where they were.
 
@@ -42,3 +43,43 @@ own play going on between them.
    there, told without a mark.
 4. **Whether a pilot knows better where the network errs,** told without a mark: at the network's own large
    mistakes, how often the pilot's answer is the search's, beside how often it is where the network is right.
+
+## What was read
+
+160 games, 80 with each deck: all of those begun in an hour and three quarters but one, the longest, which
+had not ended.
+
+| | the pilots | the network, in the same games | less |
+|---|---|---|---|
+| large mistakes a game | 1.84 | 0.72 | +1.12 ± 0.18 |
+| Blackwings | 1.38 | 0.71 | +0.66 ± 0.19 |
+| X-Sabers | 2.30 | 0.73 | +1.58 ± 0.30 |
+| Main Phase commands | 1.23 | 0.41 | +0.83 ± 0.16 |
+| chain windows | 0.54 | 0.26 | +0.28 ± 0.08 |
+| Battle Phase commands | 0.06 | 0.04 | +0.02 ± 0.02 |
+| games won, its own answers | 25.6% | 44.4% | -18.8 ± 4.8 |
+| games won, put right | 48.1% | 63.1% | -15.0 ± 4.5 |
+
+1. **More**, two and a half times as many, as expected. Three times as many in the Main Phase, twice at the
+   chain windows.
+2. Put right they win the pilots 22.5 ± 4.0 points for the network's 18.8 ± 4.0. Judged one by one they
+   would be worth 53 points a game to the pilots, for the network's 17.5, which gains what is judged: a
+   good answer that a pilot does not follow up is worth less in its hands than in the network's that judged
+   it.
+3. At 142 of the pilots' 294 large mistakes the better answer is the network's own first choice. At 174 of
+   them the network gave the pilot's answer a chance under 5%.
+4. **No, a pilot does not know better where the network errs.** Read on every game of the two decks that
+   plays again with a pilot beside, 439 and 325 of 613. At the network's 474 large mistakes there the pilot
+   answers as the network does at 52.5%, with the search's answer at 22.6% and with some other at the rest.
+   At the chain windows the two err together three times in four (77% with Blackwings, 65% with X-Sabers),
+   in the Main Phase at 37 and 39%. Where the network's choice stood the pilot agrees with it at 82%: 51%
+   of the Main Phase's commands, 94% of the chain windows. Where it answers otherwise, 18 and 20% of the
+   decisions, its answer lies 2.2 ± 0.2 and 2.5 ± 0.2 points behind.
+
+## What it says
+
+0.7 a game is not many beside rules written by hand with care, and is many beside what the search shows can
+be played. Half of the network's large mistakes are the obvious play, which the rules make too: they are
+where the usual answer is wrong for once, and neither knows it. So nothing in the pilots would mend them,
+not as teachers and not as a second opinion; they were no use as opponents to a young network either
+([2026-12-24](2026-12-24-early-pilots.md)).
