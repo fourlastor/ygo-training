@@ -6,10 +6,9 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; `drills` has
-fewer, as strong, by a margin that asks for a second search, all of them in the Main Phase, the only kind
-it practises; an early look does not foretell a search; arms are screened at 2,000 updates by their
-strength, those of how it learns read from nothing first)
+**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; `drills` does not
+pay, its first search's gain gone on other deals; an early look does not foretell a search; arms are
+screened at 2,000 updates by their strength, those of how it learns read from nothing first)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -419,7 +418,7 @@ ahead, and 51.8% at 2,000 for 51.2%, 0.5 ± 0.3 ahead. An update of it takes abo
 many hours the plain champion makes 4,000, with 53.1%. So it is not its strength that can speak for it, but
 fewer large mistakes than its strength brings.
 
-### `drills`, read whole: perhaps; a quarter fewer in the Main Phase, which alone it practises
+### `drills`, its first search: perhaps; a quarter fewer in the Main Phase, which alone it practises
 
 Its search at 4,000 updates finds 0.485 large mistakes a game for the plain champion's 0.560, 0.075 ± 0.041
 fewer on the same 613 deals. By reading 1 that is *perhaps*: both are searched again on the deals of seed
@@ -442,9 +441,31 @@ commands, a fifth of all of them and with them half of their 193 large mistakes;
 in 900, with none of the 151 large mistakes there; none is a Battle Phase command. One Main Phase command
 in 52 is a large mistake and one window in 166, so one cut over all of them never comes to the windows.
 
-So practice mends the kind of decision it is given, as far as one search can tell, and leaves the others as
-they were. This was looked for once the whole was read, so it is a lead and no reading; the second search
-is split the same way. The next arm practises windows too (`windows`).
+As far as one search could tell, practice mended the kind of decision it was given and left the others as
+they were. This was looked for once the whole was read, so it was a lead and no reading, for the second
+search to bear out. The next arm practises windows too (`windows`).
+
+### `drills`, its second search: it does not pay
+
+On the deals of seed 7012 it leaves 0.553 large mistakes a game where the plain champion leaves 0.558,
+0.005 ± 0.038 fewer. On all 1,226 games it is 0.040 ± 0.028 fewer, 0.52 for 0.56: by reading 1 *it does
+not*. The first search's gain was mostly its deals'.
+
+| Large mistakes a game, less the plain champion's | first deals | deals of 7012 | all |
+| --- | --- | --- | --- |
+| Main Phase commands | -0.080 ± 0.029 | -0.002 ± 0.028 | -0.041 ± 0.020 |
+| Chain windows | -0.003 ± 0.026 | -0.007 ± 0.025 | -0.005 ± 0.018 |
+| All | -0.075 ± 0.041 | -0.005 ± 0.038 | -0.040 ± 0.028 |
+
+- The lead of the Main Phase is not borne out: a seventh fewer over both, at two errors, and none of it on
+  the second deals.
+- What it leaves there it leaves for less: the search changes 0.78 Main Phase commands a game for 0.88
+  (-0.105 ± 0.034), and those it judges 20 points or more better as often as before (0.109 for 0.118,
+  -0.009 ± 0.013). Its push was whole at 30 points, so the greatest got no more than the middling.
+- Its style is the plain champion's: 1.28 ± 0.05 wasteful plays a game for 1.30 ± 0.05.
+- Its updates took more than twice as long, for as much strength (52.9% for 53.1%). `drills` is not made
+  with X-Sabers. The arm that pushes in pairs, whole at 60 points, and practises windows goes on to its own
+  reading; what is expected of it stands as it was written, before this was known.
 
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
