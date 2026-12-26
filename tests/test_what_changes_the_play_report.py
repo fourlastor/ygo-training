@@ -143,4 +143,5 @@ def test_an_arm_that_makes_the_last_updates_again_is_read_by_all_of_them(tmp_pat
     # The plain champion's own at 1,000 are of another age.
     assert list(told["odds"]) == ["continued-2016-4000"]
     assert told["odds"]["continued-2016-4000"]["less"][0] == pytest.approx(0.5)
-    assert [tool.begun(arm) for arm in ("calm", "released", "calm+released")] == [0, 3000, 3000]
+    arms_begun = {"calm": 0, "released": 3000, "calm+released": 3000, "settled": 3000}
+    assert {arm: tool.begun(arm) for arm in arms_begun} == arms_begun

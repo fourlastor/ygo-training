@@ -16,6 +16,8 @@
 #   margin. A share of MARGIN of the reward is not the duel's result but how many more cards than
 #     the other player a seat has left at its end (`train --margin-weight`).
 #   released. The last 1,000 of margin's made again, from its 3,000, by the result alone.
+#   settled. The plain champion's last 1,000 made again, from its 3,000 (its run in PLAIN_RUNS), the
+#     entropy bonus lowered over them from 0.03 to SETTLED (`train --entropy-decay`).
 #   held. The network it began from in the other seat of every duel, held as it is, at its first
 #     choice: the champion's own seat alone is learned from (from-nothing.sh's HELD).
 #   rare. An answer's push counted one over the chance it was drawn at, RARE times at most
@@ -89,6 +91,16 @@ for change in ${ARM//+/ }; do
         printf 'model-%05d.pt' $(((TAKEN_LAST + 4000) / 4 - 1))
       )
       export POINTS=${POINTS:-2000 4000} ASKED_AT=${ASKED_AT:-4000}
+      ;;
+    settled)
+      # The learner's updates as its checkpoints count them: those its last 1,000 begin and end at.
+      made=$((TAKEN_LAST + 3000))
+      NETWORK="$NETWORK --entropy-decay ${SETTLED:-0.003} $made $((made + 1000))"
+      START_AT=${PLAIN_RUNS:-runs/gen-3/theme-champion}/${THEMES%%=*}/continued-2016/r3/checkpoints/$(
+        printf 'model-%05d.pt' $((made / 4 - 1))
+      )
+      # Read at 1,000 beside the plain champion at 4,000, as `released`.
+      export LAST=1000 POINTS=1000 SEARCHED=1000 ASKED_AT=1000 PAST_EVERY=500
       ;;
     released)
       # What is read of it at 1,000 is read beside the plain champion at 4,000.

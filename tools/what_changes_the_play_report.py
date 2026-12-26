@@ -37,7 +37,7 @@ ARMS = ROOT / "analysis/gen-3/what-changes-the-play"
 PLAIN = ROOT / "analysis/gen-3/theme-champion"
 END, EARLY = 4000, 1000
 # The arms that make a champion's last updates again, and after how many of its updates they begin.
-BEGUN = {"released": 3000}
+BEGUN = {"released": 3000, "settled": 3000}
 # A lead under so many points: the search's answer is no better than the first choice there.
 NO_BETTER = 5.0
 PAYS, DOES_NOT, ERRORS = 0.10, 0.05, 2.0

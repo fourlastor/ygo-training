@@ -128,6 +128,14 @@ Each written here, with what is expected of it, before it runs.
   that costs.
   *Expected:* the entropy climbs back towards 0.39, and it stands nearer to the plain champion than `calm`
   did.
+- **`settled`: less left to chance at the end alone.** The plain champion's last 1,000 updates made again,
+  from its 3,000, the entropy bonus lowered over them on a straight line from 0.03 to 0.003 (`train
+  --entropy-decay`, built on 2026-12-14 and never run). A small bonus from the start costs `calm` a third
+  of what the plain champion learns. What it is meant to give may be had without that where most is learned
+  already: duels nearer to those the network plays, in which an answer a little better shows. Past selves
+  sit in its duels from 500 of these updates on. Its strength is read after them beside the plain
+  champion's 53.1% at 4,000: 0.5 points or more ahead, it is searched, and made with X-Sabers. *Expected:*
+  within a point of it either way; that it is ahead by so much, one chance in five.
 - **`full`: shown all a player can tell.** `train --seat-view full`, begun from the same network made to
   read it, which plays as it did. The champion from nothing with this view
   ([2026-12-23](2026-12-23-champion-with-the-full-view.md)) is put off for it: at a quarter less time, and
@@ -429,8 +437,8 @@ strength, measured in other games, and beside their own searches.
   points stronger. The plays are gone on with, and judged, by `taken`, and other choices do not fit its
   habits.
 
-`calm` led the plain champion by the odds at every age, and is weaker. So the early look stays what it was fixed for, the stop
-of `drills`, and nothing else is read from it.
+`calm` led the plain champion by the odds at every age, and is weaker. So the early look stays what it was
+fixed for, the stop of `drills`, and nothing else is read from it.
 
 ### Large mistakes go with strength, and of every kind alike
 
