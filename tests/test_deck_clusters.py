@@ -239,6 +239,13 @@ def test_a_champion_of_a_theme_meets_each_kind_by_the_root_of_its_lists() -> Non
         assert all(weights[pair] == pytest.approx(share / 2) for pair, share in own.items())
 
 
+def test_a_specialist_of_two_clusters_plays_any_deck_of_one_against_any_of_the_other() -> None:
+    weights = tool.pairing_weights(found_clusters(), 0, 2)
+    # Neither the deck held out nor a deck of a third cluster; each pair alike.
+    assert set(weights) == {"a>e", "a>f", "b>e", "b>f"}
+    assert all(share == pytest.approx(1 / 4) for share in weights.values())
+
+
 def test_a_cluster_is_named_by_its_number_or_a_deck_of_it() -> None:
     found = {"clusters": {"tl-00001": 1, "tl-00002": 2}, "held": []}
     assert tool.cluster_of(found, "2") == tool.cluster_of(found, "tl-00002") == 2

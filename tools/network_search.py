@@ -1196,7 +1196,8 @@ def lists_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]
 def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
     """The games of the suite's case (its primary unless --case names another, one played
     against a checkpoint): PER_OPPONENT against each opponent deck, on the deals a measure of
-    the suite plays them on (the first GAMES with --games). Its name, its learner and them.
+    the suite plays them on, those with --against's decks alone where it names some (the
+    first GAMES with --games). Its name, its learner and them.
     With LISTS, the games among the lists of that folder (`lists_games`)."""
     if getattr(args, "lists", None) is not None:
         return lists_games(args)
@@ -1219,6 +1220,12 @@ def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]
         for game in evaluation_assignments(opponents, each, seed)
         if (int(game["index"]) % each - int(game["index"]) // each) % each < args.per_opponent
     ]
+    against = getattr(args, "against", None)
+    if against is not None:
+        unmet = sorted(set(against) - set(opponents))
+        if unmet:
+            raise SystemExit(f"{name} meets no {', '.join(unmet[:5])}")
+        games = [game for game in games if game["opponent"] in set(against)]
     if args.games is not None:
         games = games[: args.games]
     return name, learner, games
@@ -1396,6 +1403,7 @@ def play(args: argparse.Namespace) -> None:
         "case": name,
         "seed": args.seed,
         "per_opponent": args.per_opponent,
+        "against": getattr(args, "against", None),
         "candidates": args.candidates,
         "stages": [int(count) for count in args.stages],
         "judge": int(args.judge),
@@ -2195,6 +2203,8 @@ def main() -> None:
                           help="GAMES games among the lists of this folder, each seat on any alike")
     playing.add_argument("--case")
     playing.add_argument("--per-opponent", type=int, default=1)
+    playing.add_argument("--against", type=lambda told: told.split(","), metavar="DECKS",
+                         help="of the suite's games, those against these decks alone, by commas")
     playing.add_argument("--games", type=int)
     playing.add_argument("--compare", type=Path)
     playing.add_argument("--pilot", nargs="?", const="", metavar="DECK",

@@ -608,6 +608,27 @@ def test_a_search_through_the_pool_plays_its_games_and_comes_to_every_decision()
     )
 
 
+def test_games_against_some_decks_are_the_suites_own(tmp_path) -> None:
+    # Those decks' games of the whole suite, on the same deals and under the same numbers.
+    case = {"name": "a", "learner": "x", "opponent": "p,q,r", "opponent_policy": "checkpoint", "games": 4}
+    suite = tmp_path / "suite.json"
+    suite.write_text(json.dumps({"name": "s", "primary": "a", "cases": [case]}), encoding="utf8")
+
+    def games(against, count=None):
+        return tool.suite_games(
+            argparse.Namespace(
+                suite=suite, case=None, seed=2012, per_opponent=2, games=count, against=against
+            )
+        )[2]
+
+    every = games(None)
+    assert len(every) == 6
+    assert games(["r", "p"]) == [game for game in every if game["opponent"] != "q"]
+    assert games(["r"], 1) == [game for game in every if game["opponent"] == "r"][:1]
+    with pytest.raises(SystemExit, match="meets no z"):
+        games(["p", "z"])
+
+
 def test_games_among_lists_are_drawn_as_training_draws_its_pairs(tmp_path, monkeypatch) -> None:
     # Ordered pairs of the folder's lists, the learner's first, drawn from every pair as
     # training's duels against itself draw them; the learner's seat in turn, a deal a game.

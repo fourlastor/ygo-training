@@ -433,6 +433,14 @@ def cluster_weights(found: dict[str, Any], cluster: int, arm: str = "clusters") 
     return dict(sorted(each.items()))
 
 
+def pairing_weights(found: dict[str, Any], cluster: int, against: int) -> dict[str, float]:
+    """`train --self-play-weights` of a specialist of a pairing of clusters: a deck of
+    ``cluster`` in the learner's seat and one of ``against`` in the other, each pair alike;
+    none held out in either."""
+    own, others = (members(found)[one] for one in (cluster, against))
+    return {f"{deck}>{other}": 1 / (len(own) * len(others)) for deck in own for other in others}
+
+
 def cluster_of(found: dict[str, Any], named: str) -> int:
     """A cluster by its number, or by the name of a deck of it."""
     cluster = found["clusters"].get(named)
@@ -1317,6 +1325,7 @@ def main() -> None:
     whole.add_argument("clusters", type=Path)
     whole.add_argument("cluster", help="its number, or a deck of it")
     whole.add_argument("--arm", choices=SHARES, default="clusters")
+    whole.add_argument("--against", help="a cluster, or a deck of it: the other seat's decks")
     whole.add_argument("--output", type=Path, required=True)
     naming = commands.add_parser("measured")
     naming.add_argument("clusters", type=Path)
@@ -1414,7 +1423,12 @@ def main() -> None:
     elif args.command == "cluster-weights":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         cluster = cluster_of(found, args.cluster)
-        args.output.write_text(json.dumps(cluster_weights(found, cluster, args.arm)) + "\n")
+        shares = (
+            cluster_weights(found, cluster, args.arm)
+            if args.against is None
+            else pairing_weights(found, cluster, cluster_of(found, args.against))
+        )
+        args.output.write_text(json.dumps(shares) + "\n")
     elif args.command == "measured":
         found = json.loads(args.clusters.read_text(encoding="utf8"))
         print(json.dumps(measured(found, args.cluster, args.count, args.seed)))
