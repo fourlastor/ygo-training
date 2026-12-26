@@ -6,8 +6,8 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`calm` is weaker and not taken; an early look does not foretell a search;
-arms are screened at 2,000 updates by their strength)
+**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; an early look does
+not foretell a search; arms are screened at 2,000 updates by their strength)
 
 The networks of every deck leave their searches a large mistake in some three duels of four, a decision
 whose other answer is ten points or more better, and spend cards a person would keep. What changes that?
@@ -284,7 +284,12 @@ begin at 47.3:
 | 4,000 | 53.1 | 51.2 | -1.9 ± 0.3 |
 
 It learned a third less. What the draws hide of an answer's worth (below) they pay back by what they try.
-By reading 2 it is not taken, whatever its search finds.
+By reading 2 it is not taken.
+
+Nor does it play better. Its search finds 0.65 large mistakes a game for the plain champion's 0.56, 0.090 ±
+0.043 more on the same deals, as many as in the network both began from (0.67); 0.065 ± 0.028 of them at
+chain windows. The search gains it 11.6 points, the plain champion 13.5 (-2.0 ± 2.5): it ends lower as
+well. So by reading 1 it does not pay, though of all the early looks its own spoke best for it.
 
 ### `drills`, the early look: it goes on
 
@@ -321,9 +326,10 @@ third one 5.8 ± 1.3 more. A search judges first choices, so this is the nearer 
 - What `drills` does it does everywhere it practises: the other answer's odds rise by 1.6 at the large
   mistakes and by 1.2 where it is no better, the plain champion's by 0.9 and 0.5 after 4,000 updates.
 
-Its strength at 2,000 updates, on the measure's own deals: 51.8% for the plain champion's 51.2%, 0.5 ± 0.3
-ahead. An update of it takes about twice as long, and in as many hours the plain champion makes 4,000, with
-53.1%. So it is not its strength that can speak for it, but fewer large mistakes than its strength brings.
+Its strength on the measure's own deals: 51.3% at 1,000 updates for the plain champion's 50.6%, 0.8 ± 0.3
+ahead, and 51.8% at 2,000 for 51.2%, 0.5 ± 0.3 ahead. An update of it takes about twice as long, and in as
+many hours the plain champion makes 4,000, with 53.1%. So it is not its strength that can speak for it, but
+fewer large mistakes than its strength brings.
 
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
