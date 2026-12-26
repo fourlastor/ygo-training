@@ -126,6 +126,46 @@ def test_a_stream_hands_over_the_same_updates_every_time(model):
     assert once == again
 
 
+def test_an_update_chooses_among_the_answers_its_duels_were_offered(model, monkeypatch):
+    """What a seat is not offered as it plays (the cancelling of a selection, a shuffled hand, a
+    command it gave at the same position before, a negated monster's effect) its update does not
+    weigh either: the row it reads is the decision the network was asked, and gives the answer
+    drawn the chance it was drawn at."""
+    import torch
+
+    from ygo_training import apart
+
+    offered: dict[int, int] = {}
+    whole = DuelPool._round
+
+    def noted(pool, *args, **kwargs):
+        round_ = whole(pool, *args, **kwargs)
+        if len(round_.row):
+            counts = round_.arrays["action_mask"].sum(1)
+            offered.update(zip(round_.row.tolist(), counts.tolist(), strict=True))
+        return round_
+
+    monkeypatch.setattr(DuelPool, "_round", noted)
+    with DuelPool(ROOT, threads=2, slots=6, groups=2) as pool:
+        stream = Stream(pool, "cpu", learner="blackwing", limit=4096, temperature=1.0)
+        steps = [
+            step
+            for index in range(3)
+            for trajectory in stream.play(model, block, index, 1, GAMES)[0]
+            for step in trajectory["steps"]
+        ]
+        assert len(steps) > 200
+        for start in range(0, len(steps), 256):
+            some = steps[start : start + 256]
+            arrays = pool.batch([step["row"] for step in some])
+            assert arrays["action_mask"].sum(1).tolist() == [offered[step["row"]] for step in some]
+            with torch.no_grad():
+                logits, _ = apart.answered(model, arrays, "cpu")
+            chances = torch.log_softmax(logits, -1)
+            drawn = [float(chances[at, step["chosen"]]) for at, step in enumerate(some)]
+            assert drawn == pytest.approx([step["log_prob"] for step in some], abs=1e-4)
+
+
 def test_duels_in_flight_are_asked_for_what_they_need():
     with pytest.raises(ValueError, match="a multiple of duels"):
         TrainerConfig(duels=4, duels_in_flight=6, rollout_estimates="kept", pool_slots=16)
