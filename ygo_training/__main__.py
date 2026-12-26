@@ -432,6 +432,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_confirm=args.branch_confirm,
         margin_weight=args.margin_weight,
         rare_weight=args.rare_weight,
+        decided_entropy=args.decided_entropy,
         thin_sure=(
             None if args.thin_sure is None else (args.thin_sure[0], round(args.thin_sure[1]))
         ),
@@ -841,6 +842,8 @@ def train(args: argparse.Namespace) -> None:
     if config.rare_weight is not None:
         # Kept with a run that has it alone, as the margin.
         run_config["rare_weight"] = config.rare_weight
+    if config.decided_entropy is not None:
+        run_config["decided_entropy"] = config.decided_entropy
     if config.thin_sure is not None:
         run_config["thin_sure"] = list(config.thin_sure)
     ring = getattr(trainer, "ring", None)
@@ -933,6 +936,7 @@ def train(args: argparse.Namespace) -> None:
             "branch_confirm",
             "margin_weight",
             "rare_weight",
+            "decided_entropy",
             "thin_sure",
         },
     )

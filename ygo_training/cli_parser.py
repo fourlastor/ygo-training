@@ -760,6 +760,18 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--decided-entropy",
+        type=float,
+        default=None,
+        metavar="LEAST",
+        help=(
+            "the entropy bonus of a decision counts 1 less the square of what its seat puts the "
+            "duel's end at, between -1 and 1, LEAST at the least: whole in an even duel, next to "
+            "nothing in one all but won or lost, where it leaves the play near random "
+            "(ppo.open_still; default: whole everywhere)"
+        ),
+    )
+    parser.add_argument(
         "--thin-sure",
         type=float,
         nargs=2,

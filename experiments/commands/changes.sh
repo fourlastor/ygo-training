@@ -18,6 +18,8 @@
 #     twice     Two passes over each update's duels for one.
 #     margin    A share of MARGIN of the reward is not the duel's result but how many more cards
 #               than the other player a seat has left at its end (`train --margin-weight`).
+#     decided   The entropy bonus of a decision counts 1 less the square of what its seat puts the
+#               duel's end at, DECIDED at the least (`train --decided-entropy`).
 #     rare      An answer's push counted one over the chance it was drawn at, RARE times at most
 #               (`train --rare-weight`).
 #     thinned   No change in what is learned, but in what is trained on: of the transactions whose
@@ -65,6 +67,7 @@ changed() {
     bonus-*) NETWORK="$NETWORK --entropy-coefficient ${1#bonus-}" ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
+    decided) NETWORK="$NETWORK --decided-entropy ${DECIDED:-0.1}" ;;
     rare) NETWORK="$NETWORK --rare-weight ${RARE:-10}" ;;
     thinned)
       NETWORK="$NETWORK --thin-sure ${SURE:-0.95} ${ONE_IN:-8}"

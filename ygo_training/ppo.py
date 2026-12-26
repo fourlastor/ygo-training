@@ -176,6 +176,18 @@ def ppo_loss_components(
     }
 
 
+def open_still(value: float, least: float) -> float:
+    """How open a duel still is where its seat puts its end at VALUE, from -1, lost, to 1, won:
+    1 - VALUE², LEAST at the least (`train --decided-entropy`).
+
+    What an answer is worth shrinks so as a duel is decided: an answer that moves the odds as
+    far moves the chance of winning by 1 - VALUE² of what it does in an even duel. The entropy
+    bonus does not shrink, and leaves the play of a duel all but lost, or won, near random
+    (70 to 77 in a hundred for the first answer there); counted so, it asks for as much
+    sureness of an answer that moves the odds as far, wherever the duel stands."""
+    return max(least, 1.0 - min(1.0, value * value))
+
+
 def joint_ppo_loss_components(
     logits: Tensor,
     actions: Tensor,
@@ -190,6 +202,7 @@ def joint_ppo_loss_components(
     forced: Tensor | None = None,
     forced_weights: Tensor | None = None,
     counted: Tensor | None = None,
+    openness: Tensor | None = None,
 ) -> dict[str, Tensor]:
     """PPO over variable-length transactions of conditional policy choices.
 
@@ -237,6 +250,10 @@ def joint_ppo_loss_components(
     all of them once when left out. The value's loss counts each once
     whatever it says: what it is taught at a decision is the same however
     many like it are left out.
+
+    ``openness`` says how much each transaction's entropy bonus counts
+    (`open_still`): once for all of them when left out. Its entropy is told
+    as it is, whatever its bonus counts.
     """
     if config.rollout_temperature <= 0.0:
         raise ValueError("rollout_temperature must be positive")
@@ -327,8 +344,9 @@ def joint_ppo_loss_components(
         # None of the batch's transactions carries a target.
         value = torch.zeros((), dtype=values.dtype, device=values.device)
     entropy = averaged(joint_entropy)
+    pushed = entropy if openness is None else averaged(openness * joint_entropy)
     weighted_value = config.value_coefficient * value
-    weighted_entropy = -config.entropy_coefficient * entropy
+    weighted_entropy = -config.entropy_coefficient * pushed
     approximate_kl = averaged((ratio - 1.0) - log_ratio)
     clip_fraction = averaged(((ratio - 1.0).abs() > config.clip_epsilon).float())
     return {

@@ -248,6 +248,10 @@ class TrainerConfig:
     # (`--rare-weight`, `ppo.joint_ppo_loss_components`): one over its chance, this at most,
     # over the minibatch's mean. None counts every push as its answer was drawn.
     rare_weight: float | None = None
+    # The entropy bonus of a transaction counted by how open its duel still is
+    # (`--decided-entropy`, `ppo.open_still`): 1 less the square of what its seat put the duel's
+    # end at when it answered, this at the least. None counts every one whole.
+    decided_entropy: float | None = None
     # The surest transactions thinned (`--thin-sure`, `optimization.PpoOptimizer._thinned`): CHANCE
     # and ONE_IN, of the transactions whose answers were drawn at CHANCE or over together one in
     # ONE_IN trained on, each counted for all of them. None trains on every one.
@@ -1000,6 +1004,8 @@ class TrainerConfig:
                 )
         if self.rare_weight is not None and not 1.0 < self.rare_weight < math.inf:
             raise ValueError("rare_weight is how many times as much at most: over 1, or none")
+        if self.decided_entropy is not None and not 0.0 <= self.decided_entropy < 1.0:
+            raise ValueError("decided_entropy is the least a bonus counts: from 0 to under 1")
         if self.thin_sure is not None:
             chance, one_in = self.thin_sure
             if not (0.0 < chance < 1.0 and one_in >= 2):

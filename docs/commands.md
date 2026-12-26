@@ -3642,6 +3642,9 @@ each, up to ten, and the rest is the result.
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
 
+The arm `decided` counts a decision's entropy bonus by how open its duel still is, 1 less the square of
+what its seat puts the end at between -1 and 1, a tenth at the least (`train --decided-entropy 0.1`).
+
 ### One change at a time from nothing, an hour each
 
 ```sh

@@ -23,6 +23,7 @@ from .config import GAE_UNIT, TrainerConfig
 from .ppo import (
     PpoConfig,
     joint_ppo_loss_components,
+    open_still,
     transaction_advantages,
     transaction_upgo_advantages,
 )
@@ -716,8 +717,9 @@ class PpoOptimizer:
                         "total",
                     ):
                         observed[f"duel_{name}"].append(components[name].detach())
-                    if "rare_mean" in components:
-                        observed["rare_mean"].append(components["rare_mean"])
+                    for name in ("rare_mean", "duel_open"):
+                        if name in components:
+                            observed[name].append(components[name])
                     for name, (summed, counted) in kind_entropy(
                         objective.steps,
                         objective.logits,
@@ -1516,6 +1518,17 @@ class PpoOptimizer:
         counted = None
         if thinned is not None:
             counted = [thinned.counted.get(index, thinned.once) for index in root_indices.tolist()]
+        openness = None
+        if self.config.decided_entropy is not None:
+            # By what the seat put the duel's end at when it answered, at the transaction's first
+            # decision: the value is taught at no other (`ppo.open_still`).
+            openness = copies.tensor(
+                [
+                    open_still(float(samples[index].step["value"]), self.config.decided_entropy)
+                    for index in root_indices.tolist()
+                ],
+                self.device,
+            )
         group_ids = copies.moved(group_ids, self.device)
         root_positions = copies.moved(root_positions, self.device)
         root_indices = copies.moved(root_indices, self.device)
@@ -1533,7 +1546,10 @@ class PpoOptimizer:
             forced=forced,
             forced_weights=forced_weights,
             counted=None if counted is None else copies.tensor(counted, self.device),
+            openness=openness,
         )
+        if openness is not None:
+            components["duel_open"] = openness.mean()
         if self.config.branch_share > 0.0:
             # Every answer of a branched decision pushed by its lead a turn on (`branches`),
             # added to the policy loss as a transaction's term.

@@ -149,6 +149,8 @@ Each written here, with what is expected of it, before it runs.
 - **`fast`: a learning rate of 3e-4** for 1e-4. If practice is what lowers the mistakes and is slow, does
   a larger step make it faster? The rate is the one settled for PPO in October, on one deck, and has not
   been tried on a champion begun from a strong network.
+  *Not made as a champion:* level from nothing, 38.6% for 38.0% after 1,000 updates (26 December, [the runs
+  from nothing](2026-12-26-what-learns-faster.md)); `decided` takes its place.
 - **`fast+falling`: 3e-4 at first, falling to 3e-5** on a straight line over the run (`train
   --learning-rate-decay`; written in on 26 December). What a champion's weights do is mostly chance: two
   alike but for their seed share a fifth to two fifths of what they move in their first 500 updates, and a
@@ -190,6 +192,26 @@ Each written here, with what is expected of it, before it runs.
     it is stronger by 2.0 points: one chance in four.
   - *Read with this in mind:* the search chooses by the network's own value, three tenths of it margin
     here; what judges the answers it takes plays each duel to its end and counts results alone.
+- **`decided`: the entropy bonus shrinks as a duel is decided.** Added on 26 December. An answer is worth
+  what it changes in the chance of winning, and that shrinks as the duel's end is settled: where the seat
+  puts the end at V, from -1, lost, to 1, won, an answer that moves the odds as far moves the chance by 1 −
+  V² of what it does in an even duel. The bonus does not shrink. In a duel all but lost, or won, it
+  outweighs what any answer is worth, and the network plays near random there. Here it counts 1 − V² of
+  itself, a tenth at the least (`train --decided-entropy 0.1`, V the seat's own estimate at the
+  transaction's first decision): whole in an even duel, and as much sureness asked of an answer that moves
+  the odds as far, wherever the duel stands.
+  - *Why.* Once a duel is decided the network gives its first answer a chance of 0.70 to 0.77, where gen
+    1's gives 0.95: hence much of what looks senseless to a person, its own cards destroyed and monsters
+    sent into stronger ones. A third of a duel's decisions lie where V is 0.8 or beyond. Both seats of its
+    training duels play so: what follows a seat fallen behind is near random, and a way back is seldom met
+    and seldom answered.
+  - *What speaks against it:* a smaller bonus everywhere cost `calm` a third of what it learned; and a
+    search that counts winning chances sees nothing where they hardly move.
+  - *Expected:* its first answer followed oftener once the duel is decided, by 0.10 or more; some 0.1 fewer
+    cards for nothing a game; large mistakes about as many; within half a point of the plain champion's
+    strength at 2,000 updates. That it is 0.5 or more ahead there: one chance in four. It goes on to 4,000
+    and its search unless it is 0.5 or more under, as `margin` does, for it is the play once a duel is
+    decided that it is for.
 - **`released`: and then the result alone.** The last 1,000 updates of `margin` made again, from its
   3,000, the reward the duel's result as for every other network. A habit that holds itself up in one form
   may do so in the other: where both seats keep their cards for a better use, keeping them may be what
