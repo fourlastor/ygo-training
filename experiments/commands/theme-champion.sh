@@ -76,6 +76,8 @@ SEARCHED=${SEARCHED:-$LAST}
 ASKED_AT=${ASKED_AT:-1000 $LAST}
 DEVICE=${DEVICE:-cuda}
 THREADS=${THREADS:-20}
+# A search's, where a run is given more than the machine has (`train --pool-yields`).
+SEARCH_THREADS=${SEARCH_THREADS:-$THREADS}
 WORKERS=${WORKERS:-24}
 SUITE_SEED=${SUITE_SEED:-2012}
 AGAIN=${AGAIN:-7012}
@@ -265,7 +267,7 @@ searching() {
     # shellcheck disable=SC2086 # a trial's options, one word each
     if ! "${python[@]}" tools/network_search.py play "$at.json.part" --checkpoint "$4" \
       --opponent "$THIRD" --suite "$OUT/$1/searched.json" --seed "${5:-$SUITE_SEED}" --screen \
-      --threads "$THREADS" --device "$DEVICE" --records "$at.records.jsonl" \
+      --threads "$SEARCH_THREADS" --device "$DEVICE" --records "$at.records.jsonl" \
       $SEARCH_TRIAL > "$at.log" 2>&1; then
       echo "The search of $at.json failed:" >&2
       tail -n 20 "$at.log" >&2
