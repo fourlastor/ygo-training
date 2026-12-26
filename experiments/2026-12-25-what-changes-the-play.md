@@ -475,6 +475,10 @@ mistakes a game for 0.56, 0.065 ± 0.037 fewer, 0.034 ± 0.028 of them commands 
 0.024 at chain windows; what the search gains it is as much as before, 13.2 points for 13.5. Both lie where
 they were expected, and by reading 1 it is *perhaps*: searched again on the deals of seed 7012.
 
+Its style is the plain champion's, over 613 games of each: 1.38 ± 0.06 plainly wasteful plays a game for
+1.30 ± 0.05, 1.02 ± 0.04 cards used for nothing for 1.01 ± 0.04, and an action at as many of its chain
+windows (7.2%). What the doubling mended is not waste.
+
 The champions of one list lost as much from 4,000 updates to 8,000: X-Sabers 0.747 to 0.679, Heralds 0.582
 to 0.504. So three champions of three say the same, 9 to 13% of the large mistakes gone for a doubling. A
 change that pays the series' mark of 0.10 has to do half as much again as that, and `drills` with 0.040 ±
