@@ -300,7 +300,7 @@ Each written here, with what is expected of it, before it runs.
     where neither pays, practice at this dose is not the way.
   - *It fell apart within its first eighty updates (below), and is not made again:* it was reckoned by how
     far its pushes lean alone, without what they cost and how much they scatter, and by those it teaches a
-    third of what one look does for the same plays.
+    third of what one look does for the same plays. The option was taken out of the trainer the same day.
 - **`pairs`, with `drills` only: a push moves its answer and the first choice, and no other.** Added on 26
   December, once `drills` was read and `confirmed` had fallen apart. `drills` measures an answer's score
   from the mean of the decision's, so that a push down raises every answer that was not played on, and one

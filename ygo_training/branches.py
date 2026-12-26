@@ -29,18 +29,13 @@ One share of all kinds of decision together is nearly all of the Main Phase's, w
 likeliest a large mistake; with a share for each kind (`train --branch-kinds`) the surest of each
 are picked among its own, and the answers at a chain window are practised too.
 
-Confirmed (`train --branch-confirm`; the same record), an answer whose play in the duel's own
-world looked good is not believed by it: it and the first choice are played on again in other
-worlds, what the seat cannot see dealt afresh in each (`pool.DuelPool.deal`), and it is pushed by
-its mean lead there alone, up or down (`pushes`). One play tells an answer that is worse, not
-one that is better: most of what looks better in one is luck, the likelier the better it looks.
-
 In pairs (`train --branch-pairs`; the same record), a push moves the scores of its answer and of
 the first choice alone, half each. Measured from the mean of the legal answers' scores a push down
 raises every answer that was not played, and one up lowers them all: where those down outweigh
-those up the scores of a decision draw together, and where those up do, as with good looks
-confirmed, nothing stops the fall of the answers not played. The first run made so had its scores
-spread hundreds of times as wide within eighty updates, and fell apart.
+those up the scores of a decision draw together, and where those up do nothing stops the fall of
+the answers not played. A run that pushed up what looked good in other deals of the hidden cards
+too, three times as hard, had its scores spread hundreds of times as wide within eighty updates,
+and fell apart; one look teaches more for its plays.
 """
 
 from __future__ import annotations
@@ -64,14 +59,6 @@ POINTS = 10.0
 FLOOR = 5.0
 # A lead of so many points is told as a large one, as a search's is.
 LARGE = 10.0
-# Confirmed, an answer that looked so many points or more ahead of the first choice in the
-# duel's own world is played on again in others, and one that looked behind it is pushed by that
-# look; how much harder than another's push the first is pushed, and how much softer the second.
-# So the pushes of a decision keep the size they have together where none is confirmed, and a
-# large mistake is pushed three times as far (experiments/2026-12-25-what-changes-the-play.md).
-LOOKED_GOOD = 10.0
-CONFIRMED = 3.0
-UNCONFIRMED = 1.0 / 3.0
 # Aimed, the cut is set again once so many decisions have been scored since it was last.
 RISKS_LEAST = 1000
 # Two answers whose scores lie no farther apart are one answer offered twice, as by two copies of
@@ -107,13 +94,6 @@ def chosen_seed(root: int, what: int = 0) -> int:
     """A seed of what is chosen at the decision whose own draw is seeded by ``root``: whether
     it is branched (0) and which answers (1 and on)."""
     return _mixed(_mixed(int(root) ^ CHOSEN_DRAWS) + int(what)) & 0x7FFF_FFFF_FFFF_FFFF
-
-
-def world_seed(root: int, world: int) -> int:
-    """The seed of the ``world``-th world dealt for the decision whose own draw is seeded by
-    ``root``, whichever answer is played on in it; its plays' draws are seeded by it too, in
-    ``root``'s place (`branch_seed`)."""
-    return _mixed(_mixed(int(root) ^ WORLD_DRAWS) + int(world)) & 0x7FFF_FFFF_FFFF_FFFF
 
 
 def _uniform(seed: int) -> float:
@@ -327,54 +307,10 @@ def leads(branch: dict[str, Any]) -> list[tuple[int, float]]:
     ]
 
 
-def looked_good(branch: dict[str, Any]) -> list[int]:
-    """The answers of a decision whose plays in its duel's own world were read `LOOKED_GOOD`
-    points or more ahead of its first choice's."""
-    return [answer for answer, lead in leads(branch) if lead >= LOOKED_GOOD]
-
-
-def confirmed(branch: dict[str, Any]) -> dict[int, list[float]]:
-    """The answers of a decision played on again in other worlds (its ``fresh``: each play's
-    world, answer and value), each with its lead over the first choice, in points, in every world
-    where both plays have a value."""
-    worlds: dict[int, dict[int, float | None]] = {}
-    for world, answer, value in branch["fresh"]:
-        worlds.setdefault(world, {})[answer] = value
-    found: dict[int, list[float]] = {}
-    for values in worlds.values():
-        first = values.get(branch["first"])
-        for answer, value in values.items():
-            if answer == branch["first"]:
-                continue
-            told = found.setdefault(answer, [])
-            if first is not None and value is not None:
-                told.append(50.0 * (value - first))
-    return found
-
-
 def pushes(branch: dict[str, Any], points: float = POINTS) -> list[tuple[int, float, float]]:
     """Each answer pushed at a branched decision, with its lead over the first choice, in points,
-    and its push: the lead over ``points``, clipped at 1. Where good looks are confirmed (the
-    decision has its ``fresh`` plays, if only none), an answer played on again is pushed by its
-    mean lead there, `CONFIRMED` times as hard, and not at all where no world gave one; one that
-    looked behind by that look, `UNCONFIRMED` times as hard; and one that looked ahead by less
-    than is confirmed is not pushed."""
-
-    def push(lead: float) -> float:
-        return max(-1.0, min(1.0, lead / points))
-
-    if "fresh" not in branch:
-        return [(answer, lead, push(lead)) for answer, lead in leads(branch)]
-    again = confirmed(branch)
-    found = []
-    for answer, lead in leads(branch):
-        if answer in again:
-            if again[answer]:
-                mean = sum(again[answer]) / len(again[answer])
-                found.append((answer, mean, CONFIRMED * push(mean)))
-        elif lead < 0.0:
-            found.append((answer, lead, UNCONFIRMED * push(lead)))
-    return found
+    and its push: the lead over ``points``, clipped at 1."""
+    return [(answer, lead, max(-1.0, min(1.0, lead / points))) for answer, lead in leads(branch)]
 
 
 def branch_term(
@@ -389,16 +325,14 @@ def branch_term(
     or more under the first choice not pushed lower; in ``pairs``, minus half its gap to the first
     choice's score times its push, so that its gap moves as far and no other answer does; and how
     many decisions, answers, answers pushed up, answers pushed down and answers held at the floor
-    there were, and the pushes' sizes summed: all of them, those up and those down; and of the
-    answers played on again in other worlds, how many there were, how many were ahead there and
-    their leads summed. None where no decision of ``steps`` was branched."""
+    there were, and the pushes' sizes summed: all of them, those up and those down. None where no
+    decision of ``steps`` was branched."""
     import torch
 
     rows: list[int] = []
     answers: list[int] = []
     firsts: list[int] = []
     pushed_by: list[float] = []
-    again: list[float] = []
     decisions = large = 0
     for position, step in enumerate(steps):
         branch = step.get("branch")
@@ -408,15 +342,12 @@ def branch_term(
         if not found:
             continue
         decisions += 1
-        looked = confirmed(branch) if "fresh" in branch else {}
         for answer, lead, push in found:
             rows.append(position)
             answers.append(answer)
             firsts.append(int(branch["first"]))
             pushed_by.append(push)
             large += lead >= LARGE
-            if answer in looked:
-                again.append(lead)
     if not rows:
         return None
     device = logits.device
@@ -449,9 +380,6 @@ def branch_term(
             "branch_push": push.abs().sum(),
             "branch_push_up": push.clamp_min(0).sum(),
             "branch_push_down": (-push).clamp_min(0).sum(),
-            "branch_confirmed": float(len(again)),
-            "branch_confirmed_ahead": float(sum(lead > 0.0 for lead in again)),
-            "branch_confirmed_lead": float(sum(again)),
         },
     )
 

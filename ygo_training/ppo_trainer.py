@@ -1068,7 +1068,6 @@ class PpoTrainer(Trainer):
                 ),
                 branch_kinds=self.config.branch_kinds,
                 branch_either=self.config.branch_either,
-                branch_confirm=self.config.branch_confirm,
                 hidden=self.config.belief_head,
                 whole=self.config.critic,
                 whole_deck=self.config.critic_deck,

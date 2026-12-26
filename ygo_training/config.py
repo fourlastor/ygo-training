@@ -530,10 +530,6 @@ class TrainerConfig:
     # Whether an answer's play is read at whichever player's first decision a turn on comes first
     # (`--branch-either`), and not at its own seat's alone.
     branch_either: bool = False
-    # In how many other worlds an answer that looked good in its duel's own is played on again
-    # beside the first choice, and pushed by its mean lead there alone (`--branch-confirm`,
-    # `branches.pushes`); 0, in none.
-    branch_confirm: int = 0
     # Whether an answer's push moves its score and the first choice's alone (`--branch-pairs`),
     # and not every legal answer's of its decision.
     branch_pairs: bool = False
@@ -1048,15 +1044,6 @@ class TrainerConfig:
             raise ValueError("branch_aimed picks what branch_share branches: name a share")
         if self.branch_either and not self.branched:
             raise ValueError("branch_either reads what branch_share branches: name a share")
-        if self.branch_confirm < 0:
-            raise ValueError("branch_confirm is a number of worlds, 0 for none")
-        if self.branch_confirm and not self.branched:
-            raise ValueError("branch_confirm looks again at what branch_share branches")
-        if self.branch_confirm and not self.branch_pairs:
-            raise ValueError(
-                "branch_confirm pushes up more than down, which moves the answers not played "
-                "without end unless they are pushed in pairs: name branch_pairs too"
-            )
         if self.branch_pairs and not self.branched:
             raise ValueError("branch_pairs pushes what branch_share branches: name a share")
         if self.branched:

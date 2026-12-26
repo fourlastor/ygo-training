@@ -430,7 +430,6 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_aimed=args.branch_aimed,
         branch_kinds=None if args.branch_kinds is None else tuple(args.branch_kinds),
         branch_either=args.branch_either,
-        branch_confirm=args.branch_confirm,
         branch_pairs=args.branch_pairs,
         margin_weight=args.margin_weight,
         rare_weight=args.rare_weight,
@@ -838,8 +837,6 @@ def train(args: argparse.Namespace) -> None:
             run_config["branch_kinds"] = list(config.branch_kinds)
         if config.branch_either:
             run_config["branch_either"] = True
-        if config.branch_confirm:
-            run_config["branch_confirm"] = config.branch_confirm
         if config.branch_pairs:
             run_config["branch_pairs"] = True
     if config.margin_weight > 0.0:
@@ -940,7 +937,6 @@ def train(args: argparse.Namespace) -> None:
             "branch_aimed",
             "branch_kinds",
             "branch_either",
-            "branch_confirm",
             "branch_pairs",
             "margin_weight",
             "rare_weight",
