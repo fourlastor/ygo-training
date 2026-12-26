@@ -16,9 +16,11 @@ spec.loader.exec_module(tool)
 
 def write(out: Path, arm: str, point: int, pairing: int, field: int) -> None:
     """A measure of 1,000 games a case, so many of them won."""
+    lists = [{"name": "near", "opponent": "a"}, {"name": "others", "opponent": "b,c,d"}]
+    (out / "suite.json").write_text(json.dumps({"cases": lists}))
     cases = {
         case: {"outcomes": ["win"] * won + ["loss"] * (1000 - won)}
-        for case, won in (("pairing", pairing), ("field", field))
+        for case, won in (("pairing", pairing), ("near", field), ("others", field))
     }
     file = out / arm / f"{point}.json"
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -49,6 +51,9 @@ def test_a_kind_weighs_the_square_root_of_its_lists():
 
 
 def test_the_suite_holds_the_pairing_and_every_list():
-    pairing, field = tool.suite({"b": 1, "a": 2}, "monarch", "blackwing", 4096, 8)["cases"]
+    kinds = {"b": 1, "a": 2, "c": 3}
+    found = tool.suite(kinds, "monarch", "blackwing", [3], 4096, [40, 8])
+    pairing, near, others = found["cases"]
     assert (pairing["opponent"], pairing["games"]) == ("blackwing", 4096)
-    assert (field["opponent"], field["games"], field["learner"]) == ("a,b", 8, "monarch")
+    assert (near["opponent"], near["games"]) == ("c", 40)
+    assert (others["opponent"], others["games"], others["learner"]) == ("a,b", 8, "monarch")

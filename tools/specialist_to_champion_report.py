@@ -2,13 +2,14 @@
 in self-play against every list (experiments/2026-12-26-a-specialist-made-a-champion.md).
 
     .venv/bin/python tools/specialist_to_champion_report.py weights KINDS DECK --output WEIGHTS.json
-    .venv/bin/python tools/specialist_to_champion_report.py suite KINDS DECK OTHER [--games 4096] \\
-        [--each 8] --output SUITE.json
+    .venv/bin/python tools/specialist_to_champion_report.py suite KINDS DECK OTHER --near 3 21 \\
+        [--games 4096] [--each 40 8] --output SUITE.json
     .venv/bin/python tools/specialist_to_champion_report.py report OUT [--points 100 200 500 1000]
 
 `weights`: the champion's duels, DECK against each list of KINDS, each kind by the square root
 of its lists. `suite`: DECK against OTHER, the pairing the specialist was made in, GAMES games;
-and DECK against each list of KINDS, EACH games. `report` reads OUT/ARM/POINT.json, the measures
+DECK against each list of the kinds NEAR, OTHER's own; and DECK against each other list of
+KINDS, EACH games of the one and of the other. `report` reads OUT/ARM/POINT.json, the measures
 of the two arms, `specialist` and `plain`, at their starts (0) and at each of POINTS, on the
 same deals, into OUT/report.txt.
 """
@@ -23,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 ARMS = ("specialist", "plain")
-CASES = ("pairing", "field")
+CASES = ("pairing", "near", "others")
 WON = {"win": 100.0, "loss": 0.0}
 # The marks, fixed before the runs.
 LASTS, GONE = 0.5, 0.25
@@ -42,15 +43,21 @@ def weights(kinds: dict[str, int], deck: str) -> dict[str, float]:
     }
 
 
-def suite(kinds: dict[str, int], deck: str, other: str, games: int, each: int) -> dict:
-    """The pairing and the field, a case each."""
+def suite(
+    kinds: dict[str, int], deck: str, other: str, near: list[int], games: int, each: list[int]
+) -> dict:
+    """The pairing, the lists of its other deck's kinds and all the rest, a case each."""
+    lists = sorted(kinds)
+    inside = [name for name in lists if kinds[name] in near]
+    outside = [name for name in lists if kinds[name] not in near]
     held = {"learner": deck, "opponent_policy": "checkpoint"}
     return {
         "name": f"{deck}-specialist-to-champion",
         "primary": "pairing",
         "cases": [
             {"name": "pairing", "opponent": other, "games": games, **held},
-            {"name": "field", "opponent": ",".join(sorted(kinds)), "games": each, **held},
+            {"name": "near", "opponent": ",".join(inside), "games": each[0], **held},
+            {"name": "others", "opponent": ",".join(outside), "games": each[1], **held},
         ],
     }
 
@@ -72,6 +79,8 @@ def told(values: np.ndarray) -> tuple[float, float]:
 def report(out: Path, points: list[int]) -> str:
     """The specialist's lead over the plain champion as both train on, and what the marks say."""
     lines, leads = [], {}
+    cases = {case["name"]: case for case in json.loads((out / "suite.json").read_text())["cases"]}
+    lists = [len(cases[case]["opponent"].split(",")) for case in ("near", "others")]
     found = {
         (arm, point): measured(out / arm / f"{point}.json")
         for arm in ARMS
@@ -95,6 +104,15 @@ def report(out: Path, points: list[int]) -> str:
                 f" {since[1][0]:+.2f} ± {since[1][1]:.2f})"
             )
     last = points[-1]
+    for point in [0, *points]:
+        if ("near", point) in leads:
+            parts = [
+                (leads[case, point], share / sum(lists)) for case, share in zip(CASES[1:], lists)
+            ]
+            leads["field", point] = (
+                sum(lead * share for (lead, _), share in parts),
+                math.sqrt(sum((error * share) ** 2 for (_, error), share in parts)),
+            )
     if ("pairing", last) in leads:
         lead, error = leads["pairing", last]
         kept = lead / leads["pairing", 0][0]
@@ -124,7 +142,8 @@ def main() -> None:
         if name == "suite":
             part.add_argument("other")
             part.add_argument("--games", type=int, default=4096)
-            part.add_argument("--each", type=int, default=8)
+            part.add_argument("--near", type=int, nargs="+", required=True)
+            part.add_argument("--each", type=int, nargs=2, default=[40, 8])
         part.add_argument("--output", type=Path, required=True)
     part = parts.add_parser("report")
     part.add_argument("out", type=Path)
@@ -139,7 +158,7 @@ def main() -> None:
     if given.part == "weights":
         made = weights(kinds, given.deck)
     else:
-        made = suite(kinds, given.deck, given.other, given.games, given.each)
+        made = suite(kinds, given.deck, given.other, given.near, given.games, given.each)
     given.output.write_text(json.dumps(made))
 
 

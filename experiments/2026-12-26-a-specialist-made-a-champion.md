@@ -22,7 +22,9 @@ specialist's play was learned by winning with it, and here both seats have it.
   stays the two networks' own, 0.01, so that nothing of the training changes but whom they meet.
 - **Measured** at their starts and after 100, 200, 500 and 1,000 updates, each at its first choice against
   the arm of both dials at 16,000, which neither has met, the same deals for all: the specialist's pairing
-  (4,096 games) and the deck against every list (eight games each, 4,904).
+  (4,096 games); the deck against the 49 tournament lists of Blackwings (kinds 3 and 21, 40 games each);
+  and against the 564 others (eight games each). So a gain that never reached beyond the pairing is told
+  from one that self-play took back.
 - `experiments/commands/specialist-to-champion.sh`, `tools/specialist_to_champion_report.py`; about two
   hours of training and a quarter of an hour of measures on the development machine.
 
@@ -34,13 +36,18 @@ specialist's play was learned by winning with it, and here both seats have it.
    made alike end about two points apart there. The two arms' change since their starts is told beside: a
    lead may go because the specialist forgets or because the plain champion learns the same, and only the
    first says that self-play cancels it.
-2. **Against every list** at 1,000 updates: *a better start* where `specialist` is ahead by 1.0 point or
-   more and by two errors, *a worse one* where it is as far behind.
+2. **Against every list**, the two parts together, each list alike, at 1,000 updates: *a better start*
+   where `specialist` is ahead by 1.0 point or more and by two errors, *a worse one* where it is as far
+   behind.
+3. **How far the specialist's play reaches, and how it goes:** the lead at the start against the lists of
+   Blackwings and against the others, and each lead along the four points, told without a mark.
 
 Where the lead lasts and the start is no worse, a specialist of two whole groups of lists is made next and
 trained on in the same way; its big mistakes are searched before and after. Where it is forgotten,
-champions are not begun from specialists; distilling them stays open. One run an arm: a reading at the edge
-of a mark asks for a second seed.
+champions are not begun from specialists; distilling them stays open. What faded in earlier runs went at
+two paces, the taught start's softer odds within 500 updates and the [early
+pilots'](2026-12-24-early-pilots.md) restraint by 4,000: a lead still there at 1,000 is followed to 4,000
+in both arms before it is believed. One run an arm: a reading at the edge of a mark asks for a second seed.
 
 **Expected:** a lead of some 15 points at the start against the network not met; a third of it at 1,000
 updates, most of the loss in the first 200 and more of it the specialist's fall than the other's rise;

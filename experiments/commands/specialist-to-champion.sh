@@ -10,8 +10,9 @@
 # 100 updates.
 #
 # measure. Each at its first choice at its start (0) and at POINTS, VICTIM at its first choice in
-# the other seat, a network neither has met: DECK against OTHER, the specialist's pairing, and
-# DECK against every list, the same deals for all, into OUT/ARM/POINT.json, AT_ONCE at a time.
+# the other seat, a network neither has met: DECK against OTHER, the specialist's pairing, against
+# each list of the kinds NEAR, OTHER's own, and against each other list, the same deals for all,
+# into OUT/ARM/POINT.json, AT_ONCE at a time.
 #
 # report. tools/specialist_to_champion_report.py over them, into OUT/report.txt.
 #
@@ -23,6 +24,7 @@ set -euo pipefail
 PARTS=${PARTS:-run measure report}
 DECK=${DECK:-monarch}
 OTHER=${OTHER:-blackwing}
+NEAR=${NEAR:-3 21}
 SPECIALIST=${SPECIALIST:-runs/gen-3/exploiters-from-the-network/itself/monarch-vs-blackwing/checkpoints/model-04239.pt}
 PLAIN=${PLAIN:-runs/gen-3/from-nothing/seed-2016/r3/checkpoints/model-03999.pt}
 VICTIM=${VICTIM:-runs/gen-3/from-nothing/dials/both/seed-2016/r3/checkpoints/model-03999.pt}
@@ -39,7 +41,7 @@ LAST=${LAST:-1000}
 POINTS=${POINTS:-100 200 500 1000}
 STEP=${STEP:-$((100 / OF))}
 GAMES=${GAMES:-4096}
-EACH=${EACH:-8}
+EACH=${EACH:-40 8}
 DEVICE=${DEVICE:-cuda}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
@@ -117,8 +119,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   # shellcheck source=experiments/commands/at-once.sh
   source "$here/at-once.sh"
   export YGO_EXTRA_DECKS=$LISTS
+  # shellcheck disable=SC2086 # the kinds and the two numbers of games, one word each
   "${python[@]}" tools/specialist_to_champion_report.py suite "$KINDS" "$DECK" "$OTHER" \
-    --games "$GAMES" --each "$EACH" --output "$OUT/suite.json"
+    --near $NEAR --games "$GAMES" --each $EACH --output "$OUT/suite.json"
   for point in 0 $POINTS; do
     for arm in specialist plain; do
       network=$(checkpoint "$arm" "$point")
