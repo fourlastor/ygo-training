@@ -1754,6 +1754,18 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - There an hour tells two recipes apart by what 1.2 times the duels are worth, where a champion
       takes a day to. One change at a time, those ahead put together, then a long run of the whole.
 
+39. **The layers normalised.** Proposed on 2026-12-26, its first run queued ([its
+    record](../experiments/2026-12-26-what-learns-faster.md)).
+    - Nothing in the network is normalised but the attention's layers (20). When it begins, the
+      cards on the table and those a question is about are 4% of what reaches the state's first
+      layer and the kind of question three quarters; after 16,000 updates they are four fifths.
+      ATK, DEF and whose card it is begin as quiet in a card's own encoding.
+    - What each layer gives normalised (`train --layer-norm`, format 22), and the cards' mean:
+      the parts begin in balance, and a step counts for as much late as early.
+    - The cards' rows begin as large numbers drawn at random and hardly move: at ten times the
+      rate, or begun small, more of what is learned of a card would lie in its row. Gen 1 gained
+      +0.6 on new cards by it and lost 0.8 on the old. Tried from nothing beside.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**

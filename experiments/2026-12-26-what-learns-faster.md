@@ -60,6 +60,27 @@ champion is a slow place to find it.
   0.23. In self-play by PPO, PufferLib reports little difference at first and a large one once its settings
   were swept (https://puffer.ai/blog.html). A network trained by Adam takes a change to Muon less well than
   one trained by it throughout (https://arxiv.org/abs/2605.10468): from nothing is where to try it first.
+  Of the programs that reached a champion's play by this kind of training, the newest took Adam for Stratego
+  and Hanabi and Muon, at 4e-4 and four passes, for the card game dou dizhu
+  (https://arxiv.org/abs/2511.07312, its Table S27).
+- **What reaches the network's first layers is out of balance when it begins** (measured on 2026-12-26 on
+  duels it plays against itself). Nothing in the network is normalised. Of what varies from one decision to
+  the next and reaches the state's first layer, the kind of decision, its phase and its hint are three
+  quarters in a network that has learned nothing, the cards' mean and the cards the question is about 2%
+  each; after 16,000 updates of `taken` they are 8%, 48% and 31%. In a card where it lies, its printed
+  numbers (ATK and DEF among them) are under half a percent at first and its controller 1%; after 16,000
+  updates 9% and 33%. What tells that a card may attack, was chosen or holds counters stays under half a
+  percent throughout, though its weights grow the most. What a layer gives is a tenth of a unit in size at
+  first and grows as it trains: the state's second layer 0.09 after 500 updates, 0.21 after 4,000, 0.58
+  after 16,000, 4.1 in gen 1's network. Few units are dead, an eighth of a layer's at most (in gen 1's
+  network 160 of the 192 its value is read from); but nine tenths of what the state varies by lies in 7
+  directions of 192 after 500 updates, 20 after 4,000, 30 after 16,000.
+- **A card is known by a number drawn at random.** Its row begins with numbers of one unit in size, and a
+  step moves them a ten-thousandth. Of the 59 cards in a hundred of the 613 lists or more, the rows moved
+  by 22% of their length between 500 and 16,000 updates, and any two are as unlike as two drawn at random:
+  what is learned of a card is learned in the layers all cards share. At ten times the rate gen 1's rows
+  took half of what was learned of new cards, for +0.6 ± 0.1 points on them and −0.8 ± 0.2 on the old
+  ([2026-11-03](2026-11-03-card-identities.md)).
 
 ## Protocol
 
@@ -120,6 +141,15 @@ of it: 16,000 updates beside `taken`'s 62.6%.
   answer went at least as well as was expected. It came nearest of three settings tried in October, 1.9 ±
   0.8 points over for one deck copied from its pilot, under that reading's mark
   ([2026-10-16](2026-10-16-training-differences.md)). One chance in five.
+- **`normed`** (`train --layer-norm`, checkpoint format 22): what each layer before a ReLU gives normalised
+  over the layer, and the cards' mean as the state reads it. The cards are then 44% of what reaches the
+  state's first layer before any training, and nine tenths of what the state varies by lies in some 60
+  directions. It makes steps count for more while the weights are small, and less as they grow. PPO's usual
+  recipe normalises what a network reads (https://arxiv.org/abs/2006.05990), and the networks of the
+  strongest programs of this kind what their layers give (https://arxiv.org/abs/2511.07312). Two chances in
+  five; the largest risk is that steps at the same rate are too large for it.
+- **`rows`** (`train --identity-learning-rate-scale 10`): the cards' rows at ten times the rate. One chance
+  in six, from what it gave gen 1.
 
 `twice`, `fast`, `rare` and `margin` are also arms of the champions' series, each two and a half hours
 there; read here first, only what is not behind is made there.

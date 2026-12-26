@@ -226,6 +226,14 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--layer-norm",
+        action="store_true",
+        help=(
+            "normalise what each of the network's layers gives before anything reads it "
+            "(LayerNorm; format 22); a checkpoint keeps it (default: not)"
+        ),
+    )
+    parser.add_argument(
         "--leave-out",
         type=_parts_left_out,
         default=(),

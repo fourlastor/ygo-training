@@ -149,6 +149,10 @@ def widened(narrow: PolicyValueNet, embedding_dim: int, hidden_dim: int, seed: i
         # Its cards' block has a width of its own, and the state's first layer
         # reads it where the narrower network reads the cards' mean.
         raise ValueError("A network whose state's cards read each other first is not widened here")
+    if narrow.layer_norm:
+        # What a layer gives is normalised over the numbers it has: more of them read
+        # otherwise.
+        raise ValueError("A network whose layers are normalised is not widened here")
     cards = None
     if narrow.reads_descriptions or narrow.hides_identities:
         cards = CardTable.of_state(narrow.state_dict())
@@ -283,6 +287,7 @@ def seeing_all(narrow: PolicyValueNet, seed: int) -> PolicyValueNet:
         member_values=narrow.member_values,
         effect_index=narrow.effect_index,
         seat_view="full",
+        layer_norm=narrow.layer_norm,
     )
     new = wide.state_dict()
     if missing := set(old) - set(new):

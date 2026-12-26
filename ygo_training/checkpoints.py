@@ -46,6 +46,10 @@ from .schema import model_policy_input_schema, schema_digest
 # ``full``, docs/gen-3-candidates.md, 22), whatever else it reads: its input is
 # format 15's arrays, filled from that view, and those that hold the rest
 # (`schema.TOLD_ARRAY_SCHEMA`), and no revision before it makes them.
+# Format 22 (2026-12-26) is a network whose layers are normalised (`layer_norm`,
+# `model.NormedLinear`, experiments/2026-12-26-what-learns-faster.md), whatever else it
+# reads, whose description says all of it: no revision before it reads such a
+# network, whose input is the one its view has.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
@@ -53,6 +57,7 @@ ANSWERS_FORMAT = 18
 ATTENDED_FORMAT = 19
 KEPT_FORMAT = 20
 FULL_FORMAT = 21
+NORMED_FORMAT = 22
 LOADED_FORMATS = (
     FORMAT_VERSION,
     CARDS_FORMAT,
@@ -61,6 +66,7 @@ LOADED_FORMATS = (
     ATTENDED_FORMAT,
     KEPT_FORMAT,
     FULL_FORMAT,
+    NORMED_FORMAT,
 )
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
@@ -138,6 +144,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "layer_norm", False):
+        return NORMED_FORMAT
     seen = {"kept": KEPT_FORMAT, "full": FULL_FORMAT}.get(getattr(model, "seat_view", "shown"))
     if seen is not None:
         return seen
@@ -156,6 +164,13 @@ def saved_seat_view(metadata: dict[str, Any]) -> str:
     (`PolicyValueNet.seat_view`): as its description says, which says it
     only of one shown more than a pilot is."""
     return str(metadata.get("seat_view", "shown"))
+
+
+def saved_layer_norm(metadata: dict[str, Any]) -> bool:
+    """Whether the layers of a checkpoint's network are normalised
+    (`PolicyValueNet.layer_norm`): as its description says, which says it
+    only of one whose are."""
+    return bool(metadata.get("layer_norm", False))
 
 
 def saved_card_rows(metadata: dict[str, Any]) -> str:
@@ -354,6 +369,16 @@ def write(
         raise ValueError(
             f"Checkpoint metadata says the network's seat is shown {saved_seat_view(metadata)!r}, "
             f"the model's {view!r}"
+        )
+    # And one whose layers are normalised; one whose are not, as before.
+    normed = bool(getattr(model, "layer_norm", False))
+    if normed:
+        metadata.setdefault("layer_norm", True)
+    if saved_layer_norm(metadata) != normed:
+        raise ValueError(
+            f"Checkpoint metadata says the network's layers are "
+            f"{'normalised' if saved_layer_norm(metadata) else 'not normalised'}, the model's "
+            f"{'are' if normed else 'are not'}"
         )
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -557,6 +582,13 @@ def load(
                 f"{saved_seat_view(saved_metadata)!r}, this one is shown {model.seat_view!r}: "
                 "build it as the checkpoint says (`checkpoints.saved_seat_view`)"
             )
+        if saved_layer_norm(saved_metadata) != model.layer_norm:
+            raise ValueError(
+                f"The layers of the checkpoint's network are "
+                f"{'normalised' if saved_layer_norm(saved_metadata) else 'not normalised'}, this "
+                f"one's {'are' if model.layer_norm else 'are not'}: build it as the checkpoint "
+                "says (`checkpoints.saved_layer_norm`)"
+            )
         saved_codes = saved_identity_codes(payload["model"])
         if saved_codes is not None and not torch.equal(
             saved_codes, model.card_identity.codes.detach().to("cpu")
@@ -617,6 +649,7 @@ def load_inference_model(
         identity_codes=saved_identity_codes(inspected["model"]),
         **saved_answer_reading(described),
         seat_view=saved_seat_view(described),
+        layer_norm=saved_layer_norm(described),
     ).to(device)
     payload = load(path, model, map_location=device, pairings=pairings)
     model.eval()

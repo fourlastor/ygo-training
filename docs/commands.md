@@ -2681,6 +2681,17 @@ reading the board as the first checkpoint's does where `--board-representation`
 is not given, and `tools/export_checkpoint.py` and `tools/widen_checkpoint.py`
 refuse it.
 
+`train --layer-norm` normalises what the network's layers give
+(`model.NormedLinear`; docs/gen-3-candidates.md, 39): each layer before a
+ReLU has the numbers it gives brought to a mean of 0 and a size of 1 over the
+layer, then a gain and a shift it learns, and so has the mean of the cards
+the state reads. Under one seed every weight begins as without. It is
+checkpoint format 22, whatever else the network reads: `checkpoints.load`
+refuses a network whose layers are otherwise, `evaluate-suite` builds its
+network as the first checkpoint's, `tools/widen_checkpoint.py` makes one
+shown what its seat keeps read all a player can tell but does not make one
+wider, and `tools/export_checkpoint.py` refuses it.
+
 `train --seat-view VIEW` says what the network's seat is shown of a duel
 (`PolicyValueNet.seat_view`): what a pilot is, `shown`, unless said. A
 checkpoint keeps it, and everything that seats one shows it that: a run's

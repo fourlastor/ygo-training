@@ -313,6 +313,33 @@ class CardRowEmbedding(nn.Module):
         return self.table(torch.where(codes[place] == card, place, codes.shape[0]))
 
 
+class NormedLinear(nn.Linear):
+    """A layer whose numbers are normalised over the layer (LayerNorm,
+    https://arxiv.org/abs/1607.06450) before anything reads them: whatever
+    the size of what it reads, and however far its weights have grown, what
+    it gives keeps one size, each number with a gain and a shift of its own.
+    It is an `nn.Linear` in every other way, its weights under the same
+    names."""
+
+    def __init__(self, inputs: int, outputs: int, device: torch.device | str | None = None):
+        super().__init__(inputs, outputs, device=device)
+        self.gain = nn.Parameter(torch.ones(outputs, device=device))
+        self.shift = nn.Parameter(torch.zeros(outputs, device=device))
+
+    @classmethod
+    def of(cls, layer: nn.Linear) -> NormedLinear:
+        """``layer``, its own weights, with what it gives normalised. No
+        number is drawn: every weight drawn after it is as without."""
+        made = cls(layer.in_features, layer.out_features, device="meta")
+        made.weight, made.bias = layer.weight, layer.bias
+        made.gain = nn.Parameter(torch.ones_like(layer.bias))
+        made.shift = nn.Parameter(torch.zeros_like(layer.bias))
+        return made
+
+    def forward(self, x: Tensor) -> Tensor:
+        return nn.functional.layer_norm(super().forward(x), self.gain.shape, self.gain, self.shift)
+
+
 class _AttendingLayer(nn.Module):
     """A layer of cards that read each other: ``x + attention(LayerNorm(x))``,
     then ``x + feedforward(LayerNorm(x))``, the feedforward twice as wide.
@@ -428,6 +455,17 @@ class PolicyValueNet(nn.Module):
     (`_named_cards`); and the state reads the notes the seat keeps (`_notes`).
     What is read so begins at 0: under one seed the network begins as the one
     shown what the seat keeps, every other weight the same.
+
+    From format 22 its layers may be normalised (``layer_norm``): what each
+    layer before a ReLU gives (`NormedLinear`), and the mean of the state's
+    cards as the state reads it. Without it nothing in the network is but the
+    attention's: what its layers give is a tenth of a unit in size when it
+    begins and grows as it trains, and of what reaches the state's first layer
+    then the cards are a fiftieth
+    (experiments/2026-12-26-what-learns-faster.md). The history is read as it
+    is, small when it begins: normalised, an LSTM that has learned nothing
+    would be two thirds of what the state reads. Under one seed it begins with
+    the weights of the one without.
     """
 
     def __init__(
@@ -444,6 +482,7 @@ class PolicyValueNet(nn.Module):
         member_values: str = "whole",
         effect_index: str = "number",
         seat_view: str = "shown",
+        layer_norm: bool = False,
     ):
         super().__init__()
         if board_representation not in BOARD_REPRESENTATIONS:
@@ -631,6 +670,26 @@ class PolicyValueNet(nn.Module):
                 (self.state, NOTE_WIDTH + TOLD_SCALAR_COUNT),
             ):
                 layer[0] = _with_columns(layer[0], layer[0].in_features, columns)
+        # The layers normalised, once each is as wide as what it reads.
+        self.layer_norm = bool(layer_norm)
+        if self.layer_norm:
+            for layers in (
+                self.card_numeric,
+                self.placed_card_encoder,
+                self.context_encoder,
+                self.action_member_encoder,
+                self.state,
+                self.action,
+                self.score,
+                self.value,
+                *((self.note_encoder,) if self.reads_told else ()),
+            ):
+                for place in range(len(layers) - 1):
+                    if isinstance(layers[place + 1], nn.ReLU):
+                        layers[place] = NormedLinear.of(layers[place])
+            self.board_norm = nn.LayerNorm(
+                ATTENDED_WIDTH if board_representation == "attended-mean" else card
+            )
 
     @property
     def hides_identities(self) -> bool:
@@ -983,10 +1042,13 @@ class PolicyValueNet(nn.Module):
                 return board_tokens.new_zeros(board_tokens.shape[0], width)
             return reading()
 
+        board = self._board(board_tokens, present)
+        if self.layer_norm:
+            board = self.board_norm(board)
         state = self.state(
             torch.cat(
                 (
-                    self._board(board_tokens, present),
+                    board,
                     self.phase_embedding(tensor["phase"]),
                     self.decision_kind_embedding(tensor["decision_kind"]),
                     self.hint_embedding(tensor["decision_hint"]),

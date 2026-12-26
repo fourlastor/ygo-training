@@ -27,6 +27,9 @@
 #               one in 1 - L of its seat's transactions after it.
 #     upgo      A credit that goes on along what followed for as long as each answer went at least as
 #               well as was expected (`train --upgo`).
+#     normed    What the network's layers give normalised (`train --layer-norm`): another network,
+#               from nothing alone.
+#     rows      The cards' rows at ten times the rate (`train --identity-learning-rate-scale 10`).
 #
 #   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
 #                  left. Where an update takes a part of them, each of as many decisions that say
@@ -54,6 +57,8 @@ changed() {
       ;;
     lambda-*) NETWORK="$NETWORK --duel-gae-lambda ${1#lambda-}" ;;
     upgo) NETWORK="$NETWORK --upgo" ;;
+    normed) NETWORK="$NETWORK --layer-norm" ;;
+    rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;
     *) return 1 ;;
