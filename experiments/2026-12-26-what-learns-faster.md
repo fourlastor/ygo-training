@@ -251,3 +251,18 @@ falling at the end.
 
 `twice`, `fast`, `rare` and `margin` are also arms of the champions' series, each two and a half hours
 there; read here first, only what is not behind is made there.
+
+## What was read
+
+| change | 500 updates | 1,000 updates | less the recipe there | read as |
+|---|---|---|---|---|
+| `fast` | 33.7% | 38.6% | +1.7 ± 0.5, +0.5 ± 0.5 | level: not taken |
+
+The errors are of the games alone; two runs of one recipe lie 0.85 apart by chance at 500 updates and some
+0.6 at 1,000. The recipe here is `taken` alone until its second run is made.
+
+**Three times the rate learns no faster (`fast`).** Ahead by 1.7 points at 500 updates, by 0.5 at 1,000:
+what it gains it gains at the start, as larger weights would have it. Its updates move the answers half as
+far again (an approximate KL of 0.011 for 0.0075), clip more (10% for 8%), and its gradients are half as
+large. The mean of its checkpoints of 600 to 1,000 updates won 37.4 ± 0.5%, to be read beside the recipe's.
+`rate-1e-3` is not made.
