@@ -69,6 +69,21 @@ champion is a slow place to find it.
   over the next 500 to neither. So most of a push answers what the steps before it had moved by chance; the
   answers' part of these layers has little to bring it back. Of the squares of a step there the value's
   part is a half after 500 updates, 12% after 4,000 and 4% after 16,000.
+- **The weights grow as a walk at random does, and a larger rate mostly makes them larger** (measured on
+  2026-12-26 on `taken`'s checkpoints). A layer's weights, in the middle of ten layers, are 0.053 of a unit
+  in size after 500 updates, 0.061 after 1,000, 0.099 after 4,000 and 0.174 after 16,000: 1.25 times as
+  large with the doubling to 2,000 and 1.36 with the last, where steps whose directions have nothing to do
+  with one another would make 1.41, and in the state's first layer eight times what they began with. So a
+  step is a third as large beside them after 16,000 updates as after 1,000, though no rate falls; what an
+  update moves the answers by falls less, from 0.0079 to 0.0054 of divergence, as the network grows surer.
+  And a network of such layers answers alike whatever the size of its weights, up to how sure it is: once
+  the walk has outgrown what it began with, three times the rate gives larger weights that turn hardly
+  faster. `fast`'s own are 1.5 to 2.2 times as large as the recipe's after 500 updates. It would explain
+  why no rate, minibatch or decay tried has told anything (a champion at 3e-5 −0.45 ± 0.18, its minibatches
+  of 128 +0.04 ± 0.19, AdamW from nothing −0.42 ± 0.75 with weights 43% smaller), and it says what to
+  expect of the changes here, written before the first is read: `fast` level after 1,000 updates, or a
+  little under; `batch-1024` level a duel. A change of which directions the steps take (`muon`), of what
+  the layers are given (`normed`) or of the credit is another matter.
 - **Adam's steps lie along few directions.** In the X-Sabers champion of
   [2026-12-24](2026-12-24-theme-champion.md) after its 4,000 updates, the step Adam would take in each
   matrix of its layers has half to three quarters of its squares in ten directions of 192, a quarter in the
