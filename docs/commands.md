@@ -3612,7 +3612,9 @@ makes the champion of a theme again, from the same network and on the same lists
 change, and reads it beside the plain one
 ([the record](../experiments/2026-12-25-what-changes-the-play.md)). `ARM` names the change; what the arms
 are stands at the head of the launcher. `PARTS` are those of `theme-champion.sh`, whose measure and
-search of the plain champion must be on the machine (`PLAIN_OUT`).
+search of the plain champion must be on the machine (`PLAIN_OUT`). `PARTS=again` searches the arm and the
+plain champion once more on the deals of another seed (`AGAIN`, 7012), into `search-7012.json` beside the
+first; `tools/what_changes_the_play_report.py` then reads the arm on both and on all their games.
 
 The arm `drills` plays out the decisions likeliest to be a large mistake
 (`train --branch-share 0.05 --branch-aimed data/risky-decisions.npz`). The file is a small reader of what

@@ -31,6 +31,9 @@
 # LAST and what it would play at every decision of TAKEN's search, its runs in RUNS/ARM and what is
 # read of them in OUT/ARM. The suites, and the measure and the search of the network it begins from,
 # are the plain champion's (PLAIN_OUT), brought before anything is made: that machine must hold them.
+# PARTS=again searches an arm once more, on the deals of another seed (AGAIN, 7012), and before it the
+# plain champion (its run in PLAIN_RUNS) where PLAIN_OUT has none of its on those: what the record
+# asks where the first search leaves it open.
 #
 #   ARM=calm bash experiments/commands/what-changes-the-play.sh
 set -euo pipefail
@@ -127,6 +130,12 @@ if [ "$START_AT" = "$RUNS/start.pt" ] && [ ! -f "$START_AT" ]; then
   "${python[@]}" tools/widen_checkpoint.py \
     "$(printf '%s/r3/checkpoints/model-%05d.pt' "$TAKEN" $((TAKEN_LAST / 4 - 1)))" \
     --seat-view full --output "$START_AT"
+fi
+
+if [[ " $PARTS " == *" again "* ]]; then
+  env PARTS=again THEMES="$THEMES" RUNS="${PLAIN_RUNS:-runs/gen-3/theme-champion}" OUT="$PLAIN_OUT" \
+    TAKEN="$TAKEN" TAKEN_LAST="$TAKEN_LAST" PYTHON="$PYTHON" LAST=4000 SEARCHED=4000 \
+    ONE_LIST_SEEDS=none bash "$here/theme-champion.sh"
 fi
 
 export THEMES PARTS RUNS OUT TAKEN TAKEN_LAST NETWORK RATE START_AT PYTHON LAST

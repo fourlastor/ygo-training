@@ -32,6 +32,9 @@
 # there cannot stand for one made here: with other pilots placing the cards its duels do not play
 # again.
 #
+# again. The champions' searches made once more on other deals, those of the seed AGAIN, into
+# search-AGAIN.json and its txt: only where PARTS names it.
+#
 # ask. At every decision of TAKEN's search with LIST, what the champions would play at the points of
 # ASKED_AT and those of LIST alone (tools/every_answer.py mistakes), into
 # OUT/THEME/taken/TAKEN_LAST/asked.json.
@@ -75,6 +78,7 @@ DEVICE=${DEVICE:-cuda}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 SUITE_SEED=${SUITE_SEED:-2012}
+AGAIN=${AGAIN:-7012}
 COUNT=${COUNT:-24}
 GAMES=${GAMES:-2}
 AT_ONCE=${AT_ONCE:-3}
@@ -89,9 +93,9 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 for part in $PARTS; do
   case $part in
-    run | measure | search | ask | report) ;;
+    run | measure | search | again | ask | report) ;;
     *)
-      echo "A part is run, measure, search, ask or report, not $part" >&2
+      echo "A part is run, measure, search, again, ask or report, not $part" >&2
       exit 1
       ;;
   esac
@@ -248,18 +252,19 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
   all_done
 fi
 
-# searching NAME NETWORK POINT CHECKPOINT: the network searched with the theme's LIST.
+# searching NAME NETWORK POINT CHECKPOINT [SEED]: the network searched with the theme's LIST, on the
+# deals of SEED where one is given, into search-SEED.json.
 searching() {
-  local at=$OUT/$1/$2/$3/search
+  local at=$OUT/$1/$2/$3/search${5:+-$5}
   if ! there "$4" || ! there "$THIRD"; then
     return 0
   fi
   mkdir -p "$(dirname "$at")"
   if [ ! -f "$at.json" ]; then
-    echo "$(date +%H:%M) searching $1, played by $2 at $3"
+    echo "$(date +%H:%M) searching $1, played by $2 at $3${5:+, on the deals of $5}"
     # shellcheck disable=SC2086 # a trial's options, one word each
     if ! "${python[@]}" tools/network_search.py play "$at.json.part" --checkpoint "$4" \
-      --opponent "$THIRD" --suite "$OUT/$1/searched.json" --seed "$SUITE_SEED" --screen \
+      --opponent "$THIRD" --suite "$OUT/$1/searched.json" --seed "${5:-$SUITE_SEED}" --screen \
       --threads "$THREADS" --device "$DEVICE" --records "$at.records.jsonl" \
       $SEARCH_TRIAL > "$at.log" 2>&1; then
       echo "The search of $at.json failed:" >&2
@@ -272,7 +277,7 @@ searching() {
   echo "$(date +%H:%M) $at.txt"
 }
 
-for part in search ask; do
+for part in search again ask; do
   [[ " $PARTS " == *" $part "* ]] || continue
   export YGO_EXTRA_DECKS=$LISTS
   taken=$(checkpoint "$TAKEN" "$TAKEN_LAST")
@@ -290,6 +295,15 @@ for part in search ask; do
         done
       done
       asked || searching "$name" taken "$TAKEN_LAST" "$taken" < /dev/null
+      continue
+    fi
+    if [ "$part" = again ]; then
+      for seed in $SEEDS; do
+        for point in $SEARCHED; do
+          asked || searching "$name" "$way-$seed" "$point" \
+            "$(checkpoint "$RUNS/$name/$way-$seed" "$point")" "$AGAIN" < /dev/null
+        done
+      done
       continue
     fi
     if [ ! -f "$found" ] || asked; then

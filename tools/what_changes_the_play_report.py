@@ -7,7 +7,8 @@ For each arm made (a folder of ARMS) and each theme in it, by the record's readi
 
 1. Its large mistakes a game in its search after 4,000 updates less the plain champion's, game by
    game on the same deals: it pays (0.10 or more under, and by two standard errors), does not
-   (less than 0.05 under), or perhaps.
+   (less than 0.05 under), or perhaps. Where both were searched again on other deals
+   (`search-SEED.json` beside the first), read there too, and once more on all the games.
 2. Its points on the theme's measure less the plain champion's at the same updates: weaker (1.5
    points or more under), no weaker, or stronger (2.0 or more over).
 3. How far its odds of the better answer have moved from the start's, at the large mistakes of the
@@ -21,6 +22,7 @@ read by all its updates, those before it begins and its own.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import sys
@@ -102,6 +104,28 @@ def learned(moves: dict[tuple[int, int], tuple[float, float]]) -> tuple[float, f
     return at - off, math.hypot(at_error, off_error)
 
 
+def all_together(searches: list[Searched]) -> Searched:
+    """Searches on different deals as one, each game kept apart by its search and its place there."""
+    whole = copy.copy(searches[0])
+    whole.games = {
+        (place, game): told
+        for place, one in enumerate(searches)
+        for game, told in one.games.items()
+    }
+    return whole
+
+
+def beside(one: Searched, other: Searched) -> dict[str, Any]:
+    """An arm's search and the plain champion's on the same deals, by the first reading."""
+    apart = searches_less([one], [other])
+    return {
+        "arm": one.told(),
+        "plain": other.told(),
+        "less": apart,
+        "reading": mistakes(apart["large"]),
+    }
+
+
 def begun(arm: str) -> int:
     """After how many of a champion's updates an arm begins, one of several changes too."""
     return max(BEGUN.get(change, 0) for change in arm.split("+"))
@@ -113,14 +137,14 @@ def read(arm: Theme, plain: Theme, before: int = 0) -> dict[str, Any]:
         ours = arm.folder / run / str(END - before) / "search.json"
         theirs = plain.folder / run / str(END) / "search.json"
         if ours.is_file() and theirs.is_file():
-            one, other = Searched(ours), Searched(theirs)
-            apart = searches_less([one], [other])
-            told["search"] = {
-                "arm": one.told(),
-                "plain": other.told(),
-                "less": apart,
-                "reading": mistakes(apart["large"]),
-            }
+            both = [(Searched(ours), Searched(theirs))]
+            told["search"] = beside(*both[0])
+            for more in sorted(ours.parent.glob("search-*.json")):
+                if (theirs.parent / more.name).is_file():
+                    both.append((Searched(more), Searched(theirs.parent / more.name)))
+                    told.setdefault("again", {})[more.stem.split("-", 1)[1]] = beside(*both[-1])
+            if len(both) > 1:
+                told["searches"] = beside(*(all_together(list(some)) for some in zip(*both)))
         for made in arm.points():
             point = before + made
             measured = arm.rates([run], made), plain.rates([run], point)
@@ -156,10 +180,15 @@ def lines_of(arm: str, theme: str, told: dict[str, Any]) -> list[str]:
         return f"{found[0]:{sign}.{digits}f} ± {found[1]:.{digits}f}"
 
     lines = [f"{arm}, {theme}"]
-    if search := told.get("search"):
+    on_other_deals = [
+        (f"on the deals of {seed}, ", found) for seed, found in told.get("again", {}).items()
+    ]
+    if "searches" in told:
+        on_other_deals.append(("on all of them, ", told["searches"]))
+    for deals, search in [("", told["search"]), *on_other_deals] if "search" in told else []:
         ours, theirs, apart = search["arm"], search["plain"], search["less"]
         lines.append(
-            f"  large mistakes a game {ours['large'][0]:.2f}, the plain champion's "
+            f"  {deals}large mistakes a game {ours['large'][0]:.2f}, the plain champion's "
             f"{theirs['large'][0]:.2f}: {pair(apart['large'], 3)}: {search['reading']}"
         )
         lines.append(

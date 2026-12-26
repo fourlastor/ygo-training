@@ -145,3 +145,30 @@ def test_an_arm_that_makes_the_last_updates_again_is_read_by_all_of_them(tmp_pat
     assert told["odds"]["continued-2016-4000"]["less"][0] == pytest.approx(0.5)
     arms_begun = {"calm": 0, "released": 3000, "calm+released": 3000, "settled": 3000}
     assert {arm: tool.begun(arm) for arm in arms_begun} == arms_begun
+
+
+def test_an_arm_searched_again_is_read_on_all_the_games(tmp_path, capsys):
+    """A search on other deals is read beside the plain champion's on them, and the two together
+    as one of all their games; one the plain champion was not searched on is left out."""
+    plain, arm = tmp_path / "plain", tmp_path / "arm"
+    asked = {"continued-2016-1000": (0.3, 0.1)}
+    champion(plain, 110, 53.0, 40.0, asked)
+    champion(arm, 95, 53.0, 40.0, asked)
+    at = "blackwings/continued-2016/4000"
+    for folder, large in ((plain, 100), (arm, 65)):
+        left = [decision(game, "Chain", 0.15) for game in range(large)]
+        searched(folder / at / "search-7012.json", [(0.0, 1.0)] * GAMES, left)
+    searched(arm / at / "search-9012.json", [(0.0, 1.0)] * GAMES, [])
+    told = tool.read(tool.Theme(arm / "blackwings"), tool.Theme(plain / "blackwings"))
+    assert told["search"]["less"]["large"][0] == pytest.approx(-0.075)
+    assert told["search"]["reading"] == "perhaps"
+    assert list(told["again"]) == ["7012"]
+    assert told["again"]["7012"]["less"]["large"][0] == pytest.approx(-0.175)
+    whole = told["searches"]
+    assert whole["less"]["large"][0] == pytest.approx(-0.125)
+    assert whole["less"]["large"][1] < told["search"]["less"]["large"][1] * 1.2
+    assert whole["arm"]["large"][0] == pytest.approx((95 + 65) / (2 * GAMES))
+    assert whole["reading"] == "it pays"
+    lines = tool.lines_of("drills", "blackwings", told)
+    assert sum("large mistakes a game" in line for line in lines) == 3
+    assert any(line.startswith("  on all of them, large mistakes a game 0.40") for line in lines)
