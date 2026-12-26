@@ -234,7 +234,10 @@ falling at the end.
   ([2026-12-23](2026-12-23-can-the-network-tell-its-mistakes.md)): what more games would teach such a
   network is what a run can say. One chance in five to be ahead, two in five that it is level; as what it
   is for, the answer that is right for one board and wrong for its like, is learned late, its mark is
-  `full`'s: unless it is behind it goes on to 4,000. Where it is ahead there a champion is made with it.
+  `full`'s: unless it is behind it goes on to 4,000. It is read by the duel, its cost apart: on a processor
+  a step of it takes 1.56 times the recipe's (cards that read each other 1.59, layers normalised 1.08),
+  most of it on places that hold no answer, 34 to a decision that has four, and those can be left out
+  should it pay. Where it is ahead at 4,000 a champion is made with it.
 - **`rows`** (`train --identity-learning-rate-scale 10`): the cards' rows at ten times the rate. One chance
   in six, from what it gave gen 1.
 - **`full`** (`train --seat-view full`, checkpoint format 21; added on 26 December): shown from its first
