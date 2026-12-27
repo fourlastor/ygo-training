@@ -43,7 +43,9 @@ whether that can be taught, with no duel played and nothing yet chosen by it.
   what comes from nowhere is told beside them, without a mark.
 - **What is told of a play.** Its command and the seat's selections, by kind and by the names of the cards;
   not the cards' numbers as they were then, nor that the seat was asked at a chain window, as either would
-  tell what came of the plays before or what the other player did.
+  tell what came of the plays before or what the other player did. The recordings hold the commands and not
+  the selections, so the games are played again from their answers for those: the target, the cost, the
+  card searched out.
 
 ## Readings, fixed before it is built
 
