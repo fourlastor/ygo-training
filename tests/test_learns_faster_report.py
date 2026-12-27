@@ -116,3 +116,33 @@ def test_without_its_metrics_a_change_is_read_by_the_duel_alone(recipe, capsys, 
     assert "1.41 times as fast a duel" in told and "an hour" not in told
     written = json.loads((recipe / "report.json").read_text(encoding="utf8"))
     assert written["muon"]["points"]["1000"]["an hour"] is None
+
+
+def test_two_paces_are_read_over_the_rows_both_have_made(recipe):
+    # The recipe's updates come slower later on, where the change has not been.
+    path = recipe / "recipe-run/r3/metrics.jsonl"
+    later = "".join(json.dumps({"wall_seconds": 32.0}) + "\n" for _ in range(100))
+    path.write_text(path.read_text(encoding="utf8") + later, encoding="utf8")
+    rows(recipe / "change-run", 20.0)
+    ours, theirs = report.paces(recipe / "change-run", recipe / "recipe-run")
+    assert (ours, theirs) == pytest.approx((4 * 3600 / 20.0, 4 * 3600 / 16.0))
+    # With nothing to be read beside, each over all it has made.
+    assert report.paces(recipe / "none", recipe / "recipe-run")[1] == pytest.approx(4 * 3600 / 32.0)
+
+
+def test_a_change_is_read_beside_another_s_runs_of_every_seed(recipe, capsys, monkeypatch):
+    changes, runs = recipe / "changes", recipe / "runs"
+    for seed, more in ((2016, 0.0), (2020, 0.02)):
+        for point, share in ((500, 0.34), (1000, 0.40)):
+            measured(changes / f"muon/seed-{seed}", point, share + more)
+    measured(changes / "muon+rare/seed-2016", 1000, 0.45)
+    rows(runs / "muon/seed-2016", 16.0)
+    rows(runs / "muon+rare/seed-2016", 12.8)
+    arguments = ["--changes-from", str(changes), "--runs-from", str(runs), "--beside", "muon"]
+    monkeypatch.setattr(sys, "argv", ["learns_faster_report.py", *arguments])
+    report.main()
+    told = capsys.readouterr().out
+    # The mean of its two seeds, its own first seed's pace, and it is not read beside itself.
+    assert "1,000 updates: 45.0% won, the recipe 41.0 (+4.0" in told
+    assert "muon+rare: 1,125 updates an hour" in told
+    assert not any(row.startswith("muon:") for row in told.splitlines())

@@ -7,7 +7,9 @@ experiments/commands/from-nothing-changes.sh).
 For each change made (a folder of CHANGES) and each point both were measured at, its share of the
 games against batch seven on the tournament lists, and that less the recipe's, each pairing on the
 same deals, with its standard error. The recipe is `taken` of the runs from nothing and, where it is
-made at that point, its second run among the changes (`recipe`): each pairing's mean of the two.
+made at that point, its second run among the changes (`recipe`): each pairing's mean of the two. Or,
+with `--beside CHANGE`, the recipe is that change's own runs, of every seed it was made of: what is
+made on top of a change that was taken is read beside it.
 
 Then how much faster it learns. `taken`'s shares at 500, 1,000, 2,000 updates and on make a curve,
 a straight line between two points over the logarithm of the updates (and gone on with before the
@@ -17,8 +19,8 @@ learns **a duel**; between what bounds, by the error of two runs of one recipe (
 from nothing made by 2026-12-26) by the curve's slope there. That times how many times as fast its
 updates come is how many times as fast it learns **an hour**: beside the recipe's second run, or
 `--pace`, a run of the recipe on the machine the change was made on. An update's time is the median
-of a row's wall seconds from its `SETTLED`th row to its last: a run's first rows ready its kernels,
-and a machine's other work slows some.
+of a row's wall seconds from its `SETTLED`th row to the last that both have made: a run's first rows
+ready its kernels, a machine's other work slows some, and updates come slower as a network learns.
 
 Last, where the launcher's part `mean` measured it for both, the mean of the change's last checkpoints
 beside the mean of the recipe's second run's over the same updates.
@@ -81,27 +83,37 @@ def together(runs: list[Pairings]) -> Pairings:
     }
 
 
-def pace(run: Path) -> float | None:
-    """The updates an hour a ring's learner makes, by its last run's metrics; none without them."""
+def row_seconds(run: Path) -> list[float]:
+    """How long each row of a ring's learner took, by its last run's metrics; none without them."""
     path = run / "r3/metrics.jsonl"
     if not path.is_file():
-        return None
-    seconds = []
+        return []
     with path.open(encoding="utf8") as rows:
-        for row in rows:
-            told = json.loads(row)
-            if "wall_seconds" in told:
-                seconds.append(float(told["wall_seconds"]))
-    settled = seconds[SETTLED:]
-    # A row is four of the learner's updates, one of each of its runs.
-    return 4 * 3600.0 / statistics.median(settled) if settled else None
+        told = [json.loads(row) for row in rows]
+    return [float(row["wall_seconds"]) for row in told if "wall_seconds" in row]
+
+
+def paces(run: Path, other: Path) -> tuple[float | None, float | None]:
+    """The updates an hour of two rings' learners, each over the rows both have made; of one alone
+    over all of its own."""
+    ours, theirs = row_seconds(run), row_seconds(other)
+    if ours and theirs:
+        both = min(len(ours), len(theirs))
+        ours, theirs = ours[:both], theirs[:both]
+
+    def pace(seconds: list[float]) -> float | None:
+        settled = seconds[SETTLED:]
+        # A row is four of the learner's updates, one of each of its runs.
+        return 4 * 3600.0 / statistics.median(settled) if settled else None
+
+    return pace(ours), pace(theirs)
 
 
 def read(change: Path, run: Path, recipes: list[Path], paced: Path) -> dict[str, Any]:
     """What one change came to, point by point, beside the recipe's runs, the first of which gives
     the curve; ``paced`` tells how fast the recipe's updates come."""
     shares = curve(recipes[0])
-    ours, theirs = pace(run), pace(paced)
+    ours, theirs = paces(run, paced)
     quicker = ours / theirs if ours and theirs else None
     told: dict[str, Any] = {"updates an hour": ours, "the recipe's": theirs, "points": {}}
     for point, share in curve(change):
@@ -181,20 +193,25 @@ def main() -> None:
     parser.add_argument(
         "--pace", type=Path, help="a run of the recipe on the machine the changes were made on"
     )
+    parser.add_argument("--beside", help="a change whose own runs are the recipe, as muon")
     parser.add_argument("--seed", type=int, default=2016)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     seed = f"seed-{args.seed}"
+    base = args.beside or AGAIN
     made = args.changes or sorted(
-        at.name for at in args.changes_from.glob("*") if (at / seed).is_dir() and at.name != AGAIN
+        at.name for at in args.changes_from.glob("*") if (at / seed).is_dir() and at.name != base
     )
-    again = args.runs_from / AGAIN / seed
-    paced = args.pace or (again if pace(again) else args.recipe_run)
+    again = args.runs_from / base / seed
+    paced = args.pace or (again if row_seconds(again) else args.recipe_run)
+    beside = [args.recipe, args.changes_from / AGAIN / seed]
+    if args.beside:
+        first = args.changes_from / args.beside / seed
+        others = sorted((args.changes_from / args.beside).glob("seed-*"))
+        beside = [first, *(other for other in others if other != first)]
     report = {}
     for name in made:
-        recipes = [args.recipe]
-        if name != AGAIN:
-            recipes.append(args.changes_from / AGAIN / seed)
+        recipes = beside if name != base else beside[:1]
         report[name] = told = read(
             args.changes_from / name / seed, args.runs_from / name / seed, recipes, paced
         )
@@ -202,7 +219,7 @@ def main() -> None:
         print(f"{name}{f': {hour:,.0f} updates an hour' if hour else ''}")
         for point, points in told["points"].items():
             print(line(point, points))
-        told["means"] = means(args.changes_from / name / seed, args.changes_from / AGAIN / seed)
+        told["means"] = means(args.changes_from / name / seed, args.changes_from / base / seed)
         for at, share in told["means"].items():
             print(mean_line(at, share))
     if args.output:

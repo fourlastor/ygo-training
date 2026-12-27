@@ -1763,8 +1763,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - So it buys some 1.15 times, half of what the bare speed would say, and risks how it closes out
       or saves a duel. After 35, and only if the duels are then what the ring waits for.
 
-37. **Muon for the layers' matrices.** Proposed on 2026-12-26, ahead after an hour from nothing
-    by the mark, just ([its record](../experiments/2026-12-26-what-learns-faster.md)).
+37. **Muon for the layers' matrices.** Proposed on 2026-12-26, taken into the recipe from nothing
+    on 2026-12-27 ([its record](../experiments/2026-12-26-what-learns-faster.md)).
     - Adam's step in a champion's layers lies along few directions: ten of 192 hold half to three
       quarters of its squares. Muon steps as far along every one, so that what few decisions ask
       for moves the weights as what most ask for does (`train --optimizer muon`).
@@ -1772,8 +1772,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       computing. In self-play by PPO one report found it far ahead once its settings were swept.
     - Tried from nothing first, for an hour at two sizes of its steps, beside the recipe. As
       large as Adam's: 40.1% for the recipe's 38.0 at 1,000 updates, as 1.2 times the duels would
-      give, by one run. It goes on to 4,000 updates, where that must hold, then a champion is
-      made with it.
+      give, by one run. It holds: 48.8% for 45.1 at 2,000, 55.1 for 52.2 at 4,000, there as 1.33
+      times the duels would give, and 1.22 times as fast an hour.
+    - Next: a champion made with it, from the network Adam trained, and what else is tried from
+      nothing tried with it. Then a long run of what holds together.
 
 38. **How the network is stepped, swept from nothing.** Proposed on 2026-12-26, its first runs
     read ([its record](../experiments/2026-12-26-what-learns-faster.md)).

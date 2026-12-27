@@ -244,6 +244,14 @@ Each written here, with what is expected of it, before it runs.
   16,000 updates, and elsewhere such a network gains less by the change than one trained by Muon
   throughout. *Expected:* 0.5 points or more ahead at 2,000 updates, one chance in four; fewer large
   mistakes than its strength brings, one in eight.
+  - *Made whole* (27 December, before it ran). From nothing it learned 1.33 times as much from each duel at
+    4,000 updates, 1.22 an hour ([2026-12-26](2026-12-26-what-learns-faster.md)), so it is not stopped at
+    2,000: it goes to 4,000 and its search. What is asked first is whether champions can be made with it. A
+    doubling is worth 1.5 points to a champion of this age, so 1.33 times the duels are worth 0.6, about
+    what two alike champions lie apart: one run can hardly show the gain, only a loss. So beside the marks
+    below: *champions are made with it* unless it is 0.5 points or more weaker than the plain champion at
+    4,000 updates or has 0.05 or more large mistakes a game above it; *faster for champions too* at 1.0 or
+    more ahead. *Expected now:* 0.6 points ahead; 1.0 or more, one chance in three; not taken, one in six.
 - **`held`: its start in the other seat, held as it is.** Gen 2's recipe
   ([2026-11-26](2026-11-26-champion-other-seat.md)): the network it began from sits in the other seat of
   every duel, at its first choice, and the champion's seat alone is learned from. In strength the two were

@@ -1,7 +1,7 @@
 # What learns faster? One change at a time, an hour from nothing
 
-**Status:** FUTURE (its first runs begin on 2026-12-26; `fast` and `batch-1024` level, `muon` ahead, just,
-`bonus-0.06` perhaps, `normed` behind)
+**Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
+and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -259,7 +259,7 @@ there; read here first, only what is not behind is made there.
 |---|---|---|---|---|
 | `fast` | 33.7% | 38.6% | +1.7 ± 0.5, +0.5 ± 0.5 | level: not taken |
 | `batch-1024` | 30.3% | 38.6% | -1.7 ± 0.5, +0.6 ± 0.5 | level by its play |
-| `muon` | 32.0% | 40.1% | +0.0 ± 0.5, +2.1 ± 0.5 | ahead, just: goes on to 4,000 |
+| `muon` | 32.0% | 40.1% | +0.0 ± 0.5, +2.1 ± 0.5 | ahead, and at 4,000 too (below): taken |
 | `bonus-0.06` | 31.8% | 39.3% | -0.2 ± 0.5, +1.3 ± 0.5 | perhaps: goes on to 2,000 |
 | `normed` | 28.3% | 33.2% | -3.7 ± 0.5, -4.8 ± 0.5 | behind: dropped |
 
@@ -283,6 +283,35 @@ ahead at 1,000, where 2.0 is the mark for *ahead*; the mean of its checkpoints o
 made 1,076 updates an hour where `batch-1024` made 1,066 on the same machine; the recipe's own pace there
 is not measured yet. One run, just over the mark, where alike runs lie 0.6 apart: it goes on from its last
 checkpoint to 4,000 updates.
+
+**And it holds to 4,000 updates: Muon is taken.**
+
+| updates | `muon` | the recipe | less the recipe | times as fast a duel |
+|---|---|---|---|---|
+| 500 | 32.0% | 32.0% | +0.0 ± 0.5 | 1.00 (0.90 to 1.13) |
+| 1,000 | 40.1% | 38.0% | +2.1 ± 0.5 | 1.22 (1.11 to 1.35) |
+| 2,000 | 48.8% | 45.1% | +3.7 ± 0.5 | 1.43 (1.30 to 1.58) |
+| 4,000 | 55.1% | 52.2% | +2.9 ± 0.5 | 1.33 (1.21 to 1.47) |
+
+The mark was 1.2 times as fast an hour at 4,000, and it is just over it, at 1.22: over the same 4,000
+updates its own come 0.92 times as fast as the recipe's did on that machine. Beside the other changes made
+at its revisions, over their first 1,000, it is some 0.97. The recipe here is `taken`, older than the last
+changes of the pilots and the scripts; `fast` and `batch-1024`, made at the same revisions as `muon` and
+level at 1,000, say that those changes are not what it gains by. It is one run, and 2.9 points are some
+five times what two alike runs lie apart. A champion is made with it ([its
+arm](2026-12-25-what-changes-the-play.md)).
+
+**From here on the changes are made with Muon** (decided on 27 December, before any of them ran). It is in
+the recipe now, and what is ahead without it might be only what it already gives: `rare` and `rows` too are
+for what few decisions ask for. So those not made yet are made as `muon+rare`, `muon+rows`, `muon+margin`,
+`muon+upgo`, `muon+reading`, `muon+full`, `muon+value-0.1`, `muon+lambda-0.8`, and `muon+bonus-0.06` to
+2,000 updates in place of `bonus-0.06`; each is read beside `muon`'s own curve above by the same marks
+(`tools/learns_faster_report.py --beside muon`). In place of the recipe made once more, `muon` is made once
+more, from another first network (seed 2020), and a change is read beside the mean of the two. In place of
+`fast+falling` comes `muon+batch-1024`: half the steps, 1.08 to 1.14 times the updates an hour, level
+without Muon. *Expected of it:* level a duel, two chances in three, and then taken for its pace. The
+chances written above for the others stand, but for `rare` and `rows`, one in eight each now. `muon-0.8` is
+made as it was to be.
 
 **A bonus twice as strong learns a little more, perhaps (`bonus-0.06`).** Level at 500 updates, 1.3 ± 0.5
 points ahead at 1,000, between the marks: it goes on from there to 2,000. Its answers stay more open, their
