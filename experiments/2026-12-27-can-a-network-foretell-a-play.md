@@ -32,6 +32,19 @@ whether that can be taught, with no duel played and nothing yet chosen by it.
 - **What can be known at all.** 1,000 of the plays held out are played again in 16 fresh worlds each, for
   how much of the change of value hangs on cards the seat cannot see.
 
+- **How a change is counted** (written once the recorded plays were counted, before the network is built).
+  A card carries no number of its own, so it is followed by its name and its side: of two boards the cards
+  that are alike in name, side, place and position are the ones that stayed, and those left over with one
+  name and one side the ones that moved. From a command to the next a card leaves its place 1.03 times and
+  one comes to another 1.17 times, 1.9 and 2.2 after two, 3.6 and 4.3 after four; nothing changes in 35% of
+  the steps, most of them to another phase or an attack. 73% of the cards that come were seen elsewhere
+  before; 13% are the seat's own from the Deck and 13% the other player's turned up. Readings 1 and 2 are
+  of the cards the seat had seen on the board it began from, one said to be gone counted right where it is;
+  what comes from nowhere is told beside them, without a mark.
+- **What is told of a play.** Its command and the seat's selections, by kind and by the names of the cards;
+  not the cards' numbers as they were then, nor that the seat was asked at a chain window, as either would
+  tell what came of the plays before or what the other player did.
+
 ## Readings, fixed before it is built
 
 1. **One play on.** Of the cards that change place or position, those foretold right, set against those
