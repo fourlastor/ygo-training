@@ -1,6 +1,6 @@
 # A specialist made a champion: does self-play keep what one pairing taught?
 
-**Status:** FUTURE (queued on 2026-12-26)
+**Status:** COMPLETED (read on 2026-12-27): the lead goes, and not because self-play takes it back
 
 **Proposed:** 2026-12-26, beside [what an exploiter carries](2026-12-26-what-exploiters-carry.md).
 
@@ -60,3 +60,32 @@ in both arms before it is believed. One run an arm: a reading at the edge of a m
 **Expected:** a lead of some 17 points at the start; a third of it at 1,000 updates, most of the loss in
 the first 200 and more of it the specialist's fall than the other's rise; against every list some 4 points
 ahead at the start and level at 1,000. One chance in four that it lasts.
+
+## What came of it
+
+Both arms trained steadily (a KL of 0.011 at most, an entropy of 0.20 to 0.25). The specialist's arm less
+the plain one, each at its first choice against the network neither has met:
+
+| Updates | In the pairing | Lists of Lightsworn | The 588 others |
+| --- | --- | --- | --- |
+| 0 | 65.4 − 48.5 = +17.0 ± 0.9 | +13.3 ± 1.2 | +4.6 ± 0.8 |
+| 100 | 64.4 − 54.5 = +9.9 ± 0.9 | +7.9 ± 1.2 | +2.5 ± 0.8 |
+| 200 | 64.0 − 56.0 = +8.0 ± 0.8 | +6.1 ± 1.2 | +1.7 ± 0.8 |
+| 500 | 62.9 − 58.3 = +4.6 ± 0.8 | +4.2 ± 1.2 | +2.0 ± 0.8 |
+| 1,000 | 63.9 − 61.2 = +2.7 ± 0.8 | +0.4 ± 1.2 | 0.0 ± 0.8 |
+
+1. **The lead is gone:** 0.16 of it is there at 1,000 updates. But the specialist hardly forgets, −1.5 ±
+0.8 points in its pairing over the whole run, while the plain champion gains 12.8 ± 0.9 there. Self-play
+does not cancel what the pairing taught: a champion of the same deck learns as much of that pairing by
+itself, among 613 others, within a thousand updates. The expectation had it the other way about, most of
+the loss the specialist's fall.
+2. **No better a start and no worse** against every list: +0.02 ± 0.74 at 1,000.
+3. **How far it reached:** nearly as far against the 25 tournament lists of Lightsworn as in the pairing, a
+quarter as far against the others. Each lead halves within some 200 updates, and against the others both
+arms rise together, by 6.7 and 11.3 points.
+
+By the marks, champions are not begun from specialists. The 240 updates spent on the pairing buy a lead
+that a champion's first thousand make up. What this does not say: whether a specialist taught by many
+pairings at once, whose leads would add up, is a better start; whether its large mistakes differ, as only
+games won were counted; and one run an arm, of one deck and an older network that was weak with it.
+Distilling specialists stays open.
