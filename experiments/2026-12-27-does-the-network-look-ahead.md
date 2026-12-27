@@ -60,3 +60,22 @@ without a limit; errors by drawing the decisions again.
   the positions of check 2 as its first measure.
 
 Expected before either is made: check 1 holds, three in five; check 2 fits, four in five.
+
+## Results
+
+**Check 1: looking ahead is what is missing, by the mark set.** 300 decisions of each sort, every play
+made; the lead of the better answer in points of winning, and its share of the lead without a limit:
+
+| Further commands allowed | Mistakes | Share | Right decisions | Share |
+| --- | --- | --- | --- | --- |
+| 0 | +2.8 ± 0.7 | 0.16 ± 0.04 | +6.8 ± 0.7 | 0.33 ± 0.04 |
+| 1 | +4.8 ± 0.8 | 0.27 ± 0.05 | +10.5 ± 0.8 | 0.51 ± 0.04 |
+| 2 | +8.0 ± 0.9 | 0.45 ± 0.05 | +13.9 ± 0.9 | 0.68 ± 0.04 |
+| 4 | +14.1 ± 0.9 | 0.80 ± 0.04 | +17.3 ± 0.9 | 0.85 ± 0.03 |
+| no limit | +17.7 ± 0.9 | 1 | +20.5 ± 1.1 | 1 |
+
+- S(1) of the mistakes is 0.24 ± 0.06 under that of the right decisions. The two sorts differ in what they
+  choose between: one of the two answers leaves the Main Phase in 103 of the mistakes and 168 of the right
+  decisions. Where neither does, the gap is 0.33 ± 0.08 (0.22 for 0.55, 197 and 132 decisions).
+- Of the lines whose better answer goes on with three commands or more, a mistake shows nothing of its
+  worth after one (0.01 of it), a right decision 0.29; with two or fewer, 0.67 and 0.78.

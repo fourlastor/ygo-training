@@ -576,6 +576,19 @@ away. Begun where a champion has already had its 8,000 updates, the practice has
 hours and 0.3 ± 0.2 points weaker, which is hardly told apart from none. By the rule above it is kept only
 if X-Sabers show more of it than Blackwings did.
 
+**The practice with X-Sabers (read on 27 December): less than with Blackwings, and it is not taken.** After
+its 4,000 updates the champion leaves 0.622 large mistakes a game over the 613 games of seed 2012 for the
+plain X-Sabers champion's 0.693: 0.072 ± 0.046 fewer, *perhaps* by its own mark. At the same standings half
+of that is left (0.037 ± 0.047). The Main Phase has 0.042 ± 0.034 of it, the chain windows 0.016 ± 0.024,
+and the search gains it as much as the plain one (15.7 points and 14.8). It is 0.7 ± 0.3 points stronger at
+4,000 updates and level at 1,000 and 2,000.
+
+The two themes together have 0.09 fewer, under the 0.10 at which it would be taken, and X-Sabers show less
+of it than Blackwings, which by the rule above ends it. Another search on seed 7012, as *perhaps* asks for,
+would have to find 0.13 fewer there to change that, and is not made. What the practice does is real and
+small: for two and a half times the hours of an update it takes off about what those hours of plain
+training would.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained

@@ -1806,7 +1806,7 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       rate, or begun small, more of what is learned of a card would lie in its row. Gen 1 gained
       +0.6 on new cards by it and lost 0.8 on the old. Tried from nothing beside.
 
-40. **The riskiest decisions practised.** Built on 2026-12-25, its first champion read on
+40. **The riskiest decisions practised: no.** Built on 2026-12-25, its first champion read on
     2026-12-26 ([its record](../experiments/2026-12-25-what-changes-the-play.md)).
     - At the decisions a small reader scores likeliest to be a large mistake, the likeliest
       answers are each played on in the duel's own deal to the next turn, both seats at their
@@ -1822,8 +1822,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       answers a look compared are moved.
     - One look believed teaches three times what it does with every good look confirmed in other
       deals, for the same plays.
-    - Next: in pairs, read at the next turn's first decision, whole at 60 points, chain windows
-      practised beside the Main Phase.
+    - **Not taken (2026-12-27).** In pairs, whole at 60 points, chain windows practised too, it
+      leaves 0.100 ± 0.027 large mistakes fewer a game with Blackwings and 0.072 ± 0.046
+      with X-Sabers; plain training for as many hours leaves 0.06 fewer with Blackwings. As
+      a finish of 1,000 updates after 8,000 plain ones it takes away nothing.
 
 41. **Specialists of pairings, distilled into a deck's champion: no.** Read on 2026-12-27, two
     ways. A specialist of one pairing is no better a start for a champion: its lead of 17.0
