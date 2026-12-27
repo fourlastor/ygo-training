@@ -501,6 +501,22 @@ become 0.621 after 4,000 plain updates (−0.049 ± 0.042), 0.582 after 8,000 (�
 this practice (−0.185 ± 0.044): 0.136 ± 0.043 under the plain champion and 0.096 ± 0.044 under `longer`.
 About half of what plain training seems to mend is its duels being further won; of the practice's, a fifth.
 
+**Its second search: fewer again, by less** (27 December, the deals of seed 7012). 0.484 large mistakes a
+game for the plain champion's 0.557, −0.073 ± 0.038; over all 1,226 games 0.459 for 0.559:
+
+| Large mistakes a game, less, over both | All | Main Phase | Chain windows |
+| --- | --- | --- | --- |
+| the plain champion's, at 4,000 | −0.100 ± 0.027 | −0.066 ± 0.020 | −0.033 ± 0.018 |
+| those of `drills` | −0.060 ± 0.027 | −0.025 ± 0.018 | −0.029 ± 0.018 |
+| those of `longer`, at 8,000 | −0.037 ± 0.026 | −0.034 ± 0.019 | −0.009 ± 0.018 |
+
+*It pays*, on the very edge of the mark; at the plain champion's standings it is −0.081 ± 0.027. So the
+practice does mend play, some 18% of the large mistakes, where a doubling of the training mends 11%. But
+for the same hours it is little ahead of that doubling: 0.037 ± 0.026 fewer large mistakes, not told apart,
+and 0.3 ± 0.2 points weaker over the theme's lists (53.6 for 53.9%). As it stands it buys other play and
+hardly more of it. What it has to show with X-Sabers is therefore read beside twice the training there too,
+and its cost, two and a half times an update's, is the first thing to bring down.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
