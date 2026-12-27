@@ -32,7 +32,7 @@ built on it.
   the other player has nothing Set, so that little is hidden. From each, 256 plays of the turn in the
   game's own world, the seat's answers drawn from its odds at temperatures of 1, 2 and 4; a play that wins
   the duel in that turn is a line the engine itself vouches for. The shortest found is kept, its length the
-  plays it takes besides its attacks (a trial of 24 positions, 12 of them winnable, showed five attacks by
+  plays it takes besides its attacks (a trial of 24 positions, 9 of them winnable, showed five attacks by
   monsters already there counted as a line of five). The network at its first choices then plays on from
   every step of that line. From the position itself it plays on to the duel's end: training gives nothing
   for winning a turn sooner, so a win passed over costs only where the duel is then lost, and that share is
