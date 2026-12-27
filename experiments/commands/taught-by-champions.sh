@@ -38,6 +38,7 @@ CHAMPION=${CHAMPION:-nothing-2016}
 CHAMPION_LAST=${CHAMPION_LAST:-16000}
 RUNS=${RUNS:-runs/gen-3/taught-by-champions}
 OUT=${OUT:-analysis/gen-3/taught-by-champions}
+LOGS=${LOGS:-$OUT/logs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 TAKEN=${TAKEN:-runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016}
 TAKEN_LAST=${TAKEN_LAST:-16000}
