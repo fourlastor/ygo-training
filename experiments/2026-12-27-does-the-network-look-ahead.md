@@ -79,3 +79,27 @@ made; the lead of the better answer in points of winning, and its share of the l
   decisions. Where neither does, the gap is 0.33 ± 0.08 (0.22 for 0.55, 197 and 132 decisions).
 - Of the lines whose better answer goes on with three commands or more, a mistake shows nothing of its
   worth after one (0.01 of it), a right decision 0.29; with two or fewer, 0.67 and 0.78.
+
+**Check 2: it fits.** Of 1,500 positions 441 have a line that wins that turn; the network does not make 88
+of them. Every line, played again by its own answers, wins again. A win found in the game's own world may
+hang on a draw nobody could foresee, so, added after the count was read, each line was also played in 16
+worlds dealt afresh from what the seat saw, its answers told by what they name; 353 win in nine worlds of
+ten or more. By the plays a line takes besides its attacks:
+
+| Plays | All lines | Not won that turn | Lines that hold | Not won that turn | And the duel lost |
+| --- | --- | --- | --- | --- | --- |
+| none | 181 | 1.7 ± 0.9% | 163 | 1.8 ± 1.1% | 0% |
+| 1 | 96 | 4.2 ± 2.0% | 81 | 3.7 ± 2.1% | 0% |
+| 2 | 57 | 31.6 ± 6.2% | 46 | 32.6 ± 6.9% | 2.2% |
+| 3 | 36 | 38.9 ± 8.1% | 21 | 33.3 ± 10.3% | 0% |
+| 4 | 20 | 50.0 ± 11.2% | 17 | 47.1 ± 12.1% | 11.8% |
+| 5 or more | 51 | 76.5 ± 5.9% | 25 | 68.0 ± 9.3% | 16.0% |
+
+- Three or more less none or one: 56.4 ± 4.8 points over all lines, 48.3 ± 6.4 over those that hold, for a
+  mark of 20.
+- On the 53 lines that hold and it misses, put on the line itself and left to go on alone, it finishes from
+  no play left in 88%, from one in 69%, two in 43%, three in 31%, four in 20% and five or more in 12%. It
+  is the same line and the same network: what changes is how far off the win is.
+- A win passed over seldom costs the duel: 87% of those 53 are won later all the same, and training gives
+  nothing for the sooner win, so it has had little reason to learn them. That weakens this check as a sign
+  of what the network cannot do, not as a measure of what a network that looks ahead should do better.
