@@ -172,3 +172,23 @@ is not on offer: the Heralds' gained 16.6 points in 1,000 updates from the same 
 
 The trainer does not change: a theme is a file of pairings (`tools/deck_clusters.py cluster-weights
 KINDS LIST --arm roots`), 57,009 of them for X-Sabers.
+
+## Added on 2026-12-27: it gains as much against decks it seldom meets
+
+The points the two champions gained over `taken`, by how many lists the other seat's kind has, the errors
+over the kinds. In a champion's 2.08 million duels a kind of one list is met some 13,600 times and the two
+largest some 122,000 times each.
+
+| Lists of the kind | Kinds | Blackwings at 4,000 | at 8,000 | X-Sabers at 4,000 |
+|---|---|---|---|---|
+| 1 | 16 | +8.4 ± 1.5 | +8.2 ± 1.5 | +8.2 ± 1.9 |
+| 2 to 4 | 18 | +5.4 ± 0.9 | +8.3 ± 0.7 | +5.8 ± 0.9 |
+| 5 to 10 | 11 | +6.1 ± 1.0 | +7.0 ± 1.0 | +3.4 ± 1.1 |
+| 11 to 25 | 7 | +5.8 ± 0.6 | +6.2 ± 0.8 | +6.0 ± 1.0 |
+| 26 to 45 | 6 | +4.8 ± 0.8 | +6.8 ± 0.9 | +3.4 ± 0.5 |
+| 46 or more | 2 | +5.6 ± 0.3 | +7.4 ± 0.3 | +4.4 ± 1.2 |
+
+Nine times the duels with a kind bring no more points against it. So what a champion learns is above all to
+play its own deck, against whomever, and the opponents' shares matter little within this range. A
+[specialist of one pairing](2026-12-26-what-exploiters-carry.md) learns the other thing, a way to play two
+lists against each other, which hardly leaves them.
