@@ -62,3 +62,11 @@ how many of its own and of the others' it can hold before the gain is gone. Wher
 repetition between two learners is not what mended the exploiters, and the second is read with that in mind
 but made all the same, as it is the one that meets the field. One seed each: a reading at a mark's edge
 asks for another.
+
+## Results so far (2026-12-27)
+
+**1. The mirror alone.** 400 games of the Blackwing mirror each. The network of thirteen decks makes 0.80
+large mistakes a game, the one of the mirror alone after 1,920 updates 0.42, and 0.49 at the other's
+standings: 0.31 ± 0.07 fewer. *Repetition mends them*, by three times the mark and twice what was expected.
+The mirror's network after 120 and 720 updates is still to be read, and tells whether the gain comes as
+early as its strength did.
