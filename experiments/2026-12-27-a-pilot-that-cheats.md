@@ -1,6 +1,6 @@
 # Can gen 3's network be baited? A pilot that cheats, for training only
 
-**Status:** FUTURE (design and readings fixed on 2026-12-27, before the cheat is built)
+**Status:** COMPLETED (2026-12-27: not by these pilots, and not by the order of the attacks: the network tells a decoy)
 
 **Proposed:** 2026-12-27, with the champions on hold. The aim behind it is a network that plays differently
 from this lineage, which need not be a stronger one.
@@ -118,3 +118,56 @@ before this was run.
 
 Expected: the answer is spent on the decoy 0.6 times as often, as the tuning's counts have it (48% and 85%,
 on positions that differ in more than the attacker), and the bait pays 2 points, *perhaps*.
+
+## Results (2026-12-27)
+
+**The pilots.** 48,000 duels on deals of their own (seeds from 930,000), 4,000 an arm and a way of
+answering, errors over deals.
+
+| Arm | First choice | Drawing |
+| --- | --- | --- |
+| Fair | 26.7 ± 0.6% | 30.3 ± 0.7% |
+| Sight | 28.6 ± 0.7% | 32.7 ± 0.7% |
+| Sight and baits | 26.3 ± 0.7% | 30.2 ± 0.7% |
+| Blind baits | 14.9 ± 0.5% | 18.1 ± 0.6% |
+| Swap | 29.0 ± 0.7% | 33.6 ± 0.7% |
+| All | 29.9 ± 0.7% | 34.5 ± 0.7% |
+
+- *What the cheat is worth:* sight +1.9 ± 0.6 points, swap +2.3 ± 0.5 (89 draws in a hundred duels), all
+  +3.2 ± 0.7; where the network draws +2.4, +3.2 and +4.2. Expected were 20.
+- *Can it be baited?* **No**, by these pilots: the baits on top of sight -2.3 ± 0.5 (-2.5 ± 0.8 where it
+  draws). What is held back costs them more than the bait brings. Blind baits -11.8 ± 0.7.
+- *Is being predictable part of it?* No: +0.2 ± 0.9.
+- With every cheat the pilots win under a third of the duels. They are held back by their play and not by
+  what they know, and such a pilot is no punishing opponent to train against.
+
+**The same position, both ways.** 589 positions of 6,000 games, 37,696 plays, errors over positions.
+
+| Attacks first | The answer is spent on it | The attacker wins |
+| --- | --- | --- |
+| The weak one | 40.3 ± 1.7% | 57.3 ± 1.6% |
+| The strong one | 83.4 ± 1.3% | 58.1 ± 1.6% |
+
+- *Is the answer spent on the decoy?* **It tells them apart**: 0.48 ± 0.02 times as often as on the strong
+  one, under the mark of 0.5. The smaller the decoy the less: 25% under 800 ATK, 49% from 800 to 1,200, 51%
+  from 1,200 to 1,500. The pilots' duels have 0.56 and 0.53 on positions that differ in more than the
+  attacker.
+- *Does the bait pay?* **No**: -0.8 ± 0.6 points; -1.9 ± 0.9 with three attackers or more. Where the trap
+  is spent on the decoy the attacker does win 4.8 ± 1.4 points more often than where it is not, from the
+  same position, but it is not spent often enough, and an attack by the weak one gives something up.
+- The network leads with a weak one itself 41% of the time.
+
+## Conclusion
+
+The premise was wrong in one part. The lineage does not fire its trap at the first attack whatever it is:
+it holds it from a small attacker more often than not, though nobody taught it by baiting. A pilot whose
+baits are the order of its attacks would teach it little, and nothing is trained with this one.
+
+What this does not say: the bait tested both ways is the order of the attacks alone, with the strong
+monster already on the field, where Mirror Force takes it too. Keeping the good monsters in the hand or in
+Defense until the trap is gone, and the back row against Heavy Storm, were laid by the pilots only, whose
+play is too weak to profit. Nor does it say that the network wastes no traps: it spends them on a weak
+attacker two times in five.
+
+Kept from it: the count of baits taken for any checkpoint (`Over::baited`), the two-ways test, and the
+cheat itself, for training and measures only, should a stronger base for it be found.
