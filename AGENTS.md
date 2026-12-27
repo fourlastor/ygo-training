@@ -126,6 +126,14 @@ Current representation invariants:
   duel starts, as a game runs a setup of its own (decided on 2026-12-06).
   The pool's decks have none, and their duels are the bench's
   (`tests/test_environment.py`); a duel's record keeps its rules.
+- A pilot may cheat for our training and our measures only, by the decision of
+  2026-12-27 (`crates/ygo-env/src/cheat.rs`; a setup's `cheat`): it may see the
+  other player's hidden cards and be dealt what it needs, to bait and punish a
+  network. It never plays where other people do: no pilot or model that is
+  released or deployed, in a room of EDOPro, in a game or on a site, cheats or
+  is given what a cheat sees. The cheat stays in this repository, out of
+  ygo-policies and its bench, whose pilots are fair. It changes nothing of what
+  a network is shown: the network it plays against sees what it always does.
 - An attack and its target are two decisions of one transaction. A
   transaction is a command and the selections it leads to, until the other
   seat has something to answer, and the optimizer treats it as one action.

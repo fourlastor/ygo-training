@@ -34,6 +34,7 @@ use ygo_policies_ocgcore::{message, Message, SqliteCards};
 use ygo_policies_search::worlds::HiddenWorlds;
 use ygo_policies_themes::THEMES;
 
+use crate::cheat::{Baited, Cheat, CheatSetup};
 use crate::features::{self, Features};
 
 use crate::follow::{counted, Follower, Label};
@@ -166,6 +167,12 @@ pub struct SeatSetup {
     /// seat nothing.
     #[serde(default)]
     pub count_kept: bool,
+    /// For a pilot's seat: it cheats, as [`crate::cheat`] has it, and what
+    /// its duel held of baits is counted ([`Over::baited`]).  With nothing of
+    /// it asked the pilot plays as it always does and is only counted.  For
+    /// training and its measures: such a seat never plays a real duel.
+    #[serde(default)]
+    pub cheat: Option<CheatSetup>,
 }
 
 /// What is kept from a network: the zone a card goes to, a decision with a
@@ -302,6 +309,9 @@ pub struct Over {
     /// What each seat's kept view named beyond its own view, where its setup
     /// asked ([`SeatSetup::count_kept`]).
     pub kept: [Option<KeptCount>; 2],
+    /// The baits of each pilot's seat that cheats, or is counted beside one
+    /// that does ([`SeatSetup::cheat`]).
+    pub baited: [Option<Baited>; 2],
 }
 
 /// The first turn of each span of turns a [`KeptCount`] is told by: the
@@ -666,6 +676,12 @@ impl Environment {
             if (seat.kept || seat.full) && !matches!(seat.control, Control::Caller | Control::Record) {
                 return Err(format!("seat {player} keeps what it saw, and only a caller's seat does, or a recorded one"));
             }
+            if seat.cheat.is_some_and(|cheat| cheat.swap > 0.0) && setup.keep_record {
+                return Err(format!("seat {player} is dealt what it needs, and such a duel's record does not play again"));
+            }
+            if seat.cheat.is_some() && seat.control != Control::Pilot {
+                return Err(format!("seat {player} cheats, and only a pilot's seat does"));
+            }
             let id = seat.policy.as_deref().unwrap_or(self.pilot(&setup.decks[player]));
             let beside = !seat.alone && !seat.full && seat.control != Control::Outside;
             let pilot = if seat.control == Control::Pilot || beside {
@@ -683,7 +699,8 @@ impl Environment {
             };
             let mut table = table(self.db.clone(), player as u8);
             table.feed(&start, &mut [])?;
-            let sight = if (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover) {
+            let sees = (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover);
+            let sight = if sees || seat.cheat.is_some() {
                 let mut sight = Sight::new(self.db.clone(), player as u8);
                 sight.feed(&start)?;
                 Some(sight)
@@ -709,6 +726,7 @@ impl Environment {
                 chain_withhold: seat.chain_withhold,
                 levers: Levers::default(),
                 count_kept: seat.count_kept.then(KeptCount::default),
+                cheat: seat.cheat.map(|cheat| Cheat::new(cheat, self.db.clone(), setup.seed)),
             });
         }
         let seats: [Seat; 2] = seats.try_into().map_err(|_| "a duel has two seats".to_owned())?;
@@ -771,6 +789,8 @@ struct Seat {
     levers: Levers,
     /// What its kept view named beyond its own, where its setup asks.
     count_kept: Option<KeptCount>,
+    /// What a pilot's seat that cheats does beyond its pilot.
+    cheat: Option<Cheat>,
 }
 
 /// The field as it was last refreshed, a location at a time: the bytes of its
@@ -844,6 +864,7 @@ impl Seat {
             chain_withhold: self.chain_withhold,
             levers: self.levers,
             count_kept: self.count_kept.clone(),
+            cheat: self.cheat.clone(),
         })
     }
 }
@@ -990,12 +1011,34 @@ impl Episode<'_> {
         }
         let seat = &mut self.seats[pending.player];
         let decision = pending.asked.decision();
+        let decision_ends = decision.choices[choice].kind == ChoiceKind::EndTurn;
         seat.trail.remember(&decision.choices[choice], seat.options.history);
         seat.trail.note(decision, choice);
         seat.table.answered(&pending.asked, choice);
         pending.step += 1;
+        let (player, ends) = (pending.player, decision_ends);
         if let Some(response) = pending.asked.answer(choice) {
+            if ends {
+                self.stack(1 - player)?;
+            }
             self.respond(response);
+        }
+        Ok(())
+    }
+
+    /// Where `player`'s seat cheats, its next draw made the card it needs, as
+    /// the other seat ends its turn.  The engine exchanges two cards of the
+    /// Deck without a message: neither seat is told.
+    fn stack(&mut self, player: usize) -> Result<()> {
+        let seat = &mut self.seats[player];
+        let (Some(cheat), Some(sight)) = (&mut seat.cheat, &seat.sight) else { return Ok(()) };
+        let Some(needs) = cheat.needs(&sight.observation(player as u8, &Default::default())) else { return Ok(()) };
+        let deck = u32::from(location::DECK);
+        let count = self.duel.count(player as u8, deck)?;
+        let next = next_cards(&self.duel, player as u8, count as usize)?;
+        let Some(found) = needs.iter().find_map(|code| next.iter().position(|card| card == code)) else { return Ok(()) };
+        if found > 0 && self.duel.swap(player as u8, (deck, count - 1), (deck, count - 1 - found as u32))? {
+            cheat.dealt();
         }
         Ok(())
     }
@@ -1249,6 +1292,7 @@ impl Episode<'_> {
                 failure: None,
                 levers: [self.seats[0].levers, self.seats[1].levers],
                 kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
+                baited: [0, 1].map(|player: usize| self.seats[player].cheat.as_ref().map(Cheat::counts)),
             });
             return Ok(());
         }
@@ -1284,7 +1328,13 @@ impl Episode<'_> {
             }
             Control::Pilot => loop {
                 let pilot = seat.pilot.as_mut().expect("a pilot's seat has its pilot");
-                let choice = ask(pilot.as_mut(), &pending.asked);
+                let choice = match (&mut seat.cheat, &seat.sight) {
+                    (Some(cheat), Some(sight)) => {
+                        let whole = sight.observation(pending.player as u8, &Default::default());
+                        cheat.ask(pilot.as_mut(), &pending.asked.observation, pending.asked.decision(), &whole)
+                    }
+                    _ => ask(pilot.as_mut(), &pending.asked),
+                };
                 report(seat, pending, self.decisions, choice, Some(choice), &mut self.samples, &mut self.levered);
                 if let Some(response) = pending.asked.answer(choice) {
                     break response;
@@ -1473,6 +1523,7 @@ impl Episode<'_> {
             failure: Some(failure),
             levers: [self.seats[0].levers, self.seats[1].levers],
             kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
+            baited: [0, 1].map(|player: usize| self.seats[player].cheat.as_ref().map(Cheat::counts)),
         });
     }
 
@@ -1902,7 +1953,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],
@@ -1957,7 +2008,7 @@ mod tests {
 
     /// A duel of `decks` between two callers, dealt from `seed`.
     fn callers(seed: u64, decks: [&str; 2], whole: bool) -> super::Setup {
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None };
         super::Setup {
             seed,
             decks: decks.map(str::to_owned),

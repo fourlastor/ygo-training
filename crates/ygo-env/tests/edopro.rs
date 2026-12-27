@@ -96,7 +96,7 @@ fn episode(
     caller: usize,
     view: SeatView,
 ) -> (Vec<Shown>, serde_json::Value, Option<u8>) {
-    let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false };
+    let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None };
     let mut seats = [seat(Control::Pilot), seat(Control::Pilot)];
     seats[caller] = SeatSetup { kept: view == SeatView::Kept, full: view == SeatView::Full, ..seat(Control::Caller) };
     let setup = Setup {

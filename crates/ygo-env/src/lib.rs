@@ -15,6 +15,8 @@
 //! * [`trail`]: what a seat keeps of its own play;
 //! * [`follow`]: what becomes of the cards a seat sees at a decision, the
 //!   labels of a head that learns how cards work;
+//! * `cheat`: a pilot that sees the hidden cards and lays baits, for training
+//!   and its measures only;
 //! * [`pool`]: many duels taken forward together, their decisions in batches;
 //! * [`edopro`]: the caller's seat in a room of EDOPro, against a person;
 //! * a C interface over JSON, which the Python trainer loads.
@@ -24,6 +26,7 @@
 //! `native/ygo-model-input`, a repository of its own, and the modules of
 //! those names here pass them on.
 
+mod cheat;
 pub mod edopro;
 pub mod episode;
 pub mod features;

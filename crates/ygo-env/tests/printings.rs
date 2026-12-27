@@ -142,6 +142,7 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             kept: false,
             full: false,
             count_kept: false,
+            cheat: None,
         };
         let setup = Setup {
             seed: 11_000 + game as u64,
