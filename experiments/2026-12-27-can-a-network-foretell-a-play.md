@@ -90,4 +90,4 @@ from world to world is what the cards the seat cannot see decide.
 So most of what a play leads to, within the turn, hangs on what the seat does see: there is something to
 foretell. The best F1 is that of the likeliest place of each card over the other fifteen worlds. The third
 reading's share is the share of the spread foretold over these. The plays read further on are those whose
-later commands were still on offer in the new world, 98 of 100 at each.
+later commands were still on offer in the new world: 99, 95, 92 and 86 of 100 after one to four.
