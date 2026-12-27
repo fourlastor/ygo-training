@@ -245,8 +245,11 @@ smaller effect needs runs of more seeds.
      at 960 updates, +7.35 ± 0.28 ([2026-12-01](../experiments/2026-12-01-longer-champion-exploiters.md)).
      Longer training does not close the holes.
    - Agreed on 2026-12-01 as a change for gen 3, not gen 2.
-   - Never yet among a champion's opponents. One round of them is designed
-     ([2026-12-26](../experiments/2026-12-26-exploiters-in-training.md)).
+   - Among a champion's opponents, read on 2026-12-27: they close no holes
+     ([2026-12-26](../experiments/2026-12-26-exploiters-in-training.md)). Six in a fifth of the
+     duels for 4,000 updates leave fresh exploiters 19.7 points for the plain champion's 21.0
+     (−1.3 ± 1.3), and those very six 10.5 for 11.3. An exploiter's gain is its own better play
+     of its list, and no hole of its victim.
    - Exploiters by pairing grow as the square of the decks. Which exploiters, and how
      many, is the design's question.
    - Whether an exploiter finds the holes the network's own search finds, read on 2026-12-21
