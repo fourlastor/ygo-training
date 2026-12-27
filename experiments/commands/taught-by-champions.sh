@@ -47,8 +47,9 @@ SEED=${SEED:-2016}
 OF=${OF:-4}
 LAST=${LAST:-512}
 POINTS=${POINTS:-32 128 512}
-# The runs' checkpoints kept: every 32 updates of the learner.
-STEP=${STEP:-$((32 / OF))}
+# The runs' checkpoints kept: every 16 updates of the learner, so that its past selves, every 2,000
+# from the network it goes on from, would be among them (a ring refuses to begin otherwise).
+STEP=${STEP:-$((16 / OF))}
 SEARCHED=${SEARCHED:-$LAST}
 DEVICE=${DEVICE:-cuda}
 THREADS=${THREADS:-20}
