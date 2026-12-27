@@ -73,3 +73,21 @@ at four plays, a little above one pass; two chances in five that all three hold.
 What a success would not say: that it plays better. Right decisions, too, rest on plays that pay late,
 known by heart, and repetition alone mends many of the mistakes [where one pair of lists comes back often
 enough](2026-12-27-does-repetition-mend-mistakes.md). Looking ahead is meant for the pairs that do not.
+
+## What can be known at all (2026-12-27, before the network is read)
+
+1,000 plays of the games held out, each made again in 16 fresh worlds, the frozen network answering for the
+other player and at the chain windows, the seat's commands and selections those of the record. What differs
+from world to world is what the cards the seat cannot see decide.
+
+| Commands on | Plays | The value moves by | Share of that a seat could know | Changed cards, best F1 |
+| --- | --- | --- | --- | --- |
+| 1 | 988 | 6.0 points | 0.74 ± 0.03 | 0.91 |
+| 2 | 751 | 8.3 | 0.75 ± 0.03 | 0.92 |
+| 3 | 536 | 9.2 | 0.76 ± 0.03 | 0.93 |
+| 4 | 353 | 9.6 | 0.71 ± 0.04 | 0.94 |
+
+So most of what a play leads to, within the turn, hangs on what the seat does see: there is something to
+foretell. The best F1 is that of the likeliest place of each card over the other fifteen worlds. The third
+reading's share is the share of the spread foretold over these. The plays read further on are those whose
+later commands were still on offer in the new world, 98 of 100 at each.
