@@ -1,6 +1,6 @@
 # Specialists of two themes: what do 240 updates on one pairing gain beside a champion of them all?
 
-**Status:** FUTURE (queued on 2026-12-26)
+**Status:** COMPLETED (read on 2026-12-27: it does not pay)
 
 **Proposed:** 2026-12-26, after the second reading of
 [what an exploiter carries](2026-12-26-what-exploiters-carry.md).
@@ -71,3 +71,46 @@ at the edge of a mark asks for a second.
 **Expected:** some 2 points at 60 updates, 5 at 240 and 7 at 480; one chance in three that it pays. About
 as many large mistakes as the champion at 4,000, and one chance in five that they are fewer than at 8,000.
 Some 3 points lost elsewhere.
+
+## What came of it
+
+Points gained in the pairing, the errors over the six pairings:
+
+| | X-Sabers | Plants | Samurai | Debris | Gladiators | Infernity | Mean | Large mistakes a game |
+|---|---|---|---|---|---|---|---|---|
+| Specialists at 60 | +0.2 | +1.8 | +3.0 | +0.2 | +2.8 | +0.4 | +1.4 ± 0.5 | |
+| Specialists at 240 | +5.7 | +3.4 | +3.9 | +4.7 | +5.4 | +2.4 | +4.2 ± 0.5 | 0.524 |
+| Specialists at 480 | +5.5 | +4.2 | +8.2 | +5.0 | +7.9 | +6.2 | +6.2 ± 0.7 | 0.527 |
+| The champion at 4,000 | +5.8 | +5.3 | +5.4 | +4.3 | +5.4 | +1.7 | +4.6 | 0.544 |
+| The champion at 8,000 | +7.6 | +7.1 | +6.6 | +6.7 | +7.0 | +3.2 | +6.4 | 0.470 |
+
+1. **It does not pay.** 4.2 ± 0.5 points at 240 updates, under the mark of 6.4 and 2.1 ± 0.4 behind the
+   champion at 8,000. Twenty-six kinds at 240 updates each would take some 6,200 updates to gain what the
+   one champion gains in 4,000, before a student loses its share. At 60 updates they gain 1.4 ± 0.5, where
+   the champion had some 2.7 for the same bill; at 480 they gain 6.2 ± 0.7, the champion's 8,000, for one
+   and a half times its updates.
+
+2. **They learn the kinds and not the lists:** +3.4 points at 240 updates with the eight Blackwing lists
+   they never met, +4.5 with those they did; +6.3 and +6.1 at 480.
+
+3. **They do not err less.** 0.524 large mistakes a game at 240 updates, 0.054 ± 0.055 more than the
+   champion at 8,000 on the same 296 deals, and 0.527 at 480. At even standings, the start's, they make
+   0.05 ± 0.07 fewer than the start at 240 and 0.01 ± 0.07 fewer at 480; the practice in pairs with chain
+   windows makes 0.23 ± 0.06 fewer there on the same deals.
+
+4. **What they lose elsewhere:** 0.8 ± 0.2, 1.2 ± 0.5 and 2.1 ± 0.7 points at 60, 240 and 480 updates, less
+   than December's 5.7.
+
+December's exploiters gained 15 points in the same 240 updates with one list on each side, and made fewer
+large mistakes at even standings too. With whole kinds on both sides, some 1,200 to 4,100 pairs of lists,
+both are gone but for what a champion gains as well. So what made them fast was meeting the same two lists
+again and again, not a single opposing style: a pairing of kinds is nearly as wide to learn as the field
+is. The gain of a narrow pairing is real play, but it is bought list by list, and does not come cheaper by
+the kind.
+
+## Conclusion
+
+Specialists of whole pairings are not a way to a deck's champion: one champion against every list learns
+the same for less. No further kinds are trained this way and no distilling of them is designed. Open, and
+not queued: a chosen pairing or two for a champion's worst opponents. One seed a pairing; the reading is
+four errors from its mark.

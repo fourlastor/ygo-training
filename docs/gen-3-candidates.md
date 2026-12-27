@@ -1820,6 +1820,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Next: in pairs, read at the next turn's first decision, whole at 60 points, chain windows
       practised beside the Main Phase.
 
+41. **Specialists of pairings, distilled into a deck's champion: no.** Read on 2026-12-27, two
+    ways. A specialist of one pairing is no better a start for a champion: its lead of 17.0
+    points is 2.7 ± 0.8 after 1,000 updates of self-play, as the plain champion learns the
+    pairing by itself ([2026-12-26](../experiments/2026-12-26-a-specialist-made-a-champion.md)).
+    And six specialists of the Blackwings against whole kinds gain 4.2 ± 0.5 points in 240
+    updates each, where one champion against every list gains 4.6 in 4,000 updates and 6.4 in
+    8,000, and err no less than it
+    ([2026-12-26](../experiments/2026-12-26-specialists-of-two-themes.md)). The fast gain of an
+    exploiter comes of meeting the same two lists again and again. A chosen pairing or two for a
+    champion's worst opponents stays open.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
