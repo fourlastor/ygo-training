@@ -68,5 +68,15 @@ asks for another.
 **1. The mirror alone.** 400 games of the Blackwing mirror each. The network of thirteen decks makes 0.80
 large mistakes a game, the one of the mirror alone after 1,920 updates 0.42, and 0.49 at the other's
 standings: 0.31 ± 0.07 fewer. *Repetition mends them*, by three times the mark and twice what was expected.
-The mirror's network after 120 and 720 updates is still to be read, and tells whether the gain comes as
-early as its strength did.
+Its strength came first and its mistakes went later:
+
+| Mirror duels so far | Wins against the thirteen decks' | Large mistakes a game | At even standings, less the thirteen decks' |
+| --- | --- | --- | --- |
+| 34,000 (120 updates) | 57.1% | 0.81 | -0.02 ± 0.06 |
+| 200,000 (720) | 70.1% | 0.48 | -0.26 ± 0.07 |
+| 540,000 (1,920) | 70.9% | 0.42 | -0.31 ± 0.07 |
+
+After 34,000 duels it had won most of what it would and erred as before; the mistakes went somewhere
+between there and 200,000, while the points rose by 13 more. Written before the second part is read: its
+champion meets each pair some 80,000 times, between the two, so that a *no* at 4,000 updates may be one of
+length, and 8,000 updates would make it 160,000.
