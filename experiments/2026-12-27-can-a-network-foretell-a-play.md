@@ -67,6 +67,14 @@ the network lacks. Where all three hold, a network that chooses by its own foret
 theme, in a record of its own, and read by its large mistakes at even standings and by the wins of the
 look-ahead record that lie three plays away or more, of which today's misses half.
 
+For that network (written before this one is read): its unit is the transaction. The value is taught at a
+transaction's first decision alone, so a board foretold is judged only where one ends and the next begins;
+what is compared is a command with its selections, a command being worth its best ones. The steps read here
+keep to that, each from a command to the next, both the first decision of a transaction, with any window
+answered between them inside the step. They count attacks and changes of phase, which the look-ahead
+record's plays do not: wins it misses need two to five plays besides attacks, so that network must look
+further than four of these steps.
+
 Expected: 0.85 on the first, as most plays do what their card says; 0.55 on the second; on the third 0.25
 at four plays, a little above one pass; two chances in five that all three hold.
 
