@@ -1,6 +1,8 @@
 # Can a network foretell what a play leads to, one to four plays on?
 
-**Status:** FUTURE (design and readings fixed on 2026-12-27, before anything is built)
+**Status:** COMPLETED (design and readings fixed on 2026-12-27, before anything was built; read the same
+day: it foretells the board well, one play on and four, and no better step by step than in one pass, so
+foretelling the board is not what the network lacks)
 
 **Proposed:** 2026-12-27, after [the network was found to miss what pays
 late](2026-12-27-does-the-network-look-ahead.md).
@@ -99,3 +101,39 @@ So most of what a play leads to, within the turn, hangs on what the seat does se
 foretell. The best F1 is that of the likeliest place of each card over the other fifteen worlds. The third
 reading's share is the share of the spread foretold over these. The plays read further on are those whose
 later commands were still on offer in the new world: 99, 95, 92 and 86 of 100 after one to four.
+
+## What was read (2026-12-27)
+
+20,751 plays of 865 games held out; 1,460 of the games' errors by drawing games again are given after each
+figure.
+
+| | 1 on | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Changed cards, F1: from its own foretelling | 0.866 | 0.856 | 0.850 | 0.845 |
+| the same, in one pass | 0.868 | 0.855 | 0.849 | 0.844 |
+| the same, not told the plays | 0.569 | 0.574 | 0.588 | 0.601 |
+| Change in value, of what can be known: from its own foretelling | 0.28 ± 0.02 | 0.34 ± 0.02 | 0.38 ± 0.03 | 0.41 ± 0.04 |
+| the same, in one pass | 0.29 ± 0.02 | 0.37 ± 0.02 | 0.40 ± 0.02 | 0.45 ± 0.03 |
+| the same, not told the plays | 0.09 ± 0.01 | 0.11 ± 0.02 | 0.13 ± 0.02 | 0.16 ± 0.03 |
+
+1. **One play on: it can** (0.866 ± 0.003 against the mark of 0.80).
+
+2. **Four plays on: it holds** (0.845 ± 0.004 against 0.60). What it foretells wrong does not pile up: a
+step from its own foretelling costs less than a hundredth.
+
+3. **It does not look ahead.** At four plays it foretells 0.41 of what can be known of the change in value,
+over the 0.30 asked, but one pass told all the plays at once foretells as much or more (from its own
+foretelling less one pass: −0.02 ± 0.01, −0.02 ± 0.01, −0.02 ± 0.02 and −0.04 ± 0.02). The board imagined
+on the way adds nothing to the plays and the board they began from.
+
+4. **Kinds left out.** 0.800 one play on, 0.92 of what it has on the others (one pass 0.816). Most of what
+cards do carries over to decks it never learned from.
+
+By the rule fixed above, foretelling the board is not what the network lacks, and the network that chooses
+by its own foretelling is not trained. What a line of plays leads to can be read from the plays and the
+board in one pass, as far as it is read at all: over half of what could be known of its worth is not, by
+either way. What is left open is the choice among lines, which nothing here measured: whether the lines
+that win are among those the network would think of, and whether judged whole they come out ahead.
+
+The frozen network's state is what every arm began from, and four commands the furthest asked: neither a
+network trained whole on this nor longer lines were tried.
