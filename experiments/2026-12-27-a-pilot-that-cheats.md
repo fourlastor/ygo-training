@@ -103,6 +103,12 @@ monster under 1,500 ATK and with one of 1,900 or more, and the other player has 
 Prison or Sakuretsu Armor Set, one position a game. From each the duel is played on in its own world with
 the weak monster attacking first, and with the strong one, 32 times each way with both seats drawing. Read:
 
+6,000 games between lists drawn from the 440 of 613 that hold one of the three answers, and the first such
+position of each game: about one game in eleven has one. The strong attacker is the one of most ATK, the
+weak one that of least. An answer counts as spent when one more of the three lies in its player's
+Graveyard, or banished, at the attacker's next command or in a later turn. A trial of 22 positions was seen
+before this was run.
+
 - **Is the answer spent on the decoy?** The share of the weak attacks it is spent on over that of the
   strong ones, on the same positions: *it does not tell them apart* at 0.8 or more, *it does* at 0.5 or
   less, as above.
