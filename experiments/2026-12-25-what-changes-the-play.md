@@ -560,6 +560,22 @@ chain windows and 0.052 ± 0.031 in the Main Phase, and the search gains it 11.9
 1,000 updates are not too few to move anything; whether they move a champion that has already had 8,000 is
 its own question.
 
+**`finish` (read on 27 December): it is not enough.** After its 1,000 updates of the practice the champion
+of 8,000 leaves 0.485 large mistakes a game over the 1,226 games for the 0.496 it began with: 0.011 ± 0.026
+fewer, under the 0.03 below which it is not. The two sets of deals disagree on the sign, 0.454 for 0.494 on
+seed 2012 and 0.517 for 0.498 on seed 7012, and at the same standings nothing at all is left (−0.001 ±
+0.027). The chain windows may have a little less (−0.027 ± 0.017), the Main Phase has as much as before
+(−0.001 ± 0.019). It is 0.58 ± 0.24 points stronger than `longer` over the theme's 32 lists, 54.5% for
+53.9%, no more than a doubling's 1.5 points would give a run on its way through one. Its updates were as
+even as the practised champion's own.
+
+So the practice's quick start was not the practice's alone: from the every-list network the first 1,000
+updates as a champion were part of that fall, and there was no search of the plain champion there to take
+away. Begun where a champion has already had its 8,000 updates, the practice has next to nothing to add in
+1,000. What is left of it is the whole run of 4,000, 0.037 ± 0.026 under twice the training for the same
+hours and 0.3 ± 0.2 points weaker, which is hardly told apart from none. By the rule above it is kept only
+if X-Sabers show more of it than Blackwings did.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
