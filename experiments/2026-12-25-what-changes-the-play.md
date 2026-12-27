@@ -518,6 +518,11 @@ to 0.504. So three champions of three say the same, 9 to 13% of the large mistak
 change that pays the series' mark of 0.10 has to do half as much again as that, and `drills` with 0.040 ±
 0.028 fewer over both its searches did less for about as many hours.
 
+**Its second search says the same** (27 December, the deals of seed 7012): 0.50 large mistakes a game for
+0.56, −0.060 ± 0.037; over all 1,226 games −0.063 ± 0.026, 0.032 ± 0.020 of them in the Main Phase and
+0.024 ± 0.018 at the windows. By the marks still *perhaps*, and for a yardstick that is the answer: a
+doubling of the training is worth 0.06 large mistakes a game, about a ninth of them, and 1.5 points.
+
 **The same with X-Sabers** is queued behind the screens (added on 2026-12-26, before it is made): their
 champion of 93 lists from 4,000 updates to 8,000, on the deals of its own search. It sets the price of a
 doubling for a second theme, beside which a change made with X-Sabers is read. Expected: some 1.5 points
