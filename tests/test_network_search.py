@@ -629,6 +629,13 @@ def test_games_against_some_decks_are_the_suites_own(tmp_path) -> None:
         games(["p", "z"])
 
 
+def test_each_network_is_told_the_pairings_it_plays() -> None:
+    games = [{"opponent": "burn"}, {"opponent": "heroes", "learner": "monarch"}]
+    ours, theirs = tool.pairings_of("blackwing", games)
+    assert ours == {("blackwing", "burn"), ("monarch", "heroes")}
+    assert theirs == {("burn", "blackwing"), ("heroes", "monarch")}
+
+
 def test_games_among_lists_are_drawn_as_training_draws_its_pairs(tmp_path, monkeypatch) -> None:
     # Ordered pairs of the folder's lists, the learner's first, drawn from every pair as
     # training's duels against itself draw them; the learner's seat in turn, a deal a game.

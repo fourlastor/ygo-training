@@ -1231,6 +1231,15 @@ def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]
     return name, learner, games
 
 
+def pairings_of(
+    learner: str, games: Sequence[dict[str, Any]]
+) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+    """The pairings of decks the learner's network plays in GAMES, its own first, and the held
+    one's: a checkpoint folded for one pairing (`tools/fold_deck_lists.py`) loads for that alone."""
+    ours = {(str(game.get("learner", learner)), str(game["opponent"])) for game in games}
+    return ours, {(other, own) for own, other in ours}
+
+
 def shard_of(args: argparse.Namespace) -> str:
     """What a line of a shard's process begins with: nothing where the games are not shared out."""
     return "" if getattr(args, "shard", None) is None else f"shard {args.shard}: "
@@ -1327,13 +1336,14 @@ def play(args: argparse.Namespace) -> None:
     from ygo_training.pool import DuelPool, evaluate_games, one_view, views_of
 
     device = args.device
-    model = load_inference_model(args.checkpoint, device=device)[0].eval()
-    held = load_inference_model(args.opponent, device=device)[0].eval()
+    name, learner, games = suite_games(args)
+    ours, theirs = pairings_of(learner, games)
+    model = load_inference_model(args.checkpoint, device=device, pairings=ours)[0].eval()
+    held = load_inference_model(args.opponent, device=device, pairings=theirs)[0].eval()
     compare = None
     if args.compare is not None:
-        compare = load_inference_model(args.compare, device=device)[0].eval()
+        compare = load_inference_model(args.compare, device=device, pairings=ours)[0].eval()
         one_view(model, compare)
-    name, learner, games = suite_games(args)
     learner, args.learner_list = piloted(args, learner)
     shard = getattr(args, "shard", None)
     if shard is not None:
