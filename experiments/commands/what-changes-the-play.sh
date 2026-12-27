@@ -16,6 +16,8 @@
 #     choice: the champion's own seat alone is learned from (from-nothing.sh's HELD).
 #   longer. No change: the plain champion gone on for as many updates again, from its last (its run
 #     in PLAIN_RUNS), measured at half of them and at their end.
+#   finish. Named with the changes it is to be finished with (finish+drills+sooner+pairs+windows):
+#     1,000 updates of them from the end of longer, the plain champion's 8,000 (its run in RUNS).
 #   drills. The decisions of its own seat likeliest to be a large mistake, a share of DRILLED of
 #     them, picked by what it says there itself (data/risky-decisions.npz, made by
 #     tools/risky_decisions.py): each of the four likeliest answers played on to its next turn,
@@ -87,6 +89,14 @@ for change in ${ARM//+/ }; do
       )
       # Read at 1,000 beside the plain champion at 4,000, as `released`.
       export LAST=1000 POINTS=1000 SEARCHED=1000 ASKED_AT=1000 PAST_EVERY=500
+      ;;
+    finish)
+      START_AT=${RUNS%/*}/longer/${THEMES%%=*}/continued-2016/r3/checkpoints/$(
+        printf 'model-%05d.pt' $(((TAKEN_LAST + 8000) / 4 - 1))
+      )
+      # Read at 1,000 beside longer at its end; its first past self is that of 500 of its own.
+      export LAST=${LAST:-1000} PAST_EVERY=${PAST_EVERY:-500}
+      export POINTS=${POINTS:-500 1000} SEARCHED=${SEARCHED:-1000} ASKED_AT=${ASKED_AT:-1000}
       ;;
     released)
       # What is read of it at 1,000 is read beside the plain champion at 4,000.

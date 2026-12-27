@@ -517,6 +517,29 @@ and 0.3 ± 0.2 points weaker over the theme's lists (53.6 for 53.9%). As it stan
 hardly more of it. What it has to show with X-Sabers is therefore read beside twice the training there too,
 and its cost, two and a half times an update's, is the first thing to bring down.
 
+### Practice as a finish: is it quick, and does it add to a longer training?
+
+Added on 2026-12-27, before either is made. The practice takes two and a half times an update's time, so
+what matters is how few updates of it are enough. At the start's own mistakes the odds of the better answer
+had risen by 0.86 ± 0.20 after 1,000 updates of it and by 0.92 ± 0.23 after 4,000, where the plain
+champion's had by 0.17 and 0.40: it may have done nearly all it does by the first quarter. Such odds have
+not foretold a search before, so it is searched:
+
+- **The practised champion at 1,000 updates,** on the deals of seed 2012: `PARTS=search SEARCHED=1000`.
+  *Quick* at 0.52 large mistakes a game or fewer, two thirds of the way from its start's 0.670 to its own
+  0.434 there after 4,000; *not quick* above 0.60, about where plain training alone would have it.
+  Expected: 0.55.
+
+- **`finish`:** 1,000 updates of the practice from the end of `longer`, the plain champion's 8,000
+  (`ARM=finish+drills+sooner+pairs+windows`), some three hours, searched on both sets of deals. Beside
+  `longer`'s 0.496 large mistakes a game over the 1,226 games: *a finish is enough* at 0.06 or more under
+  and by two errors, as much as the next doubling would bring for a third of its time; *it is not* at less
+  than 0.03 under; between them, *perhaps*. It must be no more than 0.5 points weaker than `longer` over
+  the theme's lists. Expected: 0.05 fewer; two chances in five that it is enough.
+
+Where a finish is enough, champions are trained plainly and practised at their end. Where it is not, the
+practice is kept only if X-Sabers show more of it than Blackwings did.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
