@@ -548,6 +548,18 @@ not foretold a search before, so it is searched:
 Where a finish is enough, champions are trained plainly and practised at their end. Where it is not, the
 practice is kept only if X-Sabers show more of it than Blackwings did.
 
+**The practised champion at 1,000 updates (read on 27 December): between the marks, where it was
+expected.** Over the 613 games of seed 2012 it leaves 0.542 large mistakes a game: 0.129 ± 0.042 fewer than
+its start (0.670), 0.108 ± 0.040 more than it does itself at 4,000 (0.434), and as many as the plain
+champion at 4,000 (0.560). So a quarter of its updates made rather more than half of its fall, and brought
+it in some two and a half hours to where plain training comes in nearly five. That is quicker at first than
+more plain training, not nearly all of what it does: the odds at the start's own mistakes, which had risen
+by as much at 1,000 updates as at 4,000, foretold too much once more. 0.077 ± 0.027 of the fall are at the
+chain windows and 0.052 ± 0.031 in the Main Phase, and the search gains it 11.9 points for the start's
+17.3. At the plain champion's own standings the two are level (−0.020 ± 0.042). Of `finish` it says that
+1,000 updates are not too few to move anything; whether they move a champion that has already had 8,000 is
+its own question.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
