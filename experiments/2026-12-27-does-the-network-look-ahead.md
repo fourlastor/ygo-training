@@ -1,6 +1,6 @@
 # Does the network miss the plays that pay only several steps later?
 
-**Status:** FUTURE (design and readings fixed on 2026-12-27, before either check is made)
+**Status:** COMPLETED (both checks read on 2026-12-27: they fit a network that does not look ahead)
 
 **Proposed:** 2026-12-27, with the champions of gen 3 put on hold until it is clearer what the recipe
 is missing.
@@ -103,3 +103,24 @@ ten or more. By the plays a line takes besides its attacks:
 - A win passed over seldom costs the duel: 87% of those 53 are won later all the same, and training gives
   nothing for the sooner win, so it has had little reason to learn them. That weakens this check as a sign
   of what the network cannot do, not as a measure of what a network that looks ahead should do better.
+
+**Check 1 made again** on 600 other decisions (9 shared with the first), though its mark was passed: the
+gap at one command is 0.17 ± 0.07, a little under the mark by itself. Over all 1,200 the shares after 0, 1,
+2 and 4 commands are 0.12, 0.29, 0.46 and 0.78 for the mistakes and 0.31, 0.49, 0.66 and 0.85 for the right
+decisions, and the gap at one is 0.21 ± 0.05: the mark holds, just.
+
+- It is all where the choice is between two plays: 0.31 ± 0.06 (398 and 266 decisions). Where one of the
+  two answers is to leave the phase there is none (0.02 ± 0.08; 202 and 334): whether to stop or go on is
+  got wrong for some other reason.
+
+## Conclusion
+
+Neither check proved the reading wrong. The plays the network misses are those whose worth shows late, more
+than its right decisions at equal stakes, and it finishes a win from one play away in two cases of three
+and from five in one of eight. It is no proof that a network taught to look ahead would play better: right
+decisions, too, hold plays that need several steps, which it must know by heart, and nothing has been
+trained. It is about two thirds of the Main Phase's large mistakes, those between two plays, and not the
+choice of stopping.
+
+Next: a network that takes several passes and is taught what each play leads to, in a record of its own.
+The positions of check 2 whose lines hold are its first measure.
