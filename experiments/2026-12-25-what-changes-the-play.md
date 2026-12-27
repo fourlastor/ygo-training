@@ -494,6 +494,13 @@ Its style is the plain champion's, over 613 games of each: 1.22 ± 0.05 plainly 
 1.30 ± 0.05, 0.95 cards for nothing for 1.01, 7.0% of its chain windows acted in for 7.2%. The plays it
 mends are not the visibly wasteful ones, as with every arm before it.
 
+**At even standings** (a check made on 27 December, without a mark: a network that wins more meets more
+decisions where nothing costs ten points). With each network's rate taken at the start's own spread of
+standings, seven bands of what the search says of the first choice, the start's 0.670 large mistakes a game
+become 0.621 after 4,000 plain updates (−0.049 ± 0.042), 0.582 after 8,000 (−0.089 ± 0.047) and 0.485 with
+this practice (−0.185 ± 0.044): 0.136 ± 0.043 under the plain champion and 0.096 ± 0.044 under `longer`.
+About half of what plain training seems to mend is its duels being further won; of the practice's, a fifth.
+
 ### `longer`, its first search: as expected of it, a tenth of the mistakes for a doubling
 
 Gone on from 4,000 updates to 8,000, the plain champion wins 53.8% of the measure with the lists it trained
