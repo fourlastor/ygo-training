@@ -368,11 +368,22 @@ def told(with_rules: list[float], without: list[float], changed: list[Counter[st
         f"  the rules' worth   {100 * apart.mean():+5.1f} ± {100 * error:.1f} points",
     ]
     names = sorted({name for game in changed for name in game})
+    # Until a duel's first changed choice its two games are one game: only there are the won and
+    # the lost of a rule's duels those of the same positions. A rule that speaks later speaks
+    # where the rules before it have brought the game, which the game without them never saw.
+    opened = [next(iter(game), None) for game in changed]
     for name in names:
         where = np.array([name in game for game in changed])
+        first = np.array([name == rule for rule in opened])
         lines.append(
             f"  {name}: changed {sum(game[name] for game in changed)} choices, in {where.sum()} duels; "
             f"there {100 * ruled[where].mean():.1f}% won, {100 * plain[where].mean():.1f}% without"
+            + (
+                f"; the first change of {first.sum()} duels: "
+                f"there {100 * ruled[first].mean():.1f}% won, {100 * plain[first].mean():.1f}% without"
+                if first.any()
+                else ""
+            )
         )
     if not names:
         lines.append("  no rule changed a choice")
