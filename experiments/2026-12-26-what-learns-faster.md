@@ -4,7 +4,8 @@
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level there too, is
 taken for what it shows, `muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, `muon-0.8`,
-between the marks, goes on, and `muon+reading`, the furthest ahead of any at 1,000, goes on too)
+between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000 as well, 1.50 times as fast an hour, is
+taken, and goes on to 8,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -555,6 +556,39 @@ not 1.0 or more behind, it goes into gen 3's recipe from here on: for what it me
 spots, not for strength. Nor is it another player. Asked the searched decisions at 4,000 it makes 68.8% of
 the large mistakes again for `muon`'s 69.1, takes the better play at 13.8% for 14.6 and keeps 97.0% of the
 right answers for 96.6.
+
+**Answers that read the cards are taken (`muon+reading`, read at 4,000 updates on 2026-12-28).** The mark
+was some four points over `muon` there, 1.2 times as fast an hour.
+
+| Updates | `muon` | `muon+reading` | Ahead by | As much as so many times the duels | An hour |
+|---|---|---|---|---|---|
+| 500 | 32.0% | 40.9% | 9.0 ± 0.5 | 2.16 | 1.73 |
+| 1,000 | 39.7% | 49.9% | 10.2 ± 0.5 | 2.35 | 1.89 |
+| 2,000 | 48.8% | 55.8% | 7.0 ± 0.6 | 2.16 | 1.74 |
+| 4,000 | 55.1% | 60.8% | 5.6 ± 0.5 | 1.87 | 1.50 |
+
+At 4,000 it is past the older recipe's every-list network at 8,000 (59.2%). The lead grows smaller with the
+duels, in points and as so many times the duels both: some of it is a sooner start, and how much is left
+later is what its run to 8,000 tells. The runs that waited for this lead are made.
+
+**Its play at 4,000.** The same searched decisions:
+
+| Network | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|
+| `muon+reading`, 2,000 | −0.243 ± 0.011 | 67.0% | 15.3% | 97.0% |
+| `muon+reading`, 4,000 | −0.166 ± 0.009 | 67.2% | 15.7% | 97.8% |
+| `muon`, 4,000 | −0.288 ± 0.012 | 69.1% | 14.6% | 96.6% |
+| the older recipe, 16,000, another run | −0.116 ± 0.009 | 73.4% | 12.9% | 98.3% |
+
+From 2,000 to 4,000 updates it shares no more of the large mistakes (67.0 and 67.2%) while it keeps more of
+what is right, where along `muon`'s run both grew together: it makes some four points fewer of them than a
+network whose play is worth as much would, between `muon` at 4,000 and the older recipe. That is a first
+sign of leaving the others' way, a small one and with no mark fixed for it, and two other readings do not
+bear it out. At the 400 decisions put to a language model it finds 8.5% of the better plays and tells a
+mistake from its match by 6.5 ± 2.2, where our other networks lie from 5.0 to 12.5; and Gorz is held at
+0.6% of the attacks where nothing stronger waits and at none where it does, where clearly oftener was given
+one chance in three. Its large mistakes in duels of its own, from the search of its 8,000 updates, decide
+it.
 
 **Four runs for the night (written on 2026-12-28, before any is made, and before `muon+reading` and
 `muon+full` are read at 4,000).**
