@@ -1,6 +1,6 @@
 # Are a strong person's plays better where the network would do otherwise?
 
-**Status:** FUTURE (written on 2026-12-28, before any play is judged)
+**Status:** COMPLETED (read on 2026-12-28; its readings were fixed before any play was judged)
 
 **Proposed:** 2026-12-28. A competitive player won 29 of the 31 games they finished against the first
 generation's network, and gave up four more. What they say its mistakes are, the searches mostly bear out.
@@ -62,3 +62,42 @@ In points of winning chance, the error over the 35 games.
 - *As good* or *worse*, and the network near them in their seat: their deck and hands won much of it, and
   the first generation's play is what they beat. Nothing is planned on their games until they have played
   gen 3.
+
+## What was read
+
+779 of the 784 decisions could be judged; at the others a play could not be dealt again. Points of winning
+chance, the error over the 35 games.
+
+| at their play's chance | decisions | theirs less the first choice | the network's other less its first |
+|---|---|---|---|
+| under 1% | 63 | +1.0 ± 1.8 | −2.2 |
+| 1 to 5% | 85 | −0.9 ± 0.9 | +0.1 |
+| 5 to 20% | 237 | +0.0 ± 0.4 | −1.6 |
+| over 20% | 394 | +0.4 ± 0.3 | −2.4 |
+| **all** | 779 | **+0.21 ± 0.19** | −1.74 ± 0.53 (561) |
+
+1. Their play is *as good* as the network's first choice where the two differ, at every chance the network
+   gives it, where 1 to 2 points under was expected of all and 3 or more of those under 5% (−0.1 ± 0.9).
+   The network's own next choice costs 1.7 points there, so theirs is no play picked at random: it is 2.1 ±
+   0.6 better than that. With the first generation's network opposite it is the same, +0.22 ± 0.24.
+
+2. That holds of the plays the network all but never makes, too: how unlikely it finds a play says nothing
+   of whether a strong person's play is a good one.
+
+3. *Large finds:* four, in three games, where 20 to 40 were expected; as clearly the other way, the
+   network's first choice ahead of theirs, five.
+
+4. *The network in their seat* wins 63.2 ± 4.6% from their first decision, as expected, where they won 29
+   of 35, 83%: some 20 points more, 8 to either side by chance.
+
+## Conclusion
+
+What they do better is not in any one play. They differ from the network at 22 decisions a game, and at
++0.2 each those would come to some five points of the twenty, were they to add up. Each was judged with the
+network playing on after it, and so a play that is the first of a plan is judged without the plan. What is
+left is what single decisions cannot show: plays that are worth something only together, a line held over
+turns, what one opponent's habits allow a person who has met them before; and chance, in 35 games. So the
+second of the three holds: what is wanted of their rules is plans over several turns. Correcting the
+network at single decisions toward theirs would teach it other plays as good as its own, not better ones.
+That is another style at no cost in strength, which is worth something of its own as an opponent or a
+teacher, and is not a cure for the large mistakes.
