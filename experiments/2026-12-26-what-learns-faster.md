@@ -3,9 +3,9 @@
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level there too, is
-taken for what it shows, `muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, `muon-0.8`,
-between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000 as well, 1.50 times as fast an hour, is
-taken, and goes on to 8,000)
+taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2` and `muon+reading+attending`
+are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000 as well, 1.50
+times as fast an hour, is taken, and goes on to 8,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -469,6 +469,14 @@ there, neither is made.
   whether the second look is what gains, and is the cheaper. Within 1.0 of `muon+reading` it goes on to
   4,000 beside it, to be taken in its place where it is level there. *Expected:* 2 to 3 points behind; one
   chance in three that it is level.
+
+**`muon+reading+attending`, read on 2026-12-28: behind, and dropped.** It won 38.4% at 500 updates and
+47.6% at 1,000, for the 40.9 and 49.9 of `muon+reading`: 2.5 ± 0.5 and 2.3 ± 0.6 points under it on the
+same games, the mean of its checkpoints of 600 to 1,000 1.5 ± 0.5 under, at 549 updates an hour for 830. It
+is 7.9 ± 0.5 ahead of `muon`, all of it and more what the answers' own reading brings. Asked the searched
+decisions, it is not another player either: 64.3 ± 0.5% of the large mistakes made again and 95.5 ± 0.2% of
+the right plays kept, for 64.4 and 95.1 of `muon+reading` at that age. That is an hour from nothing:
+whether the cards' reading of each other would pay later is not said.
 
 **The recipe from another first network (read on 2026-12-28).** `muon` made once more on seed 2020 won
 31.9% at 500 updates and 39.3% at 1,000, for 32.0 and 40.1 on seed 2016: 0.17 ± 0.52 and 0.74 ± 0.54 points

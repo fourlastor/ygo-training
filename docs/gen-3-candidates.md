@@ -104,8 +104,10 @@ smaller effect needs runs of more seeds.
      4,000, there as 1.87 times the duels and 1.50 times as fast an hour, the most of any change
      tried: **taken for gen 3's recipe**. It plays as our networks do, learned sooner; whether it
      errs less in its own duels is asked at 8,000.
-     The first half joined to it, the cards reading each other before the answers read them, is
-     built (both flags together) and has its hour that night, as does one layer in place of two.
+     The first half joined to it, the cards reading each other before the answers read them (both
+     flags together), was read the same evening: 2.3 ± 0.6 points behind the answers' reading
+     alone at 1,000 updates, at two thirds of its pace, and it plays the same way: dropped. One
+     layer in place of two has its hour that night.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).
