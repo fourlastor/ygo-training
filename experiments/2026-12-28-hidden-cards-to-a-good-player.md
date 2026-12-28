@@ -1,6 +1,7 @@
 # What are the network's hidden cards worth to a good player?
 
-**Status:** FUTURE (readings fixed on 2026-12-28, before any duel of either part is read)
+**Status:** FUTURE (the language model's part read on 2026-12-28, between the marks; the person's duels are
+to be played)
 
 **Proposed:** 2026-12-28, after [our pilots, let to cheat, gained some three points by
 it](2026-12-27-a-pilot-that-cheats.md).
@@ -53,3 +54,24 @@ play.
 54 ± 5 of the 100 deals, with them shown 62 ± 5: 8 ± 6 more, 20 deals won only shown and 12 only hidden. By
 the rule above the 100 deals are played once more, by new agents on the same version of the server, and
 read once over both. One answer of all was refused for naming no question.
+
+**Over both times (2026-12-28): eleven points, still between the marks.** The second time it won 53 ± 5
+hidden and 67 ± 5 shown. Read once over both, by the mean of a deal's two duels each way: 53.5 ± 4.3
+hidden, 64.5 ± 4.0 shown, 11.0 ± 4.2 more with the cards shown (7 ± 6 going first, 15 ± 6 going second); 32
+deals better shown, 14 better hidden, the others alike. It is a gain, by 2.6 errors, and it is under the 15
+points that were to be *much*. Twelve were expected.
+
+- With the cards hidden it is level with the network in the same seat (53 ± 5); with them shown, 11.5 ± 5.2
+  better. Our pilots gained some three points by the same sight
+  ([2026-12-27](2026-12-27-a-pilot-that-cheats.md)): what the cards are worth lies in who reads them.
+
+- Baits: it attacks as often either way (4.8 and 5.1 times a duel), and a card of the network's back row
+  answers as many of its attacks, 10.4 ± 1.1% hidden and 9.7 ± 1.1% shown. Which cards they are differs:
+  Mirror Force and Dimensional Prison answered 40 of 964 attacks hidden and 23 of 1,022 shown, Book of Moon
+  27 and 39.
+
+- The same deal played twice the same way ends alike in 75% of the deals hidden and 71% shown: a deal
+  decides much of a duel, and new agents play it differently. No agent looked at anything but its duel.
+
+So a player as good as the network wins some 11 more duels in 100 against it by seeing everything. That does
+not by itself make the case for training against a cheating opponent, which waits for the person's duels.
