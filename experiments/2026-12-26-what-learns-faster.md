@@ -2,7 +2,8 @@
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
-`muon+batch-1024` is not taken and `muon+full`, level, goes on to 4,000)
+`muon+lambda-0.8` is far ahead at 1,000 and goes on to 4,000, `muon+full`, level, goes on too, and
+`muon+batch-1024` and `muon+value-0.1` are behind)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -360,3 +361,29 @@ half as far; a longer step was not tried with them.
 of its checkpoints of 600 to 1,000, 37.8% for 38.2% (−0.4 ± 0.5). Its ring reports 1,379 updates an hour.
 By its own mark it goes on to 4,000, where it is taken into what follows unless it is 1.0 points or more
 behind.
+
+**An answer's credit reckoned over fewer of its seat's transactions teaches far more (`muon+lambda-0.8`,
+read on 2026-12-28).** Beside `muon` it is 4.9 ± 0.5 points ahead at 500 updates (36.9%) and 5.1 ± 0.6 at
+1,000 (45.2%); by the mean of its checkpoints of 600 to 1,000, 5.2 ± 0.5 (43.4% for 38.2%). That is 1.5
+times as much learned from each duel, and the largest gain of any change read here, some eight times what
+two alike runs lie apart. One chance in four was given it. Its ring reports 1,253 updates an hour. It is
+ahead with 13 of the 14 kinds of deck that hold the most lists at 1,000 updates and level with the other.
+
+What differs in training, over the last 100 of the 1,000 updates, `muon` first: the credits spread half as
+wide before they are normalised (0.40 for 0.20); its answers are surer, their entropy 0.63 for 0.41; its
+updates move them somewhat more (a KL of 0.0090 for 0.0126); the value explains the duels' results about as
+well (0.30 and 0.31); and it is asked at chain windows half as often again (18,400 decisions an update for
+26,900, passing at 13,700 and 22,400), with duels as long. The last would be so if it kept its Set cards
+for longer; that is not measured yet.
+
+By the mark it goes on to 4,000 updates, and 0.9 and 0.65 are made, as was written beforehand. Against its
+lasting: a short credit leans on the value, and for a trained champion of the second generation λ 0.8 gave
++0.26 ± 0.34 at 240 updates ([2026-12-01](2026-12-01-fresh-agent.md)). *Expected:* at 4,000 it is still 1.2
+times as fast an hour, three chances in five; 0.9 lies between 0.95 and 0.8, three in four; 0.65 is ahead
+of 0.8 by 1.0 or more, one in four. A neighbour that is 1.0 or more ahead of 0.8 at 1,000 goes on to 4,000
+beside it; otherwise 0.8 is the one to take. A champion is made with what is taken.
+
+**The value's part in the loss at a fifth learns less (`muon+value-0.1`, read on 2026-12-28).** Behind
+`muon` by 1.2 ± 0.5 points at 500 updates (30.9%) and by 2.0 ± 0.5 at 1,000 (38.1%); by the mean of its
+checkpoints, by 2.6 ± 0.5 (35.6%). It is dropped, and `muon+value-2` is made, as was written beforehand.
+*Expected of it:* one chance in four to be ahead, one in two that it is level.

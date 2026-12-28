@@ -1794,6 +1794,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Read: three times the rate, constant, is level. Minibatches of 1,024 learn as much a duel,
       and with three threads that prepare them and the duels' threads giving way to the network's
       (`--minibatch-builders 3`, `--pool-yields`) a ring's updates come 1.14 times as fast.
+    - With Muon, an answer's credit reckoned at a λ of 0.8 for 0.95 is 5.1 ± 0.6 points ahead at
+      1,000 updates (45.2% for 40.1), as 1.5 times the duels would give: the most of any change.
+      It goes on to 4,000, and 0.9 and 0.65 are made beside it. The value's part in the loss at
+      a fifth is 2.0 ± 0.5 behind, minibatches of 1,024 1.9 ± 0.5.
 
 39. **The layers normalised.** Proposed on 2026-12-26, dropped the same day ([its
     record](../experiments/2026-12-26-what-learns-faster.md)).
