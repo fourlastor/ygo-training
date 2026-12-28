@@ -1,6 +1,6 @@
 # Does meeting the same two lists again and again mend a network's large mistakes?
 
-**Status:** FUTURE (design and readings fixed on 2026-12-27, before either part is made)
+**Status:** COMPLETED (both parts read, 2026-12-28)
 
 **Proposed:** 2026-12-27, after [specialists of whole pairings](2026-12-26-specialists-of-two-themes.md)
 did not pay where [December's exploiters](2026-12-26-what-exploiters-carry.md) had.
@@ -80,3 +80,34 @@ After 34,000 duels it had won most of what it would and erred as before; the mis
 between there and 200,000, while the points rose by 13 more. Written before the second part is read: its
 champion meets each pair some 80,000 times, between the two, so that a *no* at 4,000 updates may be one of
 length, and 8,000 updates would make it 160,000.
+
+## The narrow champion (read on 2026-12-28): stronger against what it met, and no fewer mistakes
+
+**2. *It does not.*** Over the 832 games against the 26 lists it met, the narrow champion makes 0.51 large
+mistakes a game for the plain one's 0.53, and at the same standings 0.026 ± 0.034 fewer, under the 0.05 of
+the mark. 0.10 was expected.
+
+**3.** So the third is not read as a mark. Its figure on the plain champion's own search, against all the
+lists: 0.58 for 0.56, at even standings -0.01 ± 0.04.
+
+**4. Strength, after 4,000 updates:**
+
+| Won by | Pairs | Start | Plain | Narrow | Narrow less plain |
+|---|---|---|---|---|---|
+| `tl-00156` against the 26 lists met (the 832 games) | 26 | | 51.3% | 56.7% | +5.4 ± 1.8 |
+| `tl-00156` against the other 587 lists | 587 | 49.7% | 54.7% | 55.7% | +1.0 ± 1.5 |
+| 31 other Blackwing lists, never held, against all | 19,003 | 46.8% | 52.4% | 51.3% | -1.1 ± 0.3 |
+
+- Meeting 26 lists again and again wins it 5 points more against those, and costs nothing told against the
+  587 it never met.
+- One list held in training serves its theme's others nearly as well as holding all 44: a point less.
+- The points and the mistakes part again: the search adds as much to the one as to the other (10.6 and 10.8
+  points in those games).
+
+**Together.** Half a million duels of one mirror, one list on both sides, mended a third of the mistakes of
+a network that made 0.80 a game; 80,000 duels of each of 26 pairs, in one network that made 0.60 at the
+same standings, mended none that can be told. How often a pair comes back is not enough by itself at the
+lengths a champion is trained for. It may still be one of length, 160,000 duels a pair at 8,000 updates; as
+every doubling mends about a tenth of them anyway, that is not a cheaper road, and it is not run. What it
+leaves for a deck's champion is practical: it can be trained with one list of its own and one of each kind
+opposite, at a point's cost.
