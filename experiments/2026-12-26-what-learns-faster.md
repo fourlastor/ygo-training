@@ -2,8 +2,8 @@
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
-`muon+lambda-0.8` is far ahead at 1,000 and goes on to 4,000, `muon+full`, level, goes on too, and
-`muon+batch-1024` and `muon+value-0.1` are behind)
+`muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level at 1,000, goes on,
+and `muon+batch-1024` and `muon+value-0.1` are behind)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -387,3 +387,26 @@ beside it; otherwise 0.8 is the one to take. A champion is made with what is tak
 `muon` by 1.2 ± 0.5 points at 500 updates (30.9%) and by 2.0 ± 0.5 at 1,000 (38.1%); by the mean of its
 checkpoints, by 2.6 ± 0.5 (35.6%). It is dropped, and `muon+value-2` is made, as was written beforehand.
 *Expected of it:* one chance in four to be ahead, one in two that it is level.
+
+**The lead of `muon+lambda-0.8` is a head start, gone by 4,000 updates (read on 2026-12-28).** It is not
+taken.
+
+| Updates | `muon` | `muon+lambda-0.8` | Ahead by | As much as so many times the duels |
+|---|---|---|---|---|
+| 500 | 32.0% | 36.9% | +4.9 ± 0.5 | 1.5 |
+| 1,000 | 40.1% | 45.2% | +5.1 ± 0.6 | 1.5 |
+| 2,000 | 48.8% | 51.2% | +2.4 ± 0.5 | 1.3 |
+| 4,000 | 55.1% | 54.9% | -0.2 ± 0.5 | 1.0 |
+
+Its answers stay surer all along (entropy 0.35 for 0.51 over the last 100 updates of 4,000) and its updates
+move them ever further (a KL of 0.019 for 0.008, where at 1,000 it was 0.013 for 0.009). So the mean of the
+last six checkpoints of each (3,500 to 4,000 updates) was measured too: it gains more by it, 56.3% for its
+54.9 (+1.3 ± 0.5) where `muon` gains 0.6 ± 0.5 (55.7%), and is 0.6 ± 0.5 ahead there. A part of what it
+lost is its steps' own unrest, but no more than that part: 1.7 points would be 1.2 times as fast.
+
+*What it says of this series.* A lead of five points at 1,000 updates, some eight of its errors, was worth
+nothing at 4,000, as sixteen earlier runs had it (a lead at 1,000 goes with the lead at 4,000 at r = 0.21).
+So an hour drops what is behind, and takes nothing: only 4,000 updates do. 0.65 and 0.9 are not made, as
+0.8 is not taken; nor are `rare`, `margin`, `rows` and `upgo` from nothing, whose hour would settle
+nothing, two of which are tried on a champion in any case. `muon` once more on another seed, `reading`,
+`full`, `muon-0.8`, `value-2` and the stronger bonus stay.
