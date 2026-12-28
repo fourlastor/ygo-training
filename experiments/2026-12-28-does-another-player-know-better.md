@@ -1,6 +1,6 @@
 # Does a player of another kind know better where the network errs?
 
-**Status:** FUTURE (its questions are read, 2026-12-28; its own duels are still to be searched)
+**Status:** COMPLETED (read on 2026-12-28, its questions and its own duels)
 
 **Proposed:** 2026-12-28. Everything tried on the network's large mistakes came from its own lineage or
 from rules written by hand. The pool's pilots answer them as the network does at 52.5% and with the
@@ -157,6 +157,41 @@ and 12.5, the taught student by 5.5, each ± 2.1 to 2.6. The practised ones lie 
 large mistakes had it; none comes near the 29.5 of a player that thinks. No change tried so far has made a
 network of another kind.
 
-## Next step
+## Its own duels searched (2026-12-28)
 
-Its 200 duels searched (3).
+196 of its 200 duels were searched as they were played, beside 100 of the network's on the same deals; the
+other four do not play again in this network's seat, which is offered fewer answers there than Sonnet was
+given. The differences are by deal, over 99 deals.
+
+| A duel | Sonnet | The network | By deal |
+|---|---|---|---|
+| Won | 54.1 ± 3.6% | 53.0 ± 5.0% | +1.5 ± 5.1 |
+| Large mistakes | 1.29 ± 0.17 | 1.91 ± 0.38 | -0.63 ± 0.42 |
+| of them in the Main Phase | 0.44 | 0.59 | -0.15 ± 0.18 |
+| at a chain window | 0.82 | 1.20 | -0.38 ± 0.27 |
+| in the Battle Phase | 0.03 | 0.12 | -0.10 ± 0.04 |
+| Points lost by them | 30.1 ± 4.3 | 48.5 ± 10.4 | -18.3 ± 11.4 |
+| Decisions searched | 87.1 | 103.0 | -15.8 ± 6.3 |
+
+- **(3) Fewer, but not by two errors: not decided.** More were expected, by 0.3. They stand as well, won as
+  often, so the standings do not explain it; its duels ask 15% fewer decisions, which would be
+  nearly half of it.
+- **(4) At half of its own large mistakes the network errs alike.** At its 252 the network's first choice
+  is the very play at 132 (52%) and the better answer at 62 (25%). That is what the pilots gave, 52% and
+  23%. Over all 17,066 decisions the two play alike at 81.8%.
+
+*What it says.* A player that works its plays out at the table makes no more large mistakes than the
+network, perhaps a third fewer, and wins no more often. Three players that learned in ways with nothing in
+common, the network, the hand-written pilots and this one, err at the same decisions about half the time: a
+good part of the large mistakes lies in the decisions and not in who takes them, and only playing them out
+finds the better answer. The search played on with the network at both seats, so a play whose worth lies in
+what Sonnet would have done next is counted for less than it was; that makes its mistakes here too many,
+not too few.
+
+## Conclusion
+
+What it has over the networks at their large mistakes, 36.5% for 8 to 13%, it works out at the table; none
+of it is seen at once, and the cards' words are not what it lacks. Its own duels show a few large mistakes
+fewer, not told apart, and no more duels won. So the better play can be found by thinking at a third of the
+network's large mistakes, and by a search at all of them; no training tried so far has put either into one
+pass.

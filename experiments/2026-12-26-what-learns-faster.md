@@ -3,7 +3,8 @@
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level at 1,000, goes on,
-`muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, and `muon-0.8`, between the marks, goes on)
+`muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, `muon-0.8`, between the marks, goes on, and
+`muon+reading`, the furthest ahead of any at 1,000, goes on too)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -424,3 +425,26 @@ updates moved the answers more too, the lead is gone by 4,000, two chances in th
 duels; by the mean of its checkpoints of 600 to 1,000, by 5.2 ± 0.5 (33.0%). Its value foretells the result
 no better (0.30 of the outcome's variance explained over its last 50 rows, for `muon`'s 0.31 there). It is
 dropped. With a fifth behind too, the value's part stays at 0.5.
+
+**Answers that read the cards learn far more from each duel (`muon+reading`, read on 2026-12-28).** The
+furthest ahead of any change at 1,000 updates, and by more there than at 500:
+
+| Updates | `muon` | `muon+reading` | Ahead by | As much as so many times the duels |
+|---|---|---|---|---|
+| 500 | 32.0% | 40.9% | +8.9 ± 0.5 | 2.14 (1.98 to 2.32) |
+| 1,000 | 40.1% | 49.9% | +9.8 ± 0.6 | 2.25 (2.02 to 2.51) |
+
+By the mean of its checkpoints of 600 to 1,000 it is ahead by 9.7 ± 0.6 (47.9% for 38.2). It makes 830
+updates an hour on the CUDA machine where `muon` made 1,071 over its first 1,000, so by the hour it learns
+1.74 times as fast. One chance in five was given it to be ahead.
+
+Unlike λ 0.8's, its lead does not come with surer answers: over its last 50 rows their entropy is 0.67 for
+`muon`'s 0.64, and its value explains as much of the results (0.31 of the variance for 0.31). Its updates
+move the answers more, most of all early (a KL of 0.013 for 0.006 over rows 50 to 100, 0.012 for 0.010 over
+the last 50). As an hour takes nothing, it goes on to 4,000 updates, first in the CUDA machine's order, and
+is read at 2,000 and there. *Its mark there,* written before it goes on: 1.2 times as fast an hour is, at
+this pace, some 1.55 times as much from each duel, four points over `muon`'s 55.1%. *Expected:* ahead by
+the duel, three chances in four; by those four points, one in two. Taken or not, it is then asked the 400
+decisions of [the other player's](2026-12-28-does-another-player-know-better.md): no change yet has made a
+network that tells its mistakes from their matches better than the others, and this one is built to read
+the board anew for each answer.

@@ -100,6 +100,9 @@ smaller effect needs runs of more seeds.
      it begins, so a trained network can be given it (`tools/widen_checkpoint.py
      --answer-layers`) and a champion begun from there. It is also depth (20) where an answer
      meets the board.
+     Read at 1,000 updates from nothing on 2026-12-28: 9.8 ± 0.6 points ahead, as 2.25 times the
+     duels and 1.74 times as fast an hour, the most of any change tried; it goes on to 4,000,
+     which alone takes a change.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).
