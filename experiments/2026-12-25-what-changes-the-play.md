@@ -616,6 +616,8 @@ champion of 93 lists from 4,000 updates to 8,000, on the deals of its own search
 doubling for a second theme, beside which a change made with X-Sabers is read. Expected: some 1.5 points
 more strength, and 0.62 large mistakes a game for its 0.69 at 4,000, a tenth fewer.
 
+Withdrawn on 2026-12-28, before it was made: the practice it was to be read beside is not taken.
+
 ### Are the large mistakes right for the duels it trains in? A third of the lead goes, no more
 
 The network learns in duels whose answers both seats draw, at a temperature of 1; its search and every
@@ -841,6 +843,12 @@ mistakes are the plain champion's, 0.57 a game for 0.56 over both searches (+0.0
 So what Muon gives a network from nothing, a third more learnt a duel at 4,000 updates, it gives a champion
 only at the start. A network from nothing is still made with it, a champion begun from the every-list
 network with Adam.
+
+### `decided`, the early look (2026-12-28): level, and it goes on
+
+Against the plain champion's shares it is 0.5 ± 0.2 points ahead at 500 updates, 0.6 ± 0.3 behind at 1,000
+and 0.2 ± 0.3 ahead at 2,000 (51.5% for 51.2%), within the half point expected of it. It is not 0.5 or more
+under, so it goes on to 4,000 updates and its search, where its play once a duel is decided is read.
 
 ## Cost
 
