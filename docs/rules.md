@@ -51,6 +51,10 @@ seats, then the same deals again with no rules at all. It prints:
 - how much more often the side with the rules won, and how sure that is (`+4.0 ± 1.5 points`:
   trust it when the first number is at least twice the second);
 - for each rule, how often it changed a play and how those duels went with it and without;
+  and the same for the duels where its change was the first. With many rules, read the second:
+  until a duel's first change its two games are the same game, so only there do the two rates
+  speak of the same positions. A rule that speaks late, when a duel is nearly won or lost,
+  looks better or worse than it is in the count of all its duels;
 - the first few plays each rule changed, with the position (`--show 10` for more).
 
 `--deck` is the deck your side plays and `--against` the deck opposite; give either several
