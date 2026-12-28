@@ -18,8 +18,9 @@ the network alone? And which kinds of rule pay?
 
 - **The player.** The rules layer of 67339fda (`docs/rules.md`): at each decision of its seat the rules of a
   file are asked in order, the first that answers decides, and where none does the network's first choice
-  stands. A rule sees what the seat sees. Three files were measured: `rules/blackwing-first.py` (90 rules),
-  `rules/blackwing-second.py` (79) and `rules/blackwing.py` (65, the last match's).
+  stands. A rule sees what the seat sees. Three files were measured: of 90 rules and of 79
+  (`rules/blackwing-first.py` and `rules/blackwing-second.py`, which lie in ade1d8f6 and were taken out
+  after it) and `rules/blackwing.py` (65, the last match's).
 - **A match.** `python -m ygo_training rules`, the tournament list `tl-00156` against ten lists in turn
   (`tl-00156`, `tl-00151`, `tl-00003`, `tl-00002`, `tl-00118`, `tl-00270`, `tl-18138`, `tl-00154`,
   `tl-00009`, `tl-00103`: Blackwings, X-Sabers, Plants, Six Samurai, Gladiator Beasts, Infernity, Agents,
