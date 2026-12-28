@@ -67,11 +67,11 @@ advise, does it do so more as it learns, and where it does not, does the advised
 - **Worth it:** the advised play is *better* at +1.0 points or more and by two errors over the games,
   *worse* at −1.0 or less by two errors, else *as good*. *Expected:* better at three of the eleven, worse
   at two.
-- **The balance of the decks:** *as people have it* where each of the three pairs with 90 games or more
-  there, or 50, those of Chaos Turbo, is within 10 points of the site's share; a deck whose three pairs lie
-  8 points or more under the site's on the mean is one the network *does not know how to play*. *Expected:*
-  Chaos Turbo the strongest at 8,000, and Reasoning Gate the furthest under at 1,000, as its plan is one
-  large turn, and nearer by 8,000.
+- **The balance of the decks:** *as people have it* where each of Chaos Turbo's three pairs, those people
+  play most, is within 10 points of the site's share; a deck whose three pairs lie 8 points or more under
+  the site's on the mean is one the network *does not know how to play*. *Expected:* Chaos Turbo the
+  strongest at 8,000, and Reasoning Gate the furthest under at 1,000, as its plan is one large turn, and
+  nearer by 8,000.
 
 ## What it decides
 
