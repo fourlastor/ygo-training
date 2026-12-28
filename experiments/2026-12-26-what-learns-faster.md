@@ -484,3 +484,47 @@ the two. At the 1,351 such decisions of Gorz in the searched games, `muon` and `
 asked how likely each is to wait where a stronger attacker stands there and where none does. No mark hangs
 on it; it says whether what the answers read is put to that use. *Expected:* `muon` waits as seldom in
 both; `muon+reading` clearly oftener where a stronger one stands, one chance in three so early.
+
+**What `muon+reading` plays otherwise after its hour (read on 2026-12-28, no mark fixed before).** Seven
+networks were asked the same decisions of the 18,008 searched games: 71,086 drawn at random of those with
+more than one answer, the 11,690 large mistakes, and 11,511 where the searched network's own choice was
+better by ten points or more than all else tried. The search has played on every answer it held likely, so
+what each network would choose there has a worth: known at 99% of them. It is worth in the hands of the
+searched network, one of the older recipe at 16,000 updates.
+
+| Network | Alike with `muon` at 1,000 | Alike with it at 2,000 | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|---|---|
+| `muon+reading`, 1,000 | 80.5% | 82.3% | −0.433 ± 0.014 | 64.4% | 16.0% | 95.1% |
+| `muon`, 1,000 | | 84.8% | −0.682 ± 0.017 | 58.6% | 18.9% | 92.6% |
+| `muon`, 1,000, seed 2020 | 82.4% | 80.7% | −0.826 ± 0.019 | 56.0% | 20.4% | 89.4% |
+| `muon-0.8`, 1,000 | 84.6% | 84.5% | −0.513 ± 0.014 | 62.4% | 16.9% | 94.8% |
+| `muon`, 2,000 | 84.8% | | −0.460 ± 0.014 | 65.5% | 15.8% | 94.9% |
+| `muon`, 4,000 | 79.1% | 85.3% | −0.288 ± 0.012 | 69.1% | 14.6% | 96.6% |
+| the older recipe, 16,000, another run | 76.7% | 80.6% | −0.116 ± 0.009 | 73.4% | 12.9% | 98.3% |
+
+- **It is the same play, learned sooner.** It parts from `muon` at 1,000 at 19.5% of the decisions, where
+  `muon` from another first network parts at 17.6%; and by the worth of its
+  play, the mistakes and what is kept it stands where `muon` stands at 2,000.
+- **What it has over `muon` at 1,000 is spread over everything**: 0.25 ± 0.02 points a decision; 0.43 ±
+  0.04 at commands of the Main Phase, 0.21 ± 0.03 of the Battle Phase, 0.16 ± 0.02 at chain windows; early
+  turns and late, a Set card opposite or none. Its commonest change is to pass where `muon` used a card,
+  worth 3.11 ± 0.19 points each.
+- **Over `muon` at 2,000 it has a little where there is much to compare**: +0.13 ± 0.04 points a decision
+  with five answers or more in its own Main Phase, −0.02 ± 0.02 at chain windows, +0.02 ± 0.01 over all.
+- **The named habits are untouched, in all seven.** Gorz is held at none to 0.2% of the attacks where a
+  stronger attacker waits, its chance 0.2 to 1.3%; Fulhelmknight never; an attack into stronger monsters
+  only is stopped at none to two of 29. Seeing the two cards apart does not teach a play that is hardly
+  ever tried.
+- **The more a network learns, the more of the large mistakes it shares**: 58.6, 65.5 and 69.1% along
+  `muon`'s run, 73.4% for the older recipe's other run, while it keeps more of what is right. The mistakes
+  are chosen as those of a trained network, so an untrained one shares fewer by being elsewhere; but that
+  three recipes come to the same ones says they are where this training leads, not a run's chance.
+- **In its own duels too.** On 640 deals of the tournament lists against batch seven it won 54.5%, `muon`
+  at 1,000 41.9 and 40.8 on its two seeds, `muon` at 2,000 50.0 (4.5 ± 2.2 under it). Its turns, summons,
+  Set cards and cards used are those of `muon` at 2,000 to within a tenth of each; it attacks 6% oftener
+  and ends its turn from the Battle Phase oftener, 0.6 times in ten turns for 0.2, where the two seeds of
+  `muon` lie at 0.7 and 0.05.
+
+Each network made from here on is asked the same questions (minutes on a processor): whether it leaves the
+way the others go, to fewer of the same mistakes at as much of the right kept, is told there long before a
+champion's search. By that, `muon+reading` is so far a faster way to the same player.
