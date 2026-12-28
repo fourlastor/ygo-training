@@ -150,6 +150,13 @@ agrees with what was read of the network itself: nothing in the position tells a
 beyond three times in four, and the search's answers taught to it carry little to positions it has not met.
 It does not show that no training could put the working out into one pass.
 
+**Eight more of our networks (2026-12-28).** Champions made with one change each and the student they
+taught were put to the same 400 decisions: `calm` tells a mistake from its match by 9.0 points, `decided`
+at 2,000 updates by 7.5, the plain champions by 6.0 to 9.5, those that practised single decisions by 11.0
+and 12.5, the taught student by 5.5, each ± 2.1 to 2.6. The practised ones lie highest, as their fewer
+large mistakes had it; none comes near the 29.5 of a player that thinks. No change tried so far has made a
+network of another kind.
+
 ## Next step
 
 Its 200 duels searched (3).
