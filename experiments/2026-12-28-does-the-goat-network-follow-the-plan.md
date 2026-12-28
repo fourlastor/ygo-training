@@ -61,6 +61,13 @@ advise, does it do so more as it learns, and where it does not, does the advised
   against Goat Control (70) and 50% against Reasoning Gate (32); Goat Control 58% against Reasoning Gate
   (12). It does not say whether a game is a match, nor whether the Side Decks are in it. The network's own
   shares come from the same 2,304 games, 288 for a pair of decks.
+- **Pilots that play the plan** (added on the same day, before the network has met them). Four rule-based
+  players were written to the guides, one a deck, which keep the twelve points at 98% or more of their
+  chances. With the lists of the network they win 81, 81, 81 and 73% (Chaos Turbo, Warrior, Goat Control,
+  Reasoning Gate) against the pilot of any deck, which wins 41, 58, 57 and 45 with them; among themselves
+  they come within 6 points of people's shares in every pair of decks but Chaos Turbo against Warrior, 42%
+  for 55. They are a yardstick that stays: the network at each of its ages plays 2,304 games against them,
+  every list against every list from both seats, beside what the pilots do in its seat on the same deals.
 
 ## Readings, fixed before any game is counted
 
@@ -75,6 +82,9 @@ advise, does it do so more as it learns, and where it does not, does the advised
   the site's on the mean is one the network *does not know how to play*. *Expected:* Chaos Turbo the
   strongest at 8,000, and Reasoning Gate the furthest under at 1,000, as its plan is one large turn, and
   nearer by 8,000.
+- **Against the pilots:** the share it wins at each age. *Expected:* 45% at 1,000 updates, 55 at 2,000, 65
+  at 4,000 and 72 at 8,000. A deck with which it wins less than the pilot does in its seat at 8,000 is one
+  whose plan it has not learned, whatever the points say.
 
 ## What it decides
 
