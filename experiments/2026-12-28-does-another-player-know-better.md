@@ -104,6 +104,24 @@ answers, and no network trained here has learned to. It does not say Sonnet play
 as the network, so it must err elsewhere as much, which (3) is to show. Nor would it do as an adviser:
 large mistakes are 1 decision in 104, and it leaves a right play for the pair's other at 7%.
 
+## Two more rounds, fixed before they run (2026-12-28)
+
+The same 400 questions, ten to a player in the same files and order, by fresh players of the same kind, so
+that each answer is read beside the first round's.
+
+- **At first sight.** It is asked for the answer it sees at once, with nothing worked out, at the least
+  effort it can be set to, and gives no reasons. Read by the share of the better play at the 200 mistakes,
+  36.5% in the first round and 8 to 13% for the five networks: at 20% or less what it has over them is
+  *worked out at the table*; at 30% or more it is *known at sight*, which a network of one pass could
+  learn; between, some of both. It holds where it writes less than a third of the first round's words and
+  the right play stays at 60% or more of the matches. Expected: 25%; one chance in four of *worked out*,
+  one in three of *known*.
+- **Without the cards' words.** The lines that say what each card does are left out; names, statistics on
+  the board and the engine's own words for an answer stay. *The words matter* where the share falls by 8
+  points or more and by two errors, each answer beside its first; *they are not needed* where it falls by
+  less than 4. It knows many of these cards by name, so only a fall says something of the words themselves.
+  Expected: a fall of 4 points; one chance in five that they matter.
+
 ## Next step
 
 Its 200 duels searched (3). Then what its better answers come from: the same questions answered with little
