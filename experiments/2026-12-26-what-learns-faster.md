@@ -528,3 +528,22 @@ searched network, one of the older recipe at 16,000 updates.
 Each network made from here on is asked the same questions (minutes on a processor): whether it leaves the
 way the others go, to fewer of the same mistakes at as much of the right kept, is told there long before a
 champion's search. By that, `muon+reading` is so far a faster way to the same player.
+
+**A bonus twice as strong, with Muon, falls behind (`muon+bonus-0.06`, read on 2026-12-28).** 32.9, 40.6
+and 47.3% at 500, 1,000 and 2,000 updates: 1.0 ± 0.5 and 0.9 ± 0.5 points over `muon`, then 1.5 ± 0.5 under
+it. It is not taken. It was asked the same decisions, with two more:
+
+| Network | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|
+| `muon+bonus-0.06`, 1,000 | −0.985 ± 0.020 | 58.5% | 19.7% | 87.6% |
+| `muon+bonus-0.06`, 2,000 | −0.770 ± 0.017 | 61.3% | 18.1% | 90.1% |
+| `muon+full`, 1,000 | −0.649 ± 0.017 | 57.8% | 18.7% | 92.9% |
+| `muon+lambda-0.8`, 4,000 | −0.315 ± 0.012 | 64.8% | 17.3% | 96.1% |
+
+More tries at other plays cost it right ones and spare it hardly any of the mistakes: at 2,000 updates it
+leaves the right play twice as often as `muon` (9.9% for 5.1) and repeats 61.3% of the mistakes for 65.5.
+The named habits stand: it holds Gorz at none of the attacks where a stronger attacker waits, its chance
+1%. `muon+full` stands where `muon` does. `muon+lambda-0.8`, level with `muon` at 4,000 in strength, is the
+one that parts from its way: it repeats some 4 points fewer of the mistakes and finds the better play some
+3 oftener, and leaves the right play a little oftener, 3.9% for 3.4. There are eighteen decisions it was
+right at to one large mistake, so that is no fewer large mistakes in all.
