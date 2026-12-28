@@ -27,6 +27,9 @@ studied in [the records](../experiments/2026-12-23-can-the-network-tell-its-mist
   --suite ...`, or seated in a room of EDOPro with `python -m ygo_training edopro
   gen-3-preview-2.pt --learner DECK`, the deck one of the table's
   ([the commands](../docs/commands.md)).
+- `gen-3-preview-2.onnx`: the network for ONNX Runtime, from C#, Python, JavaScript or C++, with
+  a guide to its inputs and its answers:
+  [Using a network in a program of your own](../docs/using-a-network.md).
 - `gen-3-preview-2.safetensors`, `gen-3-preview-2.json` and `gen-3-preview-2.outputs.json`: the
   network for a project that seats it without PyTorch: its weights, how it reads its input,
   and what it answers to the decisions of

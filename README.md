@@ -34,6 +34,8 @@ These are flavour names, not CLI identifiers or experiment terminology.
 
 ## Where to read
 
+- [docs/using-a-network.md](docs/using-a-network.md): a released network in a
+  program of your own, its inputs and its answers.
 - [docs/rules.md](docs/rules.md): hand-written rules over a network, to try
   plays of your own on top of a released one.
 - [docs/commands.md](docs/commands.md): the commands and what their options
