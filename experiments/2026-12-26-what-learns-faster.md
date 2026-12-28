@@ -348,8 +348,10 @@ A ring of four from nothing's network on the development machine, 76 updates of 
 
 More threads alone bring nothing there: the card's passes hold the ring back. The four runs make theirs in
 turn, one takes 3.4 s, and a round of the ring, one pass of each, 13.6. With the duels' threads giving way
-a pass is a twentieth shorter, with half the steps a seventh. The other machine has fewer threads and is
-timed next.
+a pass is a twentieth shorter, with half the steps a seventh. The CUDA machine, of 20 threads, gives the
+same picture: 906 updates an hour with 24 threads and three builders, 946 with 36 giving way (1.04 times),
+1,054 with minibatches of 1,024 besides (1.16 times). Both machines' runs are made with 36 giving way from
+here on.
 
 **With Muon, minibatches twice as large learn less (`muon+batch-1024`, read on 2026-12-28).** Beside `muon`
 it is 1.8 ± 0.5 points behind at 500 updates (30.2%) and 1.9 ± 0.5 at 1,000 (38.2%); by the mean of its
