@@ -77,6 +77,34 @@ settled as the tool was written, and how many worlds the lines are chosen in onc
 with small budgets, by the plays the single decisions took there. The turns tried are of another seed and
 are not read.
 
+## What was read
+
+**The first 300 turns (2026-12-28).** Every game played on from its turn ended as it did. The turn of first
+choices wins 54.1% in fresh worlds; over it:
+
+| The turn played instead | Points in fresh worlds | Another turn than the first choices' |
+|---|---|---|
+| the best line chosen in worlds dealt again | +3.05 ± 0.52 | 249 of 300 |
+| the turn searched one decision at a time | +2.36 ± 0.44 | 77 of 300 |
+| the best line of the very deal | +0.44 ± 0.58 | 270 of 300 |
+
+1. *Perhaps.* Whole lines find 1.3 times what single decisions do, 0.69 ± 0.34 points more, for as many
+   plays (439 and 482 a turn). As fixed, 300 turns more are made and all are read once.
+2. *Luck.* On the very deal its best line leads by 7.60 ± 1.21 points; dealt again, 0.06 of that is left. A
+   line found by playing one deal over and over wins by what that deal holds. This ends the thought of
+   teaching lines so found, whatever (1) comes to.
+3. 18 turns have a line that leads by 20 points or more in fresh worlds.
+4. The lead lies in few turns: a tenth of them hold 79% of it. It lies in long turns more than in short
+   ones (+4.5 where the turn of first choices has 9 answers or more, +1.6 under), and hardly at all on the
+   first turn of a duel (+0.4 ± 1.0). The network would play the best line by its own chances once in 200
+   (median), its turn of first choices once in 12.
+
+*Beside the marks.* The lines were always taken where one looked better, a single decision only where the
+lead was sure. Taken by that same rule the lines are worth +2.47 ± 0.44, as much as the single decisions.
+Where the single decisions change the turn, they bring +9.2 ± 1.4 and the best line +10.0 ± 1.5; where they
+change nothing, the best line brings +0.7 ± 0.4. So nearly all that whole turns hold is found one decision
+at a time.
+
 ## Next step
 
-The 300 turns (`experiments/commands/whole-lines.sh`, `tools/whole_lines.py`).
+The 300 turns more (`SEED=2030`), read once over all 600; then the suite of (3) is kept from both.
