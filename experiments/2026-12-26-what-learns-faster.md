@@ -3,7 +3,7 @@
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level at 1,000, goes on,
-and `muon+batch-1024` and `muon+value-0.1` are behind)
+`muon+batch-1024` and `muon+value-0.1` are behind, and `muon-0.8`, between the marks, goes on)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -410,3 +410,11 @@ So an hour drops what is behind, and takes nothing: only 4,000 updates do. 0.65 
 0.8 is not taken; nor are `rare`, `margin`, `rows` and `upgo` from nothing, whose hour would settle
 nothing, two of which are tried on a champion in any case. `muon` once more on another seed, `reading`,
 `full`, `muon-0.8`, `value-2` and the stronger bonus stay.
+
+**Muon with steps four times as large learns a little more, perhaps (`muon-0.8`, read on 2026-12-28).**
+Level at 500 updates beside `muon` (33.1%, +1.0 ± 0.5), 1.9 ± 0.5 points ahead at 1,000 (42.0%) and 2.0 ±
+0.5 by the mean of its checkpoints of 600 to 1,000 (40.2%): at the mark for *ahead* or just under it, and
+1.05 times as fast by the hour on the CUDA machine. Its updates move the answers more, a KL of 0.013 to
+0.015 for 0.006 to 0.010. As an hour takes nothing, it goes on to 4,000 updates, last in that machine's
+order, and is read at 2,000 and there beside `muon` and its second seed. *Expected:* as with λ 0.8, whose
+updates moved the answers more too, the lead is gone by 4,000, two chances in three.
