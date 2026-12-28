@@ -107,8 +107,9 @@ rules about the damage that ends the duel, the battle that cannot be won and Kal
 points by the fair count (the first change of 3,037 duels), and the other forty-five to −0.36 (3,122
 duels). On the tuning seeds the same two kinds stood at +0.36 and −0.17, before the sixteen plainest
 losers of the second kind were taken out: taking them out did not make that kind pay on fresh deals. The
-network leaves a won duel unwon often enough to count: where Kalut's 1,400 would end it, it holds the card
-in one duel of twelve (1,386 of 16,000). And it does on purpose much of what a rule would forbid: with
+network leaves a won duel unwon often enough to count: at a window where Kalut's 1,400 would end the duel
+its first choice was another in 1,386 duels of 16,000, and of the 928 where that was the first change it
+went on to win 93.4%. And it does on purpose much of what a rule would forbid: with
 nothing opposite it sometimes holds a direct attack (the rule that takes every one: 93 duels, 29.0% won
 for 54.8%), as a player does against a card that comes down on battle damage.
 
