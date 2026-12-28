@@ -2,9 +2,9 @@
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
-`muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level at 1,000, goes on,
-`muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, `muon-0.8`, between the marks, goes on, and
-`muon+reading`, the furthest ahead of any at 1,000, goes on too)
+`muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level there too, is
+taken for what it shows, `muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, `muon-0.8`,
+between the marks, goes on, and `muon+reading`, the furthest ahead of any at 1,000, goes on too)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -547,6 +547,14 @@ The named habits stand: it holds Gorz at none of the attacks where a stronger at
 one that parts from its way: it repeats some 4 points fewer of the mistakes and finds the better play some
 3 oftener, and leaves the right play a little oftener, 3.9% for 3.4. There are eighteen decisions it was
 right at to one large mistake, so that is no fewer large mistakes in all.
+
+**A network shown all a player can tell of the duel is as strong at 4,000 updates, and is taken
+(`muon+full`, read there on 2026-12-28).** Beside `muon` it wins 49.0% for 48.8 at 2,000 updates (+0.1 ±
+0.5) and 55.5% for 55.1 at 4,000 (+0.3 ± 0.5), level at every point as at 500 and 1,000. By its own mark,
+not 1.0 or more behind, it goes into gen 3's recipe from here on: for what it mends of the seat's blind
+spots, not for strength. Nor is it another player. Asked the searched decisions at 4,000 it makes 68.8% of
+the large mistakes again for `muon`'s 69.1, takes the better play at 13.8% for 14.6 and keeps 97.0% of the
+right answers for 96.6.
 
 **Four runs for the night (written on 2026-12-28, before any is made, and before `muon+reading` and
 `muon+full` are read at 4,000).**
