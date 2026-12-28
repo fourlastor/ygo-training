@@ -475,3 +475,12 @@ under it on the same deals, the mean of its checkpoints of 600 to 1,000 37.0 for
 Two first networks lie no farther apart than two alike runs of one. Beside the mean of the two at 1,000,
 39.7%, `muon+reading` is 10.2 ± 0.5 ahead (2.35 times as fast a duel, 1.81 an hour), `muon-0.8` 2.3 ± 0.5
 and `muon+full` 0.5 ± 0.5: no reading above changes.
+
+**What `muon+reading` is asked at 4,000 besides (written on 2026-12-28, before it gets there).** Gen 3's
+network of 16,000 updates spends a defence that works once on the first attack that comes, whatever
+stronger monster stands beside the attacker ([answers given by
+habit](2026-12-23-can-the-network-tell-its-mistakes.md)). An answer that reads the cards apart can compare
+the two. At the 1,351 such decisions of Gorz in the searched games, `muon` and `muon+reading` at 4,000 are
+asked how likely each is to wait where a stronger attacker stands there and where none does. No mark hangs
+on it; it says whether what the answers read is put to that use. *Expected:* `muon` waits as seldom in
+both; `muon+reading` clearly oftener where a stronger one stands, one chance in three so early.

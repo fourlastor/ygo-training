@@ -530,3 +530,27 @@ All twenty were played, and **it holds**:
 What it leaves to try, none of it agreed: duels begun at such decisions, for more of the lessons that
 move them in as many duels; a network that takes several passes before it answers; the search itself,
 aimed.
+
+## Answers given by habit (2026-12-28)
+
+A person who beat the first generation's network named attacks it let go on into a stronger monster. Are
+there more questions it always answers alike? In all 18,008 searched games, the answers it was offered 300
+times or more, by their words: how often each was its first choice, and what the search found where it
+chose otherwise, judged again in fresh worlds. Looked for in the games themselves, with no reading fixed
+before.
+
+- **Such habits cost little.** What it answers the same way 95 times in 100 or oftener holds 1.7% of all
+  the search gains (16.5 points a game), and what it takes less than once in 200 another 1.6%. Large
+  mistakes are not habits: they lie where it does now one thing and now another.
+- **It lets an attack go on whatever stands there now.** The engine asked whether to go on with an attack
+  317 times with no chain open, and it went on 316 times. At 28 of them every monster there was stronger
+  than the attacker: stopping was worth 12.0 ± 2.3 points.
+- **It spends a defence that works once on the first attack that comes.** Gorz, summoned at the first
+  damage taken, 99.6 times in 100; and XX-Saber Fulhelmknight, which stops one attack while it is face-up,
+  every time. Where no monster of the attacker's side is stronger than the one attacking, waiting is worth
+  0.12 ± 0.06 and 0.31 ± 0.12 points a time. Where a stronger one stands beside it, 2.25 ± 0.35 (616 times,
+  in one of seven of which the search waited) and 1.90 ± 0.60 (169 times). Over every card and effect used
+  on an attack: 0.33 ± 0.03 for 1.02 ± 0.11, 0.18 points a game in all.
+
+The two are of one kind: a comparison between two cards of the board, the attacker and what stands before
+it or beside it. The network has them only within the mean of all the cards.
