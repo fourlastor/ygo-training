@@ -468,3 +468,10 @@ there, neither is made.
   whether the second look is what gains, and is the cheaper. Within 1.0 of `muon+reading` it goes on to
   4,000 beside it, to be taken in its place where it is level there. *Expected:* 2 to 3 points behind; one
   chance in three that it is level.
+
+**The recipe from another first network (read on 2026-12-28).** `muon` made once more on seed 2020 won
+31.9% at 500 updates and 39.3% at 1,000, for 32.0 and 40.1 on seed 2016: 0.17 ± 0.52 and 0.74 ± 0.54 points
+under it on the same deals, the mean of its checkpoints of 600 to 1,000 37.0 for 38.2 (1.22 ± 0.51 under).
+Two first networks lie no farther apart than two alike runs of one. Beside the mean of the two at 1,000,
+39.7%, `muon+reading` is 10.2 ± 0.5 ahead (2.35 times as fast a duel, 1.81 an hour), `muon-0.8` 2.3 ± 0.5
+and `muon+full` 0.5 ± 0.5: no reading above changes.
