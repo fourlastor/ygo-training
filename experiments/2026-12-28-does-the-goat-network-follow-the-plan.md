@@ -55,6 +55,14 @@ advise, does it do so more as it learns, and where it does not, does the advised
   point are played on in the same 64 fresh worlds, the network at both seats, as a strong person's plays
   were. The likeliest such answer may be to pass or to end the turn. Point 12 is no single decision and is
   only counted. The network plays on after either, so advice that needs its next steps is judged too low.
+- **The same advice, kept** (added on the same day, before any of it was judged). The likeliest other
+  answer often only puts the play off by a decision: the network Sets another card and activates Scapegoat
+  next. So the advised answer is played on once more in the same worlds with that point kept through the
+  rest of the duel, the likeliest answer that breaks nothing standing in wherever the network would break
+  it; and, whole games: one seat keeps every point of its deck's plan from the first turn (all but point
+  12, which no single decision breaks) and the other plays as it does, on the 2,304 deals of each age, from
+  both seats, beside the same deals with neither kept. A point's share there is read from the duels in
+  which it was the first to change a play.
 - **The decks beside one another.** The same site counts how its players' decks did, 2,054 games of its
   ladder and tournaments on this day (https://goatworld.community/decks/meta): Chaos Turbo wins 55% against
   Warrior (361 games), 61% against Goat Control (99) and 60% against Reasoning Gate Turbo (50); Warrior 50%
@@ -77,6 +85,11 @@ advise, does it do so more as it learns, and where it does not, does the advised
 - **Worth it:** the advised play is *better* at +1.0 points or more and by two errors over the games,
   *worse* at −1.0 or less by two errors, else *as good*. *Expected:* better at three of the eleven, worse
   at two.
+- **Worth keeping** (added with it): a point kept through is read by the same marks as the advised play
+  made once, and where the two differ the kept one counts. The whole plan kept is *better* at +1.0 points
+  or more by two errors, *worse* at −1.0 or less by two errors, else *as good*. *Expected:* better at three
+  of the eleven again; the whole plan +0.5 at 8,000, as good, and worth more to the younger networks, +2 at
+  1,000.
 - **The balance of the decks:** *as people have it* where each of Chaos Turbo's three pairs, those people
   play most, is within 10 points of the site's share; a deck whose three pairs lie 8 points or more under
   the site's on the mean is one the network *does not know how to play*. *Expected:* Chaos Turbo the
