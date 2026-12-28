@@ -3,7 +3,7 @@
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level at 1,000, goes on,
-`muon+batch-1024` and `muon+value-0.1` are behind, and `muon-0.8`, between the marks, goes on)
+`muon+batch-1024`, `muon+value-0.1` and `muon+value-2` are behind, and `muon-0.8`, between the marks, goes on)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -418,3 +418,9 @@ Level at 500 updates beside `muon` (33.1%, +1.0 ± 0.5), 1.9 ± 0.5 points ahead
 0.015 for 0.006 to 0.010. As an hour takes nothing, it goes on to 4,000 updates, last in that machine's
 order, and is read at 2,000 and there beside `muon` and its second seed. *Expected:* as with λ 0.8, whose
 updates moved the answers more too, the lead is gone by 4,000, two chances in three.
+
+**The value's part in the loss doubled learns much less (`muon+value-2`, read on 2026-12-28).** Behind
+`muon` by 4.1 ± 0.5 points at 500 updates (27.9%) and by 5.3 ± 0.5 at 1,000 (34.8%), as 0.64 times the
+duels; by the mean of its checkpoints of 600 to 1,000, by 5.2 ± 0.5 (33.0%). Its value foretells the result
+no better (0.30 of the outcome's variance explained over its last 50 rows, for `muon`'s 0.31 there). It is
+dropped. With a fifth behind too, the value's part stays at 0.5.
