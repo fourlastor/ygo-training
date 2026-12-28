@@ -1,6 +1,6 @@
 # Does a player of another kind know better where the network errs?
 
-**Status:** FUTURE (its readings fixed on 2026-12-28, before any answer is read)
+**Status:** FUTURE (its questions are read, 2026-12-28; its own duels are still to be searched)
 
 **Proposed:** 2026-12-28. Everything tried on the network's large mistakes came from its own lineage or
 from rules written by hand. The pool's pilots answer them as the network does at 52.5% and with the
@@ -57,6 +57,54 @@ questions without the cards' words say whether it lies there, and a network told
 next. *It does not* would say that these decisions are hard for a good player of any kind, and that only
 playing them out finds them: more duels, or a search.
 
+## What was read
+
+**The 400 questions (2026-12-28).** All answered, each file read whole and nothing else opened. Two copies
+of a card count as one answer.
+
+| | the better play | the network's | another |
+|---|---|---|---|
+| at the 200 mistakes | 36.5 ± 3.4% | 43.5 ± 3.5% | 20.0 ± 2.8% |
+
+| | the right play, the network's | the pair's other | another |
+|---|---|---|---|
+| at the 200 matches | 75.5 ± 3.0% | 7.0 ± 1.8% | 17.5 ± 2.7% |
+
+1. *Perhaps*: 36.5%, between 30 and 45.
+2. The reading holds, 75.5% at the matches. Of its answers that are one of the pair's two, 68.9 ± 2.6% are
+   the right one. It answered both decisions of a pair within the two at 139: right at both 51 times, wrong
+   at both once, the usual play at both 76 times and the other at both 11.
+3. Not read yet: its own duels are to be searched.
+4. By kind: 37.5 ± 4.4% of the Main Phase's mistakes and 40.3 ± 6.0% of the chain windows', 1 of the 13
+   others. At chain windows it finds the pass where a card should be kept (11 of 17) oftener than the card
+   to use where the network passes (16 of 50). How sure it says it is tells little: 40.9 ± 6.1% at 90 and
+   over, 33 to 38% from 60 to 89. What a mistake costs makes no difference. Its reasons where it is right
+   often count the damage to the end of the duel, or put the attack before a summon that can wait.
+
+**Beside other networks, not fixed beforehand.** The same 400 decisions were given to five other networks,
+each at its first choice. The network's own mistakes are where it errs by how they were picked, so another
+player finds more of them without knowing more; another run of the same training is what that amounts to.
+
+| Player | Better at the mistakes | Right at the matches | Pairs right at both | wrong at both |
+|---|---|---|---|---|
+| Claude Sonnet 5.6 | 36.5% | 75.5% | 51 | 1 |
+| the same run at 32,000 updates | 11.0% | 91.0% | 20 | 3 |
+| another run of the recipe | 9.5% | 85.5% | 15 | 3 |
+| a run of a later recipe | 8.0% | 90.0% | 14 | 0 |
+| generation 2, 37M | 12.0% | 77.0% | 16 | 5 |
+| generation 1, 7M | 13.0% | 78.0% | 18 | 4 |
+
+So Sonnet finds three times what any network does, and generation 1 and 2, which leave the usual play at
+the matches as often as it does, find a third of what it finds. The five together find 27.5%; at 16.5%
+Sonnet alone does. The networks err alike, across runs, recipes, sizes and generations. The pilots' 22.6%
+was read on other decisions, of two decks, and does not stand beside these.
+
+What it says: a good part of these mistakes can be told from the table by a player that thinks before it
+answers, and no network trained here has learned to. It does not say Sonnet plays better: it wins as often
+as the network, so it must err elsewhere as much, which (3) is to show. Nor would it do as an adviser:
+large mistakes are 1 decision in 104, and it leaves a right play for the pair's other at 7%.
+
 ## Next step
 
-The 400 questions, then its duels searched.
+Its 200 duels searched (3). Then what its better answers come from: the same questions answered with little
+thought, and without the cards' words.
