@@ -2,7 +2,7 @@
 
     .venv/bin/python tools/network_search.py play OUT.json --checkpoint CHECKPOINT \\
         --opponent OPPONENT (--suite SUITE [--case NAME] [--per-opponent 1] [--games N] \\
-        | --lists FOLDER --games N) \\
+        | --lists FOLDER --games N | --follow GAMES.json) \\
         [--compare OTHER] [--pilot [DECK]] [--candidates 6] [--stages 8 32] [--judge 32] [--kept 2] \\
         [--z 1.645] [--most N] [--withhold MOMENT ...] [--horizons H ... [--to-the-end]] \\
         [--screen [TURNS BAR LEAST]] [--copies 8] \\
@@ -50,6 +50,15 @@ play that is searched: its answer stands in the first choice's place, beside CHE
 likeliest, and every answer is played on from by CHECKPOINT in that seat, as when its own play is
 searched. What a search finds in a pilot's games and in CHECKPOINT's on the same deals is so told
 by one judge.
+
+With FOLLOW in place of a suite, the games of a file, played before by any player
+(experiments/2026-12-28-does-another-player-know-better.md): a list of games, each its `index`,
+`learner`, `opponent`, `learner_player` and `seed`, with every answer of both seats in order
+(`answers`) and the `digest` it came to, which it must come to again before it is searched. The
+answer given stands in the first choice's place, beside CHECKPOINT's likeliest, as a pilot's does,
+and the game goes on as it was played, whatever the search would take: every decision searched is
+one its player came to. A game without `answers` is followed as CHECKPOINT and OPPONENT play it at
+their first choices, so that the two are searched alike.
 
 With HORIZONS, beside the search, the screens a value would make in its place
 (experiments/2026-12-12-value-screen.md). Every play keeps, for each horizon H, the value
@@ -731,6 +740,8 @@ def search_games(
     stats: Counter = Counter()
     # Whose play is searched: its deck's pilot's, or the network's.
     pilot = getattr(args, "pilot", None) is not None
+    # Whether each game goes on as it was played, whatever its search takes.
+    follow = getattr(args, "follow", None) is not None
     played = [
         {
             "game": game,
@@ -845,9 +856,10 @@ def search_games(
         task = search["task"]
         if len(search["idle"]) != copies:
             raise SystemExit(f"game {place}: {len(search['idle'])} of its duels at the decision")
+        answer = task["first"] if follow else task["chosen"]
         for duel in game["duels"]:
-            pool.resume(duel, task["chosen"], None, release=True)
-        game["answers"].append(task["chosen"])
+            pool.resume(duel, answer, None, release=True)
+        game["answers"].append(answer)
         decided_at.append((task["cut"], place, told(task, played, describe)))
         game["search"] = None
         searching_now[place] = False
@@ -961,6 +973,9 @@ def search_games(
                         raise SystemExit(f"game {place}'s duels do not wait together")
                     row = game_rows[duels.index(game["duels"][0])]
                     stats["game_decisions"] += 1
+                    if follow and "answers" in game["game"]:
+                        # Its duel came to its digest by these answers (`played_as_recorded`).
+                        chosen[row] = int(game["game"]["answers"][len(game["answers"])])
                     task = None
                     searched = args.most is None or game["searched"] < args.most
                     if own[row] and searched:
@@ -972,7 +987,7 @@ def search_games(
                                 view,
                                 scores[position],
                                 args.candidates,
-                                int(chosen[row]) if pilot else None,
+                                int(chosen[row]) if pilot or follow else None,
                             )
                             if len(listed) >= 2:
                                 logits = scores[position][: len(view["choices"])]
@@ -1193,12 +1208,48 @@ def lists_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]
     return f"among the lists of {args.lists}", games[0]["learner"], games
 
 
+def followed_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
+    """The games of the file FOLLOW, played before, the first GAMES of them where it is given:
+    their name, the first game's list (each names its own) and them."""
+    if getattr(args, "pilot", None) is not None:
+        raise SystemExit("a game followed is searched as it was played: no --pilot")
+    games = json.loads(args.follow.read_text(encoding="utf8"))
+    if args.games is not None:
+        games = games[: args.games]
+    if not games:
+        raise SystemExit(f"no games in {args.follow}")
+    if len({int(game["index"]) for game in games}) != len(games):
+        raise SystemExit(f"two games of one index in {args.follow}")
+    if any(("answers" in game) != ("digest" in game) for game in games):
+        raise SystemExit(f"a game of {args.follow} has its answers or its digest alone")
+    return (
+        f"the games of {args.follow}",
+        str(games[0]["learner"]),
+        [{**game, "other": "checkpoint"} for game in games],
+    )
+
+
+def played_as_recorded(
+    environment: Any, games: list[dict[str, Any]], limit: int, views: Sequence[str]
+) -> None:
+    """Refuse the games to follow of which one does not come to its digest again by its answers."""
+    for game in games:
+        if "answers" not in game:
+            continue
+        over = recorded_game(environment, setup_of("", game, limit, views), game["answers"])
+        if over is None or str(over["digest"]) != str(game["digest"]):
+            raise SystemExit(f"game {game['index']} does not play again to its digest")
+
+
 def suite_games(args: argparse.Namespace) -> tuple[str, str, list[dict[str, Any]]]:
     """The games of the suite's case (its primary unless --case names another, one played
     against a checkpoint): PER_OPPONENT against each opponent deck, on the deals a measure of
     the suite plays them on, those with --against's decks alone where it names some (the
     first GAMES with --games). Its name, its learner and them.
-    With LISTS, the games among the lists of that folder (`lists_games`)."""
+    With LISTS, the games among the lists of that folder (`lists_games`); with FOLLOW, those of
+    that file (`followed_games`)."""
+    if getattr(args, "follow", None) is not None:
+        return followed_games(args)
     if getattr(args, "lists", None) is not None:
         return lists_games(args)
     from ygo_training.evaluation_suite import against_checkpoint, load_evaluation_suite
@@ -1366,6 +1417,8 @@ def play(args: argparse.Namespace) -> None:
     SPENT.clear()
     with Environment(ROOT) as environment:
         describe = describer(environment)
+        if getattr(args, "follow", None) is not None:
+            played_as_recorded(environment, games, args.limit, views_of(model, held))
         slots = slots_for(len(games), args.copies, args.threads)
         with DuelPool(ROOT, threads=args.threads, slots=slots, groups=GROUPS) as pool:
             ends, decisions, stats = search_games(
@@ -1410,6 +1463,7 @@ def play(args: argparse.Namespace) -> None:
         "pilot": None if args.pilot is None else learner,
         "suite": None if args.suite is None else str(args.suite),
         "lists": None if getattr(args, "lists", None) is None else str(args.lists),
+        "follow": None if getattr(args, "follow", None) is None else str(args.follow),
         "case": name,
         "seed": args.seed,
         "per_opponent": args.per_opponent,
@@ -2211,6 +2265,8 @@ def main() -> None:
     games_of.add_argument("--suite", type=Path)
     games_of.add_argument("--lists", type=Path,
                           help="GAMES games among the lists of this folder, each seat on any alike")
+    games_of.add_argument("--follow", type=Path, metavar="GAMES",
+                          help="games played before, searched at every decision as they were played")
     playing.add_argument("--case")
     playing.add_argument("--per-opponent", type=int, default=1)
     playing.add_argument("--against", type=lambda told: told.split(","), metavar="DECKS",

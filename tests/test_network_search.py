@@ -721,6 +721,67 @@ def test_a_search_of_a_pilots_play_that_changes_nothing_plays_the_pilots_games()
 
 @pytest.mark.integration
 @needs_the_environment
+def test_a_game_followed_goes_on_as_it_was_played_whatever_its_search_takes(tmp_path) -> None:
+    from ygo_training.edopro import describer
+    from ygo_training.environment import Environment
+    from ygo_training.pool import DuelPool
+
+    model, player = network(3), network(5)
+    games = [
+        {"index": index, "learner": "blackwing", "opponent": "blackwing", "learner_player": index % 2,
+         "seed": 61_000 + index, "other": "checkpoint"}
+        for index in range(2)
+    ]  # fmt: skip
+
+    def search(learner: object, games: list, z: float, follow: Path | None) -> tuple:
+        args = argparse.Namespace(
+            candidates=3, stages=[2, 3], judge=2, kept=2, z=z, most=2, limit=4096, follow=follow
+        )
+        with (
+            Environment(ROOT) as environment,
+            DuelPool(ROOT, threads=2, slots=64, groups=2) as pool,
+        ):
+            return tool.search_games(
+                pool, (learner, model), None, "cpu", "blackwing", games, args,
+                describer(environment), pool.choice_names,
+            )  # fmt: skip
+
+    # Another player's games, and the search of them by a network that would play otherwise.
+    made, _, _ = search(player, games, math.inf, None)
+    kept = [
+        {**game, "answers": end["answers"], "digest": end["digest"]}
+        for game, end in zip(games, made, strict=True)
+    ]
+    follow = tmp_path / "games.json"
+    follow.write_text(json.dumps(kept), encoding="utf8")
+    name, learner, read = tool.suite_games(argparse.Namespace(follow=follow, games=None))
+    assert (str(follow) in name, learner, read) == (True, "blackwing", kept)
+    ends, decisions, _ = search(model, read, -math.inf, follow)
+    assert [end["answers"] for end in ends] == [end["answers"] for end in made]
+    assert [end["digest"] for end in ends] == [end["digest"] for end in made]
+    # The answer given stands first, and the search left some of them.
+    of_game = {game["index"]: game["answers"] for game in kept}
+    assert decisions
+    for decision in decisions:
+        assert decision["first"] == of_game[decision["game"]][decision["before"]]
+        assert decision["candidates"][0]["answer"] == decision["first"]
+    assert any(decision["chosen"] != decision["first"] for decision in decisions)
+    # Without answers a game is followed as the network plays it.
+    plain, _, _ = search(model, games, math.inf, None)
+    own, left, _ = search(model, games, -math.inf, follow)
+    assert [end["digest"] for end in own] == [end["digest"] for end in plain]
+    assert any(decision["chosen"] != decision["first"] for decision in left)
+    # A game that does not come to its digest again is refused.
+    with Environment(ROOT) as environment:
+        tool.played_as_recorded(environment, read, 4096, ("shown", "shown"))
+        with pytest.raises(SystemExit, match="game 1 does not play again"):
+            tool.played_as_recorded(
+                environment, [read[0], {**read[1], "digest": "0"}], 4096, ("shown", "shown")
+            )
+
+
+@pytest.mark.integration
+@needs_the_environment
 def test_games_that_name_their_learners_deck_play_it_plain_searched_and_recorded() -> None:
     # A game among lists names its learner's deck: the plain game plays it (`evaluate_games`),
     # as the searched game and its record do, in the seat the game gives it.
