@@ -124,6 +124,18 @@ seeds 10000 to 10700, 16,000 duels. On the seeds they were chosen on they sum to
 3. **The twelve rules' worth**, by the marks of reading 1. *Expected:* +0.6 to +1.1, a gain; more than the
    65 gave, though the two matches are on other deals and no mark is set on that.
 
+| rules | seeds | duels | with them | without | worth |
+| --- | --- | --- | --- | --- | --- |
+| 12 | 10000 to 10700 | 16,000 | 50.8% | 49.9% | **+0.94 ± 0.12** |
+
+**A gain, not worth the while**, as expected: every seed between +0.8 and +1.1. Two rules carry it, and
+both did the same in the match before, on other deals: Kalut played where its 1,400 end the duel (the
+first change of 1,038 duels, 99.0% won for 93.0%; before, 928 duels, 99.4% for 93.4%), and Kalut kept where
+its 1,400 do not turn the battle and the duel does not hang on it (339 duels, 41.3% for 28.0%; before, 266
+duels, 45.1% for 30.4%). Together 108 duels won more of 16,000, 0.68 points of the 0.94. Of all the cards
+of this deck the network errs plainly with one, and both ways: it holds it where it wins and spends it
+where it changes nothing.
+
 ## What it decides
 
 - *Worth the while*: rules written at this pace add to the network, and a set for each of the pool's main
@@ -133,6 +145,16 @@ seeds 10000 to 10700, 16,000 duels. On the seeds they were chosen on they sum to
   knowledge this file does not hold: named cards of the lists they meet, and plans over turns. The rules
   that pay here are then offered as places to look, and the fair count goes to the tool.
 - *Harm*: the same, and the tuning by first changes does not carry to fresh deals.
+
+## Conclusion
+
+A gain under the mark, twice. A hundred sensible rules are not what the network lacks: sixty-five of them
+are worth half a point, a dozen of them nearly a point, and the forty-five that are not arithmetic of the
+Battle Phase cost a third of a point between them. Most of what was written either says what the network
+already does or forbids what it does on purpose, and the searched games name no situation for a rule to
+speak in. On 2026-12-28 it was decided that rules of so small a gain are not used in training, neither
+distilled nor played against. What stays of use is the count of a rule where it is a duel's first change,
+now the tool's, and the two places the network errs with Kalut, as places to look.
 
 One thing this match cannot see whichever way it falls: the opponent is the network. A rule that closes a
 hole only a person provokes (an attack asked again after its target has gone, which the network goes on
