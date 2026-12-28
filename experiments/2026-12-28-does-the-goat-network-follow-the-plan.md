@@ -1,0 +1,71 @@
+# Does the goat network follow its decks' plans, and would it win more if it did?
+
+**Status:** FUTURE (written on 2026-12-28, while the network it asks is being trained)
+
+**Proposed:** 2026-12-28. Whatever the deck, our networks end with the same kind of large mistake, and they
+learn from the duel's result alone. A deck of a format long played has a plan that people wrote down:
+whether the network follows it can be counted without its result, and a step of a plan could be rewarded in
+training. First it is asked whether it needs to be. The same day's measures say to ask: most of a hundred
+sensible rules for one deck cost points ([2026-12-28](2026-12-28-rules-over-a-network.md)), and a strong
+person wins by what no single play shows ([2026-12-28](2026-12-28-a-strong-persons-plays.md)).
+
+## Question
+
+Does the goat network ([2026-12-28](2026-12-28-goat-from-nothing.md)) do what the guides to its four decks
+advise, does it do so more as it learns, and where it does not, does the advised play win more?
+
+## Protocol
+
+- **The advice** is that of the guides of https://goatworld.community to Chaos Turbo, Goat Control, Warrior
+  and Reasoning Gate Turbo, read on this day: what they warn of and what they build towards, put as things
+  a duel's record shows. None gives a turn by which a plan should stand. What concerns the Side Deck and
+  the choice of cards is left out, and so is what no record can tell (Reinforcement of the Army used "at
+  random", a Set Jar of Greed as a bluff).
+- **The games.** The network after 1,000, 2,000, 4,000 and 8,000 updates against itself at its first
+  choice, the 576 games of its search, four of every ordered pairing of the twelve lists.
+- **Points of a plan,** counted at every chance, a decision where both the advised play and another are
+  offered:
+
+| deck | what is advised | broken where |
+|---|---|---|
+| Chaos Turbo, Goat Control | 1. Magician of Faith is not Set on turn 1 after Pot of Greed, Graceful Charity or Delinquent Duo | it is |
+| Chaos Turbo | 2. Graceful Charity waits for a good discard | it is activated with no Thunder Dragon, Night Assailant or Sinister Serpent in hand |
+| Chaos Turbo | 3. Nobleman of Crossout before Upstart Goblin | Upstart is activated while Nobleman may be |
+| Chaos Turbo | 4. No Chaos monster early and unprotected | one is Special Summoned in the seat's first two turns with no card of its own Set |
+| Goat Control, Reasoning Gate | 5. Scapegoat is for the other player's turn | it is activated in the seat's own |
+| Goat Control | 6. Magician of Faith is flipped under protection | it is Flip Summoned with no card of its own Set |
+| Goat Control | 7. Black Luster Soldier not into unknown Set cards | it is Special Summoned over one or more while Heavy Storm or Mystical Space Typhoon may be activated |
+| Warrior | 8. Blade Knight opens | on turn 1 the Normal Summon goes to another monster |
+| Warrior | 9. Solemn Judgment on Chaos Turbo's Graceful Charity | the window is passed |
+| Reasoning Gate | 10. No Reasoning nor Monster Gate on turn 1 with nothing to follow | one is activated with no other of them and no Dimension Fusion in hand |
+| Reasoning Gate | 11. Graceful Charity before Reasoning | Reasoning is activated while Graceful Charity may be |
+| Reasoning Gate | 12. Heavy Storm and Giant Trunade are for the big turn | one is activated and no Reasoning, Monster Gate, Dimension Fusion nor Chaos monster follows that turn |
+
+- **What is built,** counted beside them, without a mark: the turn by which a LIGHT and a DARK monster lie
+  in the Graveyard and a Chaos monster comes (Chaos Turbo); Metamorphosis into Thousand-Eyes Restrict, and
+  Scapegoat in the End Phase (Goat Control); cards Set behind Blade Knight on turn 1, and Mystic Swordsman
+  LV2 attacking face-down monsters (Warrior); monsters Special Summoned in its largest turn, and the turn
+  that is (Reasoning Gate).
+- **What the advice is worth.** At the chances where the network of 8,000 updates breaks points 1 to 11, up
+  to 100 a point drawn evenly over the games, its first choice and the likeliest answer that keeps the
+  point are played on in the same 64 fresh worlds, the network at both seats, as a strong person's plays
+  were. The likeliest such answer may be to pass or to end the turn. Point 12 is no single decision and is
+  only counted. The network plays on after either, so advice that needs its next steps is judged too low.
+
+## Readings, fixed before any game is counted
+
+- **Followed:** a point is kept at 80% or more of its chances after 8,000 updates; *not followed* at 50% or
+  fewer. Points with fewer than 30 chances are not read. *Expected:* seven of the twelve followed, two not,
+  and nine kept oftener at 8,000 than at 1,000.
+- **Worth it:** the advised play is *better* at +1.0 points or more and by two errors over the games,
+  *worse* at −1.0 or less by two errors, else *as good*. *Expected:* better at three of the eleven, worse
+  at two.
+
+## What it decides
+
+- *Two points or more not followed or between, and better:* a run of the same length is made with small
+  rewards for the steps of the plan, falling to nothing by its second half so that only winning counts in
+  the end, and read beside this one by its large mistakes and against it.
+- *Broken points as good or worse:* the network's way is no worse than the guides', as far as its own play
+  after can show, and rewards for these steps would teach it nothing. Then a plan is to be shown it whole,
+  by an opponent that plays it.
