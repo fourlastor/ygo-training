@@ -1,6 +1,6 @@
 # Do winning lines hold when the unseen cards are dealt again?
 
-**Status:** FUTURE (designed on 2026-12-28; its tool is to be written)
+**Status:** FUTURE (designed on 2026-12-28; its tool is written and tried, the 300 turns are queued)
 
 **Proposed:** 2026-12-28, after one deal was played 300 times over by the network: 17% of them won, most by
 one line of several plays, a card baited out and taken with the next. Of 88 duels that made the line's main
@@ -32,19 +32,27 @@ cannot see is dealt again?
 - **Turns.** 300 turns of the network's own, each from another game on the tournament lists, at the turn's
   first command, where its value gives it between 10% and 90%. The network is the recipe's at 16,000
   updates (`gen-3-preview`), in both seats, the other seat at its first choices.
-- **Lines.** A line is all its seat answers from there to the turn's end. 64 a turn are drawn from the
-  network's own chances, beside the turn of its first choices. After the turn both seats play their first
-  choices to the duel's end.
-- **Chosen and judged apart.** The 64 are played in 4 worlds each, the best 8 in 16 more, and the best one
+- **Lines.** A line is all its seat answers from there to the turn's end. 128 turns are drawn from the
+  network's own chances in the game's own world, and the first 64 of them that are unlike each other are
+  kept, beside the turn of its first choices. In the turn the other seat plays its first choices; after it
+  both do, but where it is said otherwise.
+- **Chosen and judged apart.** The 64 are played in 6 worlds each, the best 8 in 24 more, and the best one
   is judged beside the turn of first choices in 64 fresh worlds, the same for both. A world deals again all
-  the seat cannot see.
-- **A line in another world** is its answers by what they are (the kind, the card, the target). Where a
-  world does not offer the next one, the network goes on by its first choices; how much of the line was
-  played is kept.
-- **Beside it, one decision at a time:** the same turns searched decision by decision as the screen does,
-  with as many plays, the turn it makes judged in the same 64 worlds.
-- **On the very deal:** the same 64 lines played on in the game's own world, the best there judged in the
-  same 64 fresh worlds: what a line found by repeating one deal is worth elsewhere.
+  the seat cannot see. A play made to choose is read two turns on by the network's value, as the search's
+  screen reads its own; one made to judge is played to the duel's end.
+- **A line in another world** is its answers by what they are (the kind, the card, the target). A command
+  the world does not offer ends the line, and the network goes on by its first choices; a question the line
+  did not meet is the network's, and the line goes on after it. How much of the line was given is kept.
+- **Beside it, one decision at a time:** the same turns searched decision by decision as the screen does
+  (the six likeliest answers in 8 worlds, the best two in 24 more, taken at 3.09 errors and 2 points or
+  more), the turn it makes judged in the same 64 worlds. On the first turns tried it made some 600 plays a
+  turn, and the lines' stages are set to make as many.
+- **On the very deal:** the same 64 lines played on in the game's own world, where nothing is dealt again
+  and what follows the turn is drawn from both seats' chances, by the same stages; the best there judged
+  beside the turn of first choices in 64 such draws, which is what it is worth on that deal, and in the
+  same 64 fresh worlds, which is what a line found by repeating one deal is worth elsewhere.
+- **Checked at every turn:** the game played on from it by first choices in its own world ends as it did;
+  the report is not to be read where one does not.
 
 ## How it is read, fixed before it runs
 
@@ -52,8 +60,9 @@ cannot see is dealt again?
    worlds: *whole lines find more* at 1.5 times the single decisions' lead or more, the difference by two
    errors; *no more* under 1.1 times; between, *perhaps*: 300 turns more, read once over all. Expected: one
    chance in three of *more*.
-2. **Luck of the deal:** of the lead the best line shows on the very deal, the share left in fresh worlds:
-   the lines *hold* at half or more, are *luck* at a quarter or less. Expected: about a third.
+2. **Luck of the deal:** of the lead the best line has on the very deal, judged there, the share left in
+   fresh worlds: the lines *hold* at half or more, are *luck* at a quarter or less. Expected: about a
+   third.
 3. **A test for later networks**, without a mark: the turns whose best line leads by 20 points or more in
    fresh worlds are kept as a suite, and each network is read by how often its own turn there comes within
    10 points of the line's.
@@ -63,7 +72,11 @@ cannot see is dealt again?
 *More* and *hold* together would be worth a run that teaches whole turns, designed then. *No more*, or
 *luck*, ends it, and the suite of (3) stays.
 
+The protocol's details above (the plays read two turns on, the draws after the turn on the very deal) were
+settled as the tool was written, and how many worlds the lines are chosen in once three turns had been tried
+with small budgets, by the plays the single decisions took there. The turns tried are of another seed and
+are not read.
+
 ## Next step
 
-The tool, on the pool's saved decisions (`DuelPool.save` and `resume`), and a trial of a few turns for its
-cost, before the 300.
+The 300 turns (`experiments/commands/whole-lines.sh`, `tools/whole_lines.py`).
