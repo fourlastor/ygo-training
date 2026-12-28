@@ -622,7 +622,9 @@ the engine, the card scripts and the card database the duels run on, since
 at other revisions a seed can be another duel; and where `YGO_EXTRA_DECKS`
 or `YGO_EXTRA_CARDS` name folders, a digest of each (`extra_decks`,
 `extra_cards`: its lists, rules, scripts and database, by name and
-content), since a list, a rule or a card changed there is another duel too.
+content), since a list, a rule or a card changed there is another duel too;
+and the format whose rules the duels are played by where `YGO_DUEL_RULES`
+names one (`duel_rules`).
 Three changes are taken: a
 run that has made only imitation-only updates may be continued with a
 larger `--imitation-only-updates`, and goes on imitating; one told
@@ -846,6 +848,14 @@ database of ours has are added where `YGO_EXTRA_CARDS` names folders (as
 `PATH`'s are separated), each holding a `cards.cdb` of their rows and their
 scripts (`cNNN.lua`) beside it: they add to the engine's cards, scripts and
 printed data, and never replace one.
+
+`YGO_DUEL_RULES=goat` plays every duel by the engine's own rules for the
+goat format of 2005 (`DUEL_MODE_GOAT`, as EDOPro does) in place of Master
+Rule 1, which is every other duel's; a name the environment does not know is
+refused, and a run's `duel_revisions` keep it (`duel_rules`). The format's
+lists and the cards its list allows at their old wordings come from
+`tools/goat_lists.py`, and `experiments/commands/goat.sh` trains and measures
+a network on them.
 
 A card printed again under another passcode, an alternate artwork or a
 reprint, is shown to a network as the card it prints, its code and its

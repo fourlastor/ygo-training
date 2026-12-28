@@ -42,6 +42,9 @@ EXTRA_DECKS = "YGO_EXTRA_DECKS"
 # list of `EXTRA_DECKS`, of its name, is that deck's rule, run for its seat before its
 # duels start, as a game runs its own rules.
 EXTRA_CARDS = "YGO_EXTRA_CARDS"
+# The rules every duel is played by, where they are not the bench's Master Rule 1: `goat`, those
+# of 2005 as a room of EDOPro has them (`DUEL_RULES` of crates/ygo-env/src/episode.rs).
+DUEL_RULES = "YGO_DUEL_RULES"
 LIBRARY = "target/release/libygo_env.so"
 BUILD_COMMAND = "cargo build --release"
 

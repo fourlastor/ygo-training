@@ -9,11 +9,12 @@ across a change of them.
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
 
-from .environment import EXTRA_CARDS, EXTRA_DECKS, POLICIES_DIRECTORY, extra_folders
+from .environment import DUEL_RULES, EXTRA_CARDS, EXTRA_DECKS, POLICIES_DIRECTORY, extra_folders
 
 
 def _git(directory: Path, *arguments: str) -> str | None:
@@ -64,7 +65,8 @@ def duel_revisions(root: str | Path) -> dict[str, Any]:
     say (an export without history).  Where `EXTRA_DECKS` or `EXTRA_CARDS`
     name folders outside the repository, a digest of each, in their order, as
     ``extra_decks`` and ``extra_cards``: a deck's list or rule, or a card,
-    changed there is another duel too.
+    changed there is another duel too.  Where `DUEL_RULES` names other rules
+    than the bench's, those, as ``duel_rules``.
     """
     policies = Path(root).resolve() / POLICIES_DIRECTORY
     if not (policies / ".git").exists():
@@ -81,4 +83,6 @@ def duel_revisions(root: str | Path) -> dict[str, Any]:
     for key, variable in (("extra_decks", EXTRA_DECKS), ("extra_cards", EXTRA_CARDS)):
         if folders := extra_folders(variable):
             revisions[key] = [_contents(folder) for folder in folders]
+    if rules := os.environ.get(DUEL_RULES):
+        revisions["duel_rules"] = rules
     return revisions

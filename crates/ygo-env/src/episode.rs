@@ -522,6 +522,24 @@ pub struct Environment {
     rules: HashMap<String, String>,
     /// Printed card data.
     features: Features,
+    /// OCGCore's flags of its duels ([`duel_flags`]).
+    flags: u64,
+}
+
+/// Names the rules every duel of an environment is played by, where they are
+/// not the bench's: `goat`.
+pub const DUEL_RULES: &str = "YGO_DUEL_RULES";
+/// OCGCore's `DUEL_MODE_GOAT`: Master Rule 1 with the rulings of 2005, as a
+/// room of EDOPro plays the format.
+pub const GOAT_RULES: u64 = 0x7_f80d_072c;
+
+/// The flags of the rules of that name, the bench's Master Rule 1 for none.
+fn duel_flags(rules: Option<&str>) -> Result<u64> {
+    match rules {
+        None | Some("") => Ok(DuelOptions::MASTER_RULE_1),
+        Some("goat") => Ok(GOAT_RULES),
+        Some(other) => Err(format!("{DUEL_RULES} is goat or not set, not {other:?}")),
+    }
 }
 
 impl Environment {
@@ -535,6 +553,7 @@ impl Environment {
     /// first adds the cards or the scripts those before it lack, and never
     /// replaces one, so that the duels of their cards play as they did.
     pub fn open(cards: &Path, scripts: &Path, decks: &Path) -> Result<Self> {
+        let flags = duel_flags(std::env::var(DUEL_RULES).ok().as_deref())?;
         let databases = std::env::split_paths(cards).collect::<Vec<_>>();
         let script_folders = std::env::split_paths(scripts).collect::<Vec<_>>();
         let (cards, scripts) = (&databases[0], &script_folders[0]);
@@ -593,7 +612,7 @@ impl Environment {
                 }
             }
         }
-        Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, rules, features })
+        Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, rules, features, flags })
     }
 
     /// The rules of `deck`'s seat: its own, if it has one.
@@ -644,6 +663,7 @@ impl Environment {
         let lists = [self.list(setup, 0)?, self.list(setup, 1)?];
         let record = setup.record.as_ref().map(Recorded::from_json).transpose()?;
         let options = DuelOptions {
+            flags: self.flags,
             life_points: setup.life_points.unwrap_or([DuelOptions::LIFE_POINTS; 2]),
             ..DuelOptions::seeded(setup.seed)
         };
@@ -1932,6 +1952,17 @@ mod tests {
         }
         // One kept a location: each player's hand and a Graveyard.
         assert_eq!(refreshes.last.len(), 3);
+    }
+
+    #[test]
+    fn a_duel_is_played_by_the_rules_named() {
+        assert_eq!(super::duel_flags(None), Ok(super::DuelOptions::MASTER_RULE_1));
+        assert_eq!(super::duel_flags(Some("")), Ok(super::DuelOptions::MASTER_RULE_1));
+        // Goat is Master Rule 1 and more, some of it beyond 32 bits.
+        let goat = super::duel_flags(Some("goat")).unwrap();
+        assert_eq!(goat & super::DuelOptions::MASTER_RULE_1, super::DuelOptions::MASTER_RULE_1);
+        assert!(goat > u64::from(u32::MAX));
+        assert!(super::duel_flags(Some("edison")).is_err());
     }
 
     fn environment() -> super::Environment {

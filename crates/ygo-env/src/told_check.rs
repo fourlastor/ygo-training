@@ -293,15 +293,27 @@ fn of_the_chain(tally: &mut Tally, view: &View, plain: &View, name: &str) {
     }
 }
 
-fn environment() -> (super::Environment, Vec<String>) {
+/// The pool's decks and, where given, the lists of `YGO_EXTRA_DECKS`; those
+/// alone where `YGO_EXTRA_CARDS` gives cards of a game or a format of its own
+/// with them, whose rules `YGO_DUEL_RULES` may name.
+pub(crate) fn environment() -> (super::Environment, Vec<String>) {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies");
     let mut decks = vec![root.join("decks")];
     // Lists from outside the pool, where given: those with Xyz Monsters.
     decks.extend(std::env::var_os("YGO_EXTRA_DECKS").iter().flat_map(std::env::split_paths));
     let decks = std::env::join_paths(decks).unwrap();
-    let environment =
-        super::Environment::open(&root.join("vendor/BabelCdb/cards.cdb"), &root.join("vendor/CardScripts"), decks.as_ref()).unwrap();
-    let ids = environment.catalog().iter().map(|entry| entry.id.clone()).collect();
+    let (mut cards, mut scripts) = (vec![root.join("vendor/BabelCdb/cards.cdb")], vec![root.join("vendor/CardScripts")]);
+    let own = std::env::var_os("YGO_EXTRA_CARDS");
+    for folder in own.iter().flat_map(std::env::split_paths) {
+        cards.push(folder.join("cards.cdb"));
+        scripts.push(folder);
+    }
+    let (cards, scripts) = (std::env::join_paths(cards).unwrap(), std::env::join_paths(scripts).unwrap());
+    let environment = super::Environment::open(cards.as_ref(), scripts.as_ref(), decks.as_ref()).unwrap();
+    let mut ids: Vec<String> = environment.catalog().iter().map(|entry| entry.id.clone()).collect();
+    if own.is_some() {
+        ids.retain(|id| environment.unwritten.contains(id));
+    }
     (environment, ids)
 }
 

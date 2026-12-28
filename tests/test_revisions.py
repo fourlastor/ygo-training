@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ygo_training.environment import EXTRA_CARDS, EXTRA_DECKS, POLICIES_DIRECTORY
+from ygo_training.environment import DUEL_RULES, EXTRA_CARDS, EXTRA_DECKS, POLICIES_DIRECTORY
 from ygo_training.revisions import duel_revisions, trainer_revision
 from ygo_training.run_repository import RunRepository
 
@@ -43,6 +43,13 @@ def test_folders_of_further_decks_and_cards_are_pinned_by_what_they_give_the_due
     assert ruled["extra_cards"] == first["extra_cards"]
     monkeypatch.delenv(EXTRA_CARDS)
     assert "extra_cards" not in duel_revisions(tmp_path)
+
+
+def test_rules_other_than_the_benchs_are_pinned(tmp_path, monkeypatch):
+    monkeypatch.delenv(DUEL_RULES, raising=False)
+    assert "duel_rules" not in duel_revisions(tmp_path)
+    monkeypatch.setenv(DUEL_RULES, "goat")
+    assert duel_revisions(tmp_path)["duel_rules"] == "goat"
 
 
 @pytest.mark.skipif(

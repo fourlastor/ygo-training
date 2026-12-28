@@ -126,6 +126,9 @@ Current representation invariants:
   duel starts, as a game runs a setup of its own (decided on 2026-12-06).
   The pool's decks have none, and their duels are the bench's
   (`tests/test_environment.py`); a duel's record keeps its rules.
+  A duel of another format is played by the engine's own rules for it, where
+  `YGO_DUEL_RULES` names one (`goat`, 2026-12-28); unset, as for the pool and
+  every measure of it, the rules are the bench's.
 - A pilot may cheat for our training and our measures only, by the decision of
   2026-12-27 (`crates/ygo-env/src/cheat.rs`; a setup's `cheat`): it may see the
   other player's hidden cards and be dealt what it needs, to bait and punish a

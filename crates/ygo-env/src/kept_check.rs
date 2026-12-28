@@ -431,14 +431,8 @@ impl Tally {
     }
 }
 
-fn environment() -> super::Environment {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies");
-    super::Environment::open(&root.join("vendor/BabelCdb/cards.cdb"), &root.join("vendor/CardScripts"), &root.join("decks")).unwrap()
-}
-
 fn checks(duels: u64) -> Tally {
-    let environment = environment();
-    let ids: Vec<String> = environment.catalog().iter().map(|entry| entry.id.clone()).collect();
+    let (environment, ids) = super::told_check::environment();
     let seat = SeatSetup {
         control: Control::Caller,
         policy: None,
