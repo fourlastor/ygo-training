@@ -1,6 +1,7 @@
 # Do winning lines hold when the unseen cards are dealt again?
 
-**Status:** FUTURE (designed on 2026-12-28; its tool is written and tried, the 300 turns are queued)
+**Status:** COMPLETED (2026-12-28: a line found by repeating one deal is luck; whole turns chosen in worlds
+dealt again find little that single decisions do not)
 
 **Proposed:** 2026-12-28, after one deal was played 300 times over by the network: 17% of them won, most by
 one line of several plays, a card baited out and taken with the next. Of 88 duels that made the line's main
@@ -105,6 +106,32 @@ Where the single decisions change the turn, they bring +9.2 ± 1.4 and the best 
 change nothing, the best line brings +0.7 ± 0.4. So nearly all that whole turns hold is found one decision
 at a time.
 
-## Next step
+**All 600, read once (2026-12-28).** The second 300 are of another seed. Two turns could not be dealt again
+and are left out. The turn of first choices wins 54.2% in fresh worlds; over it:
 
-The 300 turns more (`SEED=2030`), read once over all 600; then the suite of (3) is kept from both.
+| The turn played instead | Points in fresh worlds | Another turn than the first choices' |
+|---|---|---|
+| the best line chosen in worlds dealt again | +3.31 ± 0.37 | 505 of 598 |
+| the turn searched one decision at a time | +2.37 ± 0.31 | 163 of 598 |
+| the best line of the very deal | +0.44 ± 0.41 | 549 of 598 |
+
+1. *Perhaps*, still. Whole lines find 1.4 times what single decisions do, 0.95 ± 0.29 points a turn more,
+   for as many plays (454 and 508 a turn): sure to be more, and short of the half more that was asked. The
+   difference is in how readily they are taken. Taken only where the lead was sure, as a single decision
+   is, the lines are worth +2.63 ± 0.32 beside the single decisions' +2.36 ± 0.31.
+2. *Luck*, surer. The very deal's best line leads by 8.22 ± 0.87 points there and keeps 0.05 of it dealt
+   again.
+3. 39 turns have a line that leads by 20 points or more in fresh worlds. They are the suite.
+4. A tenth of the turns hold 75% of the lead. It is +4.4 where the turn of first choices has 9 answers or
+   more and +2.2 under, and least on a duel's first turn (+0.8 ± 0.7). Where the single decisions change
+   the turn they bring +8.7 ± 1.0 and the best line +9.3 ± 1.0; where they change nothing, the best line
+   brings +1.1 ± 0.3.
+
+## Conclusion
+
+Whole turns are not what the recipe lacks. Repeating one deal teaches that deal, and is not to be trained
+on. Among turns that hold when the unseen cards are dealt again, most of what can be won is one decision
+put right, the rest of the turn following from it by the network's own play; the choice among whole turns
+adds about a point a turn at most, for some 450 plays each. No run that teaches whole turns is designed.
+The 39 turns stay as a test: a later network is read by how often its own turn there comes within 10 points
+of the line's.
