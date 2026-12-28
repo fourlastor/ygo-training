@@ -1,7 +1,8 @@
 # What learns faster? One change at a time, an hour from nothing
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
-and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon)
+and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
+`muon+batch-1024` is not taken)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -346,3 +347,10 @@ More threads alone bring nothing there: the card's passes hold the ring back. Th
 turn, one takes 3.4 s, and a round of the ring, one pass of each, 13.6. With the duels' threads giving way
 a pass is a twentieth shorter, with half the steps a seventh. The other machine has fewer threads and is
 timed next.
+
+**With Muon, minibatches twice as large learn less (`muon+batch-1024`, read on 2026-12-28).** Beside `muon`
+it is 1.8 ± 0.5 points behind at 500 updates (30.2%) and 1.9 ± 0.5 at 1,000 (38.2%); by the mean of its
+checkpoints of 600 to 1,000, 2.5 ± 0.5 (35.7% for 38.2%). It makes 1,259 updates an hour, some 1.14 times
+as many as minibatches of 512 do there, which is worth 1.3 points: not enough to make up for it. It is not
+taken, and minibatches stay at 512. Muon's steps have a length of their own, so half as many of them go
+half as far; a longer step was not tried with them.

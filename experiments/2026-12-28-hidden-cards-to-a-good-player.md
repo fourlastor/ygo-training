@@ -46,3 +46,10 @@ Expected: 12 points for the language model, two chances in five of *much*; more 
 
 A pilot, a person or a model that sees hidden cards plays for our measures only, never where other people
 play.
+
+## What was read
+
+**The language model, first time (2026-12-28): between the marks.** With the network's cards hidden it won
+54 ± 5 of the 100 deals, with them shown 62 ± 5: 8 ± 6 more, 20 deals won only shown and 12 only hidden. By
+the rule above the 100 deals are played once more, by new agents on the same version of the server, and
+read once over both. One answer of all was refused for naming no question.

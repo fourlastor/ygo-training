@@ -831,6 +831,17 @@ says next to nothing of the lead at 4,000 (r = 0.21). At 2,000 it does (0.69): o
 more apart 88% stand in the same order at 4,000, 1.8 of 2.4 points apart, and of those one to two points
 apart 69%. So an arm is read at 2,000, and what is ahead goes on.
 
+### `muon` (read on 2026-12-28)
+
+**A champion learns no better with Muon, and is not made with it.** Against the plain champion's shares it
+is 1.5 ± 0.3 points ahead at 500 updates, 0.9 ± 0.3 at 1,000, 0.5 ± 0.4 at 2,000, and 0.6 ± 0.3 behind at
+4,000 (52.6% for 53.1%): past the 0.5 points under which champions were to be made with it. Its large
+mistakes are the plain champion's, 0.57 a game for 0.56 over both searches (+0.01 ± 0.03).
+
+So what Muon gives a network from nothing, a third more learnt a duel at 4,000 updates, it gives a champion
+only at the start. A network from nothing is still made with it, a champion begun from the every-list
+network with Adam.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
