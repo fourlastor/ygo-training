@@ -43,6 +43,9 @@
 #               scored, over two layers of attention (`train --answer-layers 2`): another network, from
 #               nothing, or from a trained one given the layers first (`tools/widen_checkpoint.py`).
 #     reading-N The same over N layers.
+#     floor-S   At a share S of the decisions the network search searches, the answer drawn evenly among
+#               the network's second to sixth likeliest and not by its chances, one that loses
+#               counted by the chance the network gave it (`train --floor`).
 #     attending The cards of the state read each other before the state reads their mean, over two
 #               layers (`train --board-representation attended-mean`); with `reading` the answers
 #               read those cards. Another network, from nothing alone.
@@ -88,6 +91,7 @@ changed() {
     reading) NETWORK="$NETWORK --answer-layers 2" ;;
     reading-*) NETWORK="$NETWORK --answer-layers ${1#reading-}" ;;
     attending) NETWORK="$NETWORK --board-representation attended-mean" ;;
+    floor-*) NETWORK="$NETWORK --floor ${1#floor-}" ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;

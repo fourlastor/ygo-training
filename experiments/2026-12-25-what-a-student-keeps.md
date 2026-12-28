@@ -107,3 +107,10 @@ Teaching carries a champion's strength into the network of every list nearly who
 duels, and the better standings that come with it. Whether it carries fewer mistakes at the same standing
 is open: it did with the one list whose champion had them to give. Not measured: what the teaching cost the
 network on the other lists, whose seats were held to its own chances.
+
+**To be measured (written on 2026-12-28, before it is):** the student at 32, 128 and 512 updates with each
+of the 613 tournament lists against batch seven, two games a pairing, on the deals the network it began
+from was measured on (62.6%). What the teaching cost is the fall over the 518 lists that are neither of
+Heralds' kind nor of X-Sabers': *little* under 1.0 point, *much* 3.0 or more. Over the 92 other lists of
+X-Sabers' kind the same difference says whether one list's champion carries to its variants. *Expected:*
+little at 32 and 128 updates, 1 to 2 points at 512; the other X-Sabers lists 1 to 3 points better.

@@ -547,3 +547,32 @@ The named habits stand: it holds Gorz at none of the attacks where a stronger at
 one that parts from its way: it repeats some 4 points fewer of the mistakes and finds the better play some
 3 oftener, and leaves the right play a little oftener, 3.9% for 3.4. There are eighteen decisions it was
 right at to one large mistake, so that is no fewer large mistakes in all.
+
+**Four runs for the night (written on 2026-12-28, before any is made, and before `muon+reading` and
+`muon+full` are read at 4,000).**
+
+- **`muon+reading+full`**, to 4,000 updates on the development machine: answers that read each card, and
+  cards that carry all a player can tell of them. Neither was tried with the other: the full view gave
+  nothing where an answer reads the mean of the cards (0.5 ± 0.5 at 1,000), and most of what it adds is
+  said of one card, what was done to it and by it, which a mean blurs. It is read beside `muon+reading` at
+  4,000: taken unless 1.0 or more behind, since the full view mends the seat's blind spots, and *ahead* at
+  2.0. *Expected:* level, three chances in five; ahead, one in four. It is not made if `muon+reading` is no
+  longer ahead of `muon` at 4,000.
+- **`muon+floor-0.03`** (`train --floor 0.03`), to 4,000 updates on the development machine: at three in a
+  hundred of the decisions the search searches, the answer is drawn evenly among the network's second to
+  sixth likeliest, and one that loses is learned from by the small chance the network gave it
+  ([2026-12-03](2026-12-03-floor-by-chance.md)). The habits the search finds against it are answers it all
+  but never tries; a larger bonus made it try everything and cost it right ones, for hardly a mistake less.
+  This tries as much and leaves its own chances as sharp. It was built for a champion and never run from
+  nothing. It is read for its play before its strength, by the searched decisions, beside `muon` at 4,000
+  (69.1% of the large mistakes made again, 96.6% of the right answers kept): *another play* where it makes
+  4 points or more fewer of them and keeps the right ones within 1.0; and by its strength it is not to be
+  3.0 or more behind. *Expected:* no other play, three chances in four; 1 to 2 points behind.
+- **`muon+reading` from seed 2020**, to 4,000 updates on the development machine: whether its lead is the
+  recipe's or the first network's. *Expected:* within 1.5 points of seed 2016's at 4,000, nine chances in
+  ten. Not made if `muon+reading` is no longer ahead there.
+- **`muon+reading` on to 8,000 updates**, on the CUDA machine: beside `taken`, 59.2% at 8,000 and 62.6% at
+  16,000. *Expected:* as strong as `taken` at 16,000 or more, three chances in five. A network as strong as
+  the searched one, made another way, is then the one to search: at even standings its large mistakes a
+  game say what these decisions of another's games cannot, whether it errs less in duels of its own. Not
+  made if its lead is gone at 4,000.
