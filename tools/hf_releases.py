@@ -21,7 +21,8 @@ The repository holds:
 - `README.md`: its card, `docs/ygo-model-releases-card.md`.
 - The networks of `models/hub-only.json`, which have no release on GitHub:
   laid out as a release's, from `release/RELEASE/`, by the checksums that
-  file holds, and listed among the releases by when they were published.
+  file holds, and listed after every release's: a page that offers the list
+  begins with a release.
 - `releases.json`: every network of every release, newest release first,
   in the order GitHub's API gives the releases and their files: the release
   (its tag is `model/RELEASE`), its title, when it was published, its page,
@@ -168,8 +169,8 @@ def listed(releases: Releases, sums: Callable[[str], dict[str, str]]) -> tuple[E
 def with_hub_only(entries: Entries, files: Files, path: Path = HUB_ONLY) -> tuple[Entries, Files]:
     """The releases' networks and files with those of `path`, which Hugging
     Face alone holds: each an entry as the list has it, `sha256` for `files`,
-    the checksum of each of its files by what follows its name. In the list by
-    when they were published, the releases in the order they had."""
+    the checksum of each of its files by what follows its name. They come
+    after the releases', in their order there."""
     entries, files = list(entries), dict(files)
     released = {entry["release"] for entry in entries}
     for told in json.loads(path.read_text(encoding="utf8")) if path.is_file() else []:
@@ -180,8 +181,7 @@ def with_hub_only(entries: Entries, files: Files, path: Path = HUB_ONLY) -> tupl
         if not (NAME.fullmatch(release) and NAME.fullmatch(network)):
             raise SystemExit(f"{path.name} names {release}/{network}")
         entry["sha256"] = told["files"][".safetensors"]
-        later = (i for i, one in enumerate(entries) if one["published"] < entry["published"])
-        entries.insert(next(later, len(entries)), entry)
+        entries.append(entry)
         for suffix in SUFFIXES:
             files[f"{release}/{network}{suffix}"] = told["files"][suffix]
     return entries, files

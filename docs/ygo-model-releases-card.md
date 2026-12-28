@@ -18,7 +18,8 @@ duel, and how that becomes its input, is defined by
 
 ## What is here
 
-- `releases.json`: every network, newest release first. Each entry names its release
+- `releases.json`: every network, newest release first, and after them those of no
+  release. Each entry names its release
   (`release`; the release's tag is `model/RELEASE`), the release's title (`title`), when
   it was published (`published`), its page on GitHub (`url`), the network (`network`)
   and the SHA-256 of its weights (`sha256`).
