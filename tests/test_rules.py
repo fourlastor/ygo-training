@@ -179,6 +179,25 @@ def test_a_match_is_told_by_its_deals():
     assert "rule_a: changed 2 choices, in 1 duels; there 100.0% won, 0.0% without" in lines[4]
 
 
+def test_a_rule_is_also_counted_where_its_change_is_a_duels_first():
+    # rule_late changes a choice in three duels, but only in the last is its change the first:
+    # in the other two rule_early had already parted the two games.
+    changed = [
+        Counter({"rule_early": 1, "rule_late": 1}),
+        Counter({"rule_early": 2, "rule_late": 1}),
+        Counter(),
+        Counter({"rule_late": 1}),
+    ]
+    lines = told([1.0, 1.0, 0.0, 0.0], [0.0, 1.0, 0.0, 1.0], changed)
+
+    early = next(line for line in lines if "rule_early" in line)
+    late = next(line for line in lines if "rule_late" in line)
+    assert "in 2 duels; there 100.0% won, 50.0% without" in early
+    assert "the first change of 2 duels: there 100.0% won, 50.0% without" in early
+    assert "in 3 duels; there 66.7% won, 66.7% without" in late
+    assert "the first change of 1 duels: there 0.0% won, 100.0% without" in late
+
+
 @pytest.mark.integration
 @pytest.mark.skipif(not _built(), reason="the environment is not built: cargo build --release")
 def test_rules_play_whole_duels_at_their_own_seat(tmp_path):

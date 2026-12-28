@@ -1,6 +1,6 @@
 # Do a hundred rules of play over the network gain for one deck?
 
-**Status:** FUTURE (written on 2026-12-28, before the last match is played)
+**Status:** COMPLETED (read on 2026-12-28; its readings were fixed in 83c48e14, before the last match)
 
 **Proposed:** 2026-12-28. A competitive player is writing rules of play over gen 3's network, as they did
 over WindBot until it won against them now and then
@@ -86,6 +86,41 @@ Over the 16,000 duels of seeds 9000 to 9700, in points, the error over the deals
    only lose, Kalut for the last damage, Pot of Duality taking Black Whirlwind, Mystical Space Typhoon
    with an empty hand; there 100 duels won more of 14,000, 0.7 points. *Expected:* about half of that is
    left, 0.35 points.
+
+## What the last match said
+
+| rules | seeds | duels | with them | without | worth |
+| --- | --- | --- | --- | --- | --- |
+| 65 | 9000 to 9700 | 16,000 | 50.1% | 49.5% | **+0.57 ± 0.18** |
+
+1. **A gain, not worth the while**: ahead by three errors, in every one of the eight seeds (+0.1 to
+   +1.1), and under a third of the mark. As expected.
+2. **The five named beforehand kept two thirds together, +0.48 points, but not one by one.** Kalut for the
+   last damage (the first change of 928 duels: 99.4% won for 93.4%) and no attack that can only lose (869:
+   44.8% for 39.5%) held and more; Bottomless Trap Hole kept from what I beat (164: 75.6% for 79.9%), Pot
+   of Duality taking Black Whirlwind (55: 61.8% for 58.2%) and Mystical Space Typhoon with an empty hand
+   (170: 48.2% for 60.0%) did not. A rule's own count is not to be trusted at some hundred duels, fair
+   count or not: only sums are.
+
+Read after the match, so no reading of it: **what gains is arithmetic of the Battle Phase.** The sixteen
+rules about the damage that ends the duel, the battle that cannot be won and Kalut's 1,400 sum to +0.93
+points by the fair count (the first change of 3,037 duels), and the other forty-five to −0.36 (3,122
+duels). On the tuning seeds the same two kinds stood at +0.36 and −0.17, before the sixteen plainest
+losers of the second kind were taken out: taking them out did not make that kind pay on fresh deals. The
+network leaves a won duel unwon often enough to count: where Kalut's 1,400 would end it, it holds the card
+in one duel of twelve (1,386 of 16,000). And it does on purpose much of what a rule would forbid: with
+nothing opposite it sometimes holds a direct attack (the rule that takes every one: 93 duels, 29.0% won
+for 54.8%), as a player does against a card that comes down on battle damage.
+
+## The twelve rules of the Battle Phase alone
+
+Set after the last match was read, and fixed before it is played: `rules/blackwing-battle.py`, twelve of
+those sixteen (without the rule that takes every direct attack, the one that keeps a Trap from an attack
+on a defender, 124 duels at 50.8% for 63.7%, and two that follow a Book of Moon no rule here plays), on
+seeds 10000 to 10700, 16,000 duels. On the seeds they were chosen on they sum to +1.2 points.
+
+3. **The twelve rules' worth**, by the marks of reading 1. *Expected:* +0.6 to +1.1, a gain; more than the
+   65 gave, though the two matches are on other deals and no mark is set on that.
 
 ## What it decides
 
