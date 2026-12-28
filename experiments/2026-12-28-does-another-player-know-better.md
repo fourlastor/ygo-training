@@ -122,7 +122,34 @@ that each answer is read beside the first round's.
   less than 4. It knows many of these cards by name, so only a fall says something of the words themselves.
   Expected: a fall of 4 points; one chance in five that they matter.
 
+### Read (2026-12-28)
+
+| Round | Better at the mistakes | Right at the matches | The pair's other at the matches | Pairs right at both | wrong at both |
+|---|---|---|---|---|---|
+| the first | 36.5 ± 3.4% | 75.5 ± 3.0% | 7.0% | 51 | 1 |
+| at first sight | 22.0 ± 2.9% | 60.5 ± 3.5% | 14.0% | 28 | 14 |
+| without the cards' words | 34.0 ± 3.3% | 73.5 ± 3.1% | 8.5% | 45 | 3 |
+
+- **At first sight: some of both, by the mark**, 22.0%, close to *worked out at the table*. It wrote 329
+  tokens for ten answers where the first round took some 12,100, and the matches hold by a hair (60.5%). It
+  fell by 14.5 ± 3.3 points at the mistakes and by 15.0 ± 3.4 at the matches.
+- **Without the cards' words: not needed**, a fall of 2.5 ± 2.3 points. 82% of its answers at the mistakes
+  are the first round's. It names the cards' effects from memory, so this says that the text told it
+  nothing it lacked, not that a player without that knowledge would do as well.
+
+**Beside the marks: how well each tells a mistake from its match.** The share that takes the pair's other
+answer where it is the better one, less the share that takes it where it is not: 29.5 points in the first
+round, 25.5 without the words, 8.0 at first sight; the five networks lie between 6.5 and 8.5. A player that
+only strays oftener from the usual answer finds more of the better ones and gains nothing here. So at first
+sight it tells them apart as the networks do, and all it has over them comes with the working out, some
+1,200 tokens a decision.
+
+*What it says.* What these decisions ask for is not on the table to be seen at once, by two kinds of player
+that learned in ways that have nothing in common, but can be worked out from it at a third of them. That
+agrees with what was read of the network itself: nothing in the position tells a mistake from its like
+beyond three times in four, and the search's answers taught to it carry little to positions it has not met.
+It does not show that no training could put the working out into one pass.
+
 ## Next step
 
-Its 200 duels searched (3). Then what its better answers come from: the same questions answered with little
-thought, and without the cards' words.
+Its 200 duels searched (3).
