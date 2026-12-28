@@ -192,3 +192,39 @@ def test_the_check_holds_the_repository_to_the_releases():
         "of no release: gone/gone.safetensors",
         "releases.json is not the list of the releases",
     ]
+
+
+def test_a_network_of_no_release_is_listed_by_its_day_and_held_to_its_checksums(tmp_path):
+    entries, files = tool.listed(released(), sums)
+    path = tmp_path / "hub-only.json"
+    digests = {suffix: sha(suffix.encode()) for suffix in tool.SUFFIXES}
+
+    def told(network: str, release: str = "between") -> dict:
+        return {
+            "release": release,
+            "title": "between: on Hugging Face alone",
+            "published": "2026-12-01T00:00:00Z",
+            "url": "https://github.com/owner/repo/blob/main/models/between.md",
+            "network": network,
+            "files": digests,
+        }
+
+    assert tool.with_hub_only(entries, files, path) == (entries, files)
+    path.write_text(json.dumps([told("first"), told("second")]))
+    more, held = tool.with_hub_only(entries, files, path)
+    assert [entry["network"] for entry in more if entry["release"] == "between"] == [
+        "first",
+        "second",
+    ]
+    assert [entry for entry in more if entry["release"] != "between"] == entries
+    days = [entry["published"] for entry in more]
+    assert days == sorted(days, reverse=True)
+    assert all(set(entry) == set(entries[0]) for entry in more)
+    assert held == files | {
+        f"between/{network}{suffix}": digest
+        for network in ("first", "second")
+        for suffix, digest in digests.items()
+    }
+    path.write_text(json.dumps([told("new", release="new")]))
+    with pytest.raises(SystemExit, match="is a release on GitHub"):
+        tool.with_hub_only(entries, files, path)

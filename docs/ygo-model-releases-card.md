@@ -30,6 +30,8 @@ duel, and how that becomes its input, is defined by
 Each release's page holds its card, which says what its networks play and how they were
 trained and measured, and each network's `NETWORK.pt`, for ygo-training's own tools.
 This repository follows the releases: a network is added here when its release is made.
+A few networks have no release and are here alone, for a page that seats them: their
+`url` is their card in ygo-training.
 
 ## License
 

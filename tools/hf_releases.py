@@ -19,11 +19,14 @@ the release it made. In steps:
 The repository holds:
 
 - `README.md`: its card, `docs/ygo-model-releases-card.md`.
+- The networks of `models/hub-only.json`, which have no release on GitHub:
+  laid out as a release's, from `release/RELEASE/`, by the checksums that
+  file holds, and listed among the releases by when they were published.
 - `releases.json`: every network of every release, newest release first,
   in the order GitHub's API gives the releases and their files: the release
   (its tag is `model/RELEASE`), its title, when it was published, its page,
-  the network and the SHA-256 of its weights. It is the list Beat Claudi-oh's
-  Worker makes of the same releases, entry for entry.
+  the network and the SHA-256 of its weights. Of the releases it is the list
+  Beat Claudi-oh's Worker makes, entry for entry.
 - `RELEASE/NETWORK.safetensors`, `RELEASE/NETWORK.json` and
   `RELEASE/NETWORK.outputs.json`: a network's files for a project that seats
   it without PyTorch (`tools/model_release.py`), as its release holds them.
@@ -56,6 +59,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 CARD = ROOT / "docs/ygo-model-releases-card.md"
+HUB_ONLY = ROOT / "models/hub-only.json"
 HUB = "fourlastor/ygo-model-releases"
 STAGED = ROOT / "release/hf"
 # A release's and a network's name, as the Worker takes them.
@@ -158,6 +162,28 @@ def listed(releases: Releases, sums: Callable[[str], dict[str, str]]) -> tuple[E
                 digest = digests.get(f"{network}{suffix}")
                 if digest:
                     files[f"{name}/{network}{suffix}"] = digest
+    return entries, files
+
+
+def with_hub_only(entries: Entries, files: Files, path: Path = HUB_ONLY) -> tuple[Entries, Files]:
+    """The releases' networks and files with those of `path`, which Hugging
+    Face alone holds: each an entry as the list has it, `sha256` for `files`,
+    the checksum of each of its files by what follows its name. In the list by
+    when they were published, the releases in the order they had."""
+    entries, files = list(entries), dict(files)
+    released = {entry["release"] for entry in entries}
+    for told in json.loads(path.read_text(encoding="utf8")) if path.is_file() else []:
+        entry = {name: value for name, value in told.items() if name != "files"}
+        release, network = entry["release"], entry["network"]
+        if release in released:
+            raise SystemExit(f"{release} is a release on GitHub and in {path.name}")
+        if not (NAME.fullmatch(release) and NAME.fullmatch(network)):
+            raise SystemExit(f"{path.name} names {release}/{network}")
+        entry["sha256"] = told["files"][".safetensors"]
+        later = (i for i, one in enumerate(entries) if one["published"] < entry["published"])
+        entries.insert(next(later, len(entries)), entry)
+        for suffix in SUFFIXES:
+            files[f"{release}/{network}{suffix}"] = told["files"][suffix]
     return entries, files
 
 
@@ -295,7 +321,7 @@ def checked(entries: Entries, files: Files) -> None:
     if wrong:
         raise SystemExit(f"{HUB} is not the releases' ({len(wrong)} differences)")
     print(
-        f"{HUB}: {len(entries)} networks of {len({e['release'] for e in entries})} releases, as GitHub holds them"
+        f"{HUB}: {len(entries)} networks of {len({e['release'] for e in entries})} releases, each as its release holds it"
     )
 
 
@@ -308,10 +334,10 @@ def publish(
     list of every release's networks, and hold the repository to the
     releases."""
     repository = repository or origin()
-    entries, files = listed(github_releases(repository), sums_of(repository))
+    entries, files = with_hub_only(*listed(github_releases(repository), sums_of(repository)))
     laid = stage(STAGED, entries, files, wanted, sources or {}, fetched_from(repository))
-    told = ", ".join(f"model/{name}" for name in sorted(wanted)) if wanted else "every release"
-    upload(STAGED, laid, f"The networks of {told}, as their releases hold them")
+    told = ", ".join(sorted(wanted)) if wanted else "every release"
+    upload(STAGED, laid, f"The networks of {told}, with their checksums")
     checked(entries, files)
 
 
@@ -336,7 +362,7 @@ def main() -> None:
         publish(wanted)
         return
     repository = origin()
-    entries, files = listed(github_releases(repository), sums_of(repository))
+    entries, files = with_hub_only(*listed(github_releases(repository), sums_of(repository)))
     if arguments.command == "check":
         checked(entries, files)
         return
