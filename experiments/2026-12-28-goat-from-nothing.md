@@ -53,8 +53,12 @@ do against a strong person who plays the format?
 - **When it stops gaining:** a doubling is worth little where the later checkpoint wins under 52% of the
   2,304 games against the earlier. *Expected:* 60% or more to 2,000, 55 to 60% to 4,000, 52 to 56% to
   8,000.
-- **Against persons** nothing is fixed: a few dozen games tell a share to some eight points. Their games
-  are kept to look for what beats the network, and a record holds only counts of them.
+- **Against a strong person** who plays the format: they won 29 of the 31 games they finished against the
+  first generation's network, 94%. *A hard time* where they win 28 or fewer of 40 against the network of
+  8,000 updates, 70%, some seven points to either side by chance; *as before* at 36 or more; between,
+  neither is said. Fewer games are read by the same shares. Nothing is expected beforehand: no network of
+  ours has met a person at a format of their choice. The games are kept to look for what beats the network,
+  and a record holds only counts of them.
 
 ## What it decides
 
