@@ -1082,6 +1082,17 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       - *The zone a card goes to* is drawn by the seat at random, by no pilot and not by the
         network, for which it would be a decision of noise alone; and not the first free one, which
         would crowd one side of the field. So a network of this view owes nothing to a pilot.
+        Gen 3's networks are to owe nothing to one whichever view they take (decided on
+        2026-12-28). Should this view be dropped, the seats of the others draw their zones the
+        same way: from the start of a recipe, not within a series of runs, whose duels would part
+        from those they are read beside. Let to answer for them, a network would have 15% more
+        decisions to take, 13.8 a duel with the tournament lists; none of those 613 lists plays a
+        card that blocks a zone or counts a column, and eight cards of the pool do; and the input
+        names no zone, so all of a question's answers score the same. A seat whose network
+        answers for its zones is not the seat it was trained in either: those answers stand in
+        its history, and gen 1's network then answered 23 of 483 decisions of ten games
+        otherwise. Under rules with Link Monsters the zone decides much, and there it would be
+        shown, chosen and remembered.
       - *Its cost in speed:* none (`tools/view_speed.py`: 21,470 decisions of 120 duels of the
         tournament lists, the same in every seat). The library takes as long over a decision as
         with what the seat keeps and its pilot beside it, +0.3% ± 0.6%: what the view adds, 8%, is
