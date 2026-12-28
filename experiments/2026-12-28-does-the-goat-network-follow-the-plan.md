@@ -22,9 +22,13 @@ advise, does it do so more as it learns, and where it does not, does the advised
   the choice of cards is left out, and so is what no record can tell (Reinforcement of the Army used "at
   random", a Set Jar of Greed as a bluff).
 - **The games.** The network after 1,000, 2,000, 4,000 and 8,000 updates against itself at its first
-  choice, the 576 games of its search, four of every ordered pairing of the twelve lists.
-- **Points of a plan,** counted at every chance, a decision where both the advised play and another are
-  offered:
+  choice, 2,304 games, 16 of every ordered pairing of the twelve lists. (Four of each were written down
+  first; a trial of 48 games of the network after 300 updates showed that the rarer points would then come
+  up too seldom to be read.)
+- **Points of a plan,** counted by the turn: a chance is a turn of the seat in which the play warned of is
+  offered with the advised one still open, or for point 9 a chain window, and the point is broken where the
+  play is made. Blade Knight's (8) are the first turns in which it may be summoned and some monster is
+  summoned or Set.
 
 | deck | what is advised | broken where |
 |---|---|---|
@@ -32,7 +36,7 @@ advise, does it do so more as it learns, and where it does not, does the advised
 | Chaos Turbo | 2. Graceful Charity waits for a good discard | it is activated with no Thunder Dragon, Night Assailant or Sinister Serpent in hand |
 | Chaos Turbo | 3. Nobleman of Crossout before Upstart Goblin | Upstart is activated while Nobleman may be |
 | Chaos Turbo | 4. No Chaos monster early and unprotected | one is Special Summoned in the seat's first two turns with no card of its own Set |
-| Goat Control, Reasoning Gate | 5. Scapegoat is for the other player's turn | it is activated in the seat's own |
+| Goat Control | 5. Scapegoat is for the other player's turn | it is activated in the seat's own |
 | Goat Control | 6. Magician of Faith is flipped under protection | it is Flip Summoned with no card of its own Set |
 | Goat Control | 7. Black Luster Soldier not into unknown Set cards | it is Special Summoned over one or more while Heavy Storm or Mystical Space Typhoon may be activated |
 | Warrior | 8. Blade Knight opens | on turn 1 the Normal Summon goes to another monster |
@@ -55,9 +59,8 @@ advise, does it do so more as it learns, and where it does not, does the advised
   ladder and tournaments on this day (https://goatworld.community/decks/meta): Chaos Turbo wins 55% against
   Warrior (361 games), 61% against Goat Control (99) and 60% against Reasoning Gate Turbo (50); Warrior 50%
   against Goat Control (70) and 50% against Reasoning Gate (32); Goat Control 58% against Reasoning Gate
-  (12). It does not say whether a game is a match, nor whether the Side Decks are in it. At each of the
-  four points the network plays every list against every list of another deck, itself at both seats, 16
-  games a pairing, 288 a pair of decks.
+  (12). It does not say whether a game is a match, nor whether the Side Decks are in it. The network's own
+  shares come from the same 2,304 games, 288 for a pair of decks.
 
 ## Readings, fixed before any game is counted
 
