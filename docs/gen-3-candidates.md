@@ -1293,8 +1293,11 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
    ([2026-12-25](../experiments/2026-12-25-what-changes-the-play.md)).
 2. Then what gen 3 trains: a champion a deck, a champion a theme (31), or one network of all the decks (33). The
    leaning, from gens 1 and 2, is champions, distilled afterwards into a bigger network: one network of so many
-   decks learns each with the noise of all the others. Whether a network taught by champions keeps their better
-   play, and not their wins alone, is tested first ([2026-12-25](../experiments/2026-12-25-what-a-student-keeps.md)).
+   decks learns each with the noise of all the others. A network taught by two champions keeps 0.89 of
+   their points and 0.79 of their fall in large mistakes, for a thirtieth of the duels
+   ([2026-12-25](../experiments/2026-12-25-what-a-student-keeps.md)); at even standings the
+   champions themselves erred little less (0.07 ± 0.04 a game), so what is carried is mostly
+   strength.
 
 27. **No copy of the pilots: from nothing, or from gen 2.**
     - Proposed on 2026-12-10: gen 3 starts from no copy of the pilots. Their rules still

@@ -1,11 +1,12 @@
 # Does a network taught by champions keep their better play, or their wins alone?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Agreed:** 2026-12-25, among the tests of what makes the network play better
 ([2026-12-25](2026-12-25-what-changes-the-play.md)).
 
-**Last updated:** 2026-12-26 (designed, its readings fixed; the library of its searches)
+**Last updated:** 2026-12-28 (read: by its mark the student keeps the better play, 0.79 of the fall, and
+0.89 of the points; at even standings the champions had little better play to hand on)
 
 Gen 3 may be made of champions taught to one larger network (`docs/gen-3-candidates.md`, 31). That their
 wins survive it is known: gen 2's students kept 0.8 to 0.9 of their teachers' gains
@@ -66,3 +67,43 @@ neighbours by itself, as its teachers learned to in 8.3 million duels of one lis
 ## Cost
 
 About an hour of a machine to teach, a few minutes to measure and two hours to search.
+
+## Results (2026-12-28)
+
+| | Heralds, won | X-Sabers, won | Heralds, large mistakes a game | X-Sabers, large mistakes a game |
+| --- | --- | --- | --- | --- |
+| The network of every list | 37.0% | 44.9% | 0.742 ± 0.040 | 0.750 ± 0.039 |
+| The student at 32 updates | 49.4% | 47.5% | | |
+| at 128 | 53.4% | 48.8% | | |
+| at 512 | 56.6% | 51.7% | 0.478 ± 0.034 | 0.602 ± 0.034 |
+| The champions | 58.8% | 52.8% | 0.380 ± 0.027 | 0.589 ± 0.033 |
+
+1. **It keeps the better play, by the mark.** Of the fall in large mistakes, both lists together, the
+   student has 0.79 ± 0.10, over 0.6 by two errors: 0.73 ± 0.10 with Heralds, 0.92 ± 0.25 with X-Sabers.
+2. **It has 0.89 of the points gained,** still rising from 128 updates to 512, so it need not be taught
+   longer for the first reading to count. The teaching took 0.7 hours and 266,000 duels, where each
+   champion had learned from 8.3 million.
+
+At the first network's own mistakes the chances moved to the better answer as its teachers' did: the odds
+by +1.24 ± 0.23 for the champion's +1.65 ± 0.32 with Heralds, +0.94 ± 0.16 for +1.05 ± 0.23 with X-Sabers.
+
+**But at even standings the champions had little better play to hand on.** A player who is well ahead has
+fewer large mistakes to make, and a stronger one is ahead more often. Taken at the first network's own
+spread of standings, a check that has gone beside every such count since these readings were fixed:
+
+| Less the network of every list | Heralds | X-Sabers |
+| --- | --- | --- |
+| The champion | −0.036 ± 0.062 | −0.097 ± 0.049 |
+| The student | +0.101 ± 0.072 | −0.145 ± 0.048 |
+
+With Heralds nearly all of the champion's fall of 0.36 is that it stood better, and the student errs there
+as often as the first network or more. With X-Sabers there is a fall of its own, and the student has it.
+Both lists together the champions' is 0.07 ± 0.04 and the student's 0.02 ± 0.04: too little and too loosely
+known to tell a share of.
+
+## Conclusion
+
+Teaching carries a champion's strength into the network of every list nearly whole, for a thirtieth of the
+duels, and the better standings that come with it. Whether it carries fewer mistakes at the same standing
+is open: it did with the one list whose champion had them to give. Not measured: what the teaching cost the
+network on the other lists, whose seats were held to its own chances.
