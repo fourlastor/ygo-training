@@ -99,6 +99,26 @@ advise, does it do so more as it learns, and where it does not, does the advised
   at 4,000 and 72 at 8,000. A deck with which it wins less than the pilot does in its seat at 8,000 is one
   whose plan it has not learned, whatever the points say.
 
+## Evidence so far (the fixed readings are those at 8,000 updates)
+
+**The whole plan kept from the first turn wins nothing at any age up to 4,000** (2,304 deals from both
+seats, points of the games won, against the same deals with it not kept):
+
+| updates | seats that broke a point | points 1 to 11 kept | the same without point 2 |
+|---|---|---|---|
+| 1,000 | 1,501 of 4,608 | −0.12 ± 0.43 | +0.62 ± 0.39 |
+| 2,000 | 1,288 | −0.41 ± 0.41 | +0.49 ± 0.38 |
+| 4,000 | 976 | −0.87 ± 0.33 | −0.33 ± 0.29 |
+
+The youngest network was expected to gain 2 points and gains none. One point carries the loss: Graceful
+Charity held until a good discard is in hand (2) costs 14.5 ± 2.2 points in the 705 duels of the three ages
+where it is the first to change a play. The network keeps that point less as it grows, 33.5%, 19.9 and
+11.2% of its chances, and is right to, as strictly as the point was put. Two points help where they are the
+first: Scapegoat kept for the other player's turn (5), +3.4 ± 1.4 over 1,490 duels, and no lone Reasoning
+or Monster Gate on turn 1 (10), +10.8 ± 4.3 over 171; those the network comes to by itself, from 36.0 to
+82.2% and from 49.0 to 71.4% of their chances between 1,000 updates and 4,000. The other eight are not told
+from nothing. Each age's duels are of the same deals, and the errors above count a deal once.
+
 ## What it decides
 
 - *Two points or more not followed or between, and better:* a run of the same length is made with small
