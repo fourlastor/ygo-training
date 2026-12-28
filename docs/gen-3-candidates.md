@@ -107,7 +107,8 @@ smaller effect needs runs of more seeds.
      The first half joined to it, the cards reading each other before the answers read them (both
      flags together), was read the same evening: 2.3 ± 0.6 points behind the answers' reading
      alone at 1,000 updates, at two thirds of its pace, and it plays the same way: dropped. One
-     layer in place of two has its hour that night.
+     layer in place of two was 1.3 ± 0.5 behind there, 0.96 times as fast an hour, and plays the
+     same way: two are kept.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).

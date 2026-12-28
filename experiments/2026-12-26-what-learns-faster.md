@@ -3,9 +3,9 @@
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level there too, is
-taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2` and `muon+reading+attending`
-are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000 as well, 1.50
-times as fast an hour, is taken, and goes on to 8,000)
+taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `muon+reading+attending` and
+`muon+reading-1` are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000
+as well, 1.50 times as fast an hour, is taken, and goes on to 8,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -477,6 +477,14 @@ is 7.9 ± 0.5 ahead of `muon`, all of it and more what the answers' own reading 
 decisions, it is not another player either: 64.3 ± 0.5% of the large mistakes made again and 95.5 ± 0.2% of
 the right plays kept, for 64.4 and 95.1 of `muon+reading` at that age. That is an hour from nothing:
 whether the cards' reading of each other would pay later is not said.
+
+**`muon+reading-1`, read on 2026-12-28: behind by more than its mark, and not taken on.** It won 40.3% at
+500 updates and 48.7% at 1,000, for 40.9 and 49.9: 0.6 ± 0.5 and 1.3 ± 0.5 points under `muon+reading` on
+the same games, where 1.0 was the most allowed at 1,000; the mean of its checkpoints of 600 to 1,000 is 0.3
+± 0.5 under. It made 877 updates an hour for 830, 0.96 times as fast in all. It is 9.0 ± 0.5 ahead of
+`muon` for the two layers' 10.2: the first look brings nearly all of the gain, and the second costs little
+enough to stay. Asked the searched decisions, it makes 65.3 ± 0.4% of the large mistakes again and keeps
+95.8 ± 0.2% of the right plays, for 64.4 and 95.1: the same player.
 
 **The recipe from another first network (read on 2026-12-28).** `muon` made once more on seed 2020 won
 31.9% at 500 updates and 39.3% at 1,000, for 32.0 and 40.1 on seed 2016: 0.17 ± 0.52 and 0.74 ± 0.54 points
