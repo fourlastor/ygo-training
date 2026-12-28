@@ -2,7 +2,7 @@
 
 **Status:** FUTURE (its first runs begin on 2026-12-26; `muon` ahead at 4,000 updates too and taken, `fast`
 and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are made with Muon, and of them
-`muon+batch-1024` is not taken)
+`muon+batch-1024` is not taken and `muon+full`, level, goes on to 4,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -354,3 +354,9 @@ checkpoints of 600 to 1,000, 2.5 ± 0.5 (35.7% for 38.2%). It makes 1,259 update
 as many as minibatches of 512 do there, which is worth 1.3 points: not enough to make up for it. It is not
 taken, and minibatches stay at 512. Muon's steps have a length of their own, so half as many of them go
 half as far; a longer step was not tried with them.
+
+**All a player can tell of the duel costs nothing to learn from (`muon+full`, read on 2026-12-28).** Beside
+`muon` it is level a duel: 31.8% at 500 updates (−0.3 ± 0.5) and 40.2% at 1,000 (+0.1 ± 0.5); by the mean
+of its checkpoints of 600 to 1,000, 37.8% for 38.2% (−0.4 ± 0.5). Its ring reports 1,379 updates an hour.
+By its own mark it goes on to 4,000, where it is taken into what follows unless it is 1.0 points or more
+behind.
