@@ -51,6 +51,13 @@ advise, does it do so more as it learns, and where it does not, does the advised
   point are played on in the same 64 fresh worlds, the network at both seats, as a strong person's plays
   were. The likeliest such answer may be to pass or to end the turn. Point 12 is no single decision and is
   only counted. The network plays on after either, so advice that needs its next steps is judged too low.
+- **The decks beside one another.** The same site counts how its players' decks did, 2,054 games of its
+  ladder and tournaments on this day (https://goatworld.community/decks/meta): Chaos Turbo wins 55% against
+  Warrior (361 games), 61% against Goat Control (99) and 60% against Reasoning Gate Turbo (50); Warrior 50%
+  against Goat Control (70) and 50% against Reasoning Gate (32); Goat Control 58% against Reasoning Gate
+  (12). It does not say whether a game is a match, nor whether the Side Decks are in it. At each of the
+  four points the network plays every list against every list of another deck, itself at both seats, 16
+  games a pairing, 288 a pair of decks.
 
 ## Readings, fixed before any game is counted
 
@@ -60,6 +67,11 @@ advise, does it do so more as it learns, and where it does not, does the advised
 - **Worth it:** the advised play is *better* at +1.0 points or more and by two errors over the games,
   *worse* at −1.0 or less by two errors, else *as good*. *Expected:* better at three of the eleven, worse
   at two.
+- **The balance of the decks:** *as people have it* where each of the three pairs with 90 games or more
+  there, or 50, those of Chaos Turbo, is within 10 points of the site's share; a deck whose three pairs lie
+  8 points or more under the site's on the mean is one the network *does not know how to play*. *Expected:*
+  Chaos Turbo the strongest at 8,000, and Reasoning Gate the furthest under at 1,000, as its plan is one
+  large turn, and nearer by 8,000.
 
 ## What it decides
 
