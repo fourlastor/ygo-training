@@ -63,6 +63,7 @@ from .ppo_trainer import PpoTrainer
 from .profiling import Watch, places
 from .revisions import duel_revisions, trainer_revision
 from .ring import RingStopped
+from .rules import match as match_with_rules
 from .run_repository import RunRepository, checkpoint_version
 from .training_logging import CompositeLogger, JsonlLogger, StdoutLogger
 
@@ -1442,6 +1443,7 @@ def main() -> None:
             "evaluate-suite": evaluate_suite_checkpoints,
             "edopro": play_at_a_table,
             "edopro-review": review_a_duel,
+            "rules": match_with_rules,
         },
         default_learner=DEFAULT_LEARNER,
     )

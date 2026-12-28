@@ -1409,7 +1409,43 @@ def _edopro_parser(commands: Any, command: Command, default_learner: str) -> Non
         action="store_true",
         help="say each decision: the answer, how sure, and the pilot's where it differs",
     )
+    parser.add_argument(
+        "--rules", type=Path, help="a file of rules over the checkpoint's choices (docs/rules.md)"
+    )
     parser.set_defaults(func=command)
+
+
+def _rules_parser(commands: Any, command: Command, default_learner: str) -> None:
+    parser = commands.add_parser(
+        "rules",
+        help="play a network with a file's rules over it against the network without them",
+    )
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("rules", type=Path, help="the file of rules (docs/rules.md)")
+    parser.add_argument("--root", type=Path, default=Path("."))
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument(
+        "--deck",
+        action="append",
+        help=f"a deck the rules play, as many as are given (default: {default_learner})",
+    )
+    parser.add_argument(
+        "--against",
+        action="append",
+        default=[],
+        help="a deck opposite, as many as are given (default: the rules' own)",
+    )
+    parser.add_argument(
+        "--games", type=int, default=200, help="duels, each deal from both seats (default: 200)"
+    )
+    parser.add_argument("--seed", type=int, default=2030)
+    parser.add_argument(
+        "--show", type=int, default=3, help="how many of each rule's changes to tell (default: 3)"
+    )
+    parser.add_argument("--limit", type=int, default=4096)
+    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--slots", type=int, default=64)
+    parser.set_defaults(func=command, default_deck=default_learner)
 
 
 def _edopro_review_parser(commands: Any, command: Command, default_learner: str) -> None:
@@ -1482,6 +1518,8 @@ def build_parser(
         _evaluate_suite_parser(commands, handlers["evaluate-suite"])
     if "edopro" in handlers:
         _edopro_parser(commands, handlers["edopro"], default_learner)
+    if "rules" in handlers:
+        _rules_parser(commands, handlers["rules"], default_learner)
     if "edopro-review" in handlers:
         _edopro_review_parser(commands, handlers["edopro-review"], default_learner)
     return parser

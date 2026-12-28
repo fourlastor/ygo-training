@@ -2816,6 +2816,18 @@ minibatch by the least of its repeats. On 2026-12-22 `full` took the library as
 long as `kept` with its pilot (+0.3% ± 0.6%), and the 7M network 15% ± 5% less
 for a call and 10% ± 2% less for a training pass.
 
+## `rules`
+
+```sh
+uv run python -m ygo_training rules gen-3-preview-2.pt examples/rules.py --deck blackwing
+```
+
+Plays a network with a file's rules over it against the same network without
+them, each deal from both seats, and the same deals with no rules, and tells
+what the rules are worth, with its error over deals, and what each rule
+changed. How rules are written, and what they are told, is in
+[Rules over a network](rules.md).
+
 ## `edopro`
 
 ```sh
@@ -2841,6 +2853,9 @@ duels, joining again for each. Ctrl-C ends the session.
 - `--replay FILE.trace` joins nothing: the trace is fed to the seat again
   and the model is asked what the bot was asked then. What it answers is not
   played, so a duel is followed as it went.
+- `--rules FILE.py` puts a file of hand-written rules over the model's choices
+  ([Rules over a network](rules.md)): the first rule that answers a decision
+  decides it, and `--verbose` names it.
 - `--host`, `--port`, `--password`, `--room-id`, `--name`, `--go-second`,
   `--wait` (seconds to keep trying to reach the room) and `--version`
   (EDOPro's client version, in case the room refuses the default) are those

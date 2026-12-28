@@ -30,6 +30,7 @@ from .checkpoints import load_inference_model
 from .environment import BUILD_COMMAND, CARDS_DATABASE, DuelError, Environment
 from .inference import scored
 from .pool import view_of
+from .rules import Ruled, Words, rules_of
 
 # What the library calls with what it tells or asks: see `Asked` in
 # `crates/ygo-env/src/ffi.rs`.
@@ -126,7 +127,8 @@ def sit(
 
 class FirstChoice:
     """A model's first choice at each decision of a duel, as an evaluation
-    takes it, and what it took beside its pilot's own answer."""
+    takes it, or what a file's rules take over it (``rules.Ruled``), and what
+    was taken beside its pilot's own answer."""
 
     def __init__(
         self,
@@ -135,11 +137,17 @@ class FirstChoice:
         *,
         device: str = "cpu",
         said: Callable[[dict[str, Any], int, float], None] | None = None,
+        ruled: Ruled | None = None,
     ) -> None:
         self.model = model
         self.environment = environment
         self.device = device
         self.said = said
+        # The rules over the model's choices, and what they keep of the duel being played.
+        self.ruled = ruled
+        self.rule: str | None = None
+        self.memory: dict[Any, Any] = {}
+        self.answers = 0
         self.decisions = 0
         self.labelled = 0
         self.agreed = 0
@@ -148,6 +156,14 @@ class FirstChoice:
         logits, _ = scored(self.model, self.environment, [view], self.device)
         first = logits.argmax(-1)
         chosen = int(first[0])
+        if self.ruled is not None:
+            # A duel's answers are counted from its start: fewer than before, another duel.
+            if int(view["answer"]) < self.answers:
+                self.memory = {}
+            self.answers = int(view["answer"])
+            chances = torch.softmax(logits[0].float(), -1).tolist()
+            chosen, self.rule, _ = self.ruled(view, chances, self.memory)
+            first = first.new_tensor([chosen])
         self.decisions += 1
         if view.get("label") is not None:
             self.labelled += 1
@@ -196,6 +212,8 @@ def play(args: argparse.Namespace) -> None:
 
         def said(view: dict[str, Any], chosen: int, probability: float) -> None:
             line = f"  {describe(view, chosen)} ({probability:.0%})"
+            if answer.rule is not None:
+                line += f"; by {answer.rule}"
             label = view.get("label")
             if label is not None and int(label) != chosen:
                 line += f"; its pilot: {describe(view, int(label))}"
@@ -206,6 +224,7 @@ def play(args: argparse.Namespace) -> None:
             environment,
             device=args.device,
             said=said if args.verbose else None,
+            ruled=None if args.rules is None else Ruled(rules_of(args.rules), Words(environment)),
         )
         print(
             f"{args.checkpoint.name} (after {payload.get('step')} updates) plays {args.learner}",
@@ -259,5 +278,8 @@ def play(args: argparse.Namespace) -> None:
                 f"the model took its pilot's answer at {answer.agreed} of {answer.labelled} "
                 f"decisions ({answer.agreed / answer.labelled:.1%})"
             )
+        if answer.ruled is not None:
+            for name, _ in answer.ruled.rules:
+                print(f"{name}: changed {answer.ruled.changed[name]} of its choices")
         if args.replay is None and stopped:
             raise SystemExit(130)
