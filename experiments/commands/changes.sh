@@ -42,6 +42,10 @@
 #     reading   Each answer reads every card of the state apart and every other answer before it is
 #               scored, over two layers of attention (`train --answer-layers 2`): another network, from
 #               nothing, or from a trained one given the layers first (`tools/widen_checkpoint.py`).
+#     reading-N The same over N layers.
+#     attending The cards of the state read each other before the state reads their mean, over two
+#               layers (`train --board-representation attended-mean`); with `reading` the answers
+#               read those cards. Another network, from nothing alone.
 #     rows      The cards' rows at ten times the rate (`train --identity-learning-rate-scale 10`).
 #
 #   settle_rate    once every change is added: the rate for as many of the optimizer's steps as are
@@ -82,6 +86,8 @@ changed() {
     value-*) NETWORK="$NETWORK --value-coefficient ${1#value-}" ;;
     normed) NETWORK="$NETWORK --layer-norm" ;;
     reading) NETWORK="$NETWORK --answer-layers 2" ;;
+    reading-*) NETWORK="$NETWORK --answer-layers ${1#reading-}" ;;
+    attending) NETWORK="$NETWORK --board-representation attended-mean" ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;

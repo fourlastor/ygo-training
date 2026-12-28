@@ -103,6 +103,9 @@ smaller effect needs runs of more seeds.
      Read at 1,000 updates from nothing on 2026-12-28: 9.8 ± 0.6 points ahead, as 2.25 times the
      duels and 1.74 times as fast an hour, the most of any change tried; it goes on to 4,000,
      which alone takes a change.
+     The first half joined to it, the cards reading each other before the answers read them, is
+     built (both flags together) and has its hour once this one has its 4,000 updates, as does
+     one layer in place of two.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).

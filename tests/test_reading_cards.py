@@ -27,7 +27,13 @@ from ygo_training.checkpoints import (
 from ygo_training.config import TrainerConfig
 from ygo_training.environment import LIBRARY
 from ygo_training.graphs import Graphs
-from ygo_training.model import READING_ANSWERS, PolicyValueNet, ReadingAnswers, _ReadingLayer
+from ygo_training.model import (
+    ATTENDED_WIDTH,
+    READING_ANSWERS,
+    PolicyValueNet,
+    ReadingAnswers,
+    _ReadingLayer,
+)
 from ygo_training.muon import matrices
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +43,7 @@ import export_checkpoint
 import widen_checkpoint
 
 GEN_3 = {"member_values": "levels", "effect_index": "kinds"}
+ATTENDING = {**GEN_3, "board_representation": "attended-mean"}
 built = pytest.mark.skipif(
     not (ROOT / LIBRARY).exists(), reason="the environment is not built: cargo build --release"
 )
@@ -62,7 +69,8 @@ def tensors(arrays: dict) -> dict[str, torch.Tensor]:
 
 
 @pytest.mark.parametrize(
-    "shape", [{}, GEN_3, {**GEN_3, "seat_view": "full"}, {**GEN_3, "layer_norm": True}]
+    "shape",
+    [{}, GEN_3, {**GEN_3, "seat_view": "full"}, {**GEN_3, "layer_norm": True}, ATTENDING],
 )
 def test_it_begins_as_the_network_without_and_answers_as_it(shape):
     without, reading = network(**shape), network(answer_layers=2, **shape)
@@ -134,6 +142,30 @@ def test_an_answer_reads_the_cards_there_are_and_the_answers_offered_and_nothing
     assert torch.equal(present, torch.tensor([[True] * 5 + [False], [True, True] + [False] * 4]))
 
 
+def test_answers_read_the_cards_once_those_have_read_each_other():
+    model = moved(network(answer_layers=2, **ATTENDING))
+    asked = []
+    model.reading_answers.register_forward_pre_hook(lambda _, given: asked.append(given))
+    batch = batched(summed([4, 3]), view(cards=[card(MONSTER), card(OTHER_MONSTER)]), view())
+    with torch.no_grad():
+        model(batch)
+        _, tokens, _ = model.encode_state(batch)
+    _, _, cards, present = asked[0]
+    with torch.no_grad():
+        assert torch.equal(cards, model.attended_cards.each(tokens, present))
+    assert cards.shape[:2] == tokens.shape[:2] and cards.shape[2] == ATTENDED_WIDTH
+    # Without, they are the cards as they lie.
+    plain = moved(network(answer_layers=2, **GEN_3))
+    plain.reading_answers.register_forward_pre_hook(lambda _, given: asked.append(given))
+    with torch.no_grad():
+        plain(batch)
+        assert torch.equal(asked[1][2], plain.encode_state(batch)[1])
+    # What a decision has none of, its cards, leaves no hole.
+    with torch.no_grad():
+        logits, value = model(batched(view(cards=[])))
+    assert torch.isfinite(logits[0]).any() and torch.isfinite(value).all()
+
+
 def test_the_answers_of_a_card_named_from_thousands_read_the_cards_alone():
     torch.manual_seed(5)
     reading = ReadingAnswers(172, 192, 2)
@@ -189,8 +221,9 @@ def test_every_weight_of_it_learns_and_the_value_reads_what_it_did():
     assert more == 3 + 2 * 6
 
 
-def test_a_decision_reads_the_same_alone_and_filled_out_as_a_call_from_graphs():
-    model = moved(network(answer_layers=2))
+@pytest.mark.parametrize("shape", [{}, ATTENDING])
+def test_a_decision_reads_the_same_alone_and_filled_out_as_a_call_from_graphs(shape):
+    model = moved(network(answer_layers=2, **shape))
     decisions = [summed([4, 3]), view(), summed([1, 2])]
     arrays = library().batch(decisions)
     with torch.no_grad():
@@ -212,7 +245,9 @@ def test_a_decision_reads_the_same_alone_and_filled_out_as_a_call_from_graphs():
     assert torch.allclose(made[1], value, atol=1e-5, rtol=0)
 
 
-@pytest.mark.parametrize("shape", [GEN_3, {**GEN_3, "layer_norm": True, "seat_view": "kept"}])
+@pytest.mark.parametrize(
+    "shape", [GEN_3, {**GEN_3, "layer_norm": True, "seat_view": "kept"}, ATTENDING]
+)
 def test_a_checkpoint_of_it_is_format_23_and_plays_as_it_was(tmp_path, shape):
     model = moved(network(answer_layers=2, **shape))
     path = tmp_path / "model-00001.pt"

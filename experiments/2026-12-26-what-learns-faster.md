@@ -448,3 +448,23 @@ the duel, three chances in four; by those four points, one in two. Taken or not,
 decisions of [the other player's](2026-12-28-does-another-player-know-better.md): no change yet has made a
 network that tells its mistakes from their matches better than the others, and this one is built to read
 the board anew for each answer.
+
+**Two more, on top of it (written on 2026-12-28, before either is made).** Cards that read each other gave
+nothing that could be told at 16,000 updates ([2026-12-16](2026-12-16-attention-from-nothing.md)), but
+there an answer still had one mean of them, the very thing `reading` leaves out: what the cards had read of
+each other was averaged away again. That record held the answers reading such cards to be its second half,
+and it was never made. Both are made with Muon and read beside `muon+reading`, by the marks above, an hour
+each on the CUDA machine once `muon+reading` has its 4,000 updates; is that no longer ahead of `muon`
+there, neither is made.
+
+- **`muon+reading+attending`**: the cards read each other over two layers first (`train
+  --board-representation attended-mean`), and the answers, and the state's mean, read those. What a Set
+  card or a monster is worth hangs on what lies beside it, and an answer would read it already told so.
+  Against it: the answers' second look can join two cards by itself, a learner has more to learn before it
+  gains, and a training step takes some 1.5 times as long as `reading`'s on a processor, twice the
+  recipe's. *Expected:* level, one chance in two; ahead by 2.0, one in four. It goes on to 4,000 only where
+  it is ahead, as it costs more.
+- **`muon+reading-1`**: one layer in place of two, the cards and the other answers looked at once. It tells
+  whether the second look is what gains, and is the cheaper. Within 1.0 of `muon+reading` it goes on to
+  4,000 beside it, to be taken in its place where it is level there. *Expected:* 2 to 3 points behind; one
+  chance in three that it is level.

@@ -407,8 +407,12 @@ class AttendedCards(nn.Module):
         self.last = nn.LayerNorm(width)
 
     def forward(self, cards: Tensor, present: Tensor) -> Tensor:
+        return PolicyValueNet._masked_mean(self.each(cards, present), present)
+
+    def each(self, cards: Tensor, present: Tensor) -> Tensor:
+        """Every card once it has read the others, before their mean."""
         if cards.shape[1] == 0:
-            return cards.new_zeros(cards.shape[0], self.width)
+            return cards.new_zeros(cards.shape[0], 0, self.width)
         # A state of no card, as a row a batch is filled out with, reads its
         # first place, so that no attention is over nothing; what it reads
         # is dropped by the mean after.
@@ -417,7 +421,7 @@ class AttendedCards(nn.Module):
         x = self.down(cards)
         for layer in self.layers:
             x = layer(x, attending)
-        return PolicyValueNet._masked_mean(self.last(x), present)
+        return self.last(x)
 
 
 class _ReadingLayer(nn.Module):
@@ -570,7 +574,9 @@ class PolicyValueNet(nn.Module):
     an answer has its own cards and the state's one mean of all of them. What
     an answer reads is added to it, and begins at 0: under one seed it begins
     with the weights of the one without and answers as it does. The value
-    reads the state as before.
+    reads the state as before. Where the cards read each other first
+    (``attended-mean``) it is those the answers read, each once it has read the
+    others.
     """
 
     def __init__(
@@ -784,7 +790,8 @@ class PolicyValueNet(nn.Module):
             raise ValueError("answer_layers is 0 or more")
         self.answer_layers = int(answer_layers)
         if self.answer_layers:
-            self.reading_answers = ReadingAnswers(card, hidden_dim, self.answer_layers)
+            told = ATTENDED_WIDTH if board_representation == "attended-mean" else card
+            self.reading_answers = ReadingAnswers(told, hidden_dim, self.answer_layers)
         # The layers normalised, once each is as wide as what it reads.
         self.layer_norm = bool(layer_norm)
         if self.layer_norm:
@@ -1137,6 +1144,17 @@ class PolicyValueNet(nn.Module):
         """The state, the token of each of its cards, and which are on the
         field: ``cards`` a decision's own where they are encoded already
         (`_told_cards`)."""
+        return self._encoded(tensor, described, cards)[:3]
+
+    def _encoded(
+        self,
+        tensor: dict[str, Tensor],
+        described: Tensor | None = None,
+        cards: tuple[Tensor, Tensor] | None = None,
+    ) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+        """What `encode_state` gives, and the cards as answers that read
+        them do (`ReadingAnswers`): their tokens, or with ``attended-mean``
+        each once it has read the others."""
         if described is None:
             described = self._descriptions()
         if self.reads_told and cards is None:
@@ -1157,7 +1175,10 @@ class PolicyValueNet(nn.Module):
                 return board_tokens.new_zeros(board_tokens.shape[0], width)
             return reading()
 
-        board = self._board(board_tokens, present)
+        read_cards = board_tokens
+        if self.board_representation == "attended-mean":
+            read_cards = self.attended_cards.each(board_tokens, present)
+        board = self._masked_mean(read_cards, present)
         if self.layer_norm:
             board = self.board_norm(board)
         state = self.state(
@@ -1181,15 +1202,7 @@ class PolicyValueNet(nn.Module):
         )
         location = tensor["state_location"]
         on_field = present & ((location == MONSTER_ZONE) | (location == SPELL_TRAP_ZONE))
-        return state, board_tokens, on_field
-
-    def _board(self, board_tokens: Tensor, present: Tensor) -> Tensor:
-        """The state's cards as the state reads them: their mean, or with
-        ``attended-mean`` the mean of the cards once each has read the
-        others (`AttendedCards`)."""
-        if self.board_representation == "attended-mean":
-            return self.attended_cards(board_tokens, present)
-        return self._masked_mean(board_tokens, present)
+        return state, board_tokens, on_field, read_cards
 
     def _attend_board(self, action: Tensor, board_tokens: Tensor, board_mask: Tensor) -> Tensor:
         query = self.board_query(action)
@@ -1253,7 +1266,7 @@ class PolicyValueNet(nn.Module):
     ) -> tuple[Tensor, Tensor, Tensor | None, Tensor, Tensor, Tensor]:
         described = self._descriptions()
         cards = self._told_cards(tensor, described) if self.reads_told else None
-        state, board_tokens, board_mask = self.encode_state(tensor, described, cards)
+        state, board_tokens, board_mask, read_cards = self._encoded(tensor, described, cards)
         scalars = tensor["action_scalars"]
         low, high = self._member_values(tensor["action_member_value"], state.dtype)
         members = self.action_member_encoder(
@@ -1296,7 +1309,7 @@ class PolicyValueNet(nn.Module):
         if self.answer_layers:
             present = self._present(tensor["state_lengths"], board_tokens.shape[1])
             action = action + self.reading_answers(
-                state_action, tensor["action_mask"], board_tokens, present
+                state_action, tensor["action_mask"], read_cards, present
             )
             state_action = torch.cat((many, action), dim=-1)
         logits = (
