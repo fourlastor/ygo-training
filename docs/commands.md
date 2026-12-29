@@ -1774,6 +1774,13 @@ changes made the same day:
 - *Muon turns its matrices in fewer stacks* (`muon.SIZES`): matrices of like sizes are filled
   out with zeros to one size, which a turn leaves zeros. A weight parts by at most 3e-8 a step.
 
+In a ring of four the gain is a tenth, not seven tenths: 872 and 866 updates an hour for 782 and
+787 with `--padded-minibatches` (60 updates each, in turns, 36 threads giving way, the machine
+its own). The four passes follow one another without a gap, so the pass sets the pace, and there
+it went from 4.57 s to 4.08 for some 157 steps: 26 ms a step, twice what the same step takes with
+the card alone, where the padded one lost only a third. The other three runs play their games on
+the card meanwhile. What holds the pass up beside them is not known yet.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 
