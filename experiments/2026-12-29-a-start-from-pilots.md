@@ -139,3 +139,26 @@ each makes again (`analysis/gen-3/goat/style/cross_many.py`), beside the second 
 Read for `left` at 1,000 and 2,000 and for `pulled` at 2,000. *Expected:* the arm 1.1 to 1.3 times as
 often, the mistakes 0 to 8 points fewer; another way, one chance in four. Until the second start is made,
 the ages of the first run stand in for it, which are nearer to one another than two runs are.
+
+### `left` after 1,000 updates, beside the first run's ages (2026-12-29)
+
+Every network asked at each searched decision of 576 games of the one from nothing after 2,000 updates
+(41,493, 419 large mistakes) and of the one after 8,000 (46,108, 331):
+
+| | otherwise than the one at 2,000 | its large mistakes made again | otherwise than the one at 8,000 | its large mistakes made again |
+| --- | --- | --- | --- | --- |
+| the copy | 24.4 ± 0.5% | 49.9 ± 2.5% | 22.6 ± 0.4% | 51.1 ± 2.8% |
+| left alone, 200 updates | 20.8 ± 0.4% | 59.2 ± 2.2% | 19.2 ± 0.4% | 60.7 ± 2.7% |
+| 500 | 18.4 ± 0.4% | 60.4 ± 2.4% | 16.8 ± 0.3% | 63.4 ± 2.7% |
+| 1,000 | 15.9 ± 0.4% | 67.5 ± 2.2% | 14.5 ± 0.3% | 65.9 ± 2.4% |
+| from nothing, 1,000 | 19.2 ± 0.6% | 69.2 ± 2.2% | 25.4 ± 0.6% | 57.4 ± 2.8% |
+| 2,000 | | | 16.0 ± 0.4% | 66.8 ± 2.6% |
+| 4,000 | 13.4 ± 0.4% | 69.7 ± 2.2% | 12.8 ± 0.3% | 69.8 ± 2.6% |
+| 8,000 | 15.5 ± 0.4% | 64.4 ± 2.4% | | |
+
+It does not settle into a way of its own: it comes to the way of the networks from nothing. After 1,000
+updates it is as near to the 8,000-update network as that run itself was after 2,000 (14.5% otherwise for
+16.0), though ages of one run are nearer to one another than two runs are, and it makes as many of the
+large mistakes again (65.9% for 66.8). The copy made half of them; self-play teaches the others back, at
+every reading. The second start can only make the arm look more ordinary, so the mark's *another way* is
+out of reach for it at this age; the start is still made, for `pulled` and for the reading at 2,000.
