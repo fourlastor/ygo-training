@@ -96,3 +96,25 @@ itself the pilot of its deck would play the same at 94.0% of 54,690 decisions, 8
 
 So there is something to lose, and both shares of the reading have room: 52 points of the plays and some 17
 of the empty hands lie between the copy and the network from nothing.
+
+## Left alone for 1,000 updates, read on 2026-12-29: between, and fading
+
+| | plays as the pilot where the 8,000-update network does otherwise | own turns ended with an empty hand | cards in hand |
+| --- | --- | --- | --- |
+| the copy | 78.9 ± 0.6% | 7.7 ± 0.8% | 2.76 |
+| left alone, 200 updates | 56.3 ± 0.7% | 10.9 ± 0.8% | 2.25 |
+| 500 | 44.5 ± 0.7% | 10.0 ± 0.9% | 2.47 |
+| 1,000 | 33.6 ± 0.6% | 16.3 ± 1.3% | 2.15 |
+| from nothing, 500 updates | 27.0 ± 0.6% | 28.8 ± 1.6% | 1.81 |
+| 1,000 | 26.9 ± 0.6% | 25.4 ± 1.6% | 2.00 |
+| 2,000 | 21.1 ± 0.6% | 16.1 ± 1.3% | 2.38 |
+
+Beside the network from nothing at as many updates of self-play, 0.13 ± 0.01 of the copy's distance is left
+in the plays and 0.51 ± 0.08 in the empty hands: *between* by the marks, so it goes on for 1,000 more and
+is read once more. Both are falling, the plays at every reading.
+
+What is left of the hands is what strength brings. At 1,000 updates it wins 63.2% against the network from
+nothing at 1,000, 51.5% against the one at 2,000 and 42.7% against the one at 8,000 (2,304 games each;
+against the generic pilot 87.9, 89.6 and 90.1% at 200, 500 and 1,000). Beside the one from nothing at
+2,000, as strong as it, nothing is left in the empty hands (−0.02 ± 0.08), and a quarter in the plays (0.24
+± 0.01). The copy took as many updates as the self-play it saves.
