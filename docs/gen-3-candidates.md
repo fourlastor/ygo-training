@@ -1241,6 +1241,22 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       halve them where the duel is open, and the rest come where it is lost, which the
       margin (23) is for. The two wasted plays are rarer still, and a Field Spell over its
       own copy is sometimes meant.
+    - **Taken up again on 2026-12-29, as hints in the input, and held until there are more of
+      them.** A mark beside an answer that says what comes of it by the numbers both players see,
+      and leaves the answer and its exceptions to the network: no ban and no penalty. One alone
+      would bring little, so they are collected here first, each with what is known of its worth:
+      - An attack's result against each target: wins or loses by how much, no damage. As a rule
+        over the network on the Blackwings it was the first change in 869 duels of 16,000 and won
+        44.8% of them for 39.5 ([2026-12-28](../experiments/2026-12-28-rules-over-a-network.md)).
+        In 400 duels against itself on the tournament lists the older recipe loses 78 attacks so
+        at 32,000 updates, the one that reads the cards 34 at 16,000, gen 1's network 40; without
+        the monsters that gain by it (Wind-Up Zenmaines, Reborn Tengu and their like) 49, 26 and
+        31.
+      - Damage that ends the duel, a boost in hand counted: Kalut for the last damage was the
+        first change in 928 of those duels, 99.4% won for 93.4.
+      - A trap spent on a monster whose work is done, a Gadget or Machina Gearframe after its
+        search: named by a strong person, who let them by; see [holding an
+        answer](../experiments/2026-12-29-holding-an-answer.md).
 25. **A play its own value head reads as worse.**
     - Read on 2026-12-10, from a person's notes on games in Beat Claudi-oh's lobby against
       two networks of `model/ladder-champions`, Machina's and the Verdict's. The lobby keeps
