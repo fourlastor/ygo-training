@@ -6,7 +6,8 @@ and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are ma
 taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `muon+reading+attending` and
 `muon+reading-1` are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000
 as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older recipe at 16,000 (64.2% for
-62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66)
+62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66; shown all a player can tell
+besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000, is taken and goes on to 16,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -694,3 +695,39 @@ four chances in five; and the share of the older network's large mistakes it mak
 beside the same 17,000 games, at their standings: *it errs a fifth less* at 0.13 or more under 0.658 and by
 two errors; *no less than at 8,000* where it is under by less than 0.076; between, it goes on falling by
 too little to tell with a thousand games. *Expected:* 0.09 to 0.14 under; a fifth, two chances in five.
+
+**All a player can tell, shown to answers that read the cards (`muon+reading+full`, read on 2026-12-29):
+taken, a little ahead.** On the same games as `muon+reading`:
+
+| Updates | `muon+reading` | `muon+reading+full` | Ahead by | As much as so many times the duels |
+|---|---|---|---|---|
+| 500 | 40.9% | 40.5% | −0.4 ± 0.5 | 0.97 (0.90 to 1.04) |
+| 1,000 | 49.9% | 49.7% | −0.2 ± 0.5 | 0.98 (0.91 to 1.06) |
+| 2,000 | 55.8% | 56.2% | +0.4 ± 0.5 | 1.05 (0.92 to 1.21) |
+| 4,000 | 60.8% | 62.0% | +1.2 ± 0.5 | 1.27 (1.04 to 1.55) |
+
+By its marks it is taken (not 1.0 behind) and not *ahead* (2.0). The lead comes late and has grown at each
+reading; where the answers read the mean of the cards the same view gave 0.3 ± 0.5 at 4,000. Two runs of
+one recipe lie 0.4 points about their mean at that age, so one run does not settle that it grows. It made
+775 updates an hour on the development machine.
+
+Asked the searched decisions, with no mark fixed, it makes 65.2 ± 0.4% of the older network's large
+mistakes again for the 67.2 of `muon+reading` at that age, plays the better answer in 16.7 ± 0.3% of them
+for 15.7, and keeps 97.2 ± 0.2% of the right ones for 97.8; a decision of its choosing is worth −0.193 ±
+0.010 points for −0.166. It goes its own way a little sooner, and for right answers as well as for wrong
+ones.
+
+**It goes on to 16,000 updates (written on 2026-12-29, before it does)**, on the development machine after
+the goat run and `muon+floor-0.03`. This is gen 3's recipe with all that was taken, so it is the network
+champions would begin from, and the one to say whether the late lead is real. Its first 4,000 were made
+before the view's last mending, by which a card an effect puts face-down is no longer told as Set (9 of
+501,049 face-down cards among these lists and the pool's); the rest is made with it. Read beside
+`muon+reading` at 8,000 (64.2%) and at 16,000: *the view pays with these answers* at 2.0 or more ahead at
+16,000, *level* under 1.0, between them perhaps. *Expected:* 1 to 2 points ahead; 2.0 or more, one chance
+in three.
+
+At 16,000 its own duels are searched like the others', the same thousand deals beside the same 17,000 games
+at their standings. *It errs a fifth less* at 0.13 or more under 0.658 and by two errors; and beside
+`muon+reading` at 16,000, pair by pair, *the view lowers them* at 0.07 or more under and by two errors.
+*Expected:* 0.09 to 0.15 under the older recipe; lower than `muon+reading`'s by the mark, one chance in
+six.

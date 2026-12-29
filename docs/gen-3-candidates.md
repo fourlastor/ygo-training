@@ -1139,7 +1139,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         is level with the one without at 500, 1,000, 2,000 and 4,000 updates (55.5% for 55.1
         there, +0.3 ± 0.5), and plays alike by the searched decisions ([its
         record](../experiments/2026-12-26-what-learns-faster.md)): right to have, and no cure for
-        the large mistakes.
+        the large mistakes. With answers that read the cards one by one it is 1.2 ± 0.5 ahead at
+        4,000 (62.0% for 60.8), after nothing at 1,000, and goes on to 16,000 (2026-12-29).
 23. **A margin beside the result.**
     - A champion's reward is the duel's result alone: 1 for a win, −1 for a loss, −0.5 for
       a draw (`OutcomeRewardModel` in `ygo_training/rewards.py`). Where every answer leads to
