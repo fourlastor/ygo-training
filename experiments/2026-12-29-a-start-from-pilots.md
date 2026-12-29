@@ -81,3 +81,18 @@ good one: strength and the large mistakes at 4,000 say that, and duels with pers
 PILOTS=LIBRARY BESIDE="plain-1000=... plain-2000=... plain-8000=..." \
   bash experiments/commands/goat-from-pilots.sh
 ```
+
+## The copy, read on 2026-12-29
+
+After 1,000 updates it answers as the pilots in 94.6% of the recorded decisions. In 288 duels against
+itself the pilot of its deck would play the same at 94.0% of 54,690 decisions, 86.3% in the Main Phase
+(77.7 and 54.3% for the network from nothing after 8,000 updates). It took the habits whole:
+
+| | from nothing, 1,000 updates | the copy | the pilots |
+| --- | --- | --- | --- |
+| own turns ended with an empty hand | 25.4% | 8% | 7.8% |
+| cards in hand at its own turns' ends | 2.00 | 2.76 | 2.65 |
+| plays as the pilot where the 8,000-update network does otherwise | 26.9% | 78.9% | |
+
+So there is something to lose, and both shares of the reading have room: 52 points of the plays and some 17
+of the empty hands lie between the copy and the network from nothing.
