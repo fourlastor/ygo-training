@@ -160,3 +160,14 @@ otherwise, their answer less gen 1's first choice, both played on by gen 1 at bo
 worlds. *Better* at 1.0 point a decision or more and by two errors; *as good* within 1.0 of nothing or by
 less than two errors; *worse* at 1.0 under and by two errors. *Expected:* as good, 0 to 0.5 over; better,
 one chance in five.
+
+**Read on 2026-12-30: as good.** Their answer less gen 1's is +0.26 ± 0.41 points a decision (571
+decisions, four lost as their play could not be gone back to; the error over the 35 games), 4.2 ± 6.8 a
+game beside the 10.1 ± 6.1 they won more. By kind: Main Phase −0.10 ± 0.44 (324), battles +0.64 ± 0.63
+(87), chain windows −0.49 ± 0.85 (110). At 31 their play is 10 points or more better, at 25 as much worse.
+Gen 3's network said the same of them (+0.21 ± 0.19), so it is not the judge: their single choices are as
+good as a network's on decks it knows, not better.
+
+One kind stands out and was not looked for: which cards to select, +4.5 ± 2.0 at 43 decisions. Our search
+never asks those. One of seven kinds at two errors is little; the same is to be looked at in the games to
+come before anything is made of it.
