@@ -1,7 +1,8 @@
 # Does the goat network follow its decks' plans, and would it win more if it did?
 
-**Status:** FUTURE (written on 2026-12-28, while the network it asks was being trained; read on 2026-12-29
-but for the points judged one by one, which decide)
+**Status:** COMPLETED (written on 2026-12-28, while the network it asks was being trained; read whole on
+2026-12-29: where the network breaks its decks' plans the advised play wins no more, but for one rare
+point, and no run is rewarded for the steps of a plan)
 
 **Proposed:** 2026-12-28. Whatever the deck, our networks end with the same kind of large mistake, and they
 learn from the duel's result alone. A deck of a format long played has a plan that people wrote down:
@@ -155,6 +156,32 @@ not know how to play; it was expected to be its strongest. Persons' shares come 
 and at the mark the reading could fall to either side by chance. The others: Warrior 5.7 over, Reasoning
 Gate 5.4 over, Goat Control 2.7 under.
 
+**The points judged one by one.** Where the network of 8,000 updates breaks a point, the advised answer
+less its own first choice in the same 64 fresh worlds, in points of the games won, over up to 100 chances a
+point (686 decisions, seven of which had no world that could be dealt): made once, and with the point kept
+through the rest of the duel.
+
+| point | chances judged | made once | kept through the duel | read |
+|---|---|---|---|---|
+| 1 Magician of Faith not Set after a Trinity card | 73 | +0.25 ± 0.74 | −1.79 ± 1.03 | as good |
+| 2 Graceful Charity with a good discard | 99 | +0.99 ± 0.49 | −14.26 ± 1.25 | worse |
+| 3 Nobleman before Upstart | 60 | +0.52 ± 0.41 | −0.52 ± 0.79 | as good |
+| 4 no bare Chaos monster early | 86 | −0.13 ± 0.68 | −1.61 ± 0.93 | as good |
+| 5 Scapegoat in the other's turn | 99 | −1.51 ± 0.96 | −3.05 ± 1.16 | worse |
+| 6 Magician of Faith flipped under a Set card | 100 | −0.65 ± 0.71 | −3.54 ± 1.16 | worse |
+| 7 Black Luster Soldier after the Set cards go | 12 | +1.63 ± 2.88 | −5.66 ± 4.22 | as good |
+| 8 Blade Knight opens | 100 | −0.30 ± 0.43 | −1.59 ± 0.60 | worse |
+| 9 Solemn on Chaos Turbo's Graceful | 15 | +3.23 ± 1.26 | +3.33 ± 1.29 | better |
+| 10 no lone Reasoning or Gate on turn 1 | 30 | +1.64 ± 1.60 | −0.31 ± 2.18 | as good |
+| 11 Graceful before Reasoning | 5 | +3.12 ± 1.64 | +3.12 ± 1.64 | as good |
+
+Better at one of the eleven where three were expected, worse at four where two were. The one is rare: 35
+chances in 2,304 games, 15 of them passed by, and the network of 2,000 updates took it oftener. Keeping a
+point costs more than making the advised play once at nine of the eleven, as a rule kept without exception
+takes the exceptions away. Scapegoat (5) shows it: the network waits for the other player's turn in 90% of
+its chances, and the tenth where it does not is where waiting loses 3.0 ± 1.2. What stands of the guides at
+8,000 updates is mostly what the network came to by itself.
+
 ## What it decides
 
 - *Two points or more not followed or between, and better:* a run of the same length is made with small
@@ -163,3 +190,7 @@ Gate 5.4 over, Goat Control 2.7 under.
 - *Broken points as good or worse:* the network's way is no worse than the guides', as far as its own play
   after can show, and rewards for these steps would teach it nothing. Then a plan is to be shown it whole,
   by an opponent that plays it.
+
+**Read on 2026-12-29: the second.** One broken point is better, of the two asked for, and four are worse.
+No run is rewarded for the steps of a plan. An opponent that plays the plan whole is at hand in the four
+pilots, but the network already wins 66% against them; whether they join its opponents is not decided here.
