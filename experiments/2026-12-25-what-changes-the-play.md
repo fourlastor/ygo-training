@@ -865,6 +865,15 @@ since a champion then costs seven tenths of the hours. *Expected:* level in both
 one chance in two; its opponent stays where it began while the champion grows, so it may fall behind from
 here.
 
+### `held` at 4,000 updates (2026-12-29): the same champion in seven tenths of the time, taken
+
+Level with the plain champion in both: 53.1% against the recipe's network at 32,000 updates for 53.1% (0.0
+± 0.3), and 0.556 large mistakes a game for 0.560 (0.003 ± 0.041 fewer at even standings). What its search
+gains is the same too, 13.7 points for 13.5. It made 1,189 updates an hour over the whole run, 1.4 times
+the plain champion's pace. By the rule fixed before it went on, champions of gen 3 are made with their
+start held in the other seat. It is no answer to how a champion plays, only to what one costs: 26 themes of
+8,000 updates come to some seven tenths of the hours they did.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,

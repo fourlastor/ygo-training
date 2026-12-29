@@ -31,7 +31,8 @@ to the same place?
 - **Its opponent.** The champion whose start is held in the other seat ([one change at a
   time](2026-12-25-what-changes-the-play.md), `held`) is read first. If it is taken by its own mark, this
   one is made that way too and read beside it; if not, both seats are the champion's and it is read beside
-  the plain champion. It is one change from the champion it is read beside either way.
+  the plain champion. It is one change from the champion it is read beside either way. *Taken on
+  2026-12-29:* its start is held, and it is read beside `held` (0.556 large mistakes a game, 53.1%).
 - **What is measured.** The theme's 24 lists against the recipe's network at 32,000 updates, at 500, 1,000,
   2,000 and 4,000; the search of 613 games with tl-00156 at 4,000 and of its start, on the deals of the
   others; what it would play at the older network's searched decisions.

@@ -1721,6 +1721,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       many duels, on that deck's pairings, by the same recipe. That is what learning every deck at
       once costs, read rather than supposed. The design: a common deck and a rare one, two seeds
       each, 4,000 updates, a quarter of that network's duels.
+    - **Made with their start held in the other seat** (read on 2026-12-29, [the
+      record](../experiments/2026-12-25-what-changes-the-play.md)). A Blackwings champion
+      continued so ends level with the plain one at 4,000 updates, in strength (0.0 ± 0.3 points)
+      and in large mistakes (0.556 a game for 0.560), at 1.4 times the updates an hour.
 
 32. **Pilots opposite while the network is young: no.** Proposed on 2026-12-24, read on 2026-12-25
     ([the record](../experiments/2026-12-24-early-pilots.md)): in half of its duels they leave the
