@@ -1,7 +1,7 @@
 # How well does a network play a format of few cards and four decks?
 
 **Status:** FUTURE (written on 2026-12-28, before anything was trained; trained, measured and searched at
-every age on 2026-12-29; persons have not played it yet, and a second run, of the newer network, is to
+every age on 2026-12-29, and played by two persons the same day; a second run, of the newer network, is to
 come)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
@@ -121,6 +121,50 @@ deals and seed: what separates the two at 4,000 updates is not practice.
 - **What it decides.** Lower: the way the network reads the game sets how much it errs once it has learned,
   and gen 3 is made with the newer kind whatever its champions are. The same: the newer kind is quicker,
   not better, and what is left lies in how a network of ours is taught.
+
+## Two persons against it (read on 2026-12-29)
+
+Twelve finished games against the network of 8,000 updates, all with a Chaos Turbo list on the persons'
+side: the strong person who plays the format won five of five, a player who knows the game but neither the
+format nor its decks lost seven of seven. The forty games the mark above asked for are too many to ask of
+anyone: it is dropped, and what was decided in these games is judged instead. Each game plays again in the
+engine to its recorded end.
+
+At each decision the likeliest answers were played on to the end of the duel, the network in both seats, in
+12 worlds dealt afresh, and wherever another answer led by 5 points the two in 96 more. A large mistake is
+one of 10 points or more there. Then every answer a person gave that is not the network's first choice was
+set beside that choice over 128 worlds (135 of the second player's 137: two could not be dealt afresh).
+
+| | decisions | large mistakes | per thousand | other than the network's first choice | what those choices are worth, points a game |
+|---|---|---|---|---|---|
+| the strong person, five games | 486 | 4 | 8 | 119 | +14.0 ± 6.3 |
+| the other player, seven games | 542 | 10 | 18 | 137 | −12.9 ± 5.4 |
+| the network, in the first five | 440 | 4 | 9 | | |
+
+The count of large mistakes does not tell the two persons apart (one chance in eight that a gap like it is
+luck), nor the strong person from the network. The worth of all that they do otherwise does: 27 ± 8 points
+a game between them. One slip makes half of the second player's loss, a monster of their own destroyed at
+−46 points; without it −6.3 ± 5.3. So what a player is worth lies as much in the many choices of a few
+points as in the few of ten, and a network is to be read by both: the worth of every choice that differs,
+beside the large mistakes.
+
+It does not explain the whole of the results. The network in the second player's seats would have won about
+half of those seven games, and at 13 points fewer all seven are lost one time in fifty; in the strong
+person's seats five of five come one time in eight at 14 points more. A single choice is priced with the
+network playing on after it, so what a plan of several turns brings is not in it.
+
+The second player ended 19 of 51 turns with an empty hand, the strong person 2 of 33. A lead in cards is no
+sign the network misses, however: over 16,980 searched games of gen 3 a card more, in hand and on the
+field, goes with 7 to 9 points where nothing else is known, and with 0.5 to 1.4 beside the network's own
+estimate.
+
+**A declaration made blind.** The network of this kind is not told which type of monster an answer names,
+where a card asks for one to be declared: the answers for Tribe-Infecting Virus, in seven of the twelve
+lists, look alike to it. A copy that always names the type that costs the other side most wins +0.2 ± 0.2
+points more over 3,024 duels against the network, 43.4% for 40.3% in the 175 the choice touches. It is not
+mended apart: the network gen 3 would take is told the types. Nor does the search see such a mistake: it
+asks commands, chain windows, battles and questions of yes or no, never a declaration.
+
 
 ## What it decides
 
