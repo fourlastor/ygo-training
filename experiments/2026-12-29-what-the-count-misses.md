@@ -71,3 +71,7 @@ higher, by 1.7 errors, and is level with using the card. Over all the person hel
 1.3 points more against the opponent that was there, and where they used it nothing changes. So the other
 seat does matter: with the wrong one a person's patience was judged too low. It is still not worth more
 than what the network would have done, with the network going on in their seat.
+
+*Why gen 1 opposite is the harder one there: the ladder's decks are the pool's, which gen 3 never met. With
+gen 1 in the person's seat too, 8 worlds, passing once at the 17 is worth +0.7 ± 5.6 points against using,
+and at all they held +12.2 ± 2.7 ([2026-12-28](2026-12-28-a-strong-persons-plays.md)).*

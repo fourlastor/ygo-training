@@ -130,3 +130,33 @@ Hole lets the turn's first monster by for the one that matters; a revived Cyber 
 player's Machina Fortress as material where the network pays its hand for the same removal; Monster Reborn
 takes a monster the other player cannot take back in response. They are chosen as the games the person won,
 so luck flatters them.
+
+## Whose decks they were (2026-12-29)
+
+All 35 ladder games were played with decks of the pool, which the first generation learned on and gen 3's
+network never met: it learned on the tournament lists alone. From the 136 moments of a held or used trap
+([2026-12-29](2026-12-29-holding-an-answer.md)), 8 worlds each, gen 1 is the better player of these decks
+in either seat: in the person's it wins 3.5 ± 1.9 points more than gen 3 against gen 1 and 2.7 ± 1.5 more
+against gen 3; opposite it is harder by 4.9 ± 1.6 and 4.1 ± 1.2. At the person's 779 other choices the seat
+gen 3 plays on wins 9.4 ± 3.3 points less with gen 1 opposite than with itself. So the readings above were
+made by a judge that does not know the decks, and what the person wins more than it is in part that.
+
+**In their seat gen 1 wins 72.7 ± 4.8% of the 35 deals**, 10.6 ± 2.9 points more than gen 3's network there
+(from the first turn, the Decks in their order, gen 1 opposite, both seats drawing their answers, 24 plays
+a deal). The person won 82.9%, 10.1 ± 6.1 more than gen 1: half of what they were ahead of gen 3 was the
+decks, and the other half is not told from luck by 35 games.
+
+**On the tournament lists, gen 3's own ground,** the person has 15 counted games on its page and won 5: 0
+of 2 against the network as it is, 2 of 9 against it looking ahead, 3 of 4 against it looking ahead with
+the hidden cards known. The same deals with gen 3 in their seat and the plain network opposite, 48 drawn
+plays each: 47.5 ± 8.0% in all, and 20%, 41% and 75% by opponent. The hands went the way of the results.
+Taking off what looking ahead was measured to add (some 12 points, 30 with the cards known; the second held
+to fewer, as no deal can be lost more than whole) leaves about five wins to be expected of gen 3 in their
+place, as many as they had. So on these lists they are level with the network as far as 15 games tell, ± 12
+points, and a count of wins by opponent says little without the deals.
+
+**To be judged by gen 1**, fixed on 2026-12-29 before it runs: at the 575 decisions where gen 1 would do
+otherwise, their answer less gen 1's first choice, both played on by gen 1 at both seats in 64 fresh
+worlds. *Better* at 1.0 point a decision or more and by two errors; *as good* within 1.0 of nothing or by
+less than two errors; *worse* at 1.0 under and by two errors. *Expected:* as good, 0 to 0.5 over; better,
+one chance in five.
