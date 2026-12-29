@@ -108,14 +108,14 @@ smaller effect needs runs of more seeds.
      leave the others' way: at the recorded large mistakes it errs alike in 64.5% for 73.4 and
      finds the better play in 17.7% for 12.9. In its own duels it makes 0.58 ± 0.03 large
      mistakes a game for the older recipe's 0.66 at 16,000, at even standings: an eighth fewer.
-     It goes on to 16,000, and it is to learn the goat lists, where the older kind's mistakes
-     stop falling at 4,000 updates ([its
-     record](../experiments/2026-12-28-goat-from-nothing.md)).
-     The first half joined to it, the cards reading each other before the answers read them (both
-     flags together), was read the same evening: 2.3 ± 0.6 points behind the answers' reading
-     alone at 1,000 updates, at two thirds of its pace, and it plays the same way: dropped. One
-     layer in place of two was 1.3 ± 0.5 behind there, 0.96 times as fast an hour, and plays the
-     same way: two are kept.
+     At 16,000 it wins 66.8%, as the older recipe does at 32,000, makes 61.2% of those mistakes
+     again and finds the better play in 19.9%; its own duels there are being searched. It has
+     learned the goat lists too, where the older kind's mistakes stop falling at 4,000 updates
+     ([its record](../experiments/2026-12-28-goat-from-nothing.md)). The first half joined to it,
+     the cards reading each other before the answers read them (both flags together), was read
+     the same evening: 2.3 ± 0.6 points behind the answers' reading alone at 1,000 updates, at
+     two thirds of its pace, and it plays the same way: dropped. One layer in place of two was
+     1.3 ± 0.5 behind there, 0.96 times as fast an hour, and plays the same way: two are kept.
    - **Paired with the critic that sees the hidden cards** (noted on 2026-12-20, not agreed:
      it waited for the reading of [the search-taught start](../experiments/2026-12-19-search-taught-start.md),
      read on 2026-12-21: it does not pay, so nothing is waited for).
@@ -1181,6 +1181,14 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       lost, a win worth 1 however it was won. That is also where the count finds the waste.
       Either form is read with the stall and the burn decks apart, as the network's decks
       and as its opponents'.
+    - **A credit for the cards kept through a duel, built on 2026-12-29** (`train
+      --reserve-weight 0.2 --reserve-of hand|lead`): a fifth of the reward goes to the cards in
+      the seat's hand at the ends of its own turns, three at the most, or to its lead over the
+      other player in cards, and the result keeps the rest. A strong person ends their turns with
+      some three cards in hand against the goat network and wins, and a person who learned the
+      format there came to keep more as they won more. To be read on the goat lists beside a run
+      without it, for the way it plays before its strength ([its
+      record](../experiments/2026-12-29-a-credit-for-cards-kept.md)).
 24. **Known mistakes, told in training.**
     - Some answers are mistakes by the seat's own view alone: an attack into a stronger
       face-up monster in Attack Position, with nothing of the seat's able to change the

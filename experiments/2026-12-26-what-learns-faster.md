@@ -6,8 +6,10 @@ and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are ma
 taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `muon+reading+attending` and
 `muon+reading-1` are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000
 as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older recipe at 16,000 (64.2% for
-62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66; shown all a player can tell
-besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000, is taken and goes on to 16,000)
+62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66, and at 16,000 is level with
+the older recipe at 32,000 (66.8% for 66.6) and makes fewer of its mistakes again, 61% for 74%; shown all a
+player can tell besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000, is taken and goes on to
+16,000)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -695,6 +697,37 @@ four chances in five; and the share of the older network's large mistakes it mak
 beside the same 17,000 games, at their standings: *it errs a fifth less* at 0.13 or more under 0.658 and by
 two errors; *no less than at 8,000* where it is under by less than 0.076; between, it goes on falling by
 too little to tell with a thousand games. *Expected:* 0.09 to 0.14 under; a fifth, two chances in five.
+
+**At 16,000 updates (read on 2026-12-29): as strong as the older recipe at 32,000, and it makes other
+mistakes.** 66.79% against batch seven on the lists' suite: 2.5 ± 0.5 over its own 8,000, so under the mark
+of 3.0 for learning on as the older recipe did, and a little under what was expected of it; 4.2 ± 0.5 over
+`taken` at 16,000, and level with the older recipe at 32,000, 0.2 ± 0.5 over it, with half its duels.
+
+At the same searched decisions, now beside a network as strong as it:
+
+| Network | Strength | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|---|
+| `muon+reading`, 8,000 | 64.2% | −0.150 ± 0.010 | 64.5 ± 0.4% | 17.7 ± 0.4% | 98.0 ± 0.1% |
+| `muon+reading`, 16,000 | 66.8% | −0.111 ± 0.009 | 61.2 ± 0.4% | 19.9 ± 0.4% | 98.2 ± 0.1% |
+| `taken`, 16,000 | 62.6% | −0.116 ± 0.009 | 73.4 ± 0.4% | 12.9 ± 0.3% | 98.3 ± 0.1% |
+| the older recipe, 32,000 | 66.6% | −0.080 ± 0.008 | 73.6 ± 0.4% | 13.7 ± 0.3% | 98.7 ± 0.1% |
+
+- **It goes on leaving the others' way.** It makes 61.2% of these mistakes again, for 64.5 at 8,000: no
+  higher, as was expected at three in five. The older recipe makes 73.4% of them in another run and 73.6%
+  in the searched one trained on to 32,000 updates, and `muon` made more of them the longer it learned.
+- **But the worth of its play is no better there.** −0.111 for the older recipe's −0.080: it leaves the
+  right play a little oftener, 1.8% for 1.3, and right decisions are many. The older recipe's network at
+  32,000 is the searched network itself, trained on, which helps it here; what stands against that is a
+  duel of its own.
+- **A named habit gives way, and in both.** Where a stronger attacker waits beside the one that attacks
+  (628 decisions) it holds Gorz back at 28.5%, and at 1.5% of the 716 where none does. At 8,000 it did so
+  at 1.9 and 1.3%, and the searched network at none. The older recipe at 32,000 holds it at 30.1 and 2.0%.
+  So this patience is not beyond what they are shown nor a matter of the way they read: it comes with some
+  66% of strength, and it comes suddenly, within one doubling. Fulhelmknight's is not there yet in either
+  (none of 173).
+- At the 400 decisions put to a language model it finds 12.5% of the better plays and tells a mistake from
+  its match by 9.0 ± 2.7; at 4,000 it was 8.5 and 6.5 ± 2.2, and the older recipe at 32,000 has 11.0 and
+  8.5 ± 2.3.
 
 **All a player can tell, shown to answers that read the cards (`muon+reading+full`, read on 2026-12-29):
 taken, a little ahead.** On the same games as `muon+reading`:
