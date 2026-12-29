@@ -122,41 +122,53 @@ deals and seed: what separates the two at 4,000 updates is not practice.
   and gen 3 is made with the newer kind whatever its champions are. The same: the newer kind is quicker,
   not better, and what is left lies in how a network of ours is taught.
 
-## Two persons against it (read on 2026-12-29)
+## Two persons against it (read on 2026-12-29, and corrected the same day)
 
-Twelve finished games against the network of 8,000 updates, all with a Chaos Turbo list on the persons'
-side: the strong person who plays the format won five of five, a player who knows the game but neither the
-format nor its decks lost seven of seven. The forty games the mark above asked for are too many to ask of
-anyone: it is dropped, and what was decided in these games is judged instead. Each game plays again in the
-engine to its recorded end.
+Twenty-nine finished games against the network of 8,000 updates. The strong person who plays the format won
+six of six: five with a Chaos Turbo list, one with Goat Control. A player who knows the game but neither
+the format nor its decks lost the first seven, all with one Chaos Turbo list, then won 3 of the next 8 and
+4 of the last 8. The forty games the mark above asked for are too many to ask of anyone: it is dropped, and
+what was decided in these games is judged instead. Each game plays again in the engine to its recorded end.
 
-At each decision the likeliest answers were played on to the end of the duel, the network in both seats, in
-12 worlds dealt afresh, and wherever another answer led by 5 points the two in 96 more. A large mistake is
-one of 10 points or more there. Then every answer a person gave that is not the network's first choice was
-set beside that choice over 128 worlds (135 of the second player's 137: two could not be dealt afresh).
+*The first reading, and what was wrong with it.* The first twelve games were judged by playing the
+likeliest answers on to the end of the duel, the network in both seats, 12 worlds dealt afresh and 96 more
+where another answer led by 5 points; and every answer that is not the network's first choice was set
+beside that choice over 128 worlds. It gave the strong person +14.0 ± 6.3 points a game for all they did
+otherwise and the other player −12.9 ± 5.4, 4 large mistakes to 10, and this record said that the worth of
+all differing choices tells the two apart and the count of large mistakes does not. In 128 worlds more the
+same choices are worth −0.4 ± 6.3 and −9.9 ± 5.3: the strong person's gain was luck, the other's loss was
+not. And the count was short: answers the network gives less than 3 times in 1,000 were not tried.
 
-| | decisions | large mistakes | per thousand | other than the network's first choice | what those choices are worth, points a game |
-|---|---|---|---|---|---|
-| the strong person, five games | 486 | 4 | 8 | 119 | +14.0 ± 6.3 |
-| the other player, seven games | 542 | 10 | 18 | 137 | −12.9 ± 5.4 |
-| the network, in the first five | 440 | 4 | 9 | | |
+*Judged by the search instead.* The search every duel of gen 3 is read by (six answers, the network's value
+two turns on, then 32 worlds to the end) judges a choice as the longer way does: over 252 choices the two
+agree at 0.96 once chance is allowed for, at a tenth of the computing, and its error for one choice is ±
+0.6 points where the longer way's is ± 2.1. By it:
 
-The count of large mistakes does not tell the two persons apart (one chance in eight that a gap like it is
-luck), nor the strong person from the network. The worth of all that they do otherwise does: 27 ± 8 points
-a game between them. One slip makes half of the second player's loss, a monster of their own destroyed at
-−46 points; without it −6.3 ± 5.3. So what a player is worth lies as much in the many choices of a few
-points as in the few of ten, and a network is to be read by both: the worth of every choice that differs,
-beside the large mistakes.
+| | won | what the choices other than the network's first are worth, points a game | large mistakes a game |
+|---|---|---|---|
+| the strong person, six games | 6 | +4.9 ± 2.3 (without the sixth −1.4 ± 2.7) | 1.8 |
+| the other player, games 1 to 7 | 0 | −9.4 ± 1.6 | 1.0 |
+| games 8 to 15 | 3 | −6.6 ± 2.3 | 1.0 |
+| games 16 to 23 | 4 | −6.3 ± 1.6 | 1.2 |
 
-It does not explain the whole of the results. The network in the second player's seats would have won about
-half of those seven games, and at 13 points fewer all seven are lost one time in fifty; in the strong
-person's seats five of five come one time in eight at 14 points more. A single choice is priced with the
-network playing on after it, so what a plan of several turns brings is not in it.
+The errors are those of the dealt worlds alone: from one game to the next the worth moves by some 20
+points, so none of these rows is told from the next. Large mistakes tell nobody apart: of those either way
+found in the first twelve games ten of each person's are 10 points or more in fresh worlds, in five games
+and in seven.
 
-The second player ended 19 of 51 turns with an empty hand, the strong person 2 of 33. A lead in cards is no
-sign the network misses, however: over 16,980 searched games of gen 3 a card more, in hand and on the
-field, goes with 7 to 9 points where nothing else is known, and with 0.5 to 1.4 beside the network's own
-estimate.
+*What it leaves open.* The worth of all of a person's differing choices, added up, is how much more they
+would win than the network in their seat, plans over several turns included, so long as they know no more
+of the hidden cards than a fair deal gives. The network in the strong person's seats, from the hands they
+were dealt, would win 44 in 100 of the six (48 worlds a game), and their choices add some five points to
+that by this count: six of six would then come about one time in 90. Luck is not a likely answer. What is
+left is what no world dealt afresh can price, reading what the other side holds or knowing how this network
+plays. The other player won more as the games went on while the worth of their choices hardly moved. What
+did move is the cards they kept ([2026-12-29](2026-12-29-a-credit-for-cards-kept.md)).
+
+In the first twelve games the second player ended 19 of 51 turns with an empty hand, the strong person 2 of
+33. A lead in cards is no sign the network misses, however: over 16,980 searched games of gen 3 a card
+more, in hand and on the field, goes with 7 to 9 points where nothing else is known, and with 0.5 to 1.4
+beside the network's own estimate.
 
 **A declaration made blind.** The network of this kind is not told which type of monster an answer names,
 where a card asks for one to be declared: the answers for Tribe-Infecting Virus, in seven of the twelve
