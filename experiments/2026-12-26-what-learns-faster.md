@@ -740,9 +740,12 @@ before, not a fifth less, and under what was expected:
 | What the search adds at play, points | 17.0 ± 1.4 | 14.9 ± 1.5 |
 
 As counted it makes 0.637 ± 0.030 a game in 69.1 decisions; the two ages of it are 0.007 ± 0.034 apart at
-even standings. So the doubling that gave 2.5 points of strength gave them elsewhere than in the large
-mistakes. The goat networks were level in theirs from 4,000 updates on. That it goes on parting from the
-older network's mistakes, 61.2% made again for 64.5, means others of its own have come in their place.
+even standings. That does not say the doubling's 2.5 points came elsewhere: on a third network's decisions
+the later age's choices are worth 2.6 ± 0.6 points a game more, all of it at choices 10 or more points
+apart, and a count made in a network's own duels, by its own play, does not show it
+([2026-12-29](2026-12-29-what-the-count-misses.md)). The goat networks were level in theirs from 4,000
+updates on. That it goes on parting from the older network's mistakes, 61.2% made again for 64.5, means
+others of its own have come in their place.
 
 **All a player can tell, shown to answers that read the cards (`muon+reading+full`, read on 2026-12-29):
 taken, a little ahead.** On the same games as `muon+reading`:
