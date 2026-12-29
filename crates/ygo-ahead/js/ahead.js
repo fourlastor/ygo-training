@@ -51,18 +51,21 @@ export class Ahead {
   #rule = RULE;
 
   /**
-   * Start `workers` workers, each with an engine of its own. `module` is the address of the
-   * built `ahead_engine.js`; `cards`, `scripts` and `weights` are the bytes (ArrayBuffer) of the page's
-   * `cards.json` and `scripts.bin` and of the network's `.safetensors`. With `cheats` it looks
-   * ahead from the hidden cards as they truly lie, the other player's hand and Set cards and the
-   * order of both Decks, where it else deals them again for every play: the person must know.
+   * Start `workers` workers, each with an engine of its own. `module` is the address of the built
+   * `ahead_engine.js`. The rest are bytes (ArrayBuffer): `wasm` the `ahead_engine.wasm` beside it,
+   * compiled here once for them all, where each worker else fetches it by itself; `cards` and
+   * `scripts` the page's `cards.json` and `scripts.bin`; `weights` the network's `.safetensors`.
+   * With `cheats` it looks ahead from the hidden cards as they truly lie, the other player's hand
+   * and Set cards and the order of both Decks, where it else deals them again for every play: the
+   * person must know.
    */
-  static async open({ spawn, workers = 1, module, cards, scripts, weights, cheats = false }) {
+  static async open({ spawn, workers = 1, module, wasm, cards, scripts, weights, cheats = false }) {
+    const compiled = wasm && (await WebAssembly.compile(wasm));
     const ahead = new Ahead();
     if (cheats) ahead.#rule = CHEATING;
     ahead.#hands = Array.from({ length: workers }, () => new Hand(spawn()));
     try {
-      const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, cards, scripts, weights, cheats })));
+      const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, compiled, cards, scripts, weights, cheats })));
       ahead.memory = opened.reduce((sum, { memory }) => sum + memory, 0);
     } catch (error) {
       ahead.close();

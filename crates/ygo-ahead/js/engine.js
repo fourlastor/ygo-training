@@ -6,10 +6,13 @@ const encoder = new TextEncoder();
 export class Engine {
   #module;
 
-  /** `create` is the default export of the built `ahead_engine.js`; `settings` are Emscripten's. */
-  static async load(create, settings = {}) {
+  /**
+   * `create` is the default export of the built `ahead_engine.js`; `compiled` is `ahead_engine.wasm`
+   * as a WebAssembly.Module, fetched from beside it where it is left out.
+   */
+  static async load(create, compiled) {
     const engine = new Engine();
-    engine.#module = await create(settings);
+    engine.#module = await create(compiled ? { instantiateWasm: (imports, begin) => begin(new WebAssembly.Instance(compiled, imports), compiled) } : {});
     return engine;
   }
 

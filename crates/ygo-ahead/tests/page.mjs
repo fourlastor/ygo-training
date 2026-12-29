@@ -15,7 +15,7 @@ import { Engine } from "../js/engine.js";
 const [built, data, weightsAt] = process.argv.slice(2).map((path) => resolve(path));
 const read = (path) => { const bytes = readFileSync(path); return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); };
 const module = pathToFileURL(join(built, "ahead_engine.js")).href;
-const files = { cards: read(join(data, "cards.json")), scripts: read(join(data, "scripts.bin")), weights: read(weightsAt) };
+const files = { wasm: read(join(built, "ahead_engine.wasm")), cards: read(join(data, "cards.json")), scripts: read(join(data, "scripts.bin")), weights: read(weightsAt) };
 const games = JSON.parse(readFileSync(new URL("./games.json", import.meta.url), "utf8"));
 const cut = (game, answers) => JSON.stringify({ ...game, responses: game.responses.slice(0, answers) });
 const questions = games.flatMap((game) => game.responses.map(([seat], at) => ({ record: cut(game, at), seat, at })));

@@ -32,7 +32,8 @@ const ahead = await Ahead.open({
   spawn: () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }),
   workers: 3,
   module: new URL("./ahead_engine.js", import.meta.url).href,
-  cards, scripts, weights, // ArrayBuffers: cards.json, scripts.bin, the network's .safetensors
+  wasm, // an ArrayBuffer: ahead_engine.wasm
+  cards, scripts, weights, // and so are these: cards.json, scripts.bin, the network's .safetensors
   cheats: false,
 });
 const told = await ahead.think(saved, { seat, seconds: 5, signal });
@@ -53,6 +54,10 @@ among the `choices` the network is shown, and `kind` what kind of decision it wa
 failed, or where `signal` was aborted. The same duel is always answered alike, whatever the number of
 workers, unless `seconds` cut it short. A worker keeps the duel where it was asked last, and follows
 only what was answered since.
+
+Give `wasm`, fetched once by the page. Left out, every worker fetches `ahead_engine.wasm` beside
+`module` by itself, and where several do so at once Chromium's cache may fail all but one, so that
+`open` rejects.
 
 A worker takes 95 MB once it is open, and 160 to 220 MB after three games: a phone may do better with
 one.

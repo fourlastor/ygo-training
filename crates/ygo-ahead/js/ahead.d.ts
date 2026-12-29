@@ -26,6 +26,8 @@ export class Ahead {
     spawn: () => Worker;
     workers?: number;
     module: string;
+    /** `ahead_engine.wasm` itself: without it every worker fetches it, which Chromium's cache may refuse. */
+    wasm?: ArrayBuffer;
     cards: ArrayBuffer;
     scripts: ArrayBuffer;
     weights: ArrayBuffer;

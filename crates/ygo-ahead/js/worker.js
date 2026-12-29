@@ -5,9 +5,9 @@ import { Engine } from "./engine.js";
 let engine;
 
 const calls = {
-  async open({ module, cards, scripts, weights, cheats }) {
+  async open({ module, compiled, cards, scripts, weights, cheats }) {
     const { default: create } = await import(/* @vite-ignore */ module);
-    engine = await Engine.load(create);
+    engine = await Engine.load(create, compiled);
     engine.open(new Uint8Array(cards), new Uint8Array(scripts), new Uint8Array(weights), cheats);
     return { memory: engine.memory };
   },
