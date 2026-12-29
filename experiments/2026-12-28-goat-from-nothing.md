@@ -1,7 +1,8 @@
 # How well does a network play a format of few cards and four decks?
 
 **Status:** FUTURE (written on 2026-12-28, before anything was trained; trained, measured and searched at
-8,000 updates on 2026-12-29; its younger checkpoints are being searched and persons have not played it yet)
+every age on 2026-12-29; persons have not played it yet, and a second run, of the newer network, is to
+come)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
 games, whatever was changed in how it learns. It learns 613 lists of 596 cards at once: 375,769 pairings,
@@ -89,7 +90,37 @@ seats, 2,304 games by first choice, in %:
   answer, 95% or more, in 17% for gen 3's 33%, and gave the better one a chance under 1% in 25% for 39%. By
   the deck, per thousand decisions: Warrior 5.3 ± 0.8, Chaos Turbo 6.7 ± 0.7, Goat Control 7.6 ± 0.8,
   Reasoning Gate 9.6 ± 1.1.
+- **They stop falling where it stops gaining.** The same search of the younger networks, 576 games each, on
+  the same deals: per thousand decisions 13.34 ± 0.64 after 1,000 updates, 10.21 ± 0.58 after 2,000, 7.18 ±
+  0.44 after 4,000 and 7.17 ± 0.42 after 8,000; a game 0.894, 0.738, 0.549 and 0.575, some 0.04 each. At
+  the standings of the last, a game holds 0.28 ± 0.07 fewer after 2,000 updates than after 1,000, 0.26 ±
+  0.06 fewer after 4,000 than after 2,000, and 0.00 ± 0.05 fewer after 8,000 than after 4,000. Another two
+  million duels of the same twelve lists mended nothing: what is left at 4,000 is not for want of practice
+  with this network, learned this way.
 - **The four networks** are published for the site ([models/goat.md](../models/goat.md)).
+
+## The network gen 3 would take, on the same ground
+
+Written on 2026-12-29, before it is trained. The network above is of the first kind of gen 3. The one gen
+3's recipe has come to is told everything a player can tell of the duel and has answers that read the cards
+([2026-12-26](2026-12-26-what-learns-faster.md)): it learns the tournament lists sooner, and nobody knows
+yet whether it ends lower, as no run of either has reached its end there. Here the first kind has, at 0.55
+to 0.58 large mistakes a game, within four hours. So the newer kind is trained on the same twelve lists,
+deals and seed: what separates the two at 4,000 updates is not practice.
+
+- **The run.** `experiments/commands/goat.sh` with `--card-rows cards --member-values levels --effect-index
+  kinds --seat-view full --answer-layers 2` besides Muon and the entropy of 0.03, to 4,000 updates, into
+  `runs/gen-3/goat/newer/seed-2016`; measured as the first and against the first's networks at 4,000 and
+  8,000 updates; searched after 4,000 and 2,000, 576 games each on the same deals.
+- **Large mistakes a game at 4,000 updates**, at even standings, beside the first kind's 1,152 games after
+  4,000 and 8,000 taken together. *It ends lower* where it makes 0.10 fewer or more, and by two errors; *it
+  ends where the other does* where it makes less than 0.05 fewer; between, neither is said and it goes on
+  to 8,000. *Expected:* 0.03 to 0.08 fewer; lower by the mark, one chance in three.
+- **Strength** against the first kind over the 2,304 games. *Expected:* 54 to 58% against the one of 4,000
+  updates, 52 to 56% against the one of 8,000.
+- **What it decides.** Lower: the way the network reads the game sets how much it errs once it has learned,
+  and gen 3 is made with the newer kind whatever its champions are. The same: the newer kind is quicker,
+  not better, and what is left lies in how a network of ours is taught.
 
 ## What it decides
 

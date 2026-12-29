@@ -10,7 +10,8 @@
 # forward pass written elsewhere reads (tools/export_checkpoint.py). With a larger LAST it goes on.
 #
 # measure. After each of POINTS every list against every list, 16 games a pairing: against the generic
-# pilot (OUT/POINT/pilots.json) and against the network of the point before (OUT/POINT/before.json).
+# pilot (OUT/POINT/pilots.json) and against the network of the point before (OUT/POINT/before.json);
+# and against each network BESIDE names, NAME=CHECKPOINT (OUT/POINT/NAME.json).
 #
 # search. After each of SEARCHED what the network search finds in GAMES games of the network against
 # itself among the lists, by the agreed screen: OUT/POINT/search.json and its txt.
@@ -35,6 +36,7 @@ SEARCH_THREADS=${SEARCH_THREADS:-24}
 DEVICE=${DEVICE:-cuda}
 OF=${OF:-4}
 STOP_FILE=${STOP_FILE:-}
+BESIDE=${BESIDE:-}
 PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
@@ -84,6 +86,9 @@ if [[ " $PARTS " == *" measure "* ]] && ! asked; then
     [ -z "$before" ] ||
       measured before "$point" "$SUITES/itself.json" --opponent-checkpoint "$(checkpoint "$before")"
     before=$point
+    for other in $BESIDE; do
+      measured "${other%%=*}" "$point" "$SUITES/itself.json" --opponent-checkpoint "${other#*=}"
+    done
   done
 fi
 

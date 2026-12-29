@@ -102,8 +102,13 @@ smaller effect needs runs of more seeds.
      meets the board.
      Read from nothing on 2026-12-28: 10.2 ± 0.5 points ahead at 1,000 updates and 5.6 ± 0.5 at
      4,000, there as 1.87 times the duels and 1.50 times as fast an hour, the most of any change
-     tried: **taken for gen 3's recipe**. It plays as our networks do, learned sooner; whether it
-     errs less in its own duels is asked at 8,000.
+     tried: **taken for gen 3's recipe**. To 4,000 updates it plays as our networks do, learned
+     sooner. At 8,000, read on 2026-12-29, it wins 64.2% against batch seven on the tournament
+     lists, 5.0 ± 0.6 over the older recipe there and 1.6 ± 0.5 over it at 16,000, and begins to
+     leave the others' way: at the recorded large mistakes it errs alike in 64.5% for 73.4 and
+     finds the better play in 17.7% for 12.9. Its own duels are being searched, it goes on to
+     16,000, and it is to learn the goat lists, where the older kind's mistakes stop falling at
+     4,000 updates ([its record](../experiments/2026-12-28-goat-from-nothing.md)).
      The first half joined to it, the cards reading each other before the answers read them (both
      flags together), was read the same evening: 2.3 ± 0.6 points behind the answers' reading
      alone at 1,000 updates, at two thirds of its pace, and it plays the same way: dropped. One
