@@ -101,3 +101,14 @@ second of the three holds: what is wanted of their rules is plans over several t
 network at single decisions toward theirs would teach it other plays as good as its own, not better ones.
 That is another style at no cost in strength, which is worth something of its own as an opponent or a
 teacher, and is not a cure for the large mistakes.
+
+## One plan looked at whole (2026-12-29)
+
+In a goat game of the same person's, a mirror of Goat Control, the play that recurs is Tsukuyomi over their
+own Thousand-Eyes Restrict, so that it takes another monster: on five of the six turns it could be done,
+for ten turns. The goat network after 8,000 updates would have opened every one of the five otherwise, and
+the search finds theirs better on four, by 6 to 17 points, and worse on one, by 1. In 576 games of its own
+with the three Goat Control lists the network does it on 111 of 207 such turns. On the 96 where it does
+not, going on with it is worth no more than what it did (−0.6 ± 0.9 points a turn, 91 of them judged, 96
+worlds each; 10 or more ahead at 5, behind at 9). So it knows the play and does not leave it too often: the
+person chose a game where it was right, turn after turn.
