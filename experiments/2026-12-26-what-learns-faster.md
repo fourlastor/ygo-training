@@ -662,3 +662,9 @@ itself among the tournament lists, by the agreed screen, on the deals of the fir
 0.07 or more under and by two errors; *no less* where it is under by less than 0.035; between, neither is
 said. The older network's games were played before the card scripts were last mended. *Expected:* 0.02 to
 0.06 under; 0.07 or more, one chance in three.
+
+**And it goes on to 16,000 updates (written on 2026-12-29, before it does).** The older recipe gained 3.4
+points from 8,000 to 16,000 updates and 4.0 to 32,000, where it has 66.6. *It learns on as that one did* at
+3.0 or more over its own 8,000. *Expected:* 67 to 68%, level with the older recipe at 32,000 or past it,
+four chances in five; and the share of the older network's large mistakes it makes again no higher than at
+8,000 (64.5%), three in five.
