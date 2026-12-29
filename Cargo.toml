@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/ygo-env", "crates/ygo-ahead", "native/ygo-model-input/input", "native/ygo-model-input/seat"]
+members = ["crates/ygo-env", "crates/ygo-env-library", "crates/ygo-ahead", "native/ygo-model-input/input", "native/ygo-model-input/seat"]
 # The look-ahead is a page's, built by `crates/ygo-ahead/build.sh`: a plain build leaves it out.
-default-members = ["crates/ygo-env", "native/ygo-model-input/input", "native/ygo-model-input/seat"]
+default-members = ["crates/ygo-env", "crates/ygo-env-library", "native/ygo-model-input/input", "native/ygo-model-input/seat"]
 # The policies are a workspace of their own, used here by path.
 exclude = ["native/ygo-policies"]
 

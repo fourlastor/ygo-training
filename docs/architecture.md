@@ -4,8 +4,8 @@
 Python: trainer, schedule, the model, optimizer
         |  ctypes: answers in, a round's batch out, arrays not JSON
         v
-crates/ygo-env (Rust): a pool of duels on threads; the duel, its seats,
-the pilots, recorded duels
+crates/ygo-env (Rust; crates/ygo-env-library makes the library of it):
+a pool of duels on threads; the duel, its seats, the pilots, recorded duels
         |  crates of native/ygo-policies          |  crates of native/ygo-model-input
         v                                         v
 ygo-policies-duel -> OCGCore, card scripts,    a seat's question as a view,

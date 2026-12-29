@@ -251,6 +251,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ygo-env-library"
+version = "0.1.0"
+dependencies = [
+ "ygo-env",
+]
+
+[[package]]
 name = "ygo-model-input"
 version = "0.1.0"
 dependencies = [

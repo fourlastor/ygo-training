@@ -1,0 +1,17 @@
+[package]
+name = "ygo-env-library"
+description = "The trainer's shared library: the duel environment of ygo-env, as Python loads it"
+edition = "2021"
+version = "0.1.0"
+license = "Apache-2.0"
+
+[lib]
+# `target/release/libygo_env.so`. A crate of its own, so that what else uses
+# `ygo-env` (a page's module, the tests) links no shared library on the way.
+name = "ygo_env"
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[dependencies]
+environment = { package = "ygo-env", path = "../ygo-env" }
