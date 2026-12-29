@@ -171,3 +171,38 @@ good as a network's on decks it knows, not better.
 One kind stands out and was not looked for: which cards to select, +4.5 ± 2.0 at 43 decisions. Our search
 never asks those. One of seven kinds at two errors is little; the same is to be looked at in the games to
 come before anything is made of it.
+
+## Habits over whole games (2026-12-30)
+
+If not in single choices, then in what they add up to. The 35 ladder deals were played again from the first
+turn by gen 1 in the person's seat and opposite, both drawing their answers, 24 plays a deal, and the
+person's own games and these were read by one code: what lies where as each of their own turns has ended,
+the first four, the person's less the network's mean on the same deal, the error over the deals.
+
+| | person | gen 1 | difference |
+| --- | --- | --- | --- |
+| hand | 2.86 | 1.98 | **+0.89 ± 0.17** |
+| turns ended with none | 3% | 15% | **−12 ± 3** |
+| own Spells and Traps down | 1.65 | 1.99 | −0.34 ± 0.13 |
+| own monsters | 1.42 | 1.37 | +0.05 ± 0.08 |
+| the other player's hand | 2.29 | 2.47 | −0.18 ± 0.12 |
+| the other player's monsters | 0.57 | 0.60 | −0.03 ± 0.08 |
+| the other player's Spells and Traps | 1.17 | 1.05 | +0.12 ± 0.11 |
+| lead in cards, all told | 1.90 | 1.21 | **+0.69 ± 0.25** |
+| life lead, in thousands | 0.53 | 0.57 | −0.04 ± 0.35 |
+
+So they come to the same board, against the same board, with 0.6 cards of their own more. It is there in
+the won games alone (+0.80 ± 0.15 in hand) and with the network at its first choice (+0.95 ± 0.18), so
+neither luck nor careless draws make it. It begins on the first turn: 1.27 ± 0.22 more in hand and 0.79 ±
+0.19 fewer Set. What stays in hand is traps (0.37 for 0.04 a turn), Quick-Plays (0.24 for 0.05) and
+monsters (2.22 for 1.85); Spells as often as the network. What was kept is used within two turns as often
+as what the network keeps, 54 and 55%: it is held for later, not forgotten.
+
+On the 15 counted games of the tournament lists, gen 3 in their seat, the hand goes the same way, +0.43 ±
+0.31, not told apart. Plays counted by kind are left out: 101 of the person's 3,347 answers were not found,
+and they are not of all kinds alike.
+
+Two things it does not say. One more trap Set was worth 3 to 5 points to the network by its own search
+([2026-12-26](2026-12-26-setting-every-trap.md)), so the network taking up this one habit need not gain by
+it. And 0.7 cards ahead goes with winning but was not shown to cause it. The credit for cards in hand
+([2026-12-29](2026-12-29-a-credit-for-cards-kept.md)) pushes a network to just this and is its test.
