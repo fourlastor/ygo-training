@@ -1,6 +1,7 @@
 # Does the goat network follow its decks' plans, and would it win more if it did?
 
-**Status:** FUTURE (written on 2026-12-28, while the network it asks is being trained)
+**Status:** FUTURE (written on 2026-12-28, while the network it asks was being trained; read on 2026-12-29
+but for the points judged one by one, which decide)
 
 **Proposed:** 2026-12-28. Whatever the deck, our networks end with the same kind of large mistake, and they
 learn from the duel's result alone. A deck of a format long played has a plan that people wrote down:
@@ -99,25 +100,60 @@ advise, does it do so more as it learns, and where it does not, does the advised
   at 4,000 and 72 at 8,000. A deck with which it wins less than the pilot does in its seat at 8,000 is one
   whose plan it has not learned, whatever the points say.
 
-## Evidence so far (the fixed readings are those at 8,000 updates)
+## Evidence so far
 
-**The whole plan kept from the first turn wins nothing at any age up to 4,000** (2,304 deals from both
-seats, points of the games won, against the same deals with it not kept):
+**The points kept,** in % of their chances, the network against itself by first choice, 2,304 games an age:
+
+| point | 1,000 | 2,000 | 4,000 | 8,000 | chances at 8,000 | read at 8,000 |
+|---|---|---|---|---|---|---|
+| 1 Magician of Faith not Set after a Trinity card | 69.0 | 45.1 | 42.9 | 35.4 | 113 | not followed |
+| 2 Graceful Charity with a good discard | 33.5 | 19.9 | 11.2 | 12.6 | 285 | not followed |
+| 3 Nobleman before Upstart | 68.3 | 51.4 | 71.2 | 57.3 | 143 | between |
+| 4 no bare Chaos monster early | 1.0 | 24.6 | 30.8 | 33.1 | 130 | not followed |
+| 5 Scapegoat in the other's turn | 36.0 | 48.8 | 82.2 | 90.0 | 2,264 | followed |
+| 6 Magician of Faith flipped under a Set card | 24.7 | 31.0 | 28.3 | 17.3 | 133 | not followed |
+| 7 Black Luster Soldier after the Set cards go | 27.3 | 50.8 | 63.9 | 73.2 | 56 | between |
+| 8 Blade Knight opens | 9.5 | 22.3 | 28.5 | 23.1 | 216 | not followed |
+| 9 Solemn on Chaos Turbo's Graceful | 0 | 64.7 | 28.3 | 57.1 | 35 | between |
+| 10 no lone Reasoning or Gate on turn 1 | 49.0 | 80.7 | 71.4 | 80.0 | 150 | followed |
+| 11 Graceful before Reasoning | 95.8 | 85.8 | 95.5 | 95.7 | 116 | followed |
+| 12 Storm and Trunade for the big turn | 20.4 | 31.6 | 34.6 | 39.2 | 757 | not followed |
+
+Three followed where seven were expected, six not followed where two were, and seven kept oftener at 8,000
+than at 1,000 where nine were.
+
+**The whole plan kept from the first turn wins nothing at any age** (2,304 deals from both seats, points of
+the games won, against the same deals with it not kept):
 
 | updates | seats that broke a point | points 1 to 11 kept | the same without point 2 |
 |---|---|---|---|
 | 1,000 | 1,501 of 4,608 | −0.12 ± 0.43 | +0.62 ± 0.39 |
 | 2,000 | 1,288 | −0.41 ± 0.41 | +0.49 ± 0.38 |
 | 4,000 | 976 | −0.87 ± 0.33 | −0.33 ± 0.29 |
+| 8,000 | 870 | −0.82 ± 0.34 | +0.04 ± 0.30 |
 
-The youngest network was expected to gain 2 points and gains none. One point carries the loss: Graceful
-Charity held until a good discard is in hand (2) costs 14.5 ± 2.2 points in the 705 duels of the three ages
-where it is the first to change a play. The network keeps that point less as it grows, 33.5%, 19.9 and
-11.2% of its chances, and is right to, as strictly as the point was put. Two points help where they are the
-first: Scapegoat kept for the other player's turn (5), +3.4 ± 1.4 over 1,490 duels, and no lone Reasoning
-or Monster Gate on turn 1 (10), +10.8 ± 4.3 over 171; those the network comes to by itself, from 36.0 to
-82.2% and from 49.0 to 71.4% of their chances between 1,000 updates and 4,000. The other eight are not told
-from nothing. Each age's duels are of the same deals, and the errors above count a deal once.
+By the mark it is as good as the network's own play at 8,000, where half a point was expected, and at
+1,000, where two were. One point carries the loss: Graceful Charity held until a good discard is in hand
+(2) costs 15.1 ± 1.9 points in the 903 duels of the four ages where it is the first to change a play, and
+Chaos Turbo, whose point it is, 3.7 ± 0.9 over all its duels at 8,000. The network keeps that point less as
+it grows and is right to, as strictly as the point was put. Two points help where they are the first: no
+lone Reasoning or Monster Gate on turn 1 (10), +12.2 ± 4.7 over 201 duels, and, less surely, Scapegoat kept
+for the other player's turn (5), +2.7 ± 1.4 over 1,692. Those are two of the three the network comes to by
+itself. The other eight are not told from nothing. The errors count a deal once, whatever its ages and
+seats.
+
+**Against the four pilots that keep the plan,** 2,304 games by first choice: 45.1% at 1,000, 58.2 at 2,000,
+62.8 at 4,000 and 66.0 ± 1.0 at 8,000, where 45, 55, 65 and 72 were expected; +3.3 ± 1.1 from 4,000 to
+8,000 on the same deals. With every deck it wins more at 8,000 than the pilot does in its seat: Chaos Turbo
+70.4 for 54.0, Goat Control 69.4 for 46.4, Warrior 66.0 for 54.7, Reasoning Gate 58.3 for 42.4. No deck's
+plan is one it has not learned, by that reading.
+
+**The decks' balance is not people's.** Chaos Turbo wins 44% against Warrior, 58 against Goat Control and
+48 against Reasoning Gate at 8,000 where persons win 55, 61 and 60 with it. Its three pairs lie 8.4 under
+theirs on the mean, 9.3 at 1,000 updates and 7.0 at 4,000, so by the mark it is the deck the network does
+not know how to play; it was expected to be its strongest. Persons' shares come from 361, 99 and 50 games,
+and at the mark the reading could fall to either side by chance. The others: Warrior 5.7 over, Reasoning
+Gate 5.4 over, Goat Control 2.7 under.
 
 ## What it decides
 

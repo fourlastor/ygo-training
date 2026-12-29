@@ -75,7 +75,9 @@ seats, 2,304 games by first choice, in %:
 
 - **When it stops gaining:** every doubling came out where it was expected. The last lies at the mark of a
   doubling that is worth little, 52.1 ± 1.0 beside 52: most of what this recipe learns of twelve lists it
-  has learned by 4,000 updates, 2.1 million duels.
+  has learned by 4,000 updates, 2.1 million duels. Against the four pilots that keep the decks' plans it
+  still gains 3.3 ± 1.1 from 4,000 to 8,000, to 66.0% ([the plan's
+  record](2026-12-28-does-the-goat-network-follow-the-plan.md)).
 - **The four networks** are published for the site ([models/goat.md](../models/goat.md)).
 
 ## What it decides
