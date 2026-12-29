@@ -112,3 +112,21 @@ with the three Goat Control lists the network does it on 111 of 207 such turns. 
 not, going on with it is worth no more than what it did (−0.6 ± 0.9 points a turn, 91 of them judged, 96
 worlds each; 10 or more ahead at 5, behind at 9). So it knows the play and does not leave it too often: the
 person chose a game where it was right, turn after turn.
+
+## The same deals handed over (2026-12-29)
+
+The person's 35 games of the older ladder were handed over to `gen-3-preview-2` in their seat at the start
+of each of their own turns, the Decks in their order and gen 1 opposite, and played to the end. At first
+choice it wins 23 of the 35 from the person's first turn, the person won 29. At the 17 moments where the
+person held a trap the network would use (11 games), the person went on to win at 16; the network from
+there wins at 11 with the trap held and at 10 with it used: one play of each on the very deal, so no
+measure, but it is not the trap that parts them.
+
+With the answers of both seats drawn, 24 plays from each turn of the 29 won games: in 9 of them there is a
+turn from which the network wins fewer than half. The largest steps over one turn of the person's are from
+2 of 24 to 21, from 8 to 23 and from 6 to 19. Read play by play, each is several choices that go together:
+a weaker monster attacks first and draws Mirror Force before the second is Summoned, and Bottomless Trap
+Hole lets the turn's first monster by for the one that matters; a revived Cyber Dragon takes the other
+player's Machina Fortress as material where the network pays its hand for the same removal; Monster Reborn
+takes a monster the other player cannot take back in response. They are chosen as the games the person won,
+so luck flatters them.
