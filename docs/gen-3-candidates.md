@@ -110,7 +110,9 @@ smaller effect needs runs of more seeds.
      mistakes a game for the older recipe's 0.66 at 16,000, at even standings: an eighth fewer.
      At 16,000 it wins 66.8%, as the older recipe does at 32,000, makes 61.2% of those mistakes
      again and finds the better play in 19.9%; its own duels there are being searched. It has
-     learned the goat lists too, where the older kind's mistakes stop falling at 4,000 updates
+     learned the goat lists too, where the older kind's mistakes stop falling at 4,000 updates:
+     55.8 ± 1.0% against that one at 8,000, and 0.07 ± 0.04 fewer large mistakes a game, which
+     does not yet say it ends lower, so it goes on to 8,000
      ([its record](../experiments/2026-12-28-goat-from-nothing.md)). The first half joined to it,
      the cards reading each other before the answers read them (both flags together), was read
      the same evening: 2.3 ± 0.6 points behind the answers' reading alone at 1,000 updates, at

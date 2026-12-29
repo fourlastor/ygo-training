@@ -1,8 +1,8 @@
 # How well does a network play a format of few cards and four decks?
 
 **Status:** FUTURE (written on 2026-12-28, before anything was trained; trained, measured and searched at
-every age on 2026-12-29, and played by two persons the same day; a second run, of the newer network, is to
-come)
+every age on 2026-12-29, and played by two persons the same day; a second run, of the newer network, read
+at 4,000 updates the same day and going on to 8,000)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
 games, whatever was changed in how it learns. It learns 613 lists of 596 cards at once: 375,769 pairings,
@@ -121,6 +121,32 @@ deals and seed: what separates the two at 4,000 updates is not practice.
 - **What it decides.** Lower: the way the network reads the game sets how much it errs once it has learned,
   and gen 3 is made with the newer kind whatever its champions are. The same: the newer kind is quicker,
   not better, and what is left lies in how a network of ours is taught.
+
+### Read at 4,000 updates (2026-12-29): stronger, and between the marks
+
+| updates | against the pilots | the age before | the first kind at 4,000 | the first kind at 8,000 |
+|---|---|---|---|---|
+| 500 | 89.5 (80.6) | | 39.3 | 37.5 |
+| 1,000 | 91.2 (86.2) | 57.9 | 47.8 | 45.0 |
+| 2,000 | 93.1 (89.9) | 56.9 | 54.3 | 50.3 |
+| 4,000 | 94.1 (90.9) | 54.3 | 58.7 | 55.8 |
+
+Wins in 100 of 2,304 games, ± 1.0; in brackets the first kind's at the same updates. It has the strength of
+the first kind's last age after a quarter of its updates, and ends above it, a little more than was
+expected beside the one of 4,000.
+
+**Large mistakes:** 290 in 576 games, 6.63 ± 0.44 per thousand decisions for the first kind's 7.18 and
+7.17. At even standings 0.49 ± 0.03 a game for 0.56 ± 0.03 over the first kind's two ages: 0.07 ± 0.04
+fewer. That is under the 0.10 that says it ends lower and over the 0.05 that says it does not, so neither
+is said, as expected, and it goes on to 8,000 updates.
+
+**Marks at 8,000**, written before it goes on. Its 1,152 games after 4,000 and 8,000 beside the first
+kind's 1,152, at even standings, ± 0.035. *It ends lower* where it makes 0.07 fewer or more, by two errors,
+and 0.05 fewer or more at 8,000 alone; *it ends where the other does* where it makes less than 0.05 fewer
+at 8,000 alone; between, a small difference, told as such, and no further run is made for it. *Expected:*
+0.05 to 0.08 fewer; lower by the mark, two chances in five. From here its passes are asked only of what
+their minibatches hold ([commands](../docs/commands.md), "A pass asked of what is there"): the same sums
+but for their last digits.
 
 ## Two persons against it (read on 2026-12-29, and corrected the same day)
 
