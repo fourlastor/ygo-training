@@ -140,6 +140,11 @@ expected beside the one of 4,000.
 fewer. That is under the 0.10 that says it ends lower and over the 0.05 that says it does not, so neither
 is said, as expected, and it goes on to 8,000 updates.
 
+*At 2,000 updates*, searched after: 344 in 576 games, 7.63 ± 0.43 per thousand decisions for the first
+kind's 10.21, and at even standings 0.60 a game for 0.82, 0.22 ± 0.06 fewer. After half the updates it
+errs nearly as little as the first kind ever does; by 4,000 most of that lead is gone, the first kind
+having caught up. What is known of it so far is that it learns sooner, not that it ends lower.
+
 **Marks at 8,000**, written before it goes on. Its 1,152 games after 4,000 and 8,000 beside the first
 kind's 1,152, at even standings, ± 0.035. *It ends lower* where it makes 0.07 fewer or more, by two errors,
 and 0.05 fewer or more at 8,000 alone; *it ends where the other does* where it makes less than 0.05 fewer
