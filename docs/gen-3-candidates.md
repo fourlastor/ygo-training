@@ -1255,8 +1255,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       - Damage that ends the duel, a boost in hand counted: Kalut for the last damage was the
         first change in 928 of those duels, 99.4% won for 93.4.
       - A trap spent on a monster whose work is done, a Gadget or Machina Gearframe after its
-        search: named by a strong person, who let them by; see [holding an
-        answer](../experiments/2026-12-29-holding-an-answer.md).
+        search: named by a strong person, who let them by. In the network's own hands passing
+        there loses, −6.4 ± 3.5 points over 15 moments ([holding an
+        answer](../experiments/2026-12-29-holding-an-answer.md)): not to be marked as a mistake
+        before that is understood.
 25. **A play its own value head reads as worse.**
     - Read on 2026-12-10, from a person's notes on games in Beat Claudi-oh's lobby against
       two networks of `model/ladder-champions`, Machina's and the Verdict's. The lobby keeps
