@@ -118,3 +118,24 @@ nothing at 1,000, 51.5% against the one at 2,000 and 42.7% against the one at 8,
 against the generic pilot 87.9, 89.6 and 90.1% at 200, 500 and 1,000). Beside the one from nothing at
 2,000, as strong as it, nothing is left in the empty hands (−0.02 ± 0.08), and a quarter in the plays (0.24
 ± 0.01). The copy took as many updates as the self-play it saves.
+
+## Does it settle into a way of its own?
+
+The marks above ask what is left of the pilots. A run whose pilots' habits fade may still come to play
+otherwise than the networks from nothing do, which would serve as well: the aim is another way of playing,
+not the pilots' own. Two runs of one recipe differ too, so the measure needs a second ordinary one: goat's
+recipe from nothing on seed 2020 to 2,000 updates, as strong as the arm at 1,000.
+
+Fixed on 2026-12-29, before any of it is read. At the searched decisions of the network from nothing after
+2,000 updates (576 games), how often each answers otherwise than it, and how many of its large mistakes
+each makes again (`analysis/gen-3/goat/style/cross_many.py`), beside the second start at 2,000:
+
+- *Another way of playing:* the arm answers otherwise 1.25 times as often as the second start or more, by
+  two errors, and makes 8 points or more fewer of the large mistakes again.
+- *The same way:* 1.10 times as often or less, and within 4 points at the mistakes.
+- *Between:* neither is said, and the arm after its next 1,000 updates decides, beside the networks from
+  nothing as strong as it.
+
+Read for `left` at 1,000 and 2,000 and for `pulled` at 2,000. *Expected:* the arm 1.1 to 1.3 times as
+often, the mistakes 0 to 8 points fewer; another way, one chance in four. Until the second start is made,
+the ages of the first run stand in for it, which are nearer to one another than two runs are.
