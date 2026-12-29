@@ -114,3 +114,7 @@ The two agree at 113 of the 136 moments, and where they part no advantage of the
 first part: when a trap is spent is not where a strong person wins more than the network, as far as a judge
 can say that plays on as the network at both seats. What such a judge cannot see is what the person reads
 in the other player's hidden cards, and what they would themselves do later with the card.
+
+*Judged again the same evening with gen 1 in the other seat, as in those games: holding is worth 4.1 ± 1.3
+points more over all they held, and level with using it at the 17 (−2.2 ± 4.0;
+[2026-12-29](2026-12-29-what-the-count-misses.md)).*

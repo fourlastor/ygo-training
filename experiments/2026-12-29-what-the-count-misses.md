@@ -54,3 +54,20 @@ Fixed on 2026-12-29, before any of it runs:
    hid what holding was worth* where holding two turns less using it stands 5 points or more over the −7.2
    of that reading and by two errors, or over 0 by two errors. *Expected:* −8 to −2; hidden, one chance in
    five.
+
+### The second, read on 2026-12-29
+
+None of the 136 lost. Points of winning a moment, holding two turns less using it:
+
+| | moments | gen 3 opposite | gen 1 opposite, as it was | more by |
+|---|---|---|---|---|
+| The person held it | 91 | +9.7 ± 3.2 | +13.8 ± 2.9 | +4.1 ± 1.3 |
+| and the network would use it | 17 | −7.2 ± 5.4 | −2.2 ± 4.0 | +5.0 ± 3.0 |
+| and the network would hold it | 74 | +13.6 ± 2.8 | +17.5 ± 2.7 | +3.9 ± 1.4 |
+| The person used it | 45 | −13.8 ± 3.6 | −14.0 ± 3.8 | −0.1 ± 1.6 |
+
+**Not told by the mark**, nearer to it than was expected: at the 17 moments holding stands 5.0 points
+higher, by 1.7 errors, and is level with using the card. Over all the person held, holding is worth 4.1 ±
+1.3 points more against the opponent that was there, and where they used it nothing changes. So the other
+seat does matter: with the wrong one a person's patience was judged too low. It is still not worth more
+than what the network would have done, with the network going on in their seat.
