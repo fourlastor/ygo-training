@@ -1753,6 +1753,27 @@ The same six by the recipe before it, both seats learned, made 1,541 updates an 
 an update's pass is a third as long, and its games are a fifth longer, the held network
 answering its seat in a call of its own.
 
+**A pass asked of what is there** (`ygo_training/there.py`, since 2026-12-29): a minibatch
+says, beside its arrays, where the cards, the answers, their members and the notes it holds
+lie, worked out on the processor as it is built (0.55 ms), and the learner's network is asked
+of those alone, in one row each. The attention of answers that read the cards is worked out
+for up to three groups of decisions of like sizes. The sums are the padded call's: in double
+precision the answers, the values and every weight's gradient agree to the tenth digit
+(`tests/test_there.py`); in single precision they part in their last digits, so a run goes
+another way after its first updates, as with another seed. Measures, play, exports and a run
+with a card or a belief head take every place as before, and `train --padded-minibatches` has
+a pass do so. Sixty kept minibatches of the recipe whose answers read the cards (`--seat-view
+full --answer-layers 2 --optimizer muon`), development machine, the card alone: a decision
+holds 3.6 answers of the 22.7 its minibatch is padded to, 37.3 cards of 76.5, 1.8 notes of
+27.4 and 25.2 earlier answers of 32. A step takes 13.2 ms where it took 22.5, with two smaller
+changes made the same day:
+
+- *A checkpoint's counts of steps stay on the processor* (`checkpoints.counted_here`). A run
+  gone on from a checkpoint had Adam's on the card and waited for each, 122 times a step; a
+  run from nothing never did. The weights are the same to the bit; about 0.9 ms a step.
+- *Muon turns its matrices in fewer stacks* (`muon.SIZES`): matrices of like sizes are filled
+  out with zeros to one size, which a turn leaves zeros. A weight parts by at most 3e-8 a step.
+
 **Left to try for speed** (kept on request, 2026-10-09). Nothing below
 is measured unless it says so, and none of it is in the trainer.
 
@@ -2440,8 +2461,9 @@ is measured unless it says so, and none of it is in the trainer.
   pilots). Of what a minibatch is padded to, the share that is there: the
   answers' members 1%, the context's cards 7%, the answers 24%, the
   state's cards 57%, its earlier answers 82%, the other deck 86%, its own
-  deck all. Every row is worked out to its batch's longest. Not looked
-  into: encoding only what is there.
+  deck all. Every row is worked out to its batch's longest. Since
+  2026-12-29 a pass is asked only of what is there (below, "A pass
+  asked of what is there").
 - **The machine.** Per thread the Core Ultra 9 285K does the processor's
   parts 1.3 to 1.4 times as fast as the CUDA machine's processor (the
   games above, and minibatches built in 2.4 ms where it takes 3.4 ms). By

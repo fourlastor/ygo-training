@@ -38,6 +38,17 @@ ITERATIONS = 5
 GATES = 4
 
 
+# The sizes matrices are filled out to so that few stacks hold them all (`Muon._move`): a
+# network of gen 3 has 47 matrices of 17 sizes.
+SIZES = ((16, 64), (48, 128), (100, 200), (200, 256), (200, 400), (400, 1200))
+
+
+def _size(short: int, long: int) -> tuple[int, int]:
+    """The smallest of `SIZES` a matrix fits in, or its own."""
+    fits = [size for size in SIZES if short <= size[0] and long <= size[1]]
+    return min(fits, key=lambda size: size[0] * size[1], default=(short, long))
+
+
 def matrices(model: torch.nn.Module) -> dict[torch.nn.Parameter, int]:
     """The weights of ``model`` that Muon steps, each with how many matrices it is: those of its
     linear layers that give more than one number, one each, and its LSTMs', one for each gate."""
@@ -94,32 +105,58 @@ class Muon(torch.optim.Adam):
             self.param_groups = groups
 
     def _step_matrices(self, groups: list[dict[str, Any]]) -> None:
-        # The matrices of one shape are turned together: tens of small products a step, each
-        # started by itself, would keep a card waiting.
-        stacks: dict[tuple[float, torch.Size], list[tuple[torch.Tensor, torch.Tensor]]]
-        stacks = defaultdict(list)
+        # Each sum of all the weights is one call, and the matrices are turned in a few stacks:
+        # tens of small sums and products a step, each started by itself, would keep a card
+        # waiting.
         for group in groups:
-            for weight in group["params"]:
-                if weight not in self.matrices or weight.grad is None:
-                    continue
+            weights = [
+                weight
+                for weight in group["params"]
+                if weight in self.matrices and weight.grad is not None
+            ]
+            if not weights:
+                continue
+            for weight in weights:
                 state = self.state[weight]
                 if not state:
                     state["step"] = torch.tensor(0.0, dtype=torch.float32)
                     state["exp_avg"] = torch.zeros_like(weight)
                     state["exp_avg_sq"] = torch.zeros_like(weight)
                 state["step"] += 1
-                squares = group["betas"][1]
-                state["exp_avg_sq"].mul_(squares).addcmul_(
-                    weight.grad, weight.grad, value=1.0 - squares
-                )
-                momentum = state["exp_avg"].lerp_(weight.grad, 1.0 - MOMENTUM)
-                # Nesterov's: the gradient at hand counted once more.
-                along = momentum.lerp(weight.grad, 1.0 - MOMENTUM)
-                shape = (self.matrices[weight], -1, weight.shape[1])
-                for held, step in zip(weight.data.view(shape), along.view(shape), strict=True):
-                    stacks[(group["lr"], held.shape)].append((held, step))
-        for (rate, shape), pairs in stacks.items():
-            steps = turned(torch.stack([step for _, step in pairs]))
+            grads = [weight.grad for weight in weights]
+            squares = [self.state[weight]["exp_avg_sq"] for weight in weights]
+            torch._foreach_mul_(squares, group["betas"][1])
+            torch._foreach_addcmul_(squares, grads, grads, value=1.0 - group["betas"][1])
+            momenta = [self.state[weight]["exp_avg"] for weight in weights]
+            torch._foreach_lerp_(momenta, grads, 1.0 - MOMENTUM)
+            # Nesterov's: the gradient at hand counted once more.
+            along = torch._foreach_lerp(momenta, grads, 1.0 - MOMENTUM)
+            self._move(group["lr"], weights, along)
+
+    def _move(
+        self, rate: float, weights: list[torch.Tensor], along: Iterable[torch.Tensor]
+    ) -> None:
+        """Each matrix of ``weights`` a step along its own directions ``along``, the matrices of
+        a like size turned together: a smaller one filled out with zeros, which stay zeros in
+        every product, as wide as it is long at least."""
+        stacks: dict[tuple[int, int], list[tuple[torch.Tensor, torch.Tensor]]] = defaultdict(list)
+        for weight, step in zip(weights, along, strict=True):
+            shape = (self.matrices[weight], -1, weight.shape[1])
+            for held, its in zip(weight.data.view(shape), step.view(shape), strict=True):
+                if held.shape[0] > held.shape[1]:
+                    held, its = held.mT, its.mT
+                stacks[_size(*held.shape)].append((held, its))
+        for size, pairs in stacks.items():
+            stack = pairs[0][1].new_zeros(len(pairs), *size)
+            places = [
+                each[: held.shape[0], : held.shape[1]]
+                for each, (held, _) in zip(stack.unbind(), pairs, strict=True)
+            ]
+            torch._foreach_copy_(places, [its for _, its in pairs])
+            steps = [
+                each[: held.shape[0], : held.shape[1]]
+                for each, (held, _) in zip(turned(stack).unbind(), pairs, strict=True)
+            ]
             # Turned, a matrix's numbers have a root mean square of 1 over its longer side's root.
-            size = rate * self.size * max(shape) ** 0.5
-            torch._foreach_add_([held for held, _ in pairs], list(steps.unbind()), alpha=-size)
+            torch._foreach_mul_(steps, [-rate * self.size * h.shape[1] ** 0.5 for h, _ in pairs])
+            torch._foreach_add_([held for held, _ in pairs], steps)

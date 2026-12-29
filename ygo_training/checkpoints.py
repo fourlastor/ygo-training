@@ -471,6 +471,21 @@ def load_beside(
     payload = torch.load(kept, map_location=map_location, weights_only=False)
     module.load_state_dict(payload[kind])
     optimizer.load_state_dict(payload["optimizer"])
+    counted_here(optimizer)
+
+
+def counted_here(optimizer: torch.optim.Optimizer) -> None:
+    """Keep the count of each weight's steps on the processor, as an optimizer
+    begun anew does. A checkpoint read onto a card brings the counts there,
+    and Adam reads each one twice a step: a run that went on from a checkpoint
+    waited for its card 122 times a learning step (2026-12-29)."""
+    for group in optimizer.param_groups:
+        if group.get("capturable") or group.get("fused"):
+            continue
+        for weight in group["params"]:
+            count = optimizer.state.get(weight, {}).get("step")
+            if torch.is_tensor(count):
+                optimizer.state[weight]["step"] = count.cpu()
 
 
 def finish(path: Path) -> None:
@@ -644,6 +659,7 @@ def load(
         fresh = not saved_optimizer.get("state")
         if not (fresh and len(saved_optimizer["param_groups"]) != len(optimizer.param_groups)):
             optimizer.load_state_dict(saved_optimizer)
+            counted_here(optimizer)
         rng_state = payload.get("rng_state")
         if rng_state is not None:
             random.setstate(rng_state["python"])

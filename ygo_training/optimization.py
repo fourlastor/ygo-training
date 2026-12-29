@@ -1243,6 +1243,7 @@ class PpoOptimizer:
                     lambda part: model(part, detach_value=detach_value),
                     given,
                     apart.SCORES,
+                    there=True,
                 )
                 return logits, values, taught
             if detach_value:
@@ -1463,7 +1464,7 @@ class PpoOptimizer:
         if self.card_head is None and self.belief_head is None:
             if distilled:
                 batch = self._input(chunk)
-                logits, values = apart.called(self.learner, batch, apart.SCORES)
+                logits, values = apart.called(self.learner, batch, apart.SCORES, there=True)
             else:
                 logits, values = self.forward_steps(self.learner, chunk)
             actions = copies.tensor([step["chosen"] for step in chunk], self.device)
@@ -1709,7 +1710,9 @@ class PpoOptimizer:
         with ``detach_value`` its value head reads the state and no gradient of
         its own reaches it."""
         call = (lambda given: model(given, detach_value=True)) if detach_value else model
-        return apart.called(call, self._input(steps), apart.SCORES)
+        # What the minibatch holds is laid out as the learner reads it.
+        own = model is self.model or model is self.learner
+        return apart.called(call, self._input(steps), apart.SCORES, there=own)
 
     def _input(self, steps: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
         """The batch the model is given for ``steps``, built where their

@@ -474,6 +474,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         duels_in_flight=args.duels_in_flight,
         managed_memory=args.managed_memory,
         whole_card_tables=args.whole_card_tables,
+        padded_minibatches=args.padded_minibatches,
         compile=args.compile,
         overlap=args.overlap,
         self_play_duels=args.self_play_duels,
@@ -825,6 +826,8 @@ def train(args: argparse.Namespace) -> None:
         run_config["max_grad_norm"] = config.max_grad_norm
     if config.whole_card_tables:
         run_config["whole_card_tables"] = True
+    if config.padded_minibatches:
+        run_config["padded_minibatches"] = True
     if config.compile:
         run_config["compile"] = True
     if config.floor > 0.0:
@@ -894,6 +897,7 @@ def train(args: argparse.Namespace) -> None:
         "trainer_revision",
         "model_calls",
         "whole_card_tables",
+        "padded_minibatches",
         "compile",
     }
     if args.resume_learning_rate is not None:

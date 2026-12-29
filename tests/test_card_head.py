@@ -118,7 +118,8 @@ def test_an_update_with_the_head_at_no_weight_is_the_update_without_it():
     is taught all the same; with a weight its gradient reaches the network."""
     torch.set_num_threads(2)
     with (
-        PpoTrainer(ROOT, config()) as plain,
+        # A head reads the cards and the answers in the places of their batch.
+        PpoTrainer(ROOT, config(padded_minibatches=True)) as plain,
         PpoTrainer(ROOT, config(card_head=True, card_head_weight=0.0)) as weightless,
         PpoTrainer(ROOT, config(card_head=True, card_head_weight=1.0)) as weighted,
     ):

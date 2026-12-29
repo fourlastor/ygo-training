@@ -8,9 +8,13 @@
 # A setting is NAME:THREADS:BUILDERS:MINIBATCH, the threads of the machine's duels (shared out among
 # the four runs, and more than the machine has where a run's stand idle while others make their
 # passes), those that build a pass's minibatches, and a minibatch's decisions; a fifth part, yields,
-# has the duels' threads give way to every other (`train --pool-yields`).
+# has the duels' threads give way to every other (`train --pool-yields`), and a sixth, padded, has
+# the passes work out every place their minibatches are padded with (`train --padded-minibatches`).
+# NETWORK is START's own flags: gen 3's first recipe unless it is given.
 #
 #   bash experiments/commands/ring-pace.sh
+#   SETTINGS="padded:36:3:512:yields:padded held:36:3:512:yields" START=... NETWORK=... \
+#     bash experiments/commands/ring-pace.sh
 set -euo pipefail
 SETTINGS=${SETTINGS:-one:24:1:512 three:24:3:512 more:36:3:512 yields:36:3:512:yields wide:36:3:1024:yields}
 START=${START:-runs/gen-3/from-nothing/arms-entropy-0.03/taken/seed-2016/r3/checkpoints/model-00249.pt}
@@ -27,17 +31,18 @@ if [ ! -f "$START" ]; then
   echo "Missing $START, the checkpoint every setting goes on from" >&2
   exit 1
 fi
-NETWORK="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
-NETWORK="$NETWORK --entropy-coefficient 0.03"
+first="--card-rows cards --member-values levels --effect-index kinds --seat-view kept"
+NETWORK=${NETWORK:-$first --entropy-coefficient 0.03}
 names=()
 for setting in $SETTINGS; do
   if [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]; then
     echo "$(date +%H:%M) Asked to stop ($STOP_FILE): $setting does not begin"
     break
   fi
-  IFS=: read -r name threads builders minibatch yields <<< "$setting"
+  IFS=: read -r name threads builders minibatch yields padded <<< "$setting"
   machine=
   [ -z "$yields" ] || machine=--pool-yields
+  [ -z "$padded" ] || machine="$machine --padded-minibatches"
   echo "$(date +%H:%M) $name: $threads threads for the duels, $builders for the minibatches of $minibatch $machine"
   env PARTS=run LAST="$UPDATES" POINTS="$UPDATES" SAMPLED="$UPDATES" EXPLOIT_AT="$UPDATES" \
     NETWORK="$NETWORK" START="$START" THREADS="$threads" BUILDERS="$builders" MACHINE="$machine" \

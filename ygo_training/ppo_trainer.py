@@ -21,7 +21,7 @@ import numpy as np
 import torch
 from torch.profiler import record_function
 
-from . import copies, managed
+from . import copies, managed, there
 from .belief_head import PREFIX as BELIEF_PREFIX
 from .belief_head import BeliefHead
 from .branches import RiskReader
@@ -1122,7 +1122,9 @@ class PpoTrainer(Trainer):
     def _kept(self, rows: list[int]) -> dict[str, torch.Tensor]:
         """Decisions kept in the pool as the batch the model is given: what
         an update trains on, the cards in it shown with their identities kept
-        among those trained on. Several threads may ask at once."""
+        among those trained on, and with where what it holds lies (`there`)
+        unless the learner is to be given every place it is padded with.
+        Several threads may ask at once."""
         started = time.perf_counter()
         arrays = self._pool().batch(rows)
         if self.batches_seen is not None:
@@ -1130,13 +1132,28 @@ class PpoTrainer(Trainer):
                 self.batches_seen(arrays)
         if self._hidden is not None:
             self._shown(arrays)
-        if self.device == "cpu":
+        found = self.model.places(arrays) if self._gives_places else None
+        if found is not None:
+            batch: dict[str, torch.Tensor] = there.sent(arrays, found, self.device)
+        elif self.device == "cpu":
             batch = {name: torch.from_numpy(array) for name, array in arrays.items()}
         else:
             # In one copy from pinned memory, not waited for (`copies`).
             batch = copies.sent(arrays, self.device)
         self._built(started)
         return batch
+
+    @property
+    def _gives_places(self) -> bool:
+        """Whether the learner is given what a minibatch holds alone: not
+        compiled, which is for one shape after another, nor with a head beside
+        it, which reads the cards and the answers in their places."""
+        return not (
+            self.config.padded_minibatches
+            or self.config.compile
+            or self.card_head is not None
+            or self.belief_head is not None
+        )
 
     def _kept_whole(self, rows: list[int]) -> dict[str, torch.Tensor]:
         """The same decisions with nothing hidden, as `_kept` gives them:

@@ -67,6 +67,9 @@ its duels in flight (`--pool-threads`, `--pool-slots`).
 - Decisions of duels submitted to be kept stay in the pool, each under a
   row. An update's minibatches are built from them by row; Python never
   holds those decisions.
+- A minibatch of a pass goes to the learner's network with where what it
+  holds lies among its padding (`ygo_training/there.py`): places counted
+  from the arrays' own lengths and masks, which tell nothing they do not.
 - A duel submitted to show its decisions hands over the view of each with
   it, for what is read of a decision beside the model's input.
 

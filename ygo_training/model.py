@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any
 
+import numpy as np
 import torch
 from torch import Tensor, nn
 from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
+from . import there
 from .card_rows import HALVES, CardRows, kept_of_whole, kept_table, whole_tables
 from .card_table import CODES, ROWS, TABLE, CardTable
 from .config import (
@@ -467,6 +469,35 @@ class _ReadingLayer(nn.Module):
         x = x + self.attend_out((scores.softmax(-1) @ values).transpose(1, 2).reshape(x.shape))
         return x + self.forward_layers(self.second(x))
 
+    def rows(self, x: Tensor, cards: Tensor, at: there.Places) -> Tensor:
+        """The same of the answers and the cards a batch holds, a row each (`there`): they are
+        laid out in places for the attention alone, a group of decisions at a time."""
+        asking = self.first(x)
+        told = torch.cat((cards, asking))
+        width = x.shape[1]
+        telling = at["telling"]
+        tells = there.laid(
+            torch.cat((self.keys(told), self.values(told)), dim=-1),
+            at["told_back"],
+            at["told"],
+            *telling.shape,
+        )
+        queries = there.moved(self.asks(asking), at["asks"], at["asks_back"])
+        read = []
+        for group in at.groups:
+            mine = slice(group.start, group.end)
+            keys, values = (
+                self._of_heads(part) for part in tells[mine, : group.told].split(width, dim=-1)
+            )
+            asks = queries[group.place : group.place + group.places]
+            scores = self._of_heads(asks.view(-1, group.answers, width)) @ keys.transpose(-1, -2)
+            scores = (scores * (width // self.heads) ** -0.5).masked_fill(
+                ~telling[mine, None, None, : group.told], float("-inf")
+            )
+            read.append((scores.softmax(-1) @ values).transpose(1, 2).reshape(-1, width))
+        x = x + self.attend_out(there.moved(torch.cat(read), at["asks_back"], at["asks"]))
+        return x + self.forward_layers(self.second(x))
+
 
 class ReadingAnswers(nn.Module):
     """What each answer reads of the cards of the state, each apart, and of
@@ -509,6 +540,13 @@ class ReadingAnswers(nn.Module):
         x, cards = self.answer(answers), self.cards(self.card(cards))
         for layer in self.layers:
             x = layer(x, cards, telling)
+        return self.read(self.last(x))
+
+    def rows(self, answers: Tensor, cards: Tensor, at: there.Places) -> Tensor:
+        """The same of the answers and the cards a batch holds, a row each (`there`)."""
+        x, cards = self.answer(answers), self.cards(self.card(cards))
+        for layer in self.layers:
+            x = layer.rows(x, cards, at)
         return self.read(self.last(x))
 
 
@@ -1074,7 +1112,12 @@ class PolicyValueNet(nn.Module):
 
     def _notes(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
         """What the seat keeps in mind: its notes, each read, and their sum."""
-        notes = self.note_encoder(
+        notes = self._each_note(tensor, described)
+        kept = self._present(tensor["note_lengths"], notes.shape[1])
+        return (notes * kept.unsqueeze(-1)).sum(1) / NOTES_OVER
+
+    def _each_note(self, tensor: dict[str, Tensor], described: Tensor | None) -> Tensor:
+        return self.note_encoder(
             torch.cat(
                 (
                     self._identity(tensor["note_card"], described),
@@ -1092,8 +1135,6 @@ class PolicyValueNet(nn.Module):
                 dim=-1,
             )
         )
-        kept = self._present(tensor["note_lengths"], notes.shape[1])
-        return (notes * kept.unsqueeze(-1)).sum(1) / NOTES_OVER
 
     def _history(self, tensor: dict[str, Tensor], described: Tensor | None = None) -> Tensor:
         """The seat's own earlier answers, oldest first."""
@@ -1146,6 +1187,38 @@ class PolicyValueNet(nn.Module):
         (`_told_cards`)."""
         return self._encoded(tensor, described, cards)[:3]
 
+    def _state(
+        self,
+        tensor: dict[str, Tensor],
+        described: Tensor | None,
+        board: Tensor,
+        context: Tensor,
+        notes: Callable[[], Tensor],
+    ) -> Tensor:
+        """The state, from what was read of its board, of the cards the question names and,
+        by a network shown all a player can tell, of the seat's ``notes``."""
+
+        def read(part: str, width: int, reading: Callable[[], Tensor]) -> Tensor:
+            if part in self.leave_out:
+                return board.new_zeros(board.shape[0], width)
+            return reading()
+
+        return self.state(
+            torch.cat(
+                (
+                    board,
+                    self.phase_embedding(tensor["phase"]),
+                    self.decision_kind_embedding(tensor["decision_kind"]),
+                    self.hint_embedding(tensor["decision_hint"]),
+                    tensor["scalars"],
+                    context.flatten(1),
+                    read("history", self.hidden_dim, lambda: self._history(tensor, described)),
+                    *((notes(), tensor["told_scalars"]) if self.reads_told else ()),
+                ),
+                dim=-1,
+            )
+        )
+
     def _encoded(
         self,
         tensor: dict[str, Tensor],
@@ -1170,35 +1243,14 @@ class PolicyValueNet(nn.Module):
         context = self.context_encoder(about)
         context = context * tensor["context_mask"].unsqueeze(-1)
 
-        def read(part: str, width: int, reading: Callable[[], Tensor]) -> Tensor:
-            if part in self.leave_out:
-                return board_tokens.new_zeros(board_tokens.shape[0], width)
-            return reading()
-
         read_cards = board_tokens
         if self.board_representation == "attended-mean":
             read_cards = self.attended_cards.each(board_tokens, present)
         board = self._masked_mean(read_cards, present)
         if self.layer_norm:
             board = self.board_norm(board)
-        state = self.state(
-            torch.cat(
-                (
-                    board,
-                    self.phase_embedding(tensor["phase"]),
-                    self.decision_kind_embedding(tensor["decision_kind"]),
-                    self.hint_embedding(tensor["decision_hint"]),
-                    tensor["scalars"],
-                    context.flatten(1),
-                    read("history", self.hidden_dim, lambda: self._history(tensor, described)),
-                    *(
-                        (self._notes(tensor, described), tensor["told_scalars"])
-                        if self.reads_told
-                        else ()
-                    ),
-                ),
-                dim=-1,
-            )
+        state = self._state(
+            tensor, described, board, context, lambda: self._notes(tensor, described)
         )
         location = tensor["state_location"]
         on_field = present & ((location == MONSTER_ZONE) | (location == SPELL_TRAP_ZONE))
@@ -1222,9 +1274,157 @@ class PolicyValueNet(nn.Module):
 
         With ``detach_value`` the value head reads the state and no gradient
         of its own reaches it.  The lead of each answer is not worked out:
-        nothing that plays or trains reads it (`evaluate` gives it)."""
+        nothing that plays or trains reads it (`evaluate` gives it).
+
+        A batch given with where what it holds lies (`there.Batch`) is worked out
+        from that alone, none of the places it is padded with: the same numbers
+        but for their last digits."""
+        found = getattr(tensor, "there", None)
+        if found is not None:
+            return self._of_rows(tensor, found, detach_value=detach_value)
         logits, value, _, _, _, _ = self._evaluated(tensor, detach_value=detach_value)
         return logits, value
+
+    def places(self, arrays: Mapping[str, np.ndarray]) -> there.Places | None:
+        """Where what a batch holds lies, as `forward` is given it beside the
+        batch; none for a network that has to be given every place."""
+        if self.board_representation != "mean-pool":
+            return None
+        return there.places(
+            arrays, told=self.reads_told, reading=READING_ANSWERS if self.answer_layers else 0
+        )
+
+    def _of_rows(
+        self, tensor: dict[str, Tensor], at: there.Places, *, detach_value: bool = False
+    ) -> tuple[Tensor, Tensor]:
+        """`forward` of what a batch holds, each card, answer, member and note a row."""
+        described = self._descriptions()
+        decisions, places = tensor["state_card"].shape
+        cards = self._cards_of_rows(tensor, at, described)
+        state_cards = cards[1 : 1 + at.state_cards]
+        # Every card the question, the answers and their members name, looked up at once.
+        named = (at["context_at"], at["answer_at"], at["member_at"])
+        about, own, member = nn.functional.embedding(torch.cat(named), cards).split(
+            [len(rows) for rows in named]
+        )
+        if self.reads_told:
+            effect = there.held(tensor["context_effect"], at["context"], 2)
+            about = torch.cat((about, self.told_effect_embedding(effect)), dim=-1)
+        context = there.laid(
+            self.context_encoder(about), at["context"], at["context_back"], decisions, CONTEXT_COUNT
+        )
+        board = there.laid(state_cards, at["state"], at["state_back"], decisions, places).sum(1)
+        board = board / tensor["state_lengths"].unsqueeze(-1).clamp_min(1)
+        if self.layer_norm:
+            board = self.board_norm(board)
+        state = self._state(
+            tensor, described, board, context, lambda: self._notes_of_rows(tensor, at, described)
+        )
+
+        offered = at["answer"]
+        scalars = there.held(tensor["action_scalars"], offered, 2)
+        low, high = self._member_values(
+            there.held(tensor["action_member_value"], at["member"], 3), state.dtype
+        )
+        order = there.held(tensor["action_member_order"], at["member"], 3)
+        members = self.action_member_encoder(
+            torch.cat((member, torch.stack((low, high, order), dim=-1)), dim=-1)
+        )
+        count = at["member_count"].unsqueeze(-1)
+        members = there.laid(
+            members, at["member_index"], at["member_back"], len(offered), at.members
+        ).sum(1) / count.clamp_min(1)
+        effect = (
+            [self.effect_embedding(self.effect_kinds(scalars[..., ACTION_EFFECT]))]
+            if self.effect_index == "kinds"
+            else []
+        )
+        option = (
+            [self.option_embedding(there.held(tensor["action_option"], offered, 2))]
+            if self.reads_told
+            else []
+        )
+        action = self.action(
+            torch.cat(
+                (
+                    own * scalars[..., :1],
+                    self.action_kind_embedding(there.held(tensor["action_kind"], offered, 2)),
+                    *effect,
+                    scalars,
+                    members,
+                    count.to(state.dtype) / 64.0,
+                    *option,
+                ),
+                dim=-1,
+            )
+        )
+        mine = there.given(state, at["answer_decision"], at["answer_back"])
+        state_action = torch.cat((mine, action), dim=-1)
+        if self.answer_layers:
+            action = action + self.reading_answers.rows(state_action, state_cards, at)
+            state_action = torch.cat((mine, action), dim=-1)
+        mask = tensor["action_mask"]
+        logits = there.laid(self.score(state_action), offered, at["answer_back"], *mask.shape)
+        logits = logits.squeeze(-1).masked_fill(~mask, float("-inf"))
+        value = self.value(state.detach() if detach_value else state).squeeze(-1)
+        return logits, value
+
+    def _cards_of_rows(
+        self, tensor: dict[str, Tensor], at: there.Places, described: Tensor | None
+    ) -> Tensor:
+        """Every card a batch holds, each encoded once, behind a row of nothing: the state's;
+        then, of a network shown all a player can tell, those its decisions name besides, or
+        those of the question, of the answers and of their members, which have their own."""
+        parts = [("state", at["state"], 2)]
+        if self.reads_told:
+            parts.append(("named", at["named"], 2))
+        else:
+            parts += [
+                ("context", at["context"], 2),
+                ("action", at["named"], 2),
+                ("action_member", at["member"], 3),
+            ]
+        whole = {
+            f"placed_{name}": torch.cat(
+                [there.held(tensor[f"{part}_{name}"], rows, of) for part, rows, of in parts]
+            )
+            for name in CARD_ARRAYS
+        }
+        if not self.reads_told:
+            cards = self._placed_cards(whole, "placed_", described)
+            return nn.functional.pad(cards, (0, 0, 1, 0))
+        facts = nn.functional.pad(
+            there.held(tensor["state_fact"], at["state"], 2), (0, 0, 0, len(at["named"]))
+        )
+        cards = self._placed_cards(whole, "placed_", described, facts)
+        cards = nn.functional.pad(cards, (0, 0, 1, 0))
+        holding, hosts = at["hold_card"], at["hold_host"]
+        if not len(holding):
+            return cards
+        host, held = nn.functional.embedding(torch.cat((hosts, holding)), cards).chunk(2)
+        read = torch.cat((self.holder(host), self.held(held)))
+        cards = cards + there.added(read, torch.cat((holding, hosts)), len(cards))
+        # What was read for none is no card's.
+        return nn.functional.pad(cards[1:], (0, 0, 1, 0))
+
+    def _notes_of_rows(
+        self, tensor: dict[str, Tensor], at: there.Places, described: Tensor | None
+    ) -> Tensor:
+        """`_notes` of the notes there are."""
+        notes = {
+            name: there.held(value, at["note"], 2)
+            for name, value in tensor.items()
+            if name.startswith("note_") and name != "note_lengths"
+        }
+        return (
+            there.laid(
+                self._each_note(notes, described),
+                at["note"],
+                at["note_back"],
+                *tensor["note_card"].shape,
+            ).sum(1)
+            / NOTES_OVER
+        )
 
     def evaluate(
         self,

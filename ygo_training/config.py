@@ -157,6 +157,10 @@ class TrainerConfig:
     # the duels can show (`card_rows`): the same answers and the same learning,
     # for more of the card and more time.
     whole_card_tables: bool = False
+    # The learner's passes that take a gradient over every place a minibatch is
+    # padded with, instead of over what it holds alone (ygo_training/there.py):
+    # the same learning but for the last digits, for more of the card's time.
+    padded_minibatches: bool = False
     # The learner's call in the passes that take a gradient compiled by
     # `torch.compile` (ygo_training/compiled.py): the same weights, the same
     # learning but for the last digits, a shorter step on a card.  The games,

@@ -224,17 +224,27 @@ def called(
     function: Callable[[dict[str, Any]], tuple[Any, ...]],
     given: dict[str, Any],
     by_answer: dict[int, float],
+    *,
+    there: bool = False,
 ) -> tuple[Any, ...]:
     """What ``function`` gives for a batch of tensors ``given``, called on the
     batch whole or apart (`plan`), as a call on the whole would have given it:
     each of its returns in ``by_answer`` one for each answer, padded where a
     part is narrower with the value ``by_answer`` names; every other one for
     each decision. Gradients reach every part. A tensor of the batch whose
-    first dimension is not its decisions' is given to every part whole."""
+    first dimension is not its decisions' is given to every part whole.
+
+    A batch that comes with where what it holds lies (`there.Batch`) has nothing to
+    be parted for: it is given whole, with ``there`` for a ``function`` that takes it
+    so, the learner's own forward call, and as its arrays alone to any other."""
     import torch
 
     from . import copies
 
+    if getattr(given, "there", None) is not None:
+        if there:
+            return function(given)
+        given = dict(given)
     mask = given["action_mask"]
     count, width = mask.shape
     if width <= WIDE and slots(count, width, given["action_member_mask"].shape[2]) <= SLOTS:

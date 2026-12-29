@@ -980,6 +980,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--padded-minibatches",
+        action="store_true",
+        help=(
+            "take the learner's gradient over every place a minibatch is padded with, "
+            "instead of over the cards, answers and notes it holds: the same learning but "
+            "for its last digits, for more of the card's time"
+        ),
+    )
+    parser.add_argument(
         "--pool-yields",
         action="store_true",
         help=(
