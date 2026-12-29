@@ -5,7 +5,8 @@ and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are ma
 `muon+lambda-0.8`, far ahead at 1,000, is level at 4,000 and not taken, `muon+full`, level there too, is
 taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `muon+reading+attending` and
 `muon+reading-1` are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000
-as well, 1.50 times as fast an hour, is taken, and goes on to 8,000)
+as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older recipe at 16,000 (64.2% for
+62.6); its own duels are to be searched)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -636,3 +637,28 @@ it.
   the searched one, made another way, is then the one to search: at even standings its large mistakes a
   game say what these decisions of another's games cannot, whether it errs less in duels of its own. Not
   made if its lead is gone at 4,000.
+
+**`muon+reading` at 8,000 updates (read on 2026-12-29).** 64.23% against batch seven on the lists' suite:
+3.5 ± 0.5 over its own 4,000, 5.0 ± 0.6 over `taken` at 8,000 and 1.6 ± 0.5 over `taken` at 16,000, with
+half its duels. The older recipe at 32,000 has 66.6. This stretch went at some 655 updates an hour.
+
+At the same searched decisions it now leaves the others' way more plainly:
+
+| Network | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|
+| `muon+reading`, 4,000 | −0.166 ± 0.009 | 67.2% | 15.7% | 97.8% |
+| `muon+reading`, 8,000 | −0.150 ± 0.010 | 64.5 ± 0.4% | 17.7 ± 0.4% | 98.0 ± 0.1% |
+| `taken`, 16,000 | −0.116 ± 0.009 | 73.4 ± 0.4% | 12.9 ± 0.3% | 98.3 ± 0.1% |
+
+The networks whose answers read the mean of the cards make more of these mistakes the longer they learn;
+this one now makes fewer, 8.9 points under `taken` at nearly as many right answers kept. But they are the
+mistakes of a network made as `taken` was, which shares its ways: another network may only have its own in
+their place.
+
+**Its own duels are searched to tell (written before the search is made).** 1,000 games of it against
+itself among the tournament lists, by the agreed screen, on the deals of the first thousand searched games
+(`experiments/commands/own-duels.sh`), beside all 17,000 of those of the older recipe at 16,000 updates,
+0.66 large mistakes a game. Taken at that network's standings, its own a game less those: *it errs less* at
+0.07 or more under and by two errors; *no less* where it is under by less than 0.035; between, neither is
+said. The older network's games were played before the card scripts were last mended. *Expected:* 0.02 to
+0.06 under; 0.07 or more, one chance in three.

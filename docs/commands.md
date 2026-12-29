@@ -857,6 +857,10 @@ lists and the cards its list allows at their old wordings come from
 `tools/goat_lists.py`, and `experiments/commands/goat.sh` trains and measures
 a network on them.
 
+`experiments/commands/own-duels.sh` searches what a network (`CHECKPOINT`) does in
+duels of its own among the tournament lists, into `OUT/search.json`, on the deals
+the searched games of gen 3 began with.
+
 A card printed again under another passcode, an alternate artwork or a
 reprint, is shown to a network as the card it prints, its code and its
 printed data: here, in EDOPro, and wherever else the crates of
