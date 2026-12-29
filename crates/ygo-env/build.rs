@@ -7,6 +7,13 @@ fn main() {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux") {
         println!("cargo:rustc-cdylib-link-arg=-Wl,-Bsymbolic-functions");
     }
+    // A page's module holds this crate (crates/ygo-ahead); the library made
+    // beside it on the way there has no `main` and is not used.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("emscripten") {
+        for argument in ["--no-entry", "-O0"] {
+            println!("cargo:rustc-cdylib-link-arg={argument}");
+        }
+    }
     relist();
 }
 

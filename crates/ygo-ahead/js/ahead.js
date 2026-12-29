@@ -1,0 +1,143 @@
+// A network that looks ahead, for a page: its workers, and the plays shared out among them.
+//
+//   const ahead = await Ahead.open({
+//     spawn: () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }),
+//     workers: 4, module: new URL("./ahead_engine.js", import.meta.url).href, cards, scripts, weights,
+//   });
+//   const told = await ahead.think(record, { seat: 1, seconds: 2, signal });
+//   // told?.index: the answer to give, among the decision's choices; null leaves it to the network
+
+import { CHEATING, RULE, lookAhead } from "./rule.js";
+
+/** One worker, and the calls it has not answered yet. */
+class Hand {
+  #worker;
+  #waiting = new Map();
+  #last = 0;
+
+  constructor(worker) {
+    this.#worker = worker;
+    worker.onmessage = ({ data }) => {
+      const { resolve, reject } = this.#waiting.get(data.id) ?? {};
+      this.#waiting.delete(data.id);
+      if (data.error === undefined) resolve?.(data.told);
+      else reject?.(new Error(data.error));
+    };
+    worker.onerror = (event) => this.#fail(new Error(event.message || "a worker of the look-ahead failed"));
+  }
+
+  #fail(error) {
+    for (const { reject } of this.#waiting.values()) reject(error);
+    this.#waiting.clear();
+  }
+
+  call(call, given = {}) {
+    const id = ++this.#last;
+    return new Promise((resolve, reject) => {
+      this.#waiting.set(id, { resolve, reject });
+      this.#worker.postMessage({ id, call, ...given });
+    });
+  }
+
+  end() {
+    this.#worker.terminate();
+    this.#fail(new Error("the look-ahead is closed"));
+  }
+}
+
+export class Ahead {
+  #hands = [];
+  #under; // the thought under way
+  #rule = RULE;
+
+  /**
+   * Start `workers` workers, each with an engine of its own. `module` is the address of the
+   * built `ahead_engine.js`; `cards`, `scripts` and `weights` are the bytes (ArrayBuffer) of the page's
+   * `cards.json` and `scripts.bin` and of the network's `.safetensors`. With `cheats` it looks
+   * ahead from the hidden cards as they truly lie, the other player's hand and Set cards and the
+   * order of both Decks, where it else deals them again for every play: the person must know.
+   */
+  static async open({ spawn, workers = 1, module, cards, scripts, weights, cheats = false }) {
+    const ahead = new Ahead();
+    if (cheats) ahead.#rule = CHEATING;
+    ahead.#hands = Array.from({ length: workers }, () => new Hand(spawn()));
+    try {
+      const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, cards, scripts, weights, cheats })));
+      ahead.memory = opened.reduce((sum, { memory }) => sum + memory, 0);
+    } catch (error) {
+      ahead.close();
+      throw error;
+    }
+    return ahead;
+  }
+
+  /**
+   * What the network answers at the decision where `record` ends, having looked ahead for `seconds` at most. Null where it is not one to look ahead
+   * from, a chain window with nothing to chain or a selection for instance, or where the time was
+   * up before the duel was taken up: the network's own answer is as good. An aborted `signal`
+   * rejects with its reason, and so does a thought begun before this one was done.
+   *
+   * `record` is the duel so far as the JSON text it is kept as: a record, or a saved game that
+   * holds one as its `duel`. Not an object: a seed is a number JavaScript cannot hold.
+   *
+   * Told: `index`, the answer; `first`, the one the network gives without looking ahead; `kind`,
+   * `choices` and `turn` of the decision; `value`, how the network holds the duel to stand;
+   * `lead`, how much better the answer turned out than `first` (0 where it is `first`); `plays`
+   * made, `seconds` taken and whether the time ran `out`.
+   */
+  async think(record, { seat, seconds = Infinity, signal }) {
+    this.#under?.abort(new Error("another decision came"));
+    const own = new AbortController();
+    this.#under = own;
+    const stop = () => own.abort(signal.reason);
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
+    const began = performance.now();
+    let out = false;
+    let finish;
+    // Whatever is still to be played when the time is up, or the thought is given up, is not.
+    const over = new Promise((resolve) => { finish = resolve; });
+    own.signal.addEventListener("abort", () => finish(), { once: true });
+    if (own.signal.aborted) finish();
+    const timer = Number.isFinite(seconds) ? setTimeout(() => { out = true; finish(); }, seconds * 1000) : undefined;
+    let ended = false;
+    over.then(() => { ended = true; });
+    try {
+      const todo = [];
+      const idle = [];
+      let plays = 0;
+      const next = (hand) => {
+        const task = ended ? undefined : todo.shift();
+        if (!task) return void idle.push(hand);
+        plays += 1;
+        hand.call("play", task.given).then((value) => { task.resolve(value); next(hand); }, task.reject);
+      };
+      const positions = this.#hands.map((hand) => hand.call("position", { record, seat }));
+      positions.forEach((position, index) => position.then(() => next(this.#hands[index]), () => {}));
+      const about = await Promise.race([Promise.any(positions).catch(() => positions[0]), over]);
+      own.signal.throwIfAborted();
+      if (!about || about.answers.length < 2) return null;
+      const play = (answer, world) => {
+        const played = new Promise((resolve, reject) => { todo.push({ given: { answer, world }, resolve, reject }); });
+        while (idle.length && todo.length && !ended) next(idle.pop());
+        return Promise.race([played, over.then(() => undefined)]);
+      };
+      const told = await lookAhead(about, play, this.#rule);
+      own.signal.throwIfAborted();
+      const { first, kind, choices, turn, value } = about;
+      return { ...told, first, kind, choices, turn, value, plays, seconds: (performance.now() - began) / 1000, out };
+    } finally {
+      clearTimeout(timer);
+      ended = true;
+      finish();
+      signal?.removeEventListener("abort", stop);
+      if (this.#under === own) this.#under = undefined;
+    }
+  }
+
+  close() {
+    this.#under?.abort(new Error("the look-ahead is closed"));
+    this.#hands.forEach((hand) => hand.end());
+    this.#hands = [];
+  }
+}

@@ -1,0 +1,76 @@
+# A network that looks ahead, for a page
+
+A released network answers a decision at once. This module lets it look ahead first: the likeliest
+answers are each played on, by the network's first choices at both seats, to its next decision two
+turns later, in up to 32 worlds, and another answer is given where it turned out clearly better. It
+is the search the trainer reads its networks by (`tools/network_search.py`, its screen), built for
+WebAssembly with the engine, the pilots' account of a duel and the network in it.
+
+**Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set cards
+and the order of both Decks are dealt again for every world, so that none of them is known, nor how a
+coin will fall. Opened with `cheats`, every play goes on from the hidden cards as they truly lie, and
+only the engine's chance is drawn again: a page that offers that says so to the person. An answer
+that chance does not touch is then played twice and no more, so it takes about a quarter of the plays.
+
+## Building it
+
+```bash
+crates/ygo-ahead/build.sh FOLDER
+```
+
+It needs Rust with the target `wasm32-unknown-emscripten`, an Emscripten on the `PATH`, and the
+submodules (`git submodule update --init --recursive`). The folder gets `ahead_engine.js` and
+`ahead_engine.wasm`, and beside them `ahead.js` with its types, `rule.js`, `engine.js` and
+`worker.js`.
+
+## Using it
+
+```js
+import { Ahead } from "./ahead.js";
+
+const ahead = await Ahead.open({
+  spawn: () => new Worker(new URL("./worker.js", import.meta.url), { type: "module" }),
+  workers: 3,
+  module: new URL("./ahead_engine.js", import.meta.url).href,
+  cards, scripts, weights, // ArrayBuffers: cards.json, scripts.bin, the network's .safetensors
+  cheats: false,
+});
+const told = await ahead.think(saved, { seat, seconds: 5, signal });
+if (told) answer(told.index);
+```
+
+`saved` is the duel so far as text: a record (`seed`, `flags`, `decks`, `start_lp`, `start_hand`,
+`draw_count` and `responses`, each a player and its bytes in hexadecimal), or a saved game that holds
+one as `duel`, by Master Rule 1. It is not parsed on the way, since JavaScript would round its seed.
+`seat` is the network's, 0 going first. The network must be the first released kind (checkpoint
+format 15), seated without a pilot, its zones drawn.
+
+`think` gives `null` where the question is not one to look ahead from, where the time was up before the
+duel was taken up, or, unless it cheats, where the engine holds a hidden card in its place (a Set
+monster that was attacked, a card a chain uses), which the worlds that can be dealt would give away:
+the network's own answer stands. Otherwise `index` is the answer, by its place
+among the `choices` the network is shown, and `kind` what kind of decision it was. It rejects where it
+failed, or where `signal` was aborted. The same duel is always answered alike, whatever the number of
+workers, unless `seconds` cut it short. A worker keeps the duel where it was asked last, and follows
+only what was answered since.
+
+A worker takes 95 MB once it is open, and 160 to 220 MB after three games: a phone may do better with
+one.
+
+The weights, the cards and the scripts must be those the network plays with: a card without a script
+does nothing in a play.
+
+## Testing it
+
+```bash
+cargo test --release -p ygo-ahead
+node --test crates/ygo-ahead/tests/rule.test.mjs
+node crates/ygo-ahead/tests/page.mjs FOLDER DATA WEIGHTS
+```
+
+The first needs a release's files where `tools/model_release.py` leaves gen-3-preview-2's, or in the
+folder `AHEAD_RELEASE` names. The last runs the built module in Node on a page's `cards.json` and
+`scripts.bin`, and tells its times and its memory. Both hold the fair look-ahead to this: with other
+hidden cards every play turns out the same, to the last bit.
+
+This crate is under the GNU Affero General Public License v3 or later, as the engine it is built with.

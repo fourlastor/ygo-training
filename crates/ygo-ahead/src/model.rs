@@ -1,0 +1,424 @@
+//! A released network, and what it answers to a decision.
+//!
+//! The network is the trainer's `PolicyValueNet` (`ygo_training/model.py`, which stays the
+//! reference): [`Model::forward`] is its `evaluate` for one decision, in plain Rust on one
+//! thread, so that it runs in a page.  The input is what `ygo-model-input` packs; the weights
+//! are a release's `.safetensors`, read from memory.  Written for Beat Claudi-oh, whose seats
+//! answer with it, and made faster here, where a decision asks it some thousand times.
+//! `tests/outputs.rs` holds it to what the trainer's own network answered.
+
+use std::collections::HashMap;
+
+use ygo_model_input::pack::{Data, Packed};
+
+mod weights;
+
+pub use weights::{About, Model};
+use weights::Linear;
+
+use crate::Result;
+
+/// The two zones of the field, as a view numbers locations.
+const MONSTER_ZONE: i64 = 3;
+const SPELL_TRAP_ZONE: i64 = 4;
+
+/// What the network makes of a decision.
+#[derive(Clone, Debug)]
+pub struct Output {
+    /// A score for each answer of the view, in its order.
+    pub logits: Vec<f32>,
+    /// How the duel stands for the seat, from -1 (lost) to 1 (won).
+    pub value: f32,
+}
+
+impl Output {
+    /// The answer taken: the highest score, the first of them where several are equal.
+    pub fn first_choice(&self) -> usize {
+        let mut best = 0;
+        for (index, logit) in self.logits.iter().enumerate() {
+            if *logit > self.logits[best] {
+                best = index;
+            }
+        }
+        best
+    }
+}
+
+fn relu(values: &mut [f32]) {
+    for value in values {
+        *value = value.max(0.0);
+    }
+}
+
+fn sigmoid(value: f32) -> f32 {
+    1.0 / (1.0 + (-value).exp())
+}
+
+/// Cards and earlier answers come back from one decision to the next, played ahead above all:
+/// what each was encoded as, and where the LSTM was left by each beginning of a history.  Each
+/// under a hash of all it was worked out from.
+#[derive(Default)]
+pub(crate) struct Kept {
+    cards: HashMap<u128, Vec<f32>, Hashed>,
+    steps: HashMap<u128, Vec<f32>, Hashed>,
+    states: HashMap<u128, (Vec<f32>, Vec<f32>), Hashed>,
+}
+
+/// How many of each are kept: at the most, all are let go of and kept anew.
+const MOST: usize = 8_000;
+
+type Hashed = std::hash::BuildHasherDefault<Half>;
+
+/// The keys are hashes already: a half of one is enough to find it by.
+#[derive(Default)]
+struct Half(u64);
+
+impl std::hash::Hasher for Half {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, _: &[u8]) {
+        unreachable!("only a u128 is hashed")
+    }
+    fn write_u128(&mut self, value: u128) {
+        self.0 = value as u64;
+    }
+}
+
+fn mixed(key: u128, value: u64) -> u128 {
+    let (low, high) = (key as u64, (key >> 64) as u64);
+    let low = (low ^ value).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29);
+    let high = (high.rotate_left(23) ^ value).wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ (low >> 17);
+    u128::from(low) | (u128::from(high) << 64)
+}
+
+fn mixed_whole(key: u128, values: &[i64]) -> u128 {
+    values.iter().fold(key, |key, value| mixed(key, *value as u64))
+}
+
+fn mixed_real(key: u128, values: &[f32]) -> u128 {
+    values.iter().fold(key, |key, value| mixed(key, u64::from(value.to_bits())))
+}
+
+/// The arrays of a decision, by name.
+struct Arrays<'a>(&'a Packed);
+
+impl<'a> Arrays<'a> {
+    fn data(&self, name: &str) -> Result<(&'a [usize], &'a Data)> {
+        let (_, array) = self.0.arrays.iter().find(|(key, _)| key == name).ok_or_else(|| format!("the input has no {name}"))?;
+        Ok((&array.shape, &array.data))
+    }
+
+    fn whole(&self, name: &str) -> Result<&'a [i64]> {
+        match self.data(name)?.1 {
+            Data::I64(values) => Ok(values),
+            _ => Err(format!("{name} is not whole numbers")),
+        }
+    }
+
+    fn real(&self, name: &str) -> Result<&'a [f32]> {
+        match self.data(name)?.1 {
+            Data::F32(values) => Ok(values),
+            _ => Err(format!("{name} is not real numbers")),
+        }
+    }
+
+    fn flags(&self, name: &str) -> Result<&'a [u8]> {
+        match self.data(name)?.1 {
+            Data::Bool(values) => Ok(values),
+            _ => Err(format!("{name} is not flags")),
+        }
+    }
+
+    fn one(&self, name: &str) -> Result<i64> {
+        self.whole(name)?.first().copied().ok_or_else(|| format!("{name} is empty"))
+    }
+
+    fn shape(&self, name: &str) -> Result<&'a [usize]> {
+        Ok(self.data(name)?.0)
+    }
+}
+
+/// The cards under one prefix of the input: each where it lies and as it is.
+struct Placed<'a> {
+    card: &'a [i64],
+    location: &'a [i64],
+    position: &'a [i64],
+    controller: &'a [i64],
+    categories: &'a [i64],
+    numeric: &'a [f32],
+    status: &'a [f32],
+}
+
+impl<'a> Placed<'a> {
+    fn of(arrays: &Arrays<'a>, prefix: &str) -> Result<Placed<'a>> {
+        Ok(Placed {
+            card: arrays.whole(&format!("{prefix}card"))?,
+            location: arrays.whole(&format!("{prefix}location"))?,
+            position: arrays.whole(&format!("{prefix}position"))?,
+            controller: arrays.whole(&format!("{prefix}controller"))?,
+            categories: arrays.whole(&format!("{prefix}categories"))?,
+            numeric: arrays.real(&format!("{prefix}numeric"))?,
+            status: arrays.real(&format!("{prefix}status"))?,
+        })
+    }
+}
+
+/// The mean of the rows, each `width` long, that `kept` keeps; zeros when it keeps none.
+fn masked_mean(rows: &[f32], width: usize, kept: impl Fn(usize) -> bool) -> Vec<f32> {
+    let mut mean = vec![0.0f32; width];
+    let mut count = 0usize;
+    for (index, row) in rows.chunks_exact(width).enumerate() {
+        if kept(index) {
+            count += 1;
+            for (sum, value) in mean.iter_mut().zip(row) {
+                *sum += value;
+            }
+        }
+    }
+    let count = count.max(1) as f32;
+    for value in &mut mean {
+        *value /= count;
+    }
+    mean
+}
+
+impl Model {
+    /// A card as printed: its identity and what the database says of it.
+    fn card(&self, code: i64, categories: &[i64], numeric: &[f32], into: &mut Vec<f32>) -> Result<()> {
+        let w = &self.weights;
+        // A code is looked up as two halves, so that none collides with another.
+        w.identity_low.put(code & 0xffff, into)?;
+        w.identity_high.put((code >> 16) & 0xffff, into)?;
+        w.card_kind.put(categories[0], into)?;
+        w.attribute.put(categories[1], into)?;
+        w.race.put(categories[2], into)?;
+        w.level.put(categories[3], into)?;
+        // The archetypes a card belongs to, as one: their mean.
+        let start = into.len();
+        into.resize(start + w.setcode.width, 0.0);
+        let mut sets = 0usize;
+        for setcode in categories[4..8].iter().filter(|setcode| **setcode != 0) {
+            let row = w.setcode.row(*setcode)?;
+            for (sum, value) in into[start..].iter_mut().zip(row) {
+                *sum += value;
+            }
+            sets += 1;
+        }
+        if sets > 1 {
+            for value in &mut into[start..] {
+                *value /= sets as f32;
+            }
+        }
+        let mut hidden = w.card_numeric_0.apply(numeric);
+        relu(&mut hidden);
+        let mut printed = w.card_numeric_2.apply(&hidden);
+        relu(&mut printed);
+        into.extend_from_slice(&printed);
+        Ok(())
+    }
+
+    /// The card in `row` of `cards`, where it lies.
+    fn placed(&self, cards: &Placed, row: usize) -> Result<Vec<f32>> {
+        let w = &self.weights;
+        let (categories, numeric, status) = (cards.categories.len() / cards.card.len(), cards.numeric.len() / cards.card.len(), cards.status.len() / cards.card.len());
+        let key = mixed_whole(mixed_whole(1, &[cards.card[row], cards.location[row], cards.position[row], cards.controller[row]]), &cards.categories[row * categories..(row + 1) * categories]);
+        let key = mixed_real(mixed_real(key, &cards.numeric[row * numeric..(row + 1) * numeric]), &cards.status[row * status..(row + 1) * status]);
+        if let Some(placed) = self.kept.borrow().cards.get(&key) {
+            return Ok(placed.clone());
+        }
+        let mut input = Vec::with_capacity(w.placed_card.inputs);
+        self.card(cards.card[row], &cards.categories[row * categories..(row + 1) * categories], &cards.numeric[row * numeric..(row + 1) * numeric], &mut input)?;
+        w.location.put(cards.location[row], &mut input)?;
+        w.position.put(cards.position[row], &mut input)?;
+        w.controller.put(cards.controller[row], &mut input)?;
+        input.extend_from_slice(&cards.status[row * status..(row + 1) * status]);
+        let mut placed = w.placed_card.apply(&input);
+        relu(&mut placed);
+        let mut kept = self.kept.borrow_mut();
+        if kept.cards.len() >= MOST {
+            kept.cards.clear();
+        }
+        kept.cards.insert(key, placed.clone());
+        Ok(placed)
+    }
+
+    /// The seat's own earlier answers, oldest first, as where an LSTM is left by the last.
+    fn history(&self, arrays: &Arrays) -> Result<Vec<f32>> {
+        let w = &self.weights;
+        let hidden = w.history_hidden.inputs;
+        let length = arrays.one("history_length")?.max(0) as usize;
+        let (card, location, kind, scalars) = (arrays.whole("history_card")?, arrays.whole("history_location")?, arrays.whole("history_kind")?, arrays.real("history_scalars")?);
+        let per_scalars = scalars.len() / card.len();
+        let (mut h, mut c) = (vec![0.0f32; hidden], vec![0.0f32; hidden]);
+        let length = length.min(card.len());
+        let mut kept = self.kept.borrow_mut();
+        if kept.steps.len() >= MOST {
+            kept.steps.clear();
+        }
+        if kept.states.len() >= MOST {
+            kept.states.clear();
+        }
+        let entries: Vec<u128> = (0..length).map(|step| mixed_real(mixed_whole(2, &[card[step], location[step], kind[step]]), &scalars[step * per_scalars..(step + 1) * per_scalars])).collect();
+        let mut begun = Vec::with_capacity(length);
+        let mut key = 3u128;
+        for entry in &entries {
+            key = mixed(mixed(key, *entry as u64), (*entry >> 64) as u64);
+            begun.push(key);
+        }
+        let mut from = 0;
+        for step in (0..length).rev() {
+            if let Some((was_h, was_c)) = kept.states.get(&begun[step]) {
+                h.copy_from_slice(was_h);
+                c.copy_from_slice(was_c);
+                from = step + 1;
+                break;
+            }
+        }
+        let mut input = Vec::with_capacity(w.history_input.inputs);
+        for step in from..length {
+            if !kept.steps.contains_key(&entries[step]) {
+                input.clear();
+                w.identity_low.put(card[step] & 0xffff, &mut input)?;
+                w.identity_high.put((card[step] >> 16) & 0xffff, &mut input)?;
+                w.location.put(location[step], &mut input)?;
+                w.action_kind.put(kind[step], &mut input)?;
+                input.extend_from_slice(&scalars[step * per_scalars..(step + 1) * per_scalars]);
+                kept.steps.insert(entries[step], w.history_input.apply(&input));
+            }
+            // The gates in PyTorch's order: input, forget, cell, output.
+            let mut gates = kept.steps[&entries[step]].clone();
+            for (gate, more) in gates.iter_mut().zip(w.history_hidden.apply(&h)) {
+                *gate += more;
+            }
+            for unit in 0..hidden {
+                let (i, f, g, o) = (sigmoid(gates[unit]), sigmoid(gates[hidden + unit]), gates[2 * hidden + unit].tanh(), sigmoid(gates[3 * hidden + unit]));
+                c[unit] = f * c[unit] + i * g;
+                h[unit] = o * c[unit].tanh();
+            }
+            kept.states.insert(begun[step], (h.clone(), c.clone()));
+        }
+        Ok(h)
+    }
+
+    /// What the network answers to one decision.
+    pub fn forward(&self, packed: &Packed) -> Result<Output> {
+        let w = &self.weights;
+        let arrays = Arrays(packed);
+
+        // The state: every card the seat sees, where the turn stands, the cards the
+        // decision is about, and the seat's own answers so far.
+        let board = Placed::of(&arrays, "state_")?;
+        let present = arrays.one("state_length")?.max(0) as usize;
+        let width = w.placed_card.outputs;
+        let mut tokens = Vec::with_capacity(board.card.len() * width);
+        for row in 0..board.card.len() {
+            tokens.extend_from_slice(&self.placed(&board, row)?);
+        }
+        let mut state = masked_mean(&tokens, width, |row| row < present);
+        w.phase.put(arrays.one("phase")?, &mut state)?;
+        w.decision_kind.put(arrays.one("decision_kind")?, &mut state)?;
+        w.hint.put(arrays.one("decision_hint")?, &mut state)?;
+        state.extend_from_slice(arrays.real("scalars")?);
+        let context = Placed::of(&arrays, "context_")?;
+        let shown = arrays.flags("context_mask")?;
+        for (slot, shown) in shown.iter().enumerate() {
+            let mut card = w.context.apply(&self.placed(&context, slot)?);
+            relu(&mut card);
+            if *shown == 0 {
+                card.fill(0.0);
+            }
+            state.extend_from_slice(&card);
+        }
+        state.extend_from_slice(&self.history(&arrays)?);
+        let mut state = w.state_0.apply(&state);
+        relu(&mut state);
+        let mut state = w.state_2.apply(&state);
+        relu(&mut state);
+
+        // Each answer: its card, its kind, and the cards it is made of.
+        let kinds = arrays.whole("action_kind")?;
+        let scalars = arrays.real("action_scalars")?;
+        let per_scalars = scalars.len() / kinds.len();
+        let cards = Placed::of(&arrays, "action_")?;
+        let members = Placed::of(&arrays, "action_member_")?;
+        let across = arrays.shape("action_member_card")?[1];
+        let (member_value, member_order, member_mask) = (arrays.whole("action_member_value")?, arrays.real("action_member_order")?, arrays.flags("action_member_mask")?);
+        let on_field: Vec<bool> = (0..board.card.len()).map(|row| row < present && matches!(board.location[row], MONSTER_ZONE | SPELL_TRAP_ZONE)).collect();
+        let mut logits = Vec::with_capacity(kinds.len());
+        for (row, kind) in kinds.iter().enumerate() {
+            let scalars = &scalars[row * per_scalars..(row + 1) * per_scalars];
+            // An answer without a card has none to encode.
+            let mut input = self.placed(&cards, row)?;
+            for value in &mut input {
+                *value *= scalars[0];
+            }
+            w.action_kind.put(*kind, &mut input)?;
+            input.extend_from_slice(scalars);
+            let mut encoded = Vec::with_capacity(across * w.action_member.outputs);
+            let mut count = 0usize;
+            for column in 0..across {
+                let place = row * across + column;
+                // What is not a member of the answer is left out of the mean below.
+                if member_mask[place] == 0 {
+                    encoded.resize(encoded.len() + w.action_member.outputs, 0.0);
+                    continue;
+                }
+                count += 1;
+                let mut member = self.placed(&members, place)?;
+                member.push((member_value[place] & 0xffff) as f32 / 65535.0);
+                member.push(((member_value[place] >> 16) & 0xffff) as f32 / 65535.0);
+                member.push(member_order[place]);
+                let mut member = w.action_member.apply(&member);
+                relu(&mut member);
+                encoded.extend_from_slice(&member);
+            }
+            input.extend_from_slice(&masked_mean(&encoded, w.action_member.outputs, |column| member_mask[row * across + column] != 0));
+            input.push(count as f32 / 64.0);
+            let mut action = w.action.apply(&input);
+            relu(&mut action);
+            if let Some(board) = &w.board {
+                action = board.attend(&action, &tokens, width, &on_field);
+            }
+            let mut pair = state.clone();
+            pair.extend_from_slice(&action);
+            let mut hidden = w.score_0.apply(&pair);
+            relu(&mut hidden);
+            logits.push(w.score_2.apply(&hidden)[0]);
+        }
+
+        let mut hidden = w.value_0.apply(&state);
+        relu(&mut hidden);
+        let value = w.value_2.apply(&hidden)[0].tanh();
+        Ok(Output { logits, value })
+    }
+}
+
+/// An answer looking at each card on the field (the trainer's "individual-tokens").
+/// Written from the reference and not yet held to it: no checkpoint of the kind was at hand.
+pub(crate) struct Board {
+    pub query: Linear,
+    pub key: Linear,
+    pub value: Linear,
+    pub fusion: Linear,
+}
+
+impl Board {
+    fn attend(&self, action: &[f32], tokens: &[f32], width: usize, on_field: &[bool]) -> Vec<f32> {
+        let query = self.query.apply(action);
+        let scale = (query.len() as f32).sqrt();
+        let field: Vec<&[f32]> = tokens.chunks_exact(width).zip(on_field).filter(|(_, on)| **on).map(|(token, _)| token).collect();
+        let scores: Vec<f32> = field.iter().map(|token| self.key.apply(token).iter().zip(&query).map(|(key, query)| key * query).sum::<f32>() / scale).collect();
+        let highest = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let weights: Vec<f32> = scores.iter().map(|score| (score - highest).exp()).collect();
+        let total: f32 = weights.iter().sum();
+        let mut context = vec![0.0f32; self.value.outputs];
+        for (token, weight) in field.iter().zip(&weights) {
+            for (sum, value) in context.iter_mut().zip(self.value.apply(token)) {
+                *sum += value * weight / total;
+            }
+        }
+        action.iter().zip(self.fusion.apply(&context)).map(|(action, more)| action + more).collect()
+    }
+}
+

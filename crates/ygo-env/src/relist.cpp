@@ -30,6 +30,26 @@ extern "C" uint32_t ygo_env_printed_code(OCG_Duel ocg_duel, uint8_t team, uint32
 	return pcard ? pcard->data.code : 0;
 }
 
+// The engine's number for the card at a place, by which it orders the cards of a group and tells
+// two copies of a card apart; 0 where there is no card.
+extern "C" uint32_t ygo_env_card_number(OCG_Duel ocg_duel, uint8_t team, uint32_t loc, uint32_t seq) {
+	auto* pduel = static_cast<duel*>(ocg_duel);
+	const card* pcard = card_at(*(pduel->game_field), team, loc, seq);
+	return pcard ? pcard->cardid : 0;
+}
+
+// Whether the engine lets go of the hidden card at a place, whichever other it is exchanged with:
+// no chain and no process under way holds it, nothing has touched it if it is a Set monster, and
+// nothing is left on it if it is a monster that could be exchanged with one (`beside_set`).
+extern "C" int32_t ygo_env_lets_go(OCG_Duel ocg_duel, uint8_t team, uint32_t loc, uint32_t seq, int32_t beside_set) {
+	auto* pduel = static_cast<duel*>(ocg_duel);
+	auto& game_field = *(pduel->game_field);
+	card* pcard = card_at(game_field, team, loc, seq);
+	return pcard && !active_chain_references(game_field, pcard) && !in_flight(game_field, pcard)
+		&& (loc != LOCATION_MZONE || untouched_set_monster(pcard))
+		&& (!beside_set || !hidden_slot_compatible(pcard, LOCATION_MZONE) || unattached(pcard));
+}
+
 // Replace the hidden card at a place of `team`'s by a new one of `code`: 1, or 0 where it cannot
 // be, the duel then not to be played on.  The new card has the number of the one it replaces, by
 // which the engine orders the cards of a group.

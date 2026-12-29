@@ -1,0 +1,18 @@
+[package]
+name = "ygo-ahead"
+description = "A released network that looks ahead before it answers: a decision of a duel in, how each answer turns out over; for a page, as WebAssembly"
+version = "0.1.0"
+edition = "2021"
+# The engine it is built with is under the same license.
+license = "AGPL-3.0-or-later"
+
+[[bin]]
+name = "ahead_engine"
+path = "src/main.rs"
+
+[dependencies]
+ygo-env = { path = "../ygo-env" }
+ygo-model-input = { path = "../../native/ygo-model-input/input" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

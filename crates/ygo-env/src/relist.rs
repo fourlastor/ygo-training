@@ -5,7 +5,7 @@
 //! replaced by the ones another list would hide there (`relist.cpp`): the list less every card of
 //! the other player's own that is not hidden, which the seat knows.  The world is then dealt from
 //! them as any other.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 
 use ygo_policies_duel::{Deck, Duel};
@@ -15,6 +15,8 @@ use crate::Result;
 
 extern "C" {
     fn ygo_env_printed_code(duel: *mut c_void, team: u8, location: u32, sequence: u32) -> u32;
+    fn ygo_env_card_number(duel: *mut c_void, team: u8, location: u32, sequence: u32) -> u32;
+    fn ygo_env_lets_go(duel: *mut c_void, team: u8, location: u32, sequence: u32, beside_set: i32) -> i32;
     fn ygo_env_replace_hidden_card(duel: *mut c_void, team: u8, location: u32, sequence: u32, code: u32) -> i32;
 }
 
@@ -190,4 +192,44 @@ pub(crate) fn relist(
         }
     }
     Ok(wanted.len())
+}
+
+/// The places a world of `viewer`'s deals again: those of their own Deck, and all the other
+/// player's that are hidden from them, `known` and `monsters` as there.
+fn dealt(duel: &Duel, viewer: u8, known: &[(u8, u32, u32)], monsters: &[u32]) -> Result<[(u8, Vec<Place>); 2]> {
+    let mut own = places(duel, viewer, known, &[])?.0;
+    own.retain(|place| place.location == u32::from(location::DECK));
+    Ok([(viewer, own), (1 - viewer, places(duel, 1 - viewer, known, monsters)?.0)])
+}
+
+/// Whether the engine lets go of every card a world deals again.  Where it holds one, a world can
+/// be dealt only if it leaves that very card where it lies.
+pub(crate) fn lets_go(duel: &Duel, viewer: u8, known: &[(u8, u32, u32)], monsters: &[u32]) -> Result<bool> {
+    Ok(dealt(duel, viewer, known, monsters)?.iter().all(|(player, places)| {
+        let beside_set = i32::from(places.iter().any(|place| place.location == u32::from(location::MZONE)));
+        places.iter().all(|place| unsafe { ygo_env_lets_go(duel.handle(), *player, place.location, place.sequence, beside_set) } == 1)
+    }))
+}
+
+/// Put the copies of each hidden card in the order of the engine's numbers for them, among the
+/// places a world of `viewer`'s deals again.  A copy the engine does not let go of stays where it
+/// is.
+pub(crate) fn even_copies(duel: &mut Duel, viewer: u8, known: &[(u8, u32, u32)], monsters: &[u32]) -> Result<()> {
+    for (player, hidden) in dealt(duel, viewer, known, monsters)? {
+        let mut copies: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
+        for place in hidden {
+            copies.entry(place.code).or_default().push((place.location, place.sequence));
+        }
+        for places in copies.into_values() {
+            let number = |place: &(u32, u32)| unsafe { ygo_env_card_number(duel.handle(), player, place.0, place.1) };
+            let mut numbers: Vec<u32> = places.iter().map(number).collect();
+            for at in 0..places.len() {
+                let least = (at..places.len()).min_by_key(|other| numbers[*other]).expect("a place at least");
+                if least != at && duel.swap(player, places[at], places[least])? {
+                    numbers.swap(at, least);
+                }
+            }
+        }
+    }
+    Ok(())
 }

@@ -39,7 +39,7 @@ use crate::features::{self, Features};
 
 use crate::follow::{counted, Follower, Label};
 use crate::pack::{self, Batch, Packed};
-use crate::relist::relist;
+use crate::relist::{self, relist};
 use crate::seat::{Asked, Beyond, Sight, Table, NO_LEGAL_ANSWER};
 use crate::trail::{standing, Trail};
 use crate::view::View;
@@ -114,7 +114,9 @@ pub struct SeatSetup {
     /// For a caller's or a recorded seat: no pilot alongside.  A recorded
     /// seat with none gives the engine an answer of its record that no
     /// choice leads to as it was recorded: a person's, as a card they
-    /// picked and unpicked again.
+    /// picked and unpicked again.  Where the zones of its cards are not its
+    /// caller's to choose (`Options::delegate_placement`), it draws them
+    /// ([`Trail::zone`]).
     #[serde(default)]
     pub alone: bool,
     /// Report the seat's decisions (a caller is shown its own anyway).
@@ -189,7 +191,9 @@ pub struct Setup {
     /// The duel of `policy-bench` with this seed: the deal, the engine's
     /// random stream and the pilots' tie-breaking all come from it.
     pub seed: u64,
-    /// The deck of seat 0, who goes first, and of seat 1, by policy id.
+    /// The deck of seat 0, who goes first, and of seat 1, by policy id.  A
+    /// recorded duel's seats may name none (""), and play the lists it was
+    /// recorded with.
     pub decks: [String; 2],
     /// A deck list read from a `.ydk` file in place of a seat's deck's own:
     /// a list no policy was written for.  The seat's pilot, or the one asked
@@ -624,6 +628,24 @@ impl Environment {
         Ok(Environment { core, db, cards: cards.to_owned(), decks: lists, catalog, unwritten, rules, features, flags })
     }
 
+    /// The engine with its cards and scripts and no deck: it plays recorded
+    /// duels on from where they stand ([`Setup::record`]), by the rules each
+    /// was recorded with.
+    pub fn without_decks(cards: &Path, scripts: &Path) -> Result<Self> {
+        let read = SqliteCards::open(cards).map_err(|e| format!("{}: {e}", cards.display()))?;
+        Ok(Environment {
+            core: Core::open(None, cards, scripts)?,
+            db: Arc::new(read),
+            cards: cards.to_owned(),
+            decks: HashMap::new(),
+            catalog: Vec::new(),
+            unwritten: HashSet::new(),
+            rules: HashMap::new(),
+            features: features::open(&[cards.to_owned()])?,
+            flags: DuelOptions::MASTER_RULE_1,
+        })
+    }
+
     /// The rules of `deck`'s seat: its own, if it has one.
     fn rules(&self, deck: &str) -> Vec<String> {
         self.rules.get(deck).cloned().into_iter().collect()
@@ -658,8 +680,11 @@ impl Environment {
     }
 
     /// The list seat `player` of `setup` plays: the one read from its file,
-    /// or its deck's own.
-    fn list(&self, setup: &Setup, player: usize) -> Result<Deck> {
+    /// or its deck's own; a recorded duel's where the seat names no deck.
+    fn list(&self, setup: &Setup, record: Option<&Recorded>, player: usize) -> Result<Deck> {
+        if let (Some(record), "") = (record, setup.decks[player].as_str()) {
+            return Ok(record.decks[player].clone());
+        }
         let own = self.deck(&setup.decks[player])?;
         match &setup.lists[player] {
             Some(path) => Deck::load(path),
@@ -669,8 +694,8 @@ impl Environment {
 
     /// Start a duel.  Nothing is played until [`Episode::advance`].
     pub fn start(&self, setup: &Setup) -> Result<Episode<'_>> {
-        let lists = [self.list(setup, 0)?, self.list(setup, 1)?];
         let record = setup.record.as_ref().map(Recorded::from_json).transpose()?;
+        let lists = [self.list(setup, record.as_ref(), 0)?, self.list(setup, record.as_ref(), 1)?];
         let options = DuelOptions {
             flags: self.flags,
             life_points: setup.life_points.unwrap_or([DuelOptions::LIFE_POINTS; 2]),
@@ -1150,6 +1175,33 @@ impl Episode<'_> {
         Ok(())
     }
 
+    /// The record of the duel so far, which plays again up to here.
+    pub fn record(&self) -> serde_json::Value {
+        self.kept.to_json()
+    }
+
+    /// Go on with a recorded duel whose seats were handed over: `answers`,
+    /// each with the seat that gave it, are the ones it was given since, from
+    /// the decision that waits on.  The seats follow them as they did the
+    /// record's own, and are handed over again where these end.
+    pub fn follow(&mut self, answers: impl IntoIterator<Item = (u8, Vec<u8>)>) -> Result<()> {
+        if !self.seats.iter().all(|seat| seat.handover) {
+            return Err("only a recorded duel handed over goes on by a record".into());
+        }
+        let pending = self.pending.as_mut().ok_or("no decision waits to go on from")?;
+        if pending.step > 0 {
+            return Err("a duel goes on by a record from a decision not yet begun".into());
+        }
+        pending.shown = None;
+        for (player, answer) in answers {
+            self.answers.get_mut(player as usize).ok_or("a recorded answer names no seat")?.push_back(answer);
+        }
+        for seat in &mut self.seats {
+            seat.control = Control::Record;
+        }
+        Ok(())
+    }
+
     /// Deal again what the seat whose decision waits cannot see, as the
     /// policies' staged search deals a world of a decision
     /// (`ygo_policies_search::worlds::HiddenWorlds`): the order of its own
@@ -1173,6 +1225,38 @@ impl Episode<'_> {
         self.deal_from(seed, None, false)
     }
 
+    /// Whether [`Episode::deal`] can deal any world here.  Where it cannot, a
+    /// world it does deal happens to leave a card where it truly lies, one a
+    /// chain holds or a Set monster that was attacked: the worlds that could
+    /// be dealt would tell the deciding seat which card that is, so a search
+    /// made where people play leaves such a decision alone.
+    pub fn dealable(&self) -> Result<bool> {
+        let pending = self.pending.as_ref().ok_or("no decision waits to deal a world from")?;
+        let (viewer, observation) = (pending.player as u8, &pending.asked.observation);
+        Ok(!unknown_banished(observation)
+            && relist::lets_go(&self.duel, viewer, &known_slots(observation), &unknown_set_monsters(observation, viewer))?)
+    }
+
+    /// Put the copies of every card the seat whose decision waits cannot see
+    /// in the engine's own order, each card staying what it is where it is.
+    /// The engine tells two copies of a card apart, and draws a card at
+    /// random by it; a world says which cards lie where, not which copies.
+    /// After this the worlds of a decision are the same to the last step
+    /// whatever the hidden cards truly are ([`Episode::deal`]): a search made
+    /// where people play is held to that.
+    pub fn even_copies(&mut self) -> Result<()> {
+        let pending = self.pending.as_ref().ok_or("no decision waits to put copies in order at")?;
+        let (viewer, observation) = (pending.player as u8, &pending.asked.observation);
+        relist::even_copies(&mut self.duel, viewer, &known_slots(observation), &unknown_set_monsters(observation, viewer))
+    }
+
+    /// Draw the engine's chance from here again from `seed`, as
+    /// [`Episode::deal`] does, and leave every card where it truly lies: what
+    /// a duel is played on from by one who sees the hidden cards.
+    pub fn redraw(&mut self, seed: u64) -> Result<()> {
+        self.duel.reseed(seed ^ RESEEDED)
+    }
+
     /// Deal a world as [`Episode::deal`] does, but from another list than
     /// the other player's own where one is given: their hidden cards, those
     /// of their Extra Deck among them, are first replaced by the ones that
@@ -1191,11 +1275,8 @@ impl Episode<'_> {
         }
         let viewer = pending.player;
         let observation = &pending.asked.observation;
-        let banished = observation.cards.iter().any(|card| {
-            card.at.location == Location::Banished && !card.position.face_up && card.code.is_none()
-        });
         let (mut known, monsters) = (known_slots(observation), unknown_set_monsters(observation, viewer as u8));
-        if banished {
+        if unknown_banished(observation) {
             self.cut_off("a world cannot be dealt: a face-down banished card the seat does not know".into());
             return Ok(false);
         }
@@ -1535,7 +1616,7 @@ impl Episode<'_> {
                         choice
                     }
                     (None, Some(label)) if standing.placement => label,
-                    _ if standing.placement && seat.table.draws_zones() => {
+                    _ if standing.placement && (seat.pilot.is_none() || seat.table.draws_zones()) => {
                         seat.trail.zone(&pending.asked.observation, decision)
                     }
                     _ => standing.open.first().copied().unwrap_or(0),
@@ -1717,6 +1798,13 @@ fn held_slots(duel: &Duel, observation: &Observation, player: u8) -> Result<Vec<
     Ok(slots)
 }
 
+/// Whether a card lies banished face-down that the seat does not know.
+fn unknown_banished(observation: &Observation) -> bool {
+    observation.cards.iter().any(|card| {
+        card.at.location == Location::Banished && !card.position.face_up && card.code.is_none()
+    })
+}
+
 /// The other player's face-down monsters a seat's view does not know, by
 /// zone: a world deals each again from the monsters that could be Set there.
 fn unknown_set_monsters(observation: &Observation, viewer: u8) -> Vec<u32> {
@@ -1808,7 +1896,7 @@ fn report(
             seat.trail.remember(&decision.choices[choice], seat.options.history);
         }
     }
-    if seat.handover && standing.placement && seat.table.draws_zones() {
+    if seat.handover && standing.placement && (seat.pilot.is_none() || seat.table.draws_zones()) {
         seat.trail.zone(&pending.asked.observation, decision);
     }
     seat.trail.note(decision, choice);
@@ -2089,6 +2177,154 @@ mod tests {
             follow: false,
             hidden: false,
         }
+    }
+
+    /// The duel of `record` between two seats handed over where its answers end.
+    fn handed_over(record: serde_json::Value) -> super::Setup {
+        let mut setup = callers(0, ["", ""], false);
+        for seat in &mut setup.seats {
+            (seat.control, seat.handover) = (super::Control::Record, true);
+        }
+        setup.record = Some(record);
+        setup
+    }
+
+    /// Play a duel on by answers drawn from `state` to its end.
+    fn drawn_out(episode: &mut super::Episode, state: &mut u64) -> super::Over {
+        loop {
+            let event = episode.advance().unwrap();
+            if let Some(over) = event.over {
+                return over;
+            }
+            episode.choose(drawn(state, &event.decision.unwrap())).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_recorded_duel_goes_on_by_its_record() {
+        let environment = environment();
+        // What a page has: the cards and the scripts, and no deck.
+        let vendor = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies/vendor");
+        let bare = super::Environment::without_decks(&vendor.join("BabelCdb/cards.cdb"), &vendor.join("CardScripts")).unwrap();
+        let mut episode = environment.start(&callers(11, ["blackwing", "monarch"], false)).unwrap();
+        let mut state = 5;
+        // Every decision not begun yet, with the record it comes after.
+        let mut met = Vec::new();
+        while met.len() < 60 {
+            let decision = episode.advance().unwrap().decision.expect("the duel lasts");
+            if decision.step == 0 {
+                met.push((serde_json::to_string(&decision).unwrap(), episode.record()));
+            }
+            let answer = drawn(&mut state, &decision);
+            episode.choose(answer).unwrap();
+        }
+        let first = met[4].1.clone();
+        let mut followed = first["responses"].as_array().unwrap().len();
+        let mut duel = bare.start(&handed_over(first)).unwrap();
+        assert_eq!(serde_json::to_string(&duel.advance().unwrap().decision.unwrap()).unwrap(), met[4].0);
+        for (decision, record) in met[5..].iter().step_by(3) {
+            let answers = record["responses"].as_array().unwrap();
+            let since = answers[followed..].iter().map(|told| {
+                let hex = told[1].as_str().unwrap();
+                let bytes = (0..hex.len() / 2).map(|at| u8::from_str_radix(&hex[2 * at..2 * at + 2], 16).unwrap()).collect();
+                (told[0].as_u64().unwrap() as u8, bytes)
+            });
+            duel.follow(since.collect::<Vec<(u8, Vec<u8>)>>()).unwrap();
+            assert_eq!(&serde_json::to_string(&duel.advance().unwrap().decision.unwrap()).unwrap(), decision);
+            followed = answers.len();
+        }
+        assert!(episode.follow([]).is_err(), "a caller's duel has no record to follow");
+    }
+
+    #[test]
+    fn a_world_is_the_same_whatever_lies_hidden() {
+        let environment = environment();
+        let mut episode = environment.start(&callers(23, ["lightsworn", "blackwing"], false)).unwrap();
+        let mut state = 9;
+        let mut compared = 0;
+        while compared < 12 {
+            let Some(decision) = episode.advance().unwrap().decision else { break };
+            if decision.step == 0 && decision.turn >= 2 && decision.answer % 9 == 0 {
+                let truth = episode.save().unwrap();
+                // The duel as it is and with two other worlds in its place, each played on from
+                // in the same world by the same draws.
+                let ends: Vec<_> = [None, Some(1), Some(2)]
+                    .into_iter()
+                    .map(|other| {
+                        episode.restore(&truth).unwrap();
+                        if let Some(seed) = other {
+                            assert!(episode.deal(seed).unwrap());
+                        }
+                        episode.even_copies().unwrap();
+                        assert!(episode.deal(77).unwrap());
+                        episode.choose(drawn(&mut 13, &decision)).unwrap();
+                        let over = drawn_out(&mut episode, &mut 31);
+                        (over.winner, over.turns, over.digest)
+                    })
+                    .collect();
+                assert_eq!(ends[0], ends[1]);
+                assert_eq!(ends[0], ends[2]);
+                compared += 1;
+                episode.restore(&truth).unwrap();
+            }
+            episode.choose(drawn(&mut state, &decision)).unwrap();
+        }
+        assert!(compared >= 8, "{compared}");
+    }
+
+    #[test]
+    fn every_world_is_dealt_where_any_can_be() {
+        let environment = environment();
+        // Decisions told apart as not dealable, those where a world was refused, and dealable ones.
+        let (mut held, mut refused, mut free) = (0, 0, 0);
+        for seed in 40..52 {
+            let mut episode = environment.start(&callers(seed, ["monarch", "blackwing"], false)).unwrap();
+            let mut state = seed;
+            while let Some(decision) = episode.advance().unwrap().decision {
+                if decision.step == 0 && decision.turn >= 2 {
+                    let (truth, dealable) = (episode.save().unwrap(), episode.dealable().unwrap());
+                    let dealt = (1..=6).filter(|world| {
+                        episode.restore(&truth).unwrap();
+                        episode.deal(*world).unwrap()
+                    });
+                    let all = dealt.count() == 6;
+                    // Where the engine holds a card a world is dealt only by leaving it there.
+                    assert!(all || !dealable, "seed {seed}, answer {}", decision.answer);
+                    held += usize::from(!dealable);
+                    refused += usize::from(!all);
+                    free += usize::from(dealable);
+                    episode.restore(&truth).unwrap();
+                }
+                if decision.turn > 12 {
+                    break;
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+            }
+        }
+        println!("{held} decisions where no world is to be dealt, {refused} where one was refused, {free} others");
+        assert!(refused > 0 && held < 2 * refused && free > held);
+    }
+
+    #[test]
+    fn a_seat_alone_has_its_zones_drawn() {
+        let environment = environment();
+        let mut zones = std::collections::BTreeSet::new();
+        for seed in 0..12 {
+            let mut episode = environment.start(&callers(seed, ["monarch", "blackwing"], false)).unwrap();
+            let mut state = seed;
+            while let Some(decision) = episode.advance().unwrap().decision {
+                assert_ne!(decision.question.kind, 10, "a zone is no decision of the caller's");
+                if decision.turn > 4 {
+                    break;
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+                let shown = episode.seats[0].table.observation();
+                let monsters = shown.cards.iter().filter(|card| card.at.location == super::Location::MonsterZone && card.at.controller == 0);
+                zones.extend(monsters.map(|card| card.at.sequence));
+            }
+        }
+        // The first free zone each time would fill them from the left.
+        assert!(zones.len() >= 5, "{zones:?}");
     }
 
     /// One of a decision's answers, drawn from `state` by what each does: in

@@ -118,6 +118,23 @@ steps share one advantage and one term of the imitation loss, and the value
 head has one target, at its first step. The head is measured there too; what
 it says at a later step is used nowhere.
 
+## A network that looks ahead on a page (`crates/ygo-ahead`)
+
+A page that seats a released network can have it look ahead first: the search
+of `tools/network_search.py --screen`, built for WebAssembly on this
+environment and a forward pass of its own in Rust, which
+`crates/ygo-ahead/tests/outputs.rs` holds to the trainer's. The page hands it
+the duel so far as a record; it goes on by that record
+(`Episode::follow`), and plays each answer worth a look on in worlds where
+what the seat cannot see is dealt again (`Episode::deal`). Nothing but the
+other player's list is known to it: a decision where the engine holds a
+hidden card in its place is left alone (`Episode::dealable`), and the copies
+of a hidden card are put in one order first (`Episode::even_copies`), so that
+with other hidden cards every play is the same to the last bit. Opened with
+`cheats` it plays on from the true cards instead. A plain `cargo build`
+leaves the crate out; its [README](../crates/ygo-ahead/README.md) tells how to
+build, call and test it.
+
 ## Python module boundaries
 
 | Module | Responsibility |

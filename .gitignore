@@ -30,3 +30,4 @@ edopro-logs/
 /records/
 # A local agent's own settings.
 /.codex/
+/crates/ygo-ahead/dist/

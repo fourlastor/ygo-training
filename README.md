@@ -9,6 +9,8 @@ only scores the answers the engine offers.
 - `crates/ygo-env`: the duel environment, a Rust library on top of the
   ygo-policies crates. It runs the duels, seats the pilots, and hands the
   learner's decisions to the trainer.
+- `crates/ygo-ahead`: a released network that looks ahead before it answers,
+  as a module for a web page, with the engine in it.
 - `ygo_training`: the trainer. The environment's pool plays an update's
   duels on threads, the network's calls are batched on the GPU, and the
   trainer updates it (imitation and PPO).

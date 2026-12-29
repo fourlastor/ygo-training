@@ -1,0 +1,292 @@
+//! A network that looks ahead before it answers.
+//!
+//! A decision of a duel is played on from, in worlds where what its seat cannot see is dealt
+//! again, by the network's first choices at both seats, once for each answer worth a look.  How
+//! the seat then stands two turns on says which answer turned out best.  It is the search the
+//! trainer reads its networks by (`tools/network_search.py`, its screen), made where people play:
+//! `js/ahead.js` holds its rule and shares its plays out among the page's workers, and this
+//! crate is what one worker holds.
+//!
+//! The network may know the other player's list, whose cards are dealt again among the places
+//! it cannot see, and nothing else of theirs: neither their hand, nor their Set cards, nor any
+//! Deck's order, nor how a coin will fall ([`Episode::deal`]).  [`Table::redeal`] is there to
+//! hold it to that.
+//!
+//! A page may open it to cheat instead, and must tell the person so: every play then goes on from
+//! the hidden cards as they truly lie, theirs and both Decks' order, and only the engine's chance
+//! from there on (a coin, a die, a Deck shuffled again) is drawn anew.  The network itself is
+//! shown at its own decisions what it always is.
+
+pub mod cards;
+pub mod model;
+
+use std::path::Path;
+
+use serde::Serialize;
+use serde_json::{json, Value};
+use ygo_env::{Environment, Episode, Saved, View};
+
+use model::{Model, Output};
+
+/// Everything here fails with a message.
+pub type Result<T> = std::result::Result<T, String>;
+
+/// The kinds of decision looked ahead from, as a view numbers them: a command of the Main or the
+/// Battle Phase, a chain window, a question of yes or no.
+const SEARCHED: std::ops::RangeInclusive<u8> = 1..=4;
+/// The answers played on from: the likeliest, copies of one card alike counted once.
+pub const ANSWERS: usize = 6;
+/// How far a play goes: to the seat's first decision of the second turn from now, or later.
+pub const TURNS: u32 = 2;
+/// Master Rule 1, as the engine takes a duel's rules.
+const MASTER_RULE_1: u64 = 0xD0700;
+/// The questions after which a play is given up, which none comes near.
+const QUESTIONS: usize = 2_000;
+
+/// The engine with its cards and scripts, and the network: what a worker opens once.
+pub struct Ahead {
+    environment: Environment,
+    model: Model,
+    /// Whether plays go on from the hidden cards as they truly lie.
+    cheats: bool,
+}
+
+/// A decision of the network's seat, as [`Table::to`] tells it.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct About {
+    /// The seat asked: 0 goes first.
+    pub seat: u8,
+    pub turn: u32,
+    /// What kind of decision, as a view numbers them, and how many answers it has: the duel is
+    /// where its host has it only if both are the host's.
+    pub kind: u8,
+    pub choices: usize,
+    /// The network's own answer, without looking ahead.
+    pub first: usize,
+    /// How it holds the duel to stand for its seat, from -1 (lost) to 1 (won).
+    pub value: f32,
+    /// The answers to play on from, the likeliest first; none where the decision is not one to
+    /// look ahead from.
+    pub answers: Vec<usize>,
+}
+
+/// A duel being played, taken up at one decision after another, and played on from each as often
+/// as asked.
+pub struct Table<'a> {
+    ahead: &'a Ahead,
+    /// None until its first decision: a duel takes its memory in one piece, and a page has none
+    /// to spare for two.
+    episode: Option<Episode<'a>>,
+    /// The duel but for its answers: another one is another table's.
+    deal: Value,
+    /// The answers followed so far, as the record has them, and the duel after them.
+    followed: Vec<Value>,
+    whole: Option<Saved>,
+    /// The decision that waits there, and the duel as its plays begin from it.
+    waiting: Option<(About, Saved)>,
+}
+
+impl Ahead {
+    /// Open the card database and the folder of scripts, and read a release's weights.  It looks
+    /// ahead fairly unless `cheats`.
+    pub fn open(cards: &Path, scripts: &Path, weights: &[u8], cheats: bool) -> Result<Ahead> {
+        Ok(Ahead { environment: Environment::without_decks(cards, scripts)?, model: Model::from_safetensors(weights)?, cheats })
+    }
+
+    /// A table for the duel of a record (the JSON form of the policies' `Recorded`), none of its
+    /// answers followed yet.
+    pub fn table(&self, record: &Value) -> Table<'_> {
+        let mut deal = record.clone();
+        deal["responses"] = json!([]);
+        Table { ahead: self, episode: None, deal, followed: Vec::new(), whole: None, waiting: None }
+    }
+
+    fn start(&self, record: &Value) -> Result<Episode<'_>> {
+        let seat = json!({"control": "record", "handover": true, "alone": true});
+        let setup = json!({"seed": 0, "decks": ["", ""], "seats": [seat, seat], "record": record, "limit": 100_000});
+        self.environment.start(&serde_json::from_value(setup).map_err(|e| e.to_string())?)
+    }
+
+    fn ask(&self, view: &View) -> Result<Output> {
+        self.model.forward(&self.environment.pack(view)?)
+    }
+}
+
+impl Table<'_> {
+    /// Whether `record` is of the duel at this table, further on or where it is.
+    pub fn is_of(&self, record: &Value) -> bool {
+        let same = |key: &str| self.deal[key] == record[key];
+        let answers = record["responses"].as_array().map_or(&[][..], Vec::as_slice);
+        ["seed", "flags", "decks", "rules", "start_lp", "start_hand", "draw_count"].into_iter().all(same) && answers.starts_with(&self.followed)
+    }
+
+    /// Follow the duel to where the answers of `record`, which is this table's, end: the decision
+    /// of `seat` there.  None where that seat is not asked a thing there it could answer in two
+    /// ways, or the other one is asked.  What the seat answered before is as it was played.
+    pub fn to(&mut self, record: &Value, seat: u8) -> Result<Option<&About>> {
+        self.waiting = None;
+        let answers = record["responses"].as_array().ok_or("no responses in the record")?;
+        let episode = match (&mut self.episode, &self.whole) {
+            (Some(episode), Some(whole)) => {
+                episode.restore(whole)?;
+                episode.follow(answers[self.followed.len()..].iter().map(answer).collect::<Result<Vec<_>>>()?)?;
+                episode
+            }
+            (episode, _) => {
+                *episode = None;
+                episode.insert(self.ahead.start(record)?)
+            }
+        };
+        let event = episode.advance()?;
+        if let Some(failure) = event.over.and_then(|over| over.failure) {
+            return Err(failure);
+        }
+        let Some(view) = event.decision else { return Ok(None) };
+        if view.answer < answers.len() {
+            return Err(format!("the duel is asked after {} answers what its record does not answer", view.answer));
+        }
+        // A duel that has gone on by itself, past a question with one answer, is not where the
+        // record has it: it goes on from the place before.
+        if view.answer > answers.len() {
+            return Ok(None);
+        }
+        let whole = episode.save()?;
+        self.followed.clone_from(answers);
+        if view.player == seat {
+            let output = self.ahead.ask(&view)?;
+            let about = About {
+                seat,
+                turn: view.turn,
+                kind: view.question.kind,
+                choices: view.choices.len(),
+                first: output.first_choice(),
+                value: output.value,
+                answers: if searched(&view) && (self.ahead.cheats || episode.dealable()?) { likeliest(&view, &output.logits) } else { Vec::new() },
+            };
+            self.waiting = Some((about, even(episode)?));
+        }
+        self.whole = Some(whole);
+        Ok(self.waiting.as_ref().map(|(about, _)| about))
+    }
+
+    /// How the seat stands after `choice` in the world `world`, from -1 (lost) to 1 (won), once
+    /// both seats have gone on by the network's first choices.  None where the world cannot be
+    /// dealt or the engine stops the duel.  The same choice and world always turn out the same.
+    pub fn play(&mut self, choice: usize, world: u32) -> Result<Option<f32>> {
+        let (Some(episode), Some((about, saved))) = (&mut self.episode, &self.waiting) else {
+            return Err("no decision waits to play on from".into());
+        };
+        episode.restore(saved)?;
+        let seed = world_seed(self.followed.len(), world);
+        if self.ahead.cheats {
+            episode.redraw(seed)?;
+        } else if !episode.deal(seed)? {
+            return Ok(None);
+        }
+        episode.choose(choice)?;
+        for _ in 0..QUESTIONS {
+            let event = episode.advance()?;
+            if let Some(over) = event.over {
+                return Ok(match over.winner {
+                    _ if over.failure.is_some() => None,
+                    Some(winner) if winner < 2 => Some(if winner == about.seat { 1.0 } else { -1.0 }),
+                    _ => Some(0.0),
+                });
+            }
+            let view = event.decision.ok_or("the duel stopped short of a decision")?;
+            let output = self.ahead.ask(&view)?;
+            if view.player == about.seat && view.turn >= about.turn + TURNS {
+                return Ok(Some(output.value));
+            }
+            episode.choose(output.first_choice())?;
+        }
+        Ok(None)
+    }
+
+    /// Give the duel other hidden cards for its plays, those of the world `world`: another hand
+    /// and other Set cards to the other player, and both Decks in another order.  Every play must
+    /// turn out as it did, to the last bit, since none may know which cards are the true ones; but
+    /// where it cheats.
+    /// The duel itself goes on from the true ones ([`Table::to`]).
+    pub fn redeal(&mut self, world: u32) -> Result<()> {
+        let (Some(episode), Some(whole), Some((_, saved))) = (&mut self.episode, &self.whole, &mut self.waiting) else {
+            return Err("no decision waits to deal again".into());
+        };
+        episode.restore(whole)?;
+        if !episode.deal(world_seed(!self.followed.len(), world))? {
+            let failure = episode.advance()?.over.and_then(|over| over.failure);
+            return Err(failure.unwrap_or_else(|| "a world cannot be dealt".into()));
+        }
+        *saved = even(episode)?;
+        Ok(())
+    }
+}
+
+/// The record of a duel as a page keeps it: the record itself, or a saved game of Beat Claudi-oh's
+/// that holds one as its `duel`, whose rules go without saying (Master Rule 1, with 8,000 Life
+/// Points and five cards).
+pub fn record(kept: &str) -> Result<Value> {
+    let mut told: Value = serde_json::from_str(kept).map_err(|e| format!("the record: {e}"))?;
+    if told.get("duel").is_none() {
+        return Ok(told);
+    }
+    if !told["rules"].is_null() {
+        return Err(format!("a duel by other rules than Master Rule 1's: {}", told["rules"]));
+    }
+    let mut duel = told["duel"].take();
+    let fields = duel.as_object_mut().ok_or("the saved game's duel is not one")?;
+    for (field, usual) in [("flags", MASTER_RULE_1), ("start_lp", 8_000), ("start_hand", 5), ("draw_count", 1)] {
+        fields.entry(field).or_insert_with(|| json!(usual));
+    }
+    Ok(duel)
+}
+
+/// The duel as it stands, its hidden copies of a card in one order whichever is where.
+fn even(episode: &mut Episode) -> Result<Saved> {
+    episode.even_copies()?;
+    episode.save()
+}
+
+/// An answer of a record: who gave it, and its bytes.
+fn answer(told: &Value) -> Result<(u8, Vec<u8>)> {
+    let player = told[0].as_u64().ok_or("a response without its player")? as u8;
+    let hex = told[1].as_str().ok_or("a response without its bytes")?;
+    let bytes = (0..hex.len() / 2).map(|at| u8::from_str_radix(hex.get(2 * at..2 * at + 2).unwrap_or("-"), 16));
+    Ok((player, bytes.collect::<std::result::Result<_, _>>().map_err(|e| format!("a response's bytes: {e}"))?))
+}
+
+/// The seed of a world of the decision after `answers` answers: the same for every choice played
+/// on from it, and nothing of the duel's own seed.
+fn world_seed(answers: usize, world: u32) -> u64 {
+    ((answers as u32 as u64).wrapping_add(1).wrapping_mul(0xD1B5_4A32_D192_ED03)) ^ (u64::from(world) + 1).wrapping_mul(0x94D0_49BB_1331_11EB)
+}
+
+/// Whether a decision is one to look ahead from: more than one answer, and the first of what it
+/// leads to.
+fn searched(view: &View) -> bool {
+    SEARCHED.contains(&view.question.kind)
+        && view.step == 0
+        && view.choices.len() > 1
+}
+
+/// The likeliest answers by their scores, the first choice first, copies of one card alike
+/// counted once.
+fn likeliest(view: &View, scores: &[f32]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..scores.len()).filter(|index| scores[*index].is_finite()).collect();
+    order.sort_by(|one, other| scores[*other].total_cmp(&scores[*one]).then(one.cmp(other)));
+    let mut kept: Vec<usize> = Vec::new();
+    for index in order {
+        if kept.len() < ANSWERS && !kept.iter().any(|other| told(view, *other) == told(view, index)) {
+            kept.push(index);
+        }
+    }
+    kept
+}
+
+/// What tells two answers apart: two copies of a card in one place are one answer.
+fn told(view: &View, index: usize) -> (u8, u64, Vec<(u32, u8, u8)>) {
+    let answer = &view.choices[index];
+    let mut cards: Vec<_> = answer.card.iter().chain(&answer.members).map(|card| (card.code, card.controller, card.location)).collect();
+    cards.sort_unstable();
+    (answer.kind, answer.description, cards)
+}

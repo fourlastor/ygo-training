@@ -64,8 +64,9 @@ Current representation invariants:
   tells (`STATUS_DISABLED`; the same `Trail::offered`, decided
   on 2026-10-22: Destructotron under Fiendish Chain, its cost paid each
   time by a Psychic Counter, looped where no position came back); the zone
-  a card goes to is its pilot's choice, or drawn at random by a seat with
-  the full view, which has no pilot (`Trail::zone`, decided on 2026-12-22;
+  a card goes to is its pilot's choice, or drawn at random by a seat that
+  has none (`Trail::zone`, decided on 2026-12-22 for the full view, which no
+  pilot sits beside, and on 2026-12-28 for any network seated `alone`;
   never the first free zone, which would crowd one side of the field); a
   decision with a single answer
   takes it; and a card is named only from the pool's cards, the policies'
@@ -137,6 +138,16 @@ Current representation invariants:
   is given what a cheat sees. The cheat stays in this repository, out of
   ygo-policies and its bench, whose pilots are fair. It changes nothing of what
   a network is shown: the network it plays against sees what it always does.
+  One opponent of a site is excepted, by the decision of 2026-12-29: a network
+  that looks ahead from the hidden cards as they truly lie (`cheats` of
+  `crates/ygo-ahead`), under a name that says it cheats, on a page that says
+  what it sees.
+- A network may look ahead before it answers where people play
+  (`crates/ygo-ahead`, a page's module; decided on 2026-12-29). It may know
+  the other player's list and nothing else of theirs: for every play what its
+  seat cannot see is dealt again, and the engine's chance drawn again. With
+  other hidden cards every play turns out the same, to the last bit
+  (`crates/ygo-ahead/tests/ahead.rs`): keep that test.
 - An attack and its target are two decisions of one transaction. A
   transaction is a command and the selections it leads to, until the other
   seat has something to answer, and the optimizer treats it as one action.
