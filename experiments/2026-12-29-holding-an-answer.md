@@ -1,6 +1,6 @@
 # Does an answer pay when it is held, and not only passed once?
 
-Status: FUTURE
+Status: COMPLETED
 
 ## Why
 
@@ -87,3 +87,30 @@ holding it costs nothing.
    three chances in four; no, for the part where the network would have used it, two in three.
 5. **Does holding pay there?** *Yes* where two turns, or a better monster, is 2 points or more ahead of
    using it, by two errors. *Expected:* between −3 and +1; yes, one in six.
+
+## The person's moments, read on 2026-12-29
+
+136 moments of 28 games, none lost. The last of the four ways means little here: what stood opposite was
+not kept with these moments, so that any monster of 400 ATK let the card go, and it is left out.
+
+| points of winning a moment | moments | wins where used | passed once, less using it | held two turns, less using it |
+| --- | --- | --- | --- | --- |
+| the person held it | 91 | 69 | +10.7 ± 3.1 | +9.7 ± 3.2 |
+| and the network would hold it | 74 | 69 | +14.3 ± 2.8 | +13.6 ± 2.8 |
+| and the network would use it | 17 | 66 | −5.3 ± 4.8 | −7.2 ± 5.4 |
+| the person used it | 45 | 76 | −10.1 ± 3.1 | −13.8 ± 3.6 |
+| and the network would use it | 39 | 76 | −11.3 ± 3.3 | −15.6 ± 3.8 |
+| and the network would hold it | 6 | 75 | −2.4 ± 4.7 | −2.4 ± 3.3 |
+
+4. **Yes, they pick the moments, and so does the network.** What they held was worth holding, 20 points
+   above the network's own −10.5; but at 74 of those 91 the network would have held it too, and all of the
+   gain is there. At the 17 where it would have used the card, holding stands at −7.2 ± 5.4: not told apart
+   from the network's own moments, as expected.
+5. **Yes by the letter of the mark, and it says nothing for the person:** holding two turns is 9.7 ± 3.2
+   ahead of using it over all they held, and behind where the two part. Holding on for the two turns adds
+   nothing to one pass there either (−0.9 ± 0.5).
+
+The two agree at 113 of the 136 moments, and where they part no advantage of the person's is seen. With the
+first part: when a trap is spent is not where a strong person wins more than the network, as far as a judge
+can say that plays on as the network at both seats. What such a judge cannot see is what the person reads
+in the other player's hidden cards, and what they would themselves do later with the card.
