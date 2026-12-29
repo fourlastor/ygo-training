@@ -850,6 +850,21 @@ Against the plain champion's shares it is 0.5 ± 0.2 points ahead at 500 updates
 and 0.2 ± 0.3 ahead at 2,000 (51.5% for 51.2%), within the half point expected of it. It is not 0.5 or more
 under, so it goes on to 4,000 updates and its search, where its play once a duel is decided is read.
 
+### `held`, the early look (2026-12-29): ahead by the mark, in seven tenths of the time, and it goes on
+
+Its start in the other seat of every duel, held as it is, and the champion's own seat alone learned from.
+Against the plain champion's shares it is 0.6 ± 0.3 points ahead at 500 updates, 0.1 ± 0.3 behind at 1,000
+and 0.6 ± 0.4 ahead at 2,000 (51.9% for 51.2%): over the half point that sends an arm on, by about what two
+alike champions lie apart. It learns from half as many decisions an update and makes 1,197 updates an hour
+on the CUDA machine for 849, 1.41 times as many.
+
+So it goes on to 4,000 updates and its search, under the readings fixed for every arm. One more is fixed
+now, before it goes on, as it is the quicker: *champions are made with it* where at 4,000 updates it is
+less than 0.5 points weaker than the plain champion and has less than 0.05 large mistakes a game more,
+since a champion then costs seven tenths of the hours. *Expected:* level in both, and taken for its pace,
+one chance in two; its opponent stays where it began while the champion grows, so it may fall behind from
+here.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
