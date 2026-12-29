@@ -1,5 +1,6 @@
 // Which answer is taken once the likeliest have been played on: the trainer's own rule
-// (`tools/network_search.py`, SCREEN and its stages), which its networks are measured by.
+// (`tools/network_search.py`, SCREEN and its stages), which its networks are measured by, with a
+// higher bar for how much an answer must lead by.
 
 export const RULE = {
   /** Every answer is played on in the first worlds, those that go on in all of them. */
@@ -8,19 +9,13 @@ export const RULE = {
   kept: 2,
   /** Another answer is taken where it leads by this many standard errors... */
   errors: 3.09,
-  /** ...and by this much: 0.04 of a value from -1 to 1, two points in a hundred. */
-  lead: 0.04,
-  /** An answer whose first so many plays are alike is not played again: 0, all are. */
-  alike: 0,
+  /**
+   * ...and by this much: 0.1 of a value from -1 to 1, five points in a hundred. The trainer's
+   * searches ask for two; of their 32,132 changes, those that lead by less than five are 26% and
+   * bring 4% of the gain, and a quarter of them are worse than the network's own answer.
+   */
+  lead: 0.1,
 };
-
-/**
- * The same where the hidden cards are the true ones in every world. Only chance tells two plays of
- * an answer apart then (a coin, a Deck shuffled again), and six answers in ten meet none that
- * matters. Over 1,210 decisions this took the same answer as RULE at 99 in 100, for 11 plays
- * in place of 40.
- */
-export const CHEATING = { ...RULE, worlds: [4, 16], alike: 2 };
 
 const played = (value) => value !== null && value !== undefined;
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -70,25 +65,17 @@ export async function lookAhead({ first, answers }, play, rule = RULE) {
   if (answers.length < 2) return kept;
   const [few, all] = rule.worlds;
   const results = new Map(answers.map((answer) => [answer, []]));
-  const settled = new Set();
   const stage = async (going, from, to) => {
     const plays = [];
     for (let world = from; world < to; world++) {
       for (const answer of going) {
         const values = results.get(answer);
-        if (settled.has(answer)) values[world] = values[0];
-        else plays.push(play(answer, world).then((value) => { values[world] = value; }));
+        plays.push(play(answer, world).then((value) => { values[world] = value; }));
       }
     }
     await Promise.all(plays);
   };
-  if (rule.alike > 0) {
-    await stage(answers, 0, rule.alike);
-    for (const [answer, values] of results) {
-      if (played(values[0]) && values.every((value) => value === values[0])) settled.add(answer);
-    }
-  }
-  await stage(answers, rule.alike, few);
+  await stage(answers, 0, few);
   if ([...results.values()].some((values) => Array.from(values).includes(undefined))) return kept;
   const going = goingOn(results, first, rule.kept);
   if (!going.length) return kept;

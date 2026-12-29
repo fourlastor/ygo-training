@@ -9,8 +9,10 @@ WebAssembly with the engine, the pilots' account of a duel and the network in it
 **Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set cards
 and the order of both Decks are dealt again for every world, so that none of them is known, nor how a
 coin will fall. Opened with `cheats`, every play goes on from the hidden cards as they truly lie, and
-only the engine's chance is drawn again: a page that offers that says so to the person. An answer
-that chance does not touch is then played twice and no more, so it takes about a quarter of the plays.
+only the engine's chance is drawn again: a page that offers that says so to the person. The other
+player's answers in a play are then drawn by the network's odds. At its first choices every world
+would be nearly the same play, the cards being known, and an answer that pays against that one reply
+alone would look certain to pay.
 
 ## Building it
 

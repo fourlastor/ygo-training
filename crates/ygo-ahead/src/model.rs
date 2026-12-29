@@ -42,6 +42,31 @@ impl Output {
         }
         best
     }
+
+    /// The answer a `chance` from 0 to 1 falls on, each as wide as its odds.
+    pub fn drawn(&self, chance: f64) -> usize {
+        let best = f64::from(self.logits[self.first_choice()]);
+        let odds: Vec<f64> = self.logits.iter().map(|logit| (f64::from(*logit) - best).exp()).collect();
+        let mut left = chance * odds.iter().sum::<f64>();
+        for (index, odd) in odds.iter().enumerate() {
+            left -= odd;
+            if left < 0.0 {
+                return index;
+            }
+        }
+        self.first_choice()
+    }
+}
+
+#[test]
+fn an_answer_is_drawn_as_often_as_its_odds() {
+    let output = Output { logits: vec![1.0, f32::NEG_INFINITY, 1.0 + 3f32.ln(), 1.0], value: 0.0 };
+    let mut times = [0; 4];
+    for at in 0..1000 {
+        times[output.drawn(f64::from(at) / 1000.0)] += 1;
+    }
+    assert!((199..=201).contains(&times[0]) && times[1] == 0 && (599..=601).contains(&times[2]), "{times:?}");
+    assert_eq!(output.drawn(1.0), 2);
 }
 
 fn relu(values: &mut [f32]) {

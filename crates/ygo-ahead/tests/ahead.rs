@@ -128,6 +128,28 @@ fn a_cheat_knows_the_hidden_cards() {
     assert!(other_wise * 4 > compared);
 }
 
+/// Where it cheats the other player's answers are drawn, so that worlds differ which chance alone
+/// would leave alike; at first choices far fewer do.
+#[test]
+fn a_cheat_does_not_count_on_one_reply() {
+    let (Some(varied), Some(foretold)) = (opened(true), opened(true).map(|ahead| ahead.varied(false))) else { return };
+    let (mut asked, mut told_apart) = (0, [0, 0]);
+    for game in games() {
+        let mut tables = [varied.table(&game), foretold.table(&game)];
+        for (at, seat) in questions(&game).into_iter().step_by(4) {
+            let record = cut(&game, at);
+            for (table, apart) in tables.iter_mut().zip(&mut told_apart) {
+                let Some(about) = table.to(&record, seat).unwrap().cloned().filter(|about| about.answers.len() > 1) else { continue };
+                let worlds: Vec<_> = (0..4).map(|world| table.play(about.first, world).unwrap()).collect();
+                *apart += usize::from(worlds.iter().any(|value| *value != worlds[0]));
+                asked += 1;
+            }
+        }
+    }
+    println!("worlds told apart at {told_apart:?} of {} decisions", asked / 2);
+    assert!(told_apart[0] > told_apart[1] * 5 / 4 && told_apart[0] * 5 > asked);
+}
+
 /// Another duel's record, one cut short of another answer, and one that is not the seat's to
 /// answer are told apart.
 #[test]

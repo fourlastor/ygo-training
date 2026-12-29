@@ -7,7 +7,7 @@
 //   const told = await ahead.think(record, { seat: 1, seconds: 2, signal });
 //   // told?.index: the answer to give, among the decision's choices; null leaves it to the network
 
-import { CHEATING, RULE, lookAhead } from "./rule.js";
+import { lookAhead } from "./rule.js";
 
 /** One worker, and the calls it has not answered yet. */
 class Hand {
@@ -48,7 +48,6 @@ class Hand {
 export class Ahead {
   #hands = [];
   #under; // the thought under way
-  #rule = RULE;
 
   /**
    * Start `workers` workers, each with an engine of its own. `module` is the address of the built
@@ -57,12 +56,11 @@ export class Ahead {
    * `scripts` the page's `cards.json` and `scripts.bin`; `weights` the network's `.safetensors`.
    * With `cheats` it looks ahead from the hidden cards as they truly lie, the other player's hand
    * and Set cards and the order of both Decks, where it else deals them again for every play: the
-   * person must know.
+   * person must know. The other player's answers in a play are then drawn by the network's odds.
    */
   static async open({ spawn, workers = 1, module, wasm, cards, scripts, weights, cheats = false }) {
     const compiled = wasm && (await WebAssembly.compile(wasm));
     const ahead = new Ahead();
-    if (cheats) ahead.#rule = CHEATING;
     ahead.#hands = Array.from({ length: workers }, () => new Hand(spawn()));
     try {
       const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, compiled, cards, scripts, weights, cheats })));
@@ -125,7 +123,7 @@ export class Ahead {
         while (idle.length && todo.length && !ended) next(idle.pop());
         return Promise.race([played, over.then(() => undefined)]);
       };
-      const told = await lookAhead(about, play, this.#rule);
+      const told = await lookAhead(about, play);
       own.signal.throwIfAborted();
       const { first, kind, choices, turn, value } = about;
       return { ...told, first, kind, choices, turn, value, plays, seconds: (performance.now() - began) / 1000, out };

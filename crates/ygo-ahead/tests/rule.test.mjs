@@ -1,7 +1,7 @@
 // The rule that takes an answer, on plays made up: node --test crates/ygo-ahead/tests/rule.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { CHEATING, goingOn, lookAhead, taken } from "../js/rule.js";
+import { goingOn, lookAhead, taken } from "../js/rule.js";
 
 /** Plays whose results `value(answer, world)` tells, and how many were made. */
 const told = (value) => {
@@ -29,9 +29,9 @@ test("the one that leads most is taken, after all the worlds", async () => {
 
 test("a lead that is small or not sure is not taken", () => {
   const same = Array(32).fill(0);
-  assert.equal(taken(new Map([[1, same], [2, same.map(() => 0.03)]]), 1).index, 1);
+  assert.equal(taken(new Map([[1, same], [2, same.map(() => 0.09)]]), 1).index, 1);
   assert.equal(taken(new Map([[1, same], [2, same.map((_, world) => (world % 4 ? -0.3 : 1))]]), 1).index, 1);
-  assert.equal(taken(new Map([[1, same], [2, same.map(() => 0.05)]]), 1).index, 2);
+  assert.equal(taken(new Map([[1, same], [2, same.map(() => 0.11)]]), 1).index, 2);
 });
 
 test("a world that cannot be played counts for neither answer", () => {
@@ -48,13 +48,4 @@ test("cut short in the first worlds it keeps to the network's own answer, later 
   const late = told((answer, world) => (world < 12 ? value(answer, world) : undefined));
   const best = await lookAhead({ first: 0, answers: [0, 1] }, late.play);
   assert.deepEqual([best.index, best.worlds], [1, 12]);
-});
-
-test("with the true cards an answer that chance does not touch is played twice", async () => {
-  const { made, play } = told((answer) => (answer ? 0.5 : 0));
-  assert.equal((await lookAhead({ first: 0, answers: [0, 1, 2] }, play, CHEATING)).index, 1);
-  assert.equal(made.length, 6);
-  const chance = told((answer, world) => (answer ? 0.5 + wavering(world) : 0));
-  const best = await lookAhead({ first: 0, answers: [0, 1] }, chance.play, CHEATING);
-  assert.deepEqual([best.index, best.worlds, chance.made.length], [1, 16, 18]);
 });

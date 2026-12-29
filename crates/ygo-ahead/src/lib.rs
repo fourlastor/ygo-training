@@ -49,6 +49,9 @@ pub struct Ahead {
     model: Model,
     /// Whether plays go on from the hidden cards as they truly lie.
     cheats: bool,
+    /// Whether the other player's answers in a play are drawn by the network's odds, and not its
+    /// first choices.
+    varied: bool,
 }
 
 /// A decision of the network's seat, as [`Table::to`] tells it.
@@ -90,7 +93,16 @@ impl Ahead {
     /// Open the card database and the folder of scripts, and read a release's weights.  It looks
     /// ahead fairly unless `cheats`.
     pub fn open(cards: &Path, scripts: &Path, weights: &[u8], cheats: bool) -> Result<Ahead> {
-        Ok(Ahead { environment: Environment::without_decks(cards, scripts)?, model: Model::from_safetensors(weights)?, cheats })
+        Ok(Ahead { environment: Environment::without_decks(cards, scripts)?, model: Model::from_safetensors(weights)?, cheats, varied: cheats })
+    }
+
+    /// The same with the other player's answers in its plays drawn by the network's odds, or at its
+    /// first choices.  Unless told, drawn where it cheats: with the true cards and first choices
+    /// every world is one and the same play, and what it comes to is taken for certain of a person
+    /// who answers otherwise.
+    pub fn varied(mut self, varied: bool) -> Ahead {
+        self.varied = varied;
+        self
     }
 
     /// A table for the duel of a record (the JSON form of the policies' `Recorded`), none of its
@@ -170,7 +182,8 @@ impl Table<'_> {
     }
 
     /// How the seat stands after `choice` in the world `world`, from -1 (lost) to 1 (won), once
-    /// both seats have gone on by the network's first choices.  None where the world cannot be
+    /// both seats have gone on by the network's first choices, or the other one by answers drawn
+    /// from its odds ([`Ahead::varied`]).  None where the world cannot be
     /// dealt or the engine stops the duel.  The same choice and world always turn out the same.
     pub fn play(&mut self, choice: usize, world: u32) -> Result<Option<f32>> {
         let (Some(episode), Some((about, saved))) = (&mut self.episode, &self.waiting) else {
@@ -184,6 +197,7 @@ impl Table<'_> {
             return Ok(None);
         }
         episode.choose(choice)?;
+        let mut chance = Chance(seed);
         for _ in 0..QUESTIONS {
             let event = episode.advance()?;
             if let Some(over) = event.over {
@@ -198,7 +212,8 @@ impl Table<'_> {
             if view.player == about.seat && view.turn >= about.turn + TURNS {
                 return Ok(Some(output.value));
             }
-            episode.choose(output.first_choice())?;
+            let varied = self.ahead.varied && view.player != about.seat;
+            episode.choose(if varied { output.drawn(chance.next()) } else { output.first_choice() })?;
         }
         Ok(None)
     }
@@ -259,6 +274,19 @@ fn answer(told: &Value) -> Result<(u8, Vec<u8>)> {
 /// on from it, and nothing of the duel's own seed.
 fn world_seed(answers: usize, world: u32) -> u64 {
     ((answers as u32 as u64).wrapping_add(1).wrapping_mul(0xD1B5_4A32_D192_ED03)) ^ (u64::from(world) + 1).wrapping_mul(0x94D0_49BB_1331_11EB)
+}
+
+/// The chances of one play, each from 0 to 1 (SplitMix64).
+struct Chance(u64);
+
+impl Chance {
+    fn next(&mut self) -> f64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut mixed = self.0;
+        mixed = (mixed ^ (mixed >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        mixed = (mixed ^ (mixed >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        ((mixed ^ (mixed >> 31)) >> 11) as f64 / (1u64 << 53) as f64
+    }
 }
 
 /// Whether a decision is one to look ahead from: more than one answer, and the first of what it

@@ -134,9 +134,10 @@ other player's list is known to it: a decision where the engine holds a
 hidden card in its place is left alone (`Episode::dealable`), and the copies
 of a hidden card are put in one order first (`Episode::even_copies`), so that
 with other hidden cards every play is the same to the last bit. Opened with
-`cheats` it plays on from the true cards instead. A plain `cargo build`
-leaves the crate out; its [README](../crates/ygo-ahead/README.md) tells how to
-build, call and test it.
+`cheats` it plays on from the true cards instead, the other player's answers
+drawn by the network's odds, since at its first choices one reply would be
+taken for certain. A plain `cargo build` leaves the crate out; its
+[README](../crates/ygo-ahead/README.md) tells how to build, call and test it.
 
 ## Python module boundaries
 
