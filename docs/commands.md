@@ -3738,6 +3738,18 @@ START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt \
   bash experiments/commands/goat-reserve.sh
 ```
 
+`train --seat-view sighted` is a network that sees the hidden cards, the other player's hand and what they
+Set, in the arrays every network reads: an opponent to train and to measure against, which never plays
+where people do and which `edopro` and the exports refuse. `tools/widen_checkpoint.py CHECKPOINT
+--seat-view sighted --output FILE` makes one of a trained network, with its weights. What such a one learns
+against the goat network, beside one that learns against it and does not see them
+([2026-12-30](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)), a job of the queue:
+
+```sh
+START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-01999.pt \
+  bash experiments/commands/goat-sees.sh
+```
+
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
 

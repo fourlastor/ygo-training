@@ -53,7 +53,12 @@ from .schema import model_policy_input_schema, schema_digest
 # network whose answers read the cards of the state and each other
 # (`answer_layers`, `model.ReadingAnswers`, docs/gen-3-candidates.md, 1), whatever
 # else it reads, its layers normalised or not, its input its view's: no
-# revision before it reads one.
+# revision before it reads one. Format 24 (2026-12-30) is a network that sees
+# the hidden cards (`seat_view` ``sighted``,
+# experiments/2026-12-30-an-opponent-that-sees-the-cards.md), whatever else it
+# reads: its input's arrays are format 15's, filled with nothing hidden but the
+# Decks' order. It is for training and its measures only, and no revision that
+# plays elsewhere reads one.
 FORMAT_VERSION = 15
 CARDS_FORMAT = 16
 ROWS_FORMAT = 17
@@ -63,6 +68,7 @@ KEPT_FORMAT = 20
 FULL_FORMAT = 21
 NORMED_FORMAT = 22
 READING_FORMAT = 23
+SIGHTED_FORMAT = 24
 LOADED_FORMATS = (
     FORMAT_VERSION,
     CARDS_FORMAT,
@@ -73,6 +79,7 @@ LOADED_FORMATS = (
     FULL_FORMAT,
     NORMED_FORMAT,
     READING_FORMAT,
+    SIGHTED_FORMAT,
 )
 # How a network reads an answer's members and effect (`PolicyValueNet.
 # member_values` and `effect_index`), as every network read them before
@@ -150,6 +157,8 @@ def training_state_fingerprints(
 
 def format_of(model: torch.nn.Module) -> int:
     """The format a model's checkpoints are written in."""
+    if getattr(model, "seat_view", "shown") == "sighted":
+        return SIGHTED_FORMAT
     if getattr(model, "answer_layers", 0):
         return READING_FORMAT
     if getattr(model, "layer_norm", False):

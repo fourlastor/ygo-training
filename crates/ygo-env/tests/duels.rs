@@ -91,7 +91,7 @@ fn bench_left(environment: &Environment, seed: u64, ids: [&str; 2]) -> (Played, 
 }
 
 fn seat(control: Control, alone: bool, observe: bool) -> SeatSetup {
-    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None }
+    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, cheat: None }
 }
 
 fn setup(seed: u64, ids: [&str; 2], seats: [SeatSetup; 2]) -> Setup {
@@ -1164,4 +1164,65 @@ fn neither_a_pilots_seat_nor_an_outside_one_is_shown_more_than_a_pilot() {
 
 fn at_a_pilots() -> SeatSetup {
     seat(Control::Pilot, false, false)
+}
+
+/// A seat that sees the hidden cards is shown its decisions as the critic
+/// that does is told them beside a seat's own ([`Setup::whole`]), and nothing
+/// else of the duel changes: the other seat is shown what it always is, and
+/// the same answers end it with the same digest.
+#[test]
+fn a_sighted_seat_is_shown_the_duel_with_nothing_hidden_and_the_other_seat_is_not() {
+    let environment = environment();
+    let caller = || seat(Control::Caller, false, false);
+    let mut told = 0;
+    for seed in 0..4 {
+        let sighted = (seed % 2) as usize;
+        let mut seats = [caller(), caller()];
+        seats[sighted].sighted = true;
+        let ids = [["blackwing", "monarch"], ["monarch", "blackwing"]][(seed / 2) as usize];
+        let mut plain = environment.start(&Setup { whole: true, ..setup(seed, ids, [caller(), caller()]) }).unwrap();
+        let mut seeing = environment.start(&Setup { whole: true, ..setup(seed, ids, seats) }).unwrap();
+        loop {
+            let (was, is) = (plain.advance().unwrap(), seeing.advance().unwrap());
+            if let (Some(was), Some(is)) = (&was.over, &is.over) {
+                assert_eq!((was.winner, &was.digest), (is.winner, &is.digest), "duel {seed}");
+                break;
+            }
+            let said = |view: &Option<_>| serde_json::to_value(view.as_ref().expect("a decision")).unwrap();
+            let player = was.decision.as_ref().expect("a decision").player;
+            assert_eq!(said(&was.whole), said(&is.whole), "duel {seed}");
+            if player as usize == sighted {
+                assert_eq!(said(&was.whole), said(&is.decision), "duel {seed}: the sighted seat");
+                told += usize::from(said(&was.decision) != said(&is.decision));
+            } else {
+                assert_eq!(said(&was.decision), said(&is.decision), "duel {seed}: the other seat");
+            }
+            let answer = was.decision.unwrap().label.unwrap_or(0);
+            plain.choose(answer).unwrap();
+            seeing.choose(answer).unwrap();
+        }
+    }
+    assert!(told > 50, "it was shown more at {told} decisions");
+}
+
+/// No seat but a caller's, or a recorded one, sees the hidden cards, and it
+/// is shown nothing more besides.
+#[test]
+fn a_sighted_seat_is_a_callers_and_shown_nothing_more() {
+    let environment = environment();
+    let caller = || seat(Control::Caller, false, false);
+    for refused in [
+        SeatSetup { sighted: true, ..seat(Control::Pilot, false, false) },
+        SeatSetup { sighted: true, kept: true, ..caller() },
+        SeatSetup { sighted: true, full: true, ..caller() },
+    ] {
+        let failure = environment.start(&setup(1, ["blackwing", "monarch"], [refused, caller()])).err().expect("it is refused");
+        assert!(failure.contains("sees the hidden cards"), "{failure}");
+    }
+    // Nor is a world dealt for it: it has no other to look into.
+    let mut episode = environment.start(&setup(1, ["blackwing", "monarch"], [SeatSetup { sighted: true, ..caller() }, caller()])).unwrap();
+    while episode.advance().unwrap().decision.expect("a decision").player != 0 {
+        episode.choose(0).unwrap();
+    }
+    assert!(episode.deal(3).unwrap_err().contains("no other world"));
 }

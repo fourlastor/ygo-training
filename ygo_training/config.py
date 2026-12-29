@@ -41,7 +41,7 @@ EFFECT_INDEXES = ("number", "kinds")
 # What steps the network's weights (`TrainerConfig.optimizer`).
 OPTIMIZERS = ("adam", "muon")
 # What a network's seat is shown of a duel (`TrainerConfig.seat_view`).
-SEAT_VIEWS = ("shown", "kept", "full")
+SEAT_VIEWS = ("shown", "kept", "full", "sighted")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -372,7 +372,11 @@ class TrainerConfig:
     # arrays; or from format 21 all a player can tell, in arrays of its own
     # beside those (`full`, `SeatSetup::full`, docs/gen-3-candidates.md, 22).
     # No pilot sits beside a seat shown all of it, which draws the zones its
-    # cards go to.
+    # cards go to. Or, in format 24, the duel with nothing hidden but the
+    # Decks' order, in the arrays of the first (`sighted`, `SeatSetup::sighted`):
+    # a network that cheats, an opponent to train and to measure against and
+    # nothing else. It never plays where people do
+    # (experiments/2026-12-30-an-opponent-that-sees-the-cards.md).
     seat_view: str = "shown"
     # Whether what the network's layers give is normalised, each layer's own
     # (`PolicyValueNet.layer_norm`, `model.NormedLinear`): a network of

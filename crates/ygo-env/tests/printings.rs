@@ -141,6 +141,7 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             chain_withhold: 0,
             kept: false,
             full: false,
+            sighted: false,
             count_kept: false,
             cheat: None,
         };

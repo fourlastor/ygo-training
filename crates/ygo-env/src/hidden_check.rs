@@ -82,6 +82,7 @@ fn checks(duels: u64, kept: bool) -> (Vec<String>, usize) {
         chain_withhold: 0,
         kept,
         full: false,
+        sighted: false,
         count_kept: false,
         cheat: None,
     };

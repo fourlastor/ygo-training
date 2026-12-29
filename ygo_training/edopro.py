@@ -226,6 +226,11 @@ def play(args: argparse.Namespace) -> None:
             said=said if args.verbose else None,
             ruled=None if args.rules is None else Ruled(rules_of(args.rules), Words(environment)),
         )
+        if view_of(model) == "sighted":
+            raise SystemExit(
+                f"{args.checkpoint} sees the hidden cards: it is for training and its measures, "
+                "and is never seated in a room"
+            )
         print(
             f"{args.checkpoint.name} (after {payload.get('step')} updates) plays {args.learner}",
             flush=True,

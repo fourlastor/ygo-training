@@ -444,6 +444,7 @@ fn checks(duels: u64) -> Tally {
         chain_withhold: 0,
         kept: true,
         full: false,
+        sighted: false,
         count_kept: true,
         cheat: None,
     };

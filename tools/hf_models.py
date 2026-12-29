@@ -160,6 +160,10 @@ def network(source: Path) -> int:
     loaded = torch.load(source, map_location="cpu", weights_only=False, mmap=True)
     if "model" not in loaded:
         raise SystemExit(f"{source} holds no network")
+    if loaded.get("metadata", {}).get("seat_view") == "sighted":
+        raise SystemExit(
+            f"{source} sees the hidden cards: it is for training and its measures alone"
+        )
     return int(loaded.get("format_version", 0))
 
 

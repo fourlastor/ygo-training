@@ -163,6 +163,14 @@ pub struct SeatSetup {
     /// it draws the zones its cards go to ([`Trail::zone`]).
     #[serde(default)]
     pub full: bool,
+    /// For the same seats: shown the duel with nothing hidden but the Decks'
+    /// order, in the arrays every seat is shown ([`Sight`]): the other
+    /// player's hand and their Set cards are named to it.  For a network that
+    /// cheats, in training and its measures
+    /// (experiments/2026-12-30-an-opponent-that-sees-the-cards.md): such a
+    /// seat never plays a real duel.
+    #[serde(default)]
+    pub sighted: bool,
     /// For a caller's seat: at each decision it is shown, count what its kept
     /// view names of the other player's cards beyond what it is shown
     /// ([`KeptCount`], `Over::kept`): a reading's count, which shows the
@@ -730,6 +738,11 @@ impl Environment {
             if (seat.kept || seat.full) && !matches!(seat.control, Control::Caller | Control::Record) {
                 return Err(format!("seat {player} keeps what it saw, and only a caller's seat does, or a recorded one"));
             }
+            if seat.sighted && (seat.kept || seat.full || !matches!(seat.control, Control::Caller | Control::Record)) {
+                return Err(format!(
+                    "seat {player} sees the hidden cards, and only a caller's seat does, or a recorded one, shown nothing more"
+                ));
+            }
             if seat.cheat.is_some_and(|cheat| cheat.swap > 0.0) && setup.keep_record {
                 return Err(format!("seat {player} is dealt what it needs, and such a duel's record does not play again"));
             }
@@ -754,7 +767,7 @@ impl Environment {
             let mut table = table(self.db.clone(), player as u8);
             table.feed(&start, &mut [])?;
             let sees = (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover);
-            let sight = if sees || seat.cheat.is_some() {
+            let sight = if sees || seat.sighted || seat.cheat.is_some() {
                 let mut sight = Sight::new(self.db.clone(), player as u8);
                 sight.feed(&start)?;
                 Some(sight)
@@ -773,6 +786,7 @@ impl Environment {
                 handover: seat.handover,
                 trail: Trail::default(),
                 sight,
+                sighted: seat.sighted,
                 followers: Vec::new(),
                 heard: Vec::new(),
                 chain_pass: seat.chain_pass,
@@ -831,6 +845,8 @@ struct Seat {
     /// The duel from its side with nothing hidden but the Decks' order, for
     /// a caller's seat whose setup asks for it.
     sight: Option<Sight>,
+    /// Whether it is shown its decisions so ([`SeatSetup::sighted`]).
+    sighted: bool,
     /// The cards of its decisions followed to their horizon, where the
     /// setup asks for it: of a transaction, its last decision's.
     followers: Vec<Follower>,
@@ -897,6 +913,19 @@ struct Pending {
 }
 
 impl Seat {
+    /// The step `pending` is at as this seat is shown it, `open` the choices
+    /// it is offered: with nothing hidden but the Decks' order where it is
+    /// sighted ([`SeatSetup::sighted`]).
+    fn shown(&self, pending: &Pending, open: &[usize], at: (usize, usize)) -> View {
+        match &self.sight {
+            Some(sight) if self.sighted => {
+                let observation = sight.observation(pending.player as u8, &Default::default());
+                self.table.show_whole(sight, &observation, &pending.asked, open, &self.trail, at)
+            }
+            _ => self.table.show(&pending.asked, open, &self.trail, at),
+        }
+    }
+
     /// A copy that goes on as this seat would, its pilot's memory and
     /// chance with it.
     fn fork(&self) -> Result<Seat> {
@@ -913,6 +942,7 @@ impl Seat {
             handover: self.handover,
             trail: self.trail.clone(),
             sight: self.sight.clone(),
+            sighted: self.sighted,
             followers: self.followers.clone(),
             heard: self.heard.clone(),
             chain_pass: self.chain_pass,
@@ -1274,6 +1304,9 @@ impl Episode<'_> {
             return Err("a world is dealt from a caller's decision that waits for its answer".into());
         }
         let viewer = pending.player;
+        if self.seats[viewer].sighted {
+            return Err("a seat that sees the hidden cards has no other world to deal: redraw the chance".into());
+        }
         let observation = &pending.asked.observation;
         let (mut known, monsters) = (known_slots(observation), unknown_set_monsters(observation, viewer as u8));
         if unknown_banished(observation) {
@@ -1559,7 +1592,7 @@ impl Episode<'_> {
                     }
                     pending.lever = lever;
                     let at = (pending.step, self.decisions);
-                    let mut shown = seat.table.show(&pending.asked, &standing.open, &seat.trail, at);
+                    let mut shown = seat.shown(pending, &standing.open, at);
                     shown.label = label.and_then(|label| standing.open.iter().position(|index| *index == label));
                     shown.pilot = shown.label;
                     if self.follow {
@@ -1886,7 +1919,7 @@ fn report(
     if standing.real {
         if let Some(chosen) = standing.open.iter().position(|index| *index == choice) {
             if seat.observe {
-                let mut shown = seat.table.show(&pending.asked, &standing.open, &seat.trail, (pending.step, decisions));
+                let mut shown = seat.shown(pending, &standing.open, (pending.step, decisions));
                 shown.label = Some(chosen);
                 shown.chosen = Some(chosen);
                 shown.pilot = pilot.and_then(|pilot| standing.open.iter().position(|index| *index == pilot));
@@ -2106,7 +2139,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, cheat: None };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],
@@ -2161,7 +2194,7 @@ mod tests {
 
     /// A duel of `decks` between two callers, dealt from `seed`.
     fn callers(seed: u64, decks: [&str; 2], whole: bool) -> super::Setup {
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, count_kept: false, cheat: None };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, cheat: None };
         super::Setup {
             seed,
             decks: decks.map(str::to_owned),

@@ -510,8 +510,15 @@ def _levers(seat: dict[str, Any]) -> dict[str, Any]:
 # How a caller's seat is set up to be shown each view a network is trained on
 # (`TrainerConfig.seat_view`, `SeatSetup` in crates/ygo-env): what a pilot is
 # shown; what the seat keeps of the other player's cards; or all a player can
-# tell, with no pilot beside the seat, which then draws the zones of its cards.
-SHOWN: dict[str, dict[str, Any]] = {"shown": {}, "kept": {"kept": True}, "full": {"full": True}}
+# tell, with no pilot beside the seat, which then draws the zones of its cards;
+# or, for a network that cheats in training and its measures alone, the duel with
+# nothing hidden but the Decks' order.
+SHOWN: dict[str, dict[str, Any]] = {
+    "shown": {},
+    "kept": {"kept": True},
+    "full": {"full": True},
+    "sighted": {"sighted": True},
+}
 
 
 def view_of(network: Any) -> str:

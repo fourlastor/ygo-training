@@ -142,6 +142,13 @@ Current representation invariants:
   that looks ahead from the hidden cards as they truly lie (`cheats` of
   `crates/ygo-ahead`), under a name that says it cheats, on a page that says
   what it sees.
+  A network may be trained to cheat too, as an opponent to train and to measure
+  against, by the decision of 2026-12-30: its seat is shown the duel with
+  nothing hidden but the Decks' order (`train --seat-view sighted`, format 24;
+  a setup's `sighted`). The same holds for it: it plays nowhere where other
+  people do, it is seated in no room and exported nowhere, and the network it
+  plays against is shown what it always is (`crates/ygo-env/tests/duels.rs`,
+  `tests/test_sighted.py`).
 - A network may look ahead before it answers where people play
   (`crates/ygo-ahead`, a page's module; decided on 2026-12-29). It may know
   the other player's list and nothing else of theirs: for every play what its

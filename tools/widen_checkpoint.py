@@ -9,6 +9,8 @@ its sums.
         --seat-view full --output RUN/full/model-03999.pt
     uv run python tools/widen_checkpoint.py RUN/checkpoints/model-03999.pt \\
         --answer-layers 2 --output RUN/reading/model-03999.pt
+    uv run python tools/widen_checkpoint.py RUN/checkpoints/model-03999.pt \\
+        --seat-view sighted --output RUN/sighted/model-03999.pt
 
 The wider network (`PolicyValueNet` at the widths named) begins as one drawn
 under SEED. Each of the narrower network's units is a unit of it, its weights
@@ -29,6 +31,11 @@ What comes out has the narrower checkpoint's step, metadata and generators'
 states, so that a run from it draws what a run from the narrower one draws,
 says what it was widened from (`widened_from`), and has a fresh optimizer
 beside it, as a mean of checkpoints has (`tools/mean_checkpoint.py`).
+
+With ``--seat-view sighted`` a network shown what a pilot is is made one that
+sees the hidden cards, an opponent to train and to measure against that never
+plays where people do (format 24): it reads them in the arrays it had, with its
+weights and its optimizer as they were.
 
 With ``--seat-view full`` the network keeps its widths and is shown more: it was
 shown what its seat keeps (``train --seat-view kept``, format 20) and is made one
@@ -284,6 +291,17 @@ def seeing_all(narrow: PolicyValueNet, seed: int) -> PolicyValueNet:
     return with_more(narrow, seed, seat_view="full")
 
 
+def seeing_the_cards(narrow: PolicyValueNet, seed: int) -> PolicyValueNet:
+    """``narrow``, shown what a pilot is, made one that sees the hidden cards,
+    which reads them in the same arrays: every weight as it is, and none new."""
+    if narrow.seat_view != "shown":
+        raise ValueError(
+            f"A network shown what a pilot is is made to see the hidden cards, not one shown "
+            f"{narrow.seat_view!r}"
+        )
+    return with_more(narrow, seed, seat_view="sighted")
+
+
 def reading_cards(narrow: PolicyValueNet, layers: int, seed: int) -> PolicyValueNet:
     """``narrow``, its answers made to read the cards and each other over
     ``layers`` layers, as the module docstring says."""
@@ -367,7 +385,7 @@ def main() -> None:
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--embedding-dim", type=int)
     parser.add_argument("--hidden-dim", type=int)
-    parser.add_argument("--seat-view", choices=["full"])
+    parser.add_argument("--seat-view", choices=["full", "sighted"])
     parser.add_argument("--answer-layers", type=int)
     parser.add_argument("--seed", type=int, default=2012)
     parser.add_argument("--output", type=Path, required=True)
@@ -381,8 +399,15 @@ def main() -> None:
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     narrow, payload = checkpoints.load_inference_model(args.checkpoint)
     if args.seat_view:
-        wide = seeing_all(narrow, args.seed)
-        optimizer = going_on(payload["optimizer"], narrow, wide)
+        seeing = {"full": seeing_all, "sighted": seeing_the_cards}[args.seat_view]
+        wide = seeing(narrow, args.seed)
+        # One that sees the hidden cards has the same weights, and keeps its
+        # optimizer as it is, whichever it is.
+        optimizer = (
+            torch.optim.Adam(wide.parameters())
+            if args.seat_view == "sighted"
+            else going_on(payload["optimizer"], narrow, wide)
+        )
     elif args.answer_layers is not None:
         wide = reading_cards(narrow, args.answer_layers, args.seed)
         optimizer = going_on(payload["optimizer"], narrow, wide)
@@ -416,8 +441,10 @@ def main() -> None:
     # The generators' states the narrower checkpoint holds, in place of this
     # process's.
     written = torch.load(args.output, map_location="cpu", weights_only=False)
-    if payload.get("rng_state") is not None:
-        written["rng_state"] = payload["rng_state"]
+    kept = ["rng_state"] if payload.get("rng_state") is not None else []
+    kept += ["optimizer"] if args.seat_view == "sighted" else []
+    if kept:
+        written.update({name: payload[name] for name in kept})
         torch.save(written, args.output)
     print(
         f"{args.output}: {args.checkpoint} widened to {wide.embedding_dim} and {wide.hidden_dim}, "
