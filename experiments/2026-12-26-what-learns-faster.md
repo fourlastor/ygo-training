@@ -729,6 +729,21 @@ At the same searched decisions, now beside a network as strong as it:
   its match by 9.0 ± 2.7; at 4,000 it was 8.5 and 6.5 ± 2.2, and the older recipe at 32,000 has 11.0 and
   8.5 ± 2.3.
 
+**Its own duels at 16,000 (read on 2026-12-29): no fewer large mistakes than at 8,000.** By the marks fixed
+before, not a fifth less, and under what was expected:
+
+| | 8,000 updates | 16,000 updates |
+|---|---|---|
+| Large mistakes a game, at the older's standings | 0.582 ± 0.026 | 0.586 ± 0.028 |
+| Less the older recipe at 16,000 (0.658) | −0.076 ± 0.027 | −0.071 ± 0.029 |
+| Points in them less that recipe's, a game | −1.86 ± 0.72 | −2.15 ± 0.76 |
+| What the search adds at play, points | 17.0 ± 1.4 | 14.9 ± 1.5 |
+
+As counted it makes 0.637 ± 0.030 a game in 69.1 decisions; the two ages of it are 0.007 ± 0.034 apart at
+even standings. So the doubling that gave 2.5 points of strength gave them elsewhere than in the large
+mistakes. The goat networks were level in theirs from 4,000 updates on. That it goes on parting from the
+older network's mistakes, 61.2% made again for 64.5, means others of its own have come in their place.
+
 **All a player can tell, shown to answers that read the cards (`muon+reading+full`, read on 2026-12-29):
 taken, a little ahead.** On the same games as `muon+reading`:
 
