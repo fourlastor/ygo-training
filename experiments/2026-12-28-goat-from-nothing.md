@@ -1,7 +1,7 @@
 # How well does a network play a format of few cards and four decks?
 
-**Status:** FUTURE (written on 2026-12-28, before anything was trained; trained to 8,000 updates and
-measured by its strength on 2026-12-29, the search for its large mistakes not read yet)
+**Status:** FUTURE (written on 2026-12-28, before anything was trained; trained, measured and searched at
+8,000 updates on 2026-12-29; its younger checkpoints are being searched and persons have not played it yet)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
 games, whatever was changed in how it learns. It learns 613 lists of 596 cards at once: 375,769 pairings,
@@ -78,6 +78,17 @@ seats, 2,304 games by first choice, in %:
   has learned by 4,000 updates, 2.1 million duels. Against the four pilots that keep the decks' plans it
   still gains 3.3 ± 1.1 from 4,000 to 8,000, to 66.0% ([the plan's
   record](2026-12-28-does-the-goat-network-follow-the-plan.md)).
+- **Large mistakes at 8,000 updates: neither is said.** The search of 576 games, 46,165 decisions, finds
+  331 of them: 7.17 ± 0.42 per thousand decisions beside 9.63, where 4.8 was *practice was missing* and 7.7
+  *it was not*. A game holds 0.575 ± 0.035 beside 0.656, as a goat game is longer. Taken at the same
+  standings, seven bands of the chance to win, it is 7.35 beside 10.89, 0.68 ± 0.04 of gen 3's (3,000 of
+  its games): a third fewer. The whole of the search's answers is worth 12.9 ± 0.9 points a game to it,
+  16.5 to gen 3's network.
+- **They are of the same kinds.** 71% in the Main Phase, 27% at chain windows, for 60 and 34% of gen 3's;
+  21% are a pass where a card should have been used. It is less stubborn in them: it was sure of the wrong
+  answer, 95% or more, in 17% for gen 3's 33%, and gave the better one a chance under 1% in 25% for 39%. By
+  the deck, per thousand decisions: Warrior 5.3 ± 0.8, Chaos Turbo 6.7 ± 0.7, Goat Control 7.6 ± 0.8,
+  Reasoning Gate 9.6 ± 1.1.
 - **The four networks** are published for the site ([models/goat.md](../models/goat.md)).
 
 ## What it decides

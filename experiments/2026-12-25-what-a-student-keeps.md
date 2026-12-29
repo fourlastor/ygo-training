@@ -105,12 +105,25 @@ known to tell a share of.
 
 Teaching carries a champion's strength into the network of every list nearly whole, for a thirtieth of the
 duels, and the better standings that come with it. Whether it carries fewer mistakes at the same standing
-is open: it did with the one list whose champion had them to give. Not measured: what the teaching cost the
-network on the other lists, whose seats were held to its own chances.
+is open: it did with the one list whose champion had them to give. What the teaching cost the network on
+the other lists, whose seats were held to its own chances, is little: under a point (below).
 
-**To be measured (written on 2026-12-28, before it is):** the student at 32, 128 and 512 updates with each
+**What the teaching cost (written on 2026-12-28, before it was measured):** the student at 32, 128 and 512 updates with each
 of the 613 tournament lists against batch seven, two games a pairing, on the deals the network it began
 from was measured on (62.6%). What the teaching cost is the fall over the 518 lists that are neither of
 Heralds' kind nor of X-Sabers': *little* under 1.0 point, *much* 3.0 or more. Over the 92 other lists of
 X-Sabers' kind the same difference says whether one list's champion carries to its variants. *Expected:*
 little at 32 and 128 updates, 1 to 2 points at 512; the other X-Sabers lists 1 to 3 points better.
+
+*Read on 2026-12-29,* in % of the games won and less the network it began from, on the same deals, the
+error over lists:
+
+| Lists | games | It began from | 32 updates | 128 | 512 |
+| --- | --- | --- | --- | --- | --- |
+| The 518 of neither kind | 8,288 | 62.7 | −0.40 ± 0.44 | −0.71 ± 0.43 | −0.33 ± 0.44 |
+| The 92 other X-Sabers lists | 1,472 | 62.3 | +2.72 ± 1.34 | +1.63 ± 1.20 | +2.11 ± 1.17 |
+
+The cost is little at every age, at 512 updates less than was expected, and it does not grow. The other
+X-Sabers lists gain what was expected, though each age by less than about two of its errors: one list's
+champion carries to its variants for a part of its own gain. Heralds' kind has two lists only and is not
+read.
