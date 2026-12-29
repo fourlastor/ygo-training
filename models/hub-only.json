@@ -1,0 +1,50 @@
+[
+  {
+    "release": "goat",
+    "title": "goat: four decks of the 2005 format, at four ages",
+    "published": "2026-12-29T01:00:28Z",
+    "url": "https://github.com/fourlastor/ygo-training/blob/main/models/goat.md",
+    "network": "goat-1000",
+    "files": {
+      ".safetensors": "a54c57d13b00074cdba68091d1e4658ad2937b1c955a22dba12f39ce621e0078",
+      ".json": "1c5c1c9c93a4664ca70f66ef458622ee02bf7c401d305c99c3b00d205271dac2",
+      ".outputs.json": "ffa4ec0348c7fcd09d18a0965d15b159e5db492e7d44e150feed877655d5d7b9"
+    }
+  },
+  {
+    "release": "goat",
+    "title": "goat: four decks of the 2005 format, at four ages",
+    "published": "2026-12-29T01:00:28Z",
+    "url": "https://github.com/fourlastor/ygo-training/blob/main/models/goat.md",
+    "network": "goat-2000",
+    "files": {
+      ".safetensors": "86cdfb8a0bf9d4ddc0229a1aad9cd758bd46ca47eeece329f1b72e2e08b91403",
+      ".json": "af0379b5a91fe40fa93824fe8ebdff66b0f0f6e441e0596d56bed1c387f750cb",
+      ".outputs.json": "fc173e6b634737d2a87db9c4cd5513679db578bf05d4455806f23dc8d9076719"
+    }
+  },
+  {
+    "release": "goat",
+    "title": "goat: four decks of the 2005 format, at four ages",
+    "published": "2026-12-29T01:00:28Z",
+    "url": "https://github.com/fourlastor/ygo-training/blob/main/models/goat.md",
+    "network": "goat-4000",
+    "files": {
+      ".safetensors": "dd7717468f5a0e263aa29f7cef3a96bf3dae3af9c57c9c556cd7fdea26e2bb47",
+      ".json": "b5146fed3b6e3d0fc7c82f4de47e7bbf6b5cd520b6047756082d12dbb4e2785c",
+      ".outputs.json": "69b6d04921e5fbfac29ea971a3bb2a07f5748db20f861f9ffad13c9b9d8626f7"
+    }
+  },
+  {
+    "release": "goat",
+    "title": "goat: four decks of the 2005 format, at four ages",
+    "published": "2026-12-29T01:00:28Z",
+    "url": "https://github.com/fourlastor/ygo-training/blob/main/models/goat.md",
+    "network": "goat-8000",
+    "files": {
+      ".safetensors": "e419f2e3fe1487693928e4553a2eca36e5943bcf889e4b4d327e6115bd2fde69",
+      ".json": "95c88c40943cca747ddce26004d1a56339c34db61438aaf198c8730e502ba72f",
+      ".outputs.json": "419c542c46c83de4a95ede709075b63da2cca5c1171ed146cfd7cbde962b441b"
+    }
+  }
+]

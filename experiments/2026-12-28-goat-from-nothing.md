@@ -1,6 +1,7 @@
 # How well does a network play a format of few cards and four decks?
 
-**Status:** FUTURE (written on 2026-12-28, before anything is trained)
+**Status:** FUTURE (written on 2026-12-28, before anything was trained; trained to 8,000 updates and
+measured by its strength on 2026-12-29, the search for its large mistakes not read yet)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
 games, whatever was changed in how it learns. It learns 613 lists of 596 cards at once: 375,769 pairings,
@@ -59,6 +60,23 @@ do against a strong person who plays the format?
   neither is said. Fewer games are read by the same shares. Nothing is expected beforehand: no network of
   ours has met a person at a format of their choice. The games are kept to look for what beats the network,
   and a record holds only counts of them.
+
+## Evidence so far
+
+Trained as written, at 957 to 1,030 updates an hour by the wall. Every list against every list from both
+seats, 2,304 games by first choice, in %:
+
+| Updates | Against the generic pilot | Against the network before it |
+|---|---|---|
+| 1,000 | 86.2 ± 0.7 | 61.2 ± 1.0 (the one at 500) |
+| 2,000 | 89.9 ± 0.6 | 62.1 ± 1.0 |
+| 4,000 | 90.9 ± 0.6 | 55.7 ± 1.0 |
+| 8,000 | 92.2 ± 0.6 | 52.1 ± 1.0 |
+
+- **When it stops gaining:** every doubling came out where it was expected. The last lies at the mark of a
+  doubling that is worth little, 52.1 ± 1.0 beside 52: most of what this recipe learns of twelve lists it
+  has learned by 4,000 updates, 2.1 million duels.
+- **The four networks** are published for the site ([models/goat.md](../models/goat.md)).
 
 ## What it decides
 
