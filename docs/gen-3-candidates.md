@@ -106,9 +106,11 @@ smaller effect needs runs of more seeds.
      sooner. At 8,000, read on 2026-12-29, it wins 64.2% against batch seven on the tournament
      lists, 5.0 ± 0.6 over the older recipe there and 1.6 ± 0.5 over it at 16,000, and begins to
      leave the others' way: at the recorded large mistakes it errs alike in 64.5% for 73.4 and
-     finds the better play in 17.7% for 12.9. Its own duels are being searched, it goes on to
-     16,000, and it is to learn the goat lists, where the older kind's mistakes stop falling at
-     4,000 updates ([its record](../experiments/2026-12-28-goat-from-nothing.md)).
+     finds the better play in 17.7% for 12.9. In its own duels it makes 0.58 ± 0.03 large
+     mistakes a game for the older recipe's 0.66 at 16,000, at even standings: an eighth fewer.
+     It goes on to 16,000, and it is to learn the goat lists, where the older kind's mistakes
+     stop falling at 4,000 updates ([its
+     record](../experiments/2026-12-28-goat-from-nothing.md)).
      The first half joined to it, the cards reading each other before the answers read them (both
      flags together), was read the same evening: 2.3 ± 0.6 points behind the answers' reading
      alone at 1,000 updates, at two thirds of its pace, and it plays the same way: dropped. One

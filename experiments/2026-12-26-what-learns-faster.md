@@ -6,7 +6,7 @@ and `batch-1024` level, `bonus-0.06` perhaps, `normed` behind; the others are ma
 taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `muon+reading+attending` and
 `muon+reading-1` are behind, `muon-0.8`, between the marks, goes on, and `muon+reading`, 5.6 ahead at 4,000
 as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older recipe at 16,000 (64.2% for
-62.6); its own duels are to be searched)
+62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -663,8 +663,34 @@ itself among the tournament lists, by the agreed screen, on the deals of the fir
 said. The older network's games were played before the card scripts were last mended. *Expected:* 0.02 to
 0.06 under; 0.07 or more, one chance in three.
 
+**It errs less in duels of its own (read on 2026-12-29).** By the mark fixed before the search, met by
+little:
+
+| | `muon+reading`, 8,000 | The older recipe, 16,000 | Less |
+|---|---|---|---|
+| Games searched | 1,000 | 17,000 | |
+| Large mistakes a game, at the older's standings | 0.582 ± 0.026 | 0.658 ± 0.007 | −0.076 ± 0.027 |
+| Points in them, a game | 13.96 ± 0.69 | 15.82 ± 0.19 | −1.86 ± 0.72 |
+| Points in all the search finds, a game | 14.93 ± 0.77 | 16.59 ± 0.20 | −1.66 ± 0.80 |
+
+As counted it makes 0.597 ± 0.028 a game, in 65.4 decisions a game for 67.3. By pairs of games with the
+thousand on the same deals the difference is −0.066 ± 0.037. Every kind of decision has its part: 17.8 per
+thousand for 19.1 in the Main Phase, 5.6 for 6.3 at chain windows, 2.9 for 3.1 in the Battle Phase. And it
+is less sure of the wrong answer where it errs: it gives it 95% or more in 26 ± 2% of its large mistakes
+for some 32%, and the better play less than 1% in 30 ± 2% for some 40% (three of the older network's
+thousands).
+
+So the mistakes it no longer shares with the older network did not all come back as others of its own. It
+is an eighth fewer, not another player: seven in eight are still there, at 1.6 points more strength and
+half the duels.
+
 **And it goes on to 16,000 updates (written on 2026-12-29, before it does).** The older recipe gained 3.4
 points from 8,000 to 16,000 updates and 4.0 to 32,000, where it has 66.6. *It learns on as that one did* at
 3.0 or more over its own 8,000. *Expected:* 67 to 68%, level with the older recipe at 32,000 or past it,
 four chances in five; and the share of the older network's large mistakes it makes again no higher than at
 8,000 (64.5%), three in five.
+
+**Its own duels are searched once more at 16,000 (written before it is there).** The same thousand deals
+beside the same 17,000 games, at their standings: *it errs a fifth less* at 0.13 or more under 0.658 and by
+two errors; *no less than at 8,000* where it is under by less than 0.076; between, it goes on falling by
+too little to tell with a thousand games. *Expected:* 0.09 to 0.14 under; a fifth, two chances in five.
