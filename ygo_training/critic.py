@@ -98,7 +98,9 @@ def transaction_roots(trajectories: list[dict[str, Any]], rewards: RewardModel) 
             result = (
                 rewards.cutoff()
                 if cutoff
-                else rewards.terminal(trajectory["winner"], seat, trajectory.get("left"))
+                else rewards.terminal(
+                    trajectory["winner"], seat, trajectory.get("left"), trajectory.get("ends")
+                )
             )
             opened: set[object] = set()
             for index, step in enumerate(trajectory["steps"]):

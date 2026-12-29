@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from pathlib import Path
 from typing import Any
 
@@ -153,6 +154,48 @@ def test_a_face_down_card_of_the_other_player_has_no_identity(environment, seed,
     assert hidden > 0
 
 
+@pytest.mark.parametrize(("seed", "decks"), DUELS)
+def test_every_turns_end_tells_the_cards_the_next_turn_begins_with(environment, seed, decks):
+    """What a reserve is counted from (`ygo_training/rewards.py`): at a turn's first decision with
+    nothing played yet, its player's hand is a card more than the turn before left it, and the
+    other's hand and both fields are what they were."""
+    seats = [{"control": "caller"}, {"control": "caller"}]
+    _, decisions, over = play(
+        environment,
+        {"seed": seed, "decks": decks, "seats": seats},
+        lambda decision: decision["label"],
+    )
+    ends = over["ends"]
+    assert len(ends) == over["turns"] - 1
+    assert [whose for whose, _, _ in ends] == [turn % 2 for turn in range(len(ends))]
+    idle = environment.vocabulary["decision"]["Idle"]
+    with sqlite3.connect(ROOT / "native/ygo-policies/vendor/BabelCdb/cards.cdb") as cards:
+        tokens = {code for (code,) in cards.execute("select id from datas where type & 0x4000")}
+    compared, seen = 0, set()
+    for decision in decisions:
+        turn, seat = decision["turn"], decision["player"]
+        if turn in seen or turn < 2:
+            continue
+        seen.add(turn)
+        if decision["question"]["kind"] != idle or any(
+            card["code"] in tokens for card in decision["cards"]
+        ):
+            continue
+        count = {
+            (side, place): sum(
+                card["controller"] == side and card["location"] in place
+                for card in decision["cards"]
+            )
+            for side in (0, 1)
+            for place in ((2,), (2, 3, 4))
+        }
+        _, hands, held = ends[turn - 2]
+        assert [count[0, (2,)] - 1, count[1, (2,)]] == [hands[seat], hands[1 - seat]]
+        assert [count[0, (2, 3, 4)] - 1, count[1, (2, 3, 4)]] == [held[seat], held[1 - seat]]
+        compared += 1
+    assert compared
+
+
 def test_a_choice_that_is_not_offered_is_refused(environment):
     setup = {
         "seed": 7,
@@ -189,8 +232,6 @@ Duel.RegisterEffect(place, tp)
 
 def further_cards(folder: Path) -> Path:
     """A folder of further cards: the field's row and its script."""
-    import sqlite3
-
     folder.mkdir()
     with sqlite3.connect(folder / "cards.cdb") as cards:
         cards.execute(

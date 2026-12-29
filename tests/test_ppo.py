@@ -206,6 +206,32 @@ def test_a_margin_is_what_both_seats_of_a_duel_are_taught():
     assert metrics["mean_win_reward"] == pytest.approx(won)
 
 
+def test_a_reserve_is_what_each_seat_of_a_duel_is_taught():
+    """With a reserve each seat is taught the result and what it kept itself as its own turns
+    ended: a loser that kept its hand loses less than one that did not."""
+    model = torch.nn.Linear(1, 1)
+    duel = {
+        "terminal": True,
+        "learner_player": 0,
+        "winner": 0,
+        "left": [6, 1],
+        "ends": [(0, [3, 5], [5, 5]), (1, [3, 0], [5, 1])],
+        "steps": [{"player": 0, "value": 0.5}, {"player": 1, "value": -0.5}],
+    }
+    optimizer = PpoOptimizer(
+        model,
+        torch.optim.Adam(model.parameters()),
+        TrainerConfig(reserve_weight=0.2),
+        OutcomeRewardModel(reserve=0.2),
+        "cpu",
+    )
+    samples, _, _ = optimizer.prepare_samples([duel])
+    assert [each.terminal_return for each in samples] == pytest.approx([1.0, -1.0])
+    kept = {**duel, "ends": [(0, [0, 5], [2, 5]), (1, [0, 3], [2, 4])]}
+    samples, _, _ = optimizer.prepare_samples([kept])
+    assert [each.terminal_return for each in samples] == pytest.approx([0.6, -0.6])
+
+
 def test_joint_staged_preparation_keeps_attack_members_as_one_optimization_unit():
     model = torch.nn.Linear(1, 1)
     optimizer = PpoOptimizer(

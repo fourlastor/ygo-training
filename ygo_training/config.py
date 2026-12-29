@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .exploiters import read as read_exploiters
+from .rewards import RESERVES
 from .schedules import MAX_EPISODES_PER_ROLLOUT, MAX_SEEDED_WORKERS, SELF_PLAY_PAIRS
 
 
@@ -549,6 +550,11 @@ class TrainerConfig:
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
+    # How much of it is what a seat kept through the duel (`--reserve-weight`,
+    # `rewards.reserve_of`): its hand as its own turns ended, or its lead in cards, up to so many.
+    reserve_weight: float = 0.0
+    reserve_of: str = "hand"
+    reserve_cards: int = 3
     # The next update's games played beside an update's pass, with the
     # weights from before it (experiments/2026-10-23-overlap.md): by a
     # second thread (`thread`), or by the same one before the pass
@@ -1038,6 +1044,10 @@ class TrainerConfig:
                 raise ValueError("thin_sure leaves out decisions a distillation teaches")
         if not 0.0 <= self.margin_weight < 0.5:
             raise ValueError("margin_weight is a share of the reward, from 0 to under a half")
+        if self.reserve_weight < 0.0 or not self.margin_weight + self.reserve_weight < 0.5:
+            raise ValueError("reserve_weight and margin_weight together are under a half")
+        if self.reserve_of not in RESERVES or self.reserve_cards < 1:
+            raise ValueError("reserve_of is hand or lead, and reserve_cards 1 or more")
         if not 0.0 <= self.branch_share <= 1.0:
             raise ValueError("branch_share is a share of decisions, from 0 to 1")
         if not self.branch_weight >= 0.0:

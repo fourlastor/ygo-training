@@ -388,7 +388,12 @@ class PpoTrainer(Trainer):
         self.optimizer = optimizer_of(self.model, config)
         # Its moments of tables kept to rows written and read whole.
         whole_optimizer(self.optimizer, self.model)
-        self.reward_model = OutcomeRewardModel(self.config.margin_weight)
+        self.reward_model = OutcomeRewardModel(
+            self.config.margin_weight,
+            self.config.reserve_weight,
+            self.config.reserve_of,
+            self.config.reserve_cards,
+        )
         self.policy_optimizer = PpoOptimizer(
             self.model,
             self.optimizer,

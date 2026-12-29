@@ -26,6 +26,7 @@ from .config import (
     TEACHER_TARGETS,
     left_out,
 )
+from .rewards import RESERVES
 
 Command = Callable[[argparse.Namespace], None]
 
@@ -766,6 +767,33 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "each, up to ten (rewards.OutcomeRewardModel); a share under a half (default 0: the "
             "result alone)"
         ),
+    )
+    parser.add_argument(
+        "--reserve-weight",
+        type=float,
+        default=0.0,
+        help=(
+            "how much of a duel's reward is not its result but what a seat kept through it: the "
+            "mean over its own turns of what --reserve-of names as each ended, up to "
+            "--reserve-cards (rewards.reserve_of); with --margin-weight a share under a half "
+            "(default 0: the result alone)"
+        ),
+    )
+    parser.add_argument(
+        "--reserve-of",
+        choices=RESERVES,
+        default="hand",
+        help=(
+            "what a reserve counts: the cards in the hand, or how many more than the other "
+            "player in the hand and on the field (default hand)"
+        ),
+    )
+    parser.add_argument(
+        "--reserve-cards",
+        type=int,
+        default=3,
+        metavar="CARDS",
+        help="how many cards are a whole reserve, more no better (default 3)",
     )
     parser.add_argument(
         "--rare-weight",

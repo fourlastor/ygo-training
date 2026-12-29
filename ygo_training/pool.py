@@ -890,6 +890,8 @@ def _trajectories(
             "turns": over["turns"],
             # The cards each player had left, what a margin is of (`rewards.OutcomeRewardModel`).
             "left": over["left"],
+            # And as each turn left them, what a reserve is of.
+            "ends": over.get("ends"),
             "learner_deck": str(game.get("learner", learner)),
             "opponent_deck": str(game["opponent"]),
             "episode_index": int(game["episode_index"]),

@@ -279,6 +279,12 @@ pub fn hidden_cards(shown: &Observation, whole: &Observation) -> Vec<Hidden> {
     hidden
 }
 
+/// The cards at the end of a turn: whose turn it was, and each player's in the
+/// hand and in the hand and on the field together, tokens not among them
+/// ([`Episode::left`]).
+#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TurnEnd(pub u8, pub [u32; 2], pub [u32; 2]);
+
 /// How a duel ended.
 #[derive(Serialize, Clone, Debug)]
 pub struct Over {
@@ -291,6 +297,9 @@ pub struct Over {
     /// not among them ([`Episode::left`]); none told of a duel that was
     /// stopped.
     pub left: Option<[u32; 2]>,
+    /// The cards as each turn that ended left them, in the order of the
+    /// turns, the first turn's player first to end one.
+    pub ends: Vec<TurnEnd>,
     /// Engine answers given by both seats.
     pub decisions: usize,
     pub limit: bool,
@@ -770,6 +779,8 @@ impl Environment {
             labels: Vec::new(),
             decisions: 0,
             turns: 0,
+            turn_of: 0,
+            ends: Vec::new(),
             digest: 0xcbf29ce484222325,
             departures: 0,
             over: None,
@@ -908,6 +919,9 @@ pub struct Saved {
     labels: Vec<Label>,
     decisions: usize,
     turns: u32,
+    /// Whose turn it is, and the cards as every turn before it left them.
+    turn_of: u8,
+    ends: Vec<TurnEnd>,
     digest: u64,
     departures: usize,
     refreshes: Refreshes,
@@ -952,6 +966,9 @@ pub struct Episode<'a> {
     labels: Vec<Label>,
     decisions: usize,
     turns: u32,
+    /// Whose turn it is, and the cards as every turn before it left them.
+    turn_of: u8,
+    ends: Vec<TurnEnd>,
     digest: u64,
     departures: usize,
     over: Option<Over>,
@@ -1098,6 +1115,8 @@ impl Episode<'_> {
             labels: self.labels.clone(),
             decisions: self.decisions,
             turns: self.turns,
+            turn_of: self.turn_of,
+            ends: self.ends.clone(),
             digest: self.digest,
             departures: self.departures,
             refreshes: self.refreshes.clone(),
@@ -1121,6 +1140,8 @@ impl Episode<'_> {
         self.labels = saved.labels.clone();
         self.decisions = saved.decisions;
         self.turns = saved.turns;
+        self.turn_of = saved.turn_of;
+        self.ends.clone_from(&saved.ends);
         self.digest = saved.digest;
         self.departures = saved.departures;
         self.refreshes = saved.refreshes.clone();
@@ -1248,7 +1269,11 @@ impl Episode<'_> {
                         // The end of a turn is the horizon of every decision
                         // still followed: seen as the turn ended.
                         self.finish_followers();
+                        if self.turns > 0 {
+                            self.ends.push(self.turn_end());
+                        }
                         self.turns += 1;
+                        self.turn_of = sent.bytes.get(1).copied().unwrap_or(0) & 1;
                     }
                     _ => {}
                 }
@@ -1304,6 +1329,7 @@ impl Episode<'_> {
                 reason,
                 turns: self.turns,
                 left: winner.map(|_| self.left()),
+                ends: std::mem::take(&mut self.ends),
                 decisions: self.decisions,
                 limit: winner.is_none(),
                 digest: format!("{:016x}", self.digest),
@@ -1535,6 +1561,7 @@ impl Episode<'_> {
             reason: None,
             turns: self.turns,
             left: None,
+            ends: std::mem::take(&mut self.ends),
             decisions: self.decisions,
             limit: true,
             digest: format!("{:016x}", self.digest),
@@ -1545,6 +1572,13 @@ impl Episode<'_> {
             kept: [self.seats[0].count_kept.clone(), self.seats[1].count_kept.clone()],
             baited: [0, 1].map(|player: usize| self.seats[player].cheat.as_ref().map(Cheat::counts)),
         });
+    }
+
+    /// The cards as the turn that ends now leaves them.
+    fn turn_end(&self) -> TurnEnd {
+        let observation = self.seats[0].table.observation();
+        let counts = counted(&observation, 0);
+        TurnEnd(self.turn_of, [0, 1].map(|player: usize| counts[player][1].max(0) as u32), self.left())
     }
 
     /// The cards each player has now in the hand and on the field, as both

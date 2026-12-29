@@ -344,14 +344,25 @@ class Coordinator:
         )
         rewards = [
             self.reward_model.terminal(
-                trajectory["winner"], int(trajectory["learner_player"]), trajectory.get("left")
+                trajectory["winner"],
+                int(trajectory["learner_player"]),
+                trajectory.get("left"),
+                trajectory.get("ends"),
             )
             if trajectory["terminal"]
             else self.reward_model.cutoff()
             for trajectory in trajectories
         ]
+        # What each seat had in its hand as its own turns ended.
+        hands = [
+            int(kept[whose])
+            for trajectory in trajectories
+            for whose, kept, _ in trajectory.get("ends") or ()
+        ]
         metrics = {
             "duels": float(len(trajectories)),
+            "hand_at_turn_end": sum(hands) / max(1, len(hands)),
+            "empty_hand_at_turn_end": sum(not hand for hand in hands) / max(1, len(hands)),
             "decisions": float(prompt_count),
             "seconds": elapsed,
             "duels_per_second": len(trajectories) / max(elapsed, 1e-9),

@@ -435,6 +435,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_either=args.branch_either,
         branch_pairs=args.branch_pairs,
         margin_weight=args.margin_weight,
+        reserve_weight=args.reserve_weight,
+        reserve_of=args.reserve_of,
+        reserve_cards=args.reserve_cards,
         rare_weight=args.rare_weight,
         decided_entropy=args.decided_entropy,
         thin_sure=(
@@ -860,6 +863,9 @@ def train(args: argparse.Namespace) -> None:
     if config.margin_weight > 0.0:
         # Kept with a run of a margin alone: it goes on with the reward it began with.
         run_config["margin_weight"] = config.margin_weight
+    if config.reserve_weight > 0.0:
+        # And one of a reserve.
+        run_config["reserve"] = [config.reserve_weight, config.reserve_of, config.reserve_cards]
     if config.rare_weight is not None:
         # Kept with a run that has it alone, as the margin.
         run_config["rare_weight"] = config.rare_weight
@@ -958,6 +964,7 @@ def train(args: argparse.Namespace) -> None:
             "branch_either",
             "branch_pairs",
             "margin_weight",
+            "reserve",
             "rare_weight",
             "decided_entropy",
             "thin_sure",

@@ -3698,6 +3698,17 @@ The arm `margin` counts the cards left (`train --margin-weight 0.3`): that share
 many more cards than the other player a seat has in the hand and on the field at its end, a tenth of it
 each, up to ten, and the rest is the result.
 
+A credit for cards kept while the duel goes on is `train --reserve-weight 0.2`: that share of a duel's
+reward is the mean, over the ends of a seat's own turns, of the cards in its hand (`--reserve-of hand`) or
+of its lead in cards over the other player, in the hand and on the field (`--reserve-of lead`), up to
+`--reserve-cards`, three. With `--margin-weight` it is under a half. For the goat network
+([2026-12-29](../experiments/2026-12-29-a-credit-for-cards-kept.md)), a job of the queue:
+
+```sh
+START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt \
+  bash experiments/commands/goat-reserve.sh
+```
+
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
 
