@@ -386,6 +386,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         max_grad_norm=args.max_grad_norm,
         distill_reference=str(args.distill_reference) if args.distill_reference else None,
         distill_weight=args.distill_weight,
+        distill_decay=None if args.distill_decay is None else tuple(args.distill_decay),
         distill_decks=_deck_list(args.distill_decks),
         distill_second_reference=(
             str(args.distill_second_reference) if args.distill_second_reference else None
@@ -665,6 +666,11 @@ def train(args: argparse.Namespace) -> None:
             if config.entropy_decay is None
             else dict(zip(("final", "from", "to"), config.entropy_decay, strict=True))
         ),
+        "distill_decay": (
+            None
+            if config.distill_decay is None
+            else dict(zip(("final", "from", "to"), config.distill_decay, strict=True))
+        ),
         "learning_rate_decay": (
             None
             if config.learning_rate_decay is None
@@ -921,6 +927,7 @@ def train(args: argparse.Namespace) -> None:
     for key, flag in (
         ("entropy_decay", "--entropy-decay"),
         ("learning_rate_decay", "--learning-rate-decay"),
+        ("distill_decay", "--distill-decay"),
         ("logits_threshold_decay", "--logits-threshold-decay"),
     ):
         decay = getattr(config, key)

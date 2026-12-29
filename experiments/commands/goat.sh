@@ -47,8 +47,13 @@ asked() {
   [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]
 }
 
+# checkpoint POINT: the learner's after POINT updates, counted from the network it was begun from
+# (START, for experiments/commands/from-nothing.sh), or from nothing.
 checkpoint() {
-  printf '%s/r%d/checkpoints/model-%05d.pt' "$RUN" $((OF - 1)) $(($1 / OF - 1))
+  local learner=$RUN/r$((OF - 1)) origin=0
+  [ ! -f "$learner/run.json" ] || origin=$("${python[@]}" -c \
+    'import json, sys; print(json.load(open(sys.argv[1]))["schedule_origin"])' "$learner/run.json")
+  printf '%s/checkpoints/model-%05d.pt' "$learner" $((origin + $1 / OF - 1))
 }
 
 # measured NAME POINT SUITE [OPTION...]: POINT's network on SUITE, into OUT/POINT/NAME.json.

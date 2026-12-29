@@ -460,6 +460,18 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         default=0.0,
         help="weight of that divergence, as a multiple of the weight PPO gives a transaction",
     )
+    parser.add_argument(
+        "--distill-decay",
+        type=float,
+        nargs=3,
+        default=None,
+        metavar=("FINAL", "FROM", "TO"),
+        help=(
+            "that weight lowered over the run as --entropy-decay lowers the bonus: "
+            "--distill-weight to the learner's update FROM, FINAL from its update TO on, on a "
+            "straight line between; at 0 the frozen network is not asked"
+        ),
+    )
     parser.add_argument("--distill-decks", help="the decks held so, comma-separated")
     parser.add_argument(
         "--distill-second-reference",

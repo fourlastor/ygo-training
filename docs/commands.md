@@ -79,6 +79,14 @@ threshold holds fewer decisions back as the run goes on, one below more. Each
 update tells the threshold its pass was given (`logits_threshold`), and
 `run.json` keeps the decay (`logits_threshold_decay`).
 
+`--distill-decay FINAL FROM TO` lowers the weight of the divergence from a
+frozen network's answers (`--distill-weight`, `--distill-reference`) the same
+way, from the weight to `FINAL`: a network begun from a copy is held to it at
+first and let go by degrees. Each update tells the weight its pass was given
+(`distill_weight`), and while it is 0 the frozen network is not asked and the
+pass is PPO's alone
+([the record](../experiments/2026-12-29-a-start-from-pilots.md)).
+
 ### Who plays the learner's seat
 
 - `--imitation-only-updates N`: for the run's first `N` updates the pilot of
@@ -587,8 +595,9 @@ recording is a folder, `records/champions/DECK/KIND/CHUNK.jsonl.gz` and
   that every update made is as the decay would have made it: a run copied
   at a point goes on with its bonus lowered from there. `run.json` keeps
   the version it was given at (`entropy_decay_given`), and the run goes on
-  with it, and not without it, from then on. `--logits-threshold-decay` is
-  taken the same way (`logits_threshold_decay_given`).
+  with it, and not without it, from then on. `--logits-threshold-decay` and
+  `--distill-decay` are taken the same way (`logits_threshold_decay_given`,
+  `distill_decay_given`).
 - `--allow-overwrite` is required to replace existing versions.
 - `--stop-file PATH` ends the run once the update going on is made, its
   checkpoint and row written, when `PATH` is there; an update begun while

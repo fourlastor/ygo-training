@@ -196,6 +196,11 @@ class TrainerConfig:
     distill_reference: str | None = None
     distill_weight: float = 0.0
     distill_decks: list[str] | None = None
+    # That weight lowered over the run (`--distill-decay`): FINAL, FROM and TO, as
+    # `entropy_decay` lowers the bonus (`schedules.decayed_distill_weight`). A network begun
+    # from a copy is held to it at first and let go by degrees; while the weight is 0 the
+    # reference is not asked. None, constant.
+    distill_decay: tuple[float, int, int] | None = None
     # A second frozen network for a narrower set of those decks: in a duel
     # between two of `distill_second_decks`, the divergence is from its answers
     # instead of the first's, at the same weight (experiments/2026-11-02-
@@ -701,6 +706,8 @@ class TrainerConfig:
             self.distill_weight
         ) != bool(self.distill_decks):
             raise ValueError("distill_weight, distill_reference and distill_decks go together")
+        if self.distill_decay is not None and not self.distill_reference:
+            raise ValueError("distill_decay lowers distill_weight: it needs distill_reference")
         if self.distill_decks and not set(self.distill_decks) <= set(self.learners):
             raise ValueError("distill_decks are among the learner's decks")
         if bool(self.distill_second_reference) != bool(self.distill_second_decks):
@@ -914,7 +921,7 @@ class TrainerConfig:
             raise ValueError("a card_table is read for card_descriptions or hide_identities")
         if self.entropy_coefficient < 0.0:
             raise ValueError("entropy_coefficient must be non-negative")
-        for name in ("entropy_decay", "learning_rate_decay"):
+        for name in ("entropy_decay", "learning_rate_decay", "distill_decay"):
             if getattr(self, name) is None:
                 continue
             final, begin, end = getattr(self, name)

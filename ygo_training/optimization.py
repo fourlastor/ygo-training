@@ -30,6 +30,7 @@ from .ppo import (
 from .rewards import RewardModel
 from .rotation import in_turns
 from .schedules import (
+    decayed_distill_weight,
     decayed_entropy_coefficient,
     decayed_learning_rate,
     decayed_logits_threshold,
@@ -362,6 +363,9 @@ class PpoOptimizer:
         # The learning rate of the pass under way where it is lowered over the run
         # (`TrainerConfig.learning_rate_decay`).
         self._learning_rate = float(config.learning_rate)
+        # The weight of the divergence from the frozen reference, where it is lowered over the
+        # run (`TrainerConfig.distill_decay`).
+        self._distill_weight = float(config.distill_weight)
         # ACH's threshold of the pass under way, moved as the bonus is where it decays
         # (`TrainerConfig.logits_threshold_decay`).
         self._logits_threshold = config.logits_threshold
@@ -444,9 +448,10 @@ class PpoOptimizer:
     def _held_to(self, trajectory: dict[str, Any]) -> int | None:
         """Which frozen network a duel's decisions are held to: the second (1)
         in a duel between two of `distill_second_decks`, the first (0) in one
-        between two of `distill_decks`, none otherwise."""
+        between two of `distill_decks`, none otherwise, nor once the weight has
+        fallen to 0 (`distill_decay`)."""
         decks = self.config.distill_decks
-        if not decks or self.reference is None:
+        if not decks or self.reference is None or not self._distill_weight:
             return None
         seats = (
             str(trajectory.get("learner_deck", self.config.learner_deck)),
@@ -484,6 +489,12 @@ class PpoOptimizer:
             self._entropy_coefficient = decayed_entropy_coefficient(
                 self.config.entropy_coefficient,
                 self.config.entropy_decay,
+                learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
+            )
+        if self.config.distill_decay is not None:
+            self._distill_weight = decayed_distill_weight(
+                self.config.distill_weight,
+                self.config.distill_decay,
                 learner_update(step, of=self.config.ring_of, place=self.config.ring_replica),
             )
         if self.config.learning_rate_decay is not None:
@@ -552,6 +563,8 @@ class PpoOptimizer:
         metrics["ppo_value_positions"] = float(positions)
         if self.config.entropy_decay is not None:
             metrics["entropy_coefficient"] = self._entropy_coefficient
+        if self.config.distill_decay is not None:
+            metrics["distill_weight"] = self._distill_weight
         if self.config.learning_rate_decay is not None:
             metrics["learning_rate"] = self._learning_rate
         if self.config.logits_threshold_decay is not None:
@@ -681,9 +694,7 @@ class PpoOptimizer:
                         for name, value in (objective.belief_parts or {}).items():
                             observed[name].append(value)
                     if objective.distill_loss is not None:
-                        total_loss = (
-                            total_loss + self.config.distill_weight * objective.distill_loss
-                        )
+                        total_loss = total_loss + self._distill_weight * objective.distill_loss
                         observed["distill_loss"].append(objective.distill_loss.detach())
                         distill_sums.append(objective.distill_divergences.sum())
                         distill_decisions += len(objective.distill_divergences)

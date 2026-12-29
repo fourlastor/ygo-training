@@ -1,0 +1,83 @@
+# Does a way of playing taken from pilots outlast self-play?
+
+**Status:** FUTURE (written on 2026-12-29, before any of its runs)
+
+**Proposed:** 2026-12-29. Networks of three generations, begun from pilots' copies or from nothing, end as
+one player: they make the same kind of large mistake, and a change of the recipe changes how strong they
+are more than how they play. Self-play seems not to find plays that pay only when several of them go
+together, a card kept or a bait laid. Here a network is first made to play as someone else does, by
+imitation, and then left to self-play: is anything of it still there a thousand updates on? Generations 1
+and 2 began with copies too, and nothing of the copy was looked for afterwards.
+
+## Question
+
+Does a habit taken from pilots by imitation outlast self-play, by itself or where the network is held to it
+for a while?
+
+## Protocol
+
+- **The ground** is goat ([2026-12-28](2026-12-28-goat-from-nothing.md)): twelve lists of four decks, a
+  network whose large mistakes stop falling at 4,000 updates, and one from nothing to compare with at every
+  age. The recipe, the network's kind and the seed are that run's.
+- **The pilots** are the four written for these decks to the plans of their guides
+  ([2026-12-28](2026-12-28-does-the-goat-network-follow-the-plan.md)). They are no part of the pool, and
+  lie outside the repository; a library of their own seats them.
+- **The copy** (`copy`): from nothing, 1,000 updates of 520 duels between the pilots, the answers of one
+  seat of each imitated and the value head taught the duels' outcomes (`train --imitation-only-updates`).
+- **Left alone** (`left`): the copy gone on from by self-play, 1,000 updates.
+- **Pulled** (`pulled`): the same, held besides to the copy's answers at the weight PPO gives a decision, a
+  weight lowered on a straight line to nothing over the first 1,000 updates (`train --distill-decay`), and
+  left alone for 1,000 more. Read at 2,000, so that what is there then has stood without the pull.
+- **The habits,** read by one tool on 288 deals, every ordered pairing of the lists twice: at the decisions
+  the 8,000-update network meets against itself, how often a network answers as the deck's pilot does,
+  above all where that network and the pilot part; and in each network's own duels against itself, what it
+  holds at the end of its turns.
+- **Strength** at every point against the network from nothing at 1,000, 2,000 and 8,000 updates, and
+  against the generic pilot, as that run was measured.
+
+## Whether the pilots play otherwise (read before the runs, on 2026-12-29)
+
+At 57,370 decisions of the 8,000-update network against itself the pilot of the deck, asked beside it,
+answers as it does at 77.7%, in the Main Phase at 54.3%; the same run's network after 1,000 updates at
+76.3% and 63.0%, after 4,000 at 88.0% and 76.6%. The pilots part from the network further in the Main Phase
+than its own young self does, and above all by ending the turn where it goes to battle. At 11.6% of the
+Main Phase's decisions the network gives the pilot's play a chance under 5%.
+
+| Own turns, 288 duels of each against itself | ended with an empty hand | cards in hand at the end |
+|---|---|---|
+| after 1,000 updates | 25.4% | 2.00 |
+| after 2,000 | 16.1% | 2.38 |
+| after 8,000 | 15.4% | 2.18 |
+| the pilots | 7.8% | 2.65 |
+
+Where the pilot and the 8,000-update network part (12,802 decisions) the network after 1,000 updates plays
+as the pilot at 26.9%, after 2,000 at 21.1%, after 4,000 at 18.3%. The pilots keep Heavy Storm and Chaos
+Sorcerer in hand for longer (3.9 turns each, the network 2.5 and 2.8), and play Tribe-Infecting Virus,
+Mirror Force and Torrential Tribute sooner. So they do play otherwise, somewhat more so than the network
+when young (another play at 46 of 100 decisions of the Main Phase, its young self 37), but they are no
+strange player. They win 34 games in 100 against it
+([2026-12-28](2026-12-28-does-the-goat-network-follow-the-plan.md)).
+
+## Marks
+
+What is left of a habit is the arm's distance from the network from nothing at the same number of updates
+of self-play, as a share of the copy's distance from the network from nothing at 1,000 updates. Two are
+read: the share of the decisions where the 8,000-update network and the pilot part at which the pilot's
+play is answered, and the share of its own turns that end with an empty hand.
+
+- *It lasts:* a quarter or more is left of both, each by two errors, at 1,000 updates (`left`) or at 2,000
+  (`pulled`). The arm goes on to 4,000 updates, and its large mistakes are searched for beside the network
+  from nothing's 0.549 a game.
+- *It is gone:* under a tenth is left of both. A start is then no way to another style in this recipe, and
+  no stranger pilot is written for one.
+- *Between:* neither is said; that arm goes on for as many updates again and is read once more.
+
+Expected: gone from `left`, three in four; gone from `pulled`, two in three. A lasting habit is not yet a
+good one: strength and the large mistakes at 4,000 say that, and duels with persons after them.
+
+## Commands
+
+```bash
+PILOTS=LIBRARY BESIDE="plain-1000=... plain-2000=... plain-8000=..." \
+  bash experiments/commands/goat-from-pilots.sh
+```
