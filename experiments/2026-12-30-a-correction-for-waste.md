@@ -99,7 +99,7 @@ duels of each network against itself on the same deals.
 within 1.5 points of the plain network's: four in five; *stronger*: one in ten. It errs less by the mark: one
 in eight, since plays wasted this way are few of the large mistakes.
 
-## The plain networks counted, and a card the count misreads (2026-12-30, written while the run trains)
+## The plain networks counted, and a discard it may misread (2026-12-30, written while the run trains)
 
 The plain networks' counts by [the count of wasted plays](2026-12-30-wasted-plays.md), 600 deals of the
 twelve lists each, with a play wasted in all of eight other worlds:
@@ -115,15 +115,29 @@ beyond what a longer training explains; the errors are of the deals alone. So th
 5,000 and 7,000 updates are counted too. The first reading stays as it is, under both the 6,000 and the
 8,000, and the five are told beside it: a trained network inside their range has shown nothing.
 
-*A technique counted as waste.* Thunder Dragon as goat plays it may be discarded with none left to fetch,
-and the three lists that play it want a LIGHT monster in the Graveyard for their Chaos monsters. The table
-sees a card gone for nothing. It is 9 to 15% of the turns counted. The training compares the same tables:
-its veto, the network's own value as the next turn begins, may let such a pair go and may not. So the first
-reading is taken both ways, and *less* stands only where it stands with this discard left out; and how
-often the trained network makes the discard is told beside the plain ones. Where it has given the discard
-up, the training taught a mistake there, whatever its count says, and the veto is looked at before anything
-goes on to other lists, which have cards of the kind too. The look-ahead's rule asks how the duel ends
-besides: of 19 duels it changed with these three lists, three turned into wins and one into a loss.
+*A discard the table may misread.* Thunder Dragon as goat plays it may be discarded with none left to
+fetch, and the three lists that play it want a LIGHT monster in the Graveyard for their Chaos monsters. The
+table sees a card gone for nothing: 9 to 15% of the turns counted. A seat that plays it, 294 of them in the
+600 deals:
+
+| plain network after | discards with none left, a game | surely wasted of them | followed by a Chaos monster the same turn | Chaos monsters summoned, a game |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,000 | 0.34 ± 0.04 | 59 of 99 | 6 | 0.98 ± 0.06 |
+| 6,000 | 0.21 ± 0.03 | 34 of 61 | 5 | 1.04 ± 0.06 |
+| 8,000 | 0.42 ± 0.04 | 68 of 123 | 16 | 1.08 ± 0.06 |
+
+Mostly the table is right. The network that makes the discard half as often summons as many Chaos monsters;
+of the 161 discards surely wasted five were followed by such a summon the same turn; and the card can be
+discarded in any later Main Phase of its own, the turn the monster comes, and pays a cost until then. So a
+trained network that makes the discard less has not been taught a mistake by that. The guard is what the
+discard is for: *something of worth is given up* where a seat with Thunder Dragon summons fewer Chaos
+monsters a game than the plain networks after 6,000 and 8,000 updates together (1.06), by two errors; the
+veto is then looked at before anything goes on to other lists, which have cards wanted in the Graveyard
+too. The first reading is taken both ways, and *less* stands only where it stands with the discard left out
+as well.
+
+The look-ahead's rule asks how the duel ends besides: of 19 duels it changed with these three lists, three
+turned into wins and one into a loss.
 
 ## What it decides
 
