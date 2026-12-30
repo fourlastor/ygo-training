@@ -1,3 +1,4 @@
+import random
 import sys
 from collections import Counter
 from pathlib import Path
@@ -10,11 +11,13 @@ from wasted_plays import (
     beyond,
     first_choice,
     key_of,
+    marks_of,
     moved,
     result_of,
     same_answer,
     sort_of,
     stands,
+    steps_before,
     table_of,
     told,
     whatever,
@@ -146,6 +149,11 @@ def row(game, at, verdicts, **more):
         "seat": 0,
         "turn": at,
         "at": at,
+        "answer": 10 * at,
+        "step": 0,
+        "kind": "Idle",
+        "offers": 5,
+        "chosen": 0,
         "given": 1,
         "kept": False,
         "result": 1.0,
@@ -247,3 +255,75 @@ def test_two_copies_of_a_card_are_one_first_choice_whatever_the_rounding():
     assert first_choice(np.array([0.5, 2.000001, 2.0])) == 1
     assert first_choice(np.array([0.5, 2.0, 2.01])) == 2
     assert first_choice(np.array([-np.inf, 2.0, -np.inf])) == 1
+
+
+def test_options_and_declarations_are_counted_apart():
+    rows = [
+        row(0, 4, ("better", "better", "better")),
+        row(0, 6, ("better", "better", "better"), kind="Announce"),
+        row(1, 2, ("same", "same", "same"), kind="Option", moved=0),
+    ]
+    report = "\n".join(told(rows, Counter(games=2, examined=500, controls=8, controls_same=8)))
+    assert "1 lines of another answer" in report
+    assert "   0.50  a card of its own kept" in report
+    assert "left out of all the above, 2 lines at options and declarations" in report
+    assert "1 of them marked" in report
+    assert "decisions in a thousand looked at with a play marked, exact: 2.0" in report
+    assert "of 8 lines given the game's own answer again, 8 leave the game's table" in report
+
+
+def test_the_earlier_steps_of_a_selection_are_answered_as_the_game_answered_them():
+    decisions = [{"answer": answer} for answer in (3, 5, 9, 9, 9, 12)]
+    assert steps_before(decisions, 0) == []
+    assert steps_before(decisions, 2) == []
+    assert steps_before(decisions, 4) == decisions[2:4]
+    assert steps_before(decisions, 5) == []
+
+
+def test_the_marks_of_a_game_are_a_line_a_seat_with_as_many_plays_not_marked():
+    game = ("runs/part-3.jsonl", 0)
+    rows = [
+        row(game, 4, ("better", "better", "better")),
+        # The same decision's other answer, better in every world; a later step, left out;
+        # the other seat's; a line that is not better.
+        row(game, 4, ("better", "better", "better"), given=3),
+        row(game, 5, ("better", "better", "better"), step=2),
+        row(game, 7, ("better", "better", "better"), seat=1, kind="Chain"),
+        row(game, 8, ("worse", "worse", "worse")),
+    ]
+    dealt = {key_of(rows[1]): ["better"] * 8, key_of(rows[0]): ["better", "same"]}
+    decisions = [
+        [40, 0, "Idle", 0, 0, 5],
+        [50, 0, "SelectCards", 2, 0, 4],
+        [60, 0, "Battle", 0, 2, 3],
+        [65, 0, "SelectCards", 0, 1, 4],
+        [70, 1, "Chain", 0, 0, 5],
+        [80, 0, "Idle", 0, 1, 7],
+        [90, 1, "YesNo", 0, 1, 2],
+    ]
+    played = {
+        game: {"game": 0, "seed": 7, "decks": ["a", "b"], "record": {}, "decisions": decisions}
+    }
+    first, second = marks_of(rows, dealt, played, random.Random(1))
+    assert (first["game"], first["seat"]) == ("part-3/0", 0)
+    assert (first["decks"], first["setup_seed"]) == (["a", "b"], 7)
+    assert first["marks"] == [
+        {
+            "at": 40,
+            "kind": "Idle",
+            "of": 5,
+            "wasted": 0,
+            "better": [1, 3],
+            "every": [3],
+            "what": "a card of its own kept",
+        }
+    ]
+    # One decision not marked, of those the look-ahead looks at, with the answer given there.
+    (other,) = first["unmarked"]
+    assert other in (
+        {"at": 60, "kind": "Battle", "of": 3, "answer": 2},
+        {"at": 80, "kind": "Idle", "of": 7, "answer": 1},
+    )
+    assert first["at"] == sorted([40, other["at"]])
+    assert second["seat"] == 1 and [mark["at"] for mark in second["marks"]] == [70]
+    assert second["unmarked"] == [{"at": 90, "kind": "YesNo", "of": 2, "answer": 1}]

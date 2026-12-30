@@ -133,10 +133,56 @@ Summoned after the battle where the attack was free.
 - It is a count to hold a network or a change to, and at each such decision it names an answer that is
   better for certain. Whether a network learns from those is not asked here, and nothing was trained.
 
+## Mended before more is counted
+
+Both samples above were counted before these, and are counted again.
+
+- **The seats remember what they were shown** (a seat's `remembers`, with the elimination of 1cbe0891).
+  Without it a world dealt again could hold a hand its seat knew to be impossible, and a play was asked
+  whether it is wasted against cards that cannot be there.
+- **A first choice is the earliest answer within rounding of the highest.** Two copies of a card are
+  scored alike but for rounding, which differs with the decisions a decision is asked beside, so a game
+  was not played alike in two batches.
+- **Options and declarations are counted apart.** The plain view shows their answers alike, exactly
+  even, and the first offered is taken: a waste there is the view's, not the play's.
+- **A line is the duel played again by its record** up to the decision, the network's from there, in
+  place of the game's own choices given again one by one. Four decisions a game are given the game's own
+  answer again as a control: each has to leave the game's table.
+- The tool reads a file of recorded games and judges one seat's answers as they were given, a person's
+  among them, and writes such a file of its own games with their marked plays.
+
+## Along a run: readings fixed before it is counted
+
+Whether the count falls along a run whose strength is known. The same 200 deals, seeds 2000 to 2199, for
+each of six checkpoints of seed 2016 beside `gen-3-preview-2` (32,000 updates of the first recipe):
+
+| recipe | checkpoints, by updates |
+| --- | --- |
+| the recipe of `gen-3-preview-2` (from nothing, the entropy dial) | 1,000, 4,000, 16,000 |
+| the design that reads the cards, as strong as the first at twice the updates | 8,000, 16,000 |
+| the same with the full view | 4,000 |
+
+Counted a game and also a decision, in a thousand decisions looked at, since games differ in length. The
+count that is read: plays marked by the table and wasted in every other world.
+
+1. **It falls along the first recipe.** *Expected:* at 1,000 updates at least twice the count of 32,000 a
+   decision, at 4,000 between the two, at 16,000 from 1 to 1.5 times.
+2. **Equal strength, equal count.** *Expected:* the reading design at 8,000 within a quarter of the first
+   recipe at 16,000, and at 16,000 within a quarter of 32,000.
+3. **Wins left that every world gives fall with it.** *Expected:* as the first.
+4. The full view at 4,000 is told, with nothing expected: its seat is shown more, and what it remembers is
+   what it is shown.
+
+**The count is dropped as a measure** where it does not fall from 1,000 updates to 32,000 by more than a
+quarter a decision, which is what two samples of one network may differ by, or where it rises with
+strength. A count that weak play does not raise measures how settled a network's follow-ups are, not how
+well it plays: the lines of both answers are played on by the same network.
+
 ## What it cannot see
 
-- An answer that is better only with a follow-up the network does not play: the lines are its own first
-  choices.
+- **It counts too little, never too much.** An answer that is better only with a follow-up the network
+  does not play is not seen: both lines are played on by its own first choices. In a person's turns a
+  first step can look worse by such a check and the step after it better.
 - A card given for something the table does not show at the turn's end, or for something worth less than
   the card. Those tables differ, and the play is not marked.
 - A card whose place in the Graveyard is its use is told by its text alone, roughly.

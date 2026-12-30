@@ -10,7 +10,9 @@ both seats by its first choices after it. Their tables are set side by side with
 duel before that.
 
     python tools/wasted_plays.py play CHECKPOINT --decks DECK... --games N --seed S --out FILE
+    python tools/wasted_plays.py play CHECKPOINT --games-file GAMES.jsonl --out FILE
     python tools/wasted_plays.py read FILE...
+    python tools/wasted_plays.py marks FILE... --out MARKS.jsonl
 
 Three ways of holding two tables to each other, the strictest first (`TIERS`): `exact`, every
 card in the same place, position, ATK, DEF and counters; `placed`, every card in the same place;
@@ -25,19 +27,31 @@ once more with that answer kept from it until the turn's end.
 The one duel tells what a play came to, not what its seat could know: a monster brought back
 into a Set card that destroys it is wasted there, and was a fair risk. With `--worlds N`, each
 play marked is asked again in N other worlds, what its seat cannot see dealt again at the
-decision (`Episode::deal`), both answers played on in each. A play wasted in every one of them
-is wasted whatever the other player holds.
+decision (`Episode::deal`), both answers played on in each. The seats remember what they were
+shown (a seat's `remembers`), so that no world holds a hand its seat knows to be impossible. A
+play wasted in every one of them is wasted whatever the other player holds.
 
-Each line is a duel played again from its deal, by the game's own answers up to its decision:
-the pool shows no table of a duel that plays on from a decision it saved (`Pool::save`). It is
-exact, and slower than plays in place (`tools/in_place.py`); a check that is kept moves there,
-with the library showing such a duel's table.
+With `--games-file`, the games are recorded ones and one seat's answers are judged as they were
+given, a person's among them: a line a game, `{"game", "seat", "record", "at"}`, `at` the
+numbers of engine answers given before each decision to judge. The seat's own line is the
+record's; every other one is played on by the network. `marks` writes such a file of the games
+`play` played itself, with the plays it marked and as many it did not, drawn at random.
+
+It counts too little, never too much: both lines are played on by the network's first choices,
+so a better first step that it does not know how to follow up is not seen. An option or a
+declaration is counted apart (`ASIDE`): the plain view shows their answers alike, the first
+offered is taken, and a waste there is the view's.
+
+Each line is the duel played again by its record up to the decision, the network's from there
+(a recorded seat handed over): the pool shows no table of a duel that plays on from a decision
+it saved (`Pool::save`). It is exact, and slower than plays in place (`tools/in_place.py`).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import random
 import re
 import sqlite3
 import sys
@@ -59,6 +73,10 @@ GONE = ("Graveyard", "Banished")
 # How closely two tables are held to each other, the strictest first.
 TIERS = ("exact", "placed", "cards")
 VERDICTS = ("same", "better", "worse", "apart")
+# Decisions whose answers the plain view shows alike: counted apart.
+ASIDE = ("Option", "Announce")
+# The decisions the look-ahead looks at where people play.
+LOOKED = ("Idle", "Battle", "Chain", "YesNo")
 # Scores this near the highest are one first choice: two copies of a card are scored alike but
 # for rounding, which differs with the decisions a decision is asked beside.
 TIE = 1e-4
@@ -239,6 +257,61 @@ class Cards:
         return [self.names.get(code, f"card {code}") for code in codes]
 
 
+def chances_of(scores: np.ndarray) -> np.ndarray:
+    """The network's chances of the answers scored."""
+    chances = np.exp(scores - scores.max())
+    return chances / chances.sum()
+
+
+def decision_of(view: dict[str, Any], chosen: int, chances: np.ndarray, words: Any) -> dict:
+    """A decision as the lines are played from it: where it lies in its duel, the answer given
+    and the network's chances of each."""
+    from ygo_training.rules import Choice
+
+    return {
+        "player": int(view["player"]),
+        "turn": int(view["turn"]),
+        "own_turn": int(view["turn_player"]) == 0,
+        "phase": words.of["phase"].get(int(view["phase"]), "?"),
+        "kind": words.of["decision"].get(int(view["question"]["kind"]), "?"),
+        # The engine's answers before the decision, and its step in a selection of several.
+        "answer": int(view["answer"]),
+        "step": int(view["step"]),
+        "chosen": chosen,
+        "chances": [float(chance) for chance in chances],
+        "said": [
+            repr(Choice(number, choice, float(chances[number]), words))
+            for number, choice in enumerate(view["choices"])
+        ],
+        "play": same_answer(view["choices"][chosen]),
+    }
+
+
+def steps_before(decisions: list[dict[str, Any]], at: int) -> list[dict[str, Any]]:
+    """The decisions before ``at`` that the engine was given no answer between: the earlier
+    steps of the same selection, which a record does not tell apart."""
+    first = at
+    while first and decisions[first - 1]["answer"] == decisions[at]["answer"]:
+        first -= 1
+    return decisions[first:at]
+
+
+def seats_of(network: Any, recorded: bool = False, alone: bool = False, observe: bool = False):
+    """Both seats of a duel the network answers, shown what it was trained on, remembering what
+    they were shown where a world is dealt. With ``recorded``, a recorded duel's seats, the
+    network's from where the record ends."""
+    from ygo_training.pool import SHOWN, view_of
+
+    seat: dict[str, Any] = {**SHOWN[view_of(network)], "remembers": True}
+    if alone:
+        seat["alone"] = True
+    if recorded:
+        seat.update(control="record", handover=True, observe=observe)
+    else:
+        seat["control"] = "caller"
+    return [dict(seat), dict(seat)]
+
+
 class Run:
     """A duel the network is asked in: `move` takes it to the next decision the network
     answers, whose view it returns, or to where the run is done; `answer` gives that decision
@@ -256,26 +329,36 @@ class Run:
 
 
 class Game(Run):
-    """A game as the network plays it against itself by its first choices: its decisions, and
-    its table at the first decision of each turn."""
+    """A game as the network plays it against itself by its first choices: its decisions, its
+    table at the first decision of each turn, and its record, by which it is played again."""
 
     def __init__(
-        self, number: int, setup: dict[str, Any], words: Any, locations: dict[int, str]
+        self,
+        number: int,
+        setup: dict[str, Any],
+        handed: list[dict[str, Any]],
+        words: Any,
+        locations: dict[int, str],
     ) -> None:
         self.number = number
-        self.setup = setup
+        self.setup = {**setup, "keep_record": True}
+        # What the game is played again with: the seats of its record, handed over.
+        self.again = {**setup, "seats": handed}
+        self.seed = int(setup["seed"])
         self.words = words
         self.locations = locations
         self.decisions: list[dict[str, Any]] = []
-        # From the seat that goes first.
-        self.firsts: dict[int, Table] = {}
+        # From the seat that goes first; None where a table could not be had.
+        self.firsts: dict[int, Table | None] = {}
         self.over: dict[str, Any] | None = None
+        self.record: dict[str, Any] = {}
         self._view: dict[str, Any] = {}
 
     def move(self) -> dict[str, Any] | None:
         event = self.episode.advance()
         if event.get("over") is not None:
             self.over, self.done = event["over"], True
+            self.record = event["over"].get("record") or {}
             return None
         self._view = event["decision"]
         turn = int(self._view["turn"])
@@ -284,45 +367,148 @@ class Game(Run):
         return self._view
 
     def answer(self, scores: np.ndarray) -> None:
-        from ygo_training.rules import Choice
-
         view = self._view
         row = scores[: len(view["choices"])].astype(np.float64)
-        chances = np.exp(row - row.max())
-        chances /= chances.sum()
         chosen = first_choice(row)
-        self.decisions.append(
-            {
-                "player": int(view["player"]),
-                "turn": int(view["turn"]),
-                "own_turn": int(view["turn_player"]) == 0,
-                "phase": self.words.of["phase"].get(int(view["phase"]), "?"),
-                "kind": self.words.of["decision"].get(int(view["question"]["kind"]), "?"),
-                "answer": int(view["answer"]),
-                "step": int(view["step"]),
-                "chosen": chosen,
-                "chances": [float(chance) for chance in chances],
-                "said": [
-                    repr(Choice(number, choice, float(chances[number]), self.words))
-                    for number, choice in enumerate(view["choices"])
-                ],
-                "play": same_answer(view["choices"][chosen]),
-            }
-        )
+        self.decisions.append(decision_of(view, chosen, chances_of(row), self.words))
         self.episode.choose(chosen)
 
-    def outcome(self, seat: int, turn: int) -> Table | float:
+    def cut(self, answers: int) -> dict[str, Any]:
+        """The setup of the game played again by the first ``answers`` answers of its record,
+        the network's from there."""
+        record = {**self.record, "responses": self.record["responses"][:answers]}
+        return {**self.again, "record": record, "whole": True}
+
+    def outcome(self, seat: int, turn: int) -> Table | float | None:
         """What the game left its ``seat`` after ``turn``: the table at the first decision of
-        a later turn, or the duel's result where no decision came after it."""
+        a later turn, or the duel's result where no decision came after it; None where neither
+        is known."""
         later = [other for other in self.firsts if other > turn]
         if not later:
-            return result_of(self.over or {}, seat)
+            return self.ended(seat)
         table = self.firsts[min(later)]
-        return table if seat == 0 else table.turned()
+        return table if table is None or seat == 0 else table.turned()
+
+    def ended(self, seat: int) -> float | None:
+        return result_of(self.over or {}, seat)
+
+    def told(self) -> dict[str, Any]:
+        """The game as `marks` needs it: its record, and where each decision lies in it."""
+        return {
+            "game": self.number,
+            "seed": self.seed,
+            "decks": self.setup["decks"],
+            "record": self.record,
+            "decisions": [
+                [d["answer"], d["player"], d["kind"], d["step"], d["chosen"], len(d["said"])]
+                for d in self.decisions
+            ],
+        }
+
+
+class Told(Game):
+    """A recorded game, one seat's answers judged as they were given: the decisions asked of
+    it (a line's ``at``), each with the answer its record gives and the network's chances
+    there, and the tables its record left at the turns after them."""
+
+    def __init__(
+        self,
+        number: int,
+        line: dict[str, Any],
+        setup: dict[str, Any],
+        seats: tuple[list[dict[str, Any]], list[dict[str, Any]]],
+        environment: Any,
+        words: Any,
+        locations: dict[int, str],
+    ) -> None:
+        setup = {
+            **setup,
+            "seed": int(line.get("setup_seed", 0)),
+            "decks": line.get("decks") or ["", ""],
+        }
+        observed, handed = seats
+        super().__init__(number, setup, handed, words, locations)
+        self.name = line.get("game", number)
+        self.seat = int(line["seat"])
+        self.asked = sorted({int(at) for at in line["at"]})
+        self.record = line["record"]
+        self.seed = self.seed * 1_000_003 + number
+        # Its record played whole, both seats' decisions told: to the duel's end, or to the
+        # first question it has no answer to.
+        self.setup = {**setup, "seats": observed, "record": self.record}
+        self.environment = environment
+        self.unfound = 0
+        self._waiting: list[dict[str, Any]] | None = None
+
+    def move(self) -> dict[str, Any] | None:
+        if self._waiting is None:
+            self._waiting = self._replay()
+        if not self._waiting:
+            self.done = True
+            return None
+        return self._waiting[0]
+
+    def answer(self, scores: np.ndarray) -> None:
+        assert self._waiting
+        view = self._waiting.pop(0)
+        row = scores[: len(view["choices"])].astype(np.float64)
+        given = decision_of(view, int(view["chosen"]), chances_of(row), self.words)
+        self.decisions.append(given)
+
+    def _replay(self) -> list[dict[str, Any]]:
+        """Play the record whole; the views of the decisions to judge, and the tables at the
+        first decision of the turns after them."""
+        samples: list[dict[str, Any]] = []
+        while True:
+            event = self.episode.advance()
+            samples += event.get("samples") or []
+            if event.get("over") is not None:
+                self.over = event["over"]
+                break
+            if event.get("decision") is not None:
+                # The record ran out before the duel's end.
+                break
+        wanted = set(self.asked)
+        found = [
+            view
+            for view in samples
+            if int(view["player"]) == self.seat
+            and int(view["step"]) == 0
+            and int(view["answer"]) in wanted
+        ]
+        self.unfound = len(wanted - {int(view["answer"]) for view in found})
+        starts: dict[int, int] = {}
+        for view in samples:
+            starts.setdefault(int(view["turn"]), int(view["answer"]))
+        for view in found:
+            later = [turn for turn in starts if turn > int(view["turn"])]
+            if later and min(later) not in self.firsts:
+                self.firsts[min(later)] = self._sight(starts[min(later)])
+        return found
+
+    def _sight(self, answers: int) -> Table | None:
+        """The table where the record has given ``answers`` answers, from the seat that goes
+        first: the decision that comes there, shown with nothing hidden."""
+        with self.environment.start(self.cut(answers)) as episode:
+            while True:
+                event = episode.advance()
+                if event.get("over") is not None:
+                    return None
+                view = event.get("decision")
+                if view is not None:
+                    if int(view["answer"]) != answers:
+                        return None
+                    return table_of(event["whole"], 0, self.locations)
+
+    def ended(self, seat: int) -> float | None:
+        # A recorded duel that stops with no winner was left: what it came to is not known.
+        if self.over is None or self.over.get("winner") is None:
+            return None
+        return result_of(self.over, seat)
 
 
 class Play(Run):
-    """A game played again with one answer changed: its own answers up to the decision
+    """A game played again with one answer changed: its record's answers up to the decision
     ``at``, ``given`` there, then the network's first choices at both seats to the first
     decision of a later turn. With ``kept``, the game's answer there is kept from the seat for
     the rest of the turn wherever it has another. With ``world``, what the seat cannot see at
@@ -332,7 +518,6 @@ class Play(Run):
         self, game: Game, at: int, given: int, kept: bool = False, world: int | None = None
     ) -> None:
         self.game = game
-        self.setup = game.setup
         self.at = at
         self.given = given
         self.kept = kept
@@ -341,8 +526,14 @@ class Play(Run):
         self.undealt = False
         # The asking again in other worlds this play is one of.
         self.dealt: Dealt | None = None
+        # A line given the game's own answer, which has to leave the game's table.
+        self.control = False
         self.decision = game.decisions[at]
         self.seat = int(self.decision["player"])
+        # The decisions the network is not asked: the earlier steps of the selection, answered
+        # as the game answered them, and the decision itself.
+        self.first = [*steps_before(game.decisions, at), self.decision]
+        self.setup = game.cut(int(self.decision["answer"]))
         self.step = 0
         self.outcome: Table | float | None = None
         self.strayed = False
@@ -350,19 +541,16 @@ class Play(Run):
         self._view: dict[str, Any] = {}
 
     def move(self) -> dict[str, Any] | None:
-        decisions = self.game.decisions
         while True:
             event = self.episode.advance()
             if event.get("over") is not None:
                 self.outcome, self.done = result_of(event["over"], self.seat), True
                 return None
-            view = event["decision"]
-            if self.step < self.at:
-                self.episode.choose(decisions[self.step]["chosen"])
-                self.step += 1
+            view = event.get("decision")
+            if view is None:
                 continue
-            if self.step == self.at:
-                asked = self.decision
+            if self.step < len(self.first):
+                asked = self.first[self.step]
                 if (
                     len(view["choices"]) != len(asked["said"])
                     or int(view["player"]) != self.seat
@@ -372,12 +560,15 @@ class Play(Run):
                     # Not the decision the game had there: the line is not read.
                     self.strayed = self.done = True
                     return None
+                self.step += 1
+                if asked is not self.decision:
+                    self.episode.choose(asked["chosen"])
+                    continue
                 if self.world is not None and not self.episode.deal(self.world):
                     # No such world can be dealt: the duel ended there, unanswered.
                     self.undealt = self.done = True
                     return None
                 self.episode.choose(self.given)
-                self.step += 1
                 continue
             if int(view["turn"]) > int(self.decision["turn"]):
                 self.outcome = table_of(event["whole"], self.seat, self.game.locations)
@@ -401,7 +592,6 @@ class Play(Run):
             elif first_choice(row) in same:
                 self.again = True
         self.episode.choose(first_choice(row))
-        self.step += 1
 
 
 def row_of(play: Play, cards: Cards) -> dict[str, Any]:
@@ -409,18 +599,21 @@ def row_of(play: Play, cards: Cards) -> dict[str, Any]:
     game, decision = play.game, play.decision
     own = game.outcome(play.seat, int(decision["turn"]))
     other = play.outcome
-    assert other is not None
+    assert own is not None and other is not None
     row: dict[str, Any] = {
         "game": game.number,
         "decks": game.setup["decks"],
-        "seed": game.setup["seed"],
+        "seed": game.seed,
         "seat": play.seat,
         "at": play.at,
+        "answer": decision["answer"],
+        "step": decision["step"],
         "turn": decision["turn"],
         "own_turn": decision["own_turn"],
         "phase": decision["phase"],
         "kind": decision["kind"],
         "offers": len(decision["said"]),
+        "chosen": decision["chosen"],
         "said": decision["said"][decision["chosen"]],
         "said_chance": decision["chances"][decision["chosen"]],
         "given": play.given,
@@ -428,7 +621,7 @@ def row_of(play: Play, cards: Cards) -> dict[str, Any]:
         "other_chance": decision["chances"][play.given],
         "kept": play.kept,
         "again": play.again,
-        "result": result_of(game.over or {}, play.seat),
+        "result": game.ended(play.seat),
         "ends": [
             own if isinstance(own, float) else None,
             other if isinstance(other, float) else None,
@@ -482,7 +675,7 @@ def drive(
 
 
 def setups_of(
-    decks: list[str], against: list[str], games: int, seed: int, seat: dict[str, Any], limit: int
+    decks: list[str], against: list[str], games: int, seed: int, seats: list[dict], limit: int
 ) -> list[dict[str, Any]]:
     """The games: every pair of a deck and one opposite in turn, a seed each."""
     pairs = [(first, second) for first in decks for second in against]
@@ -490,7 +683,7 @@ def setups_of(
         {
             "seed": seed + number,
             "decks": list(pairs[number % len(pairs)]),
-            "seats": [dict(seat), dict(seat)],
+            "seats": [dict(seat) for seat in seats],
             "limit": limit,
             "whole": True,
         }
@@ -500,10 +693,11 @@ def setups_of(
 
 def lines_of(game: Game, answers: int, every: int) -> list[Play]:
     """The lines to play of a game: at every ``every``-th of its decisions, each of the other
-    answers the network was offered, the likeliest ``answers`` of them by its own chances."""
+    answers that were offered, the likeliest ``answers`` of them by the network's chances. A
+    decision the game left no table after is left out."""
     lines = []
     for at, decision in enumerate(game.decisions):
-        if at % every:
+        if at % every or game.outcome(decision["player"], decision["turn"]) is None:
             continue
         chosen = decision["chosen"]
         others = [number for number in np.argsort(decision["chances"])[::-1] if number != chosen]
@@ -517,14 +711,14 @@ def world_seed(seed: int, at: int, number: int) -> int:
 
 
 class Dealt:
-    """A marked play asked again in other worlds: in each, the network's own answer and the
+    """A marked play asked again in other worlds: in each, the answer that was given and the
     other one played on, the two lines held together until all are played."""
 
     def __init__(self, line: Play, worlds: int) -> None:
         self.line = line
         self.pairs: list[tuple[Play, Play]] = []
         for number in range(worlds):
-            seed = world_seed(int(line.setup["seed"]), line.at, number)
+            seed = world_seed(line.game.seed, line.at, number)
             own = Play(line.game, line.at, line.decision["chosen"], world=seed)
             other = Play(line.game, line.at, line.given, line.kept, world=seed)
             own.dealt = other.dealt = self
@@ -549,32 +743,47 @@ def play(args: argparse.Namespace) -> None:
 
     from ygo_training.checkpoints import load_inference_model
     from ygo_training.environment import CARDS_DATABASE, Environment
-    from ygo_training.pool import seat_of
     from ygo_training.rules import Words
 
+    if not args.decks and not args.games_file:
+        raise SystemExit("--decks or --games-file")
     torch.set_num_threads(args.torch_threads)
     model, _ = load_inference_model(args.checkpoint, device=args.device)
     counts: Counter[str] = Counter()
+    drawn = random.Random(args.seed * 7_919 + args.part)
     with Environment(args.root) as environment, args.out.open("w") as out:
-        for deck in [*args.decks, *args.against]:
-            if deck not in environment.decks:
-                raise SystemExit(f"Unknown deck: {deck}")
         words = Words(environment)
         locations = dict(words.of["location"])
         cards = Cards(environment.root / CARDS_DATABASE)
-        setups = setups_of(
-            args.decks,
-            args.against or args.decks,
-            args.games,
-            args.seed,
-            seat_of(model),
-            args.limit,
-        )
-        waiting: deque[Run] = deque(
-            Game(number, setup, words, locations)
-            for number, setup in enumerate(setups)
-            if number % args.of == args.part
-        )
+        handed = seats_of(model, recorded=True, alone=args.alone)
+        waiting: deque[Run]
+        if args.games_file:
+            with args.games_file.open() as lines:
+                told_games = [json.loads(line) for line in lines if line.strip()]
+            setup = {"limit": args.limit}
+            seats = (seats_of(model, recorded=True, alone=args.alone, observe=True), handed)
+            waiting = deque(
+                Told(number, line, setup, seats, environment, words, locations)
+                for number, line in enumerate(told_games)
+                if number % args.of == args.part
+            )
+        else:
+            for deck in [*args.decks, *args.against]:
+                if deck not in environment.decks:
+                    raise SystemExit(f"Unknown deck: {deck}")
+            setups = setups_of(
+                args.decks,
+                args.against or args.decks,
+                args.games,
+                args.seed,
+                seats_of(model, alone=args.alone),
+                args.limit,
+            )
+            waiting = deque(
+                Game(number, setup, handed, words, locations)
+                for number, setup in enumerate(setups)
+                if number % args.of == args.part
+            )
         for run in drive(environment, model, args.device, waiting, args.width):
             if isinstance(run, Game):
                 counts["games"] += 1
@@ -582,8 +791,28 @@ def play(args: argparse.Namespace) -> None:
                 lines = lines_of(run, args.answers, args.every)
                 counts["examined"] += len({line.at for line in lines})
                 waiting.extend(lines)
+                if isinstance(run, Told):
+                    counts["unfound"] += run.unfound
+                    continue
+                out.write(json.dumps({"played": run.told()}) + "\n")
+                # The game's own answer given again has to leave the game's table.
+                for at in drawn.sample(
+                    range(len(run.decisions)), min(args.controls, len(run.decisions))
+                ):
+                    control = Play(run, at, run.decisions[at]["chosen"])
+                    control.control = True
+                    waiting.append(control)
                 continue
             assert isinstance(run, Play)
+            if run.control:
+                own = run.game.outcome(run.seat, int(run.decision["turn"]))
+                counts["controls"] += 1
+                counts["controls_same"] += (
+                    not run.strayed
+                    and run.outcome is not None
+                    and stands(own, run.outcome) == "same"
+                )
+                continue
             if run.dealt is not None:
                 asked = run.dealt
                 asked.left -= 1
@@ -599,6 +828,8 @@ def play(args: argparse.Namespace) -> None:
                 continue
             counts["lines"] += 1
             row = row_of(run, cards)
+            if isinstance(run.game, Told):
+                row["game_name"] = run.game.name
             out.write(json.dumps(row) + "\n")
             if args.held and run.again and not run.kept:
                 waiting.append(Play(run.game, run.at, run.given, kept=True))
@@ -659,6 +890,8 @@ def told(
     """What the lines tell, as the lines of a report. Plays are counted by turns: a turn once,
     however many of its decisions are marked."""
     games = max(counts["games"], 1)
+    aside = [row for row in rows if row["kind"] in ASIDE]
+    rows = [row for row in rows if row["kind"] not in ASIDE]
     lines = [row for row in rows if not row["kept"]]
     kept = [row for row in rows if row["kept"]]
     report = [
@@ -676,6 +909,10 @@ def told(
 
     def turns(chosen: list[dict[str, Any]]) -> float:
         return len({(row["game"], row["seat"], row["turn"]) for row in chosen}) / games
+
+    def decisions(chosen: list[dict[str, Any]]) -> float:
+        looked = max(counts["examined"], 1)
+        return 1000 * len({(row["game"], row["at"]) for row in chosen}) / looked
 
     report.append("turns with a decision where another answer leaves more, a game (both seats):")
     for tier in TIERS:
@@ -708,15 +945,30 @@ def told(
                 f" in three of four or more {turns(most):.2f}"
             )
         report.append(line)
+    table = [row for row in marked if row["ends"] == [None, None]]
+    by_decision = (
+        f"decisions in a thousand looked at with a play marked, exact: {decisions(marked):.1f},"
+        f" by the table {decisions(table):.1f}"
+    )
     if asked:
         every = [row for row in asked if fares[id(row)] == "every"]
         most = [row for row in asked if fares[id(row)] in ("every", "most")]
+        certain = [row for row in table if fares[id(row)] == "every"]
         report.append(
             f"  of {len(asked)} marked plays asked again in other worlds, the other answer is"
             f" better in every one for {len(every) / len(asked):.0%}, in three of four or more"
             f" for {len(most) / len(asked):.0%}; turns a game: {turns(every):.2f} and"
             f" {turns(most):.2f}"
         )
+        report.append(
+            f"by the table and in every other world dealt: {turns(certain):.2f} turns a game,"
+            f" in {len({row['game'] for row in certain})} games"
+        )
+        by_decision += (
+            f"; in every other world dealt {decisions(every):.1f},"
+            f" by the table {decisions(certain):.1f}"
+        )
+    report.append(by_decision)
     wins = [row for row in marked if row["ends"][1] == 1.0]
     if any(row.get("result") is not None for row in wins):
         left = {(row["game"], row["seat"], row["turn"]): row.get("result") for row in wins}
@@ -734,9 +986,21 @@ def told(
                 for count in sorted(spread)
             )
         )
-    lists = [("exact", [row for row in marked if row["ends"] == [None, None]])]
+    if aside:
+        report.append(
+            f"left out of all the above, {len(aside)} lines at options and declarations, whose"
+            f" answers the plain view shows alike: {sum(row['exact'] == 'better' for row in aside)}"
+            " of them marked"
+        )
+    if counts["controls"]:
+        report.append(
+            f"of {counts['controls']} lines given the game's own answer again,"
+            f" {counts['controls_same']} leave the game's table"
+        )
+    if counts["unfound"]:
+        report.append(f"{counts['unfound']} decisions asked for were not found in their records")
+    lists = [("exact", table)]
     if asked:
-        certain = [row for row in lists[0][1] if fares[id(row)] == "every"]
         lists.append(("exact and in every other world dealt", certain))
     for name, chosen in lists:
         wasted: Counter[str] = Counter()
@@ -755,11 +1019,14 @@ def key_of(row: dict[str, Any]) -> tuple[Any, int, int, bool]:
     return (row["game"], int(row["at"]), int(row.get("given", -1)), bool(row["kept"]))
 
 
-def read(args: argparse.Namespace) -> None:
+def gathered(paths: list[Path]) -> tuple[list[dict], dict[Any, list[str]], Counter[str], dict]:
+    """The rows of the files, a game named by its file and number: the lines, the askings in
+    other worlds, the counts and the games played."""
     rows: list[dict[str, Any]] = []
     dealt: dict[Any, list[str]] = {}
     counts: Counter[str] = Counter()
-    for path in args.files:
+    played: dict[Any, dict[str, Any]] = {}
+    for path in paths:
         with path.open() as lines:
             for line in lines:
                 row = json.loads(line)
@@ -768,9 +1035,89 @@ def read(args: argparse.Namespace) -> None:
                 elif "dealt" in row:
                     asked = {**row["dealt"], "game": (str(path), row["dealt"]["game"])}
                     dealt[key_of(asked)] = asked["worlds"]
+                elif "played" in row:
+                    played[(str(path), row["played"]["game"])] = row["played"]
                 else:
                     rows.append({**row, "game": (str(path), row["game"])})
+    return rows, dealt, counts, played
+
+
+def read(args: argparse.Namespace) -> None:
+    rows, dealt, counts, _ = gathered(args.files)
     print("\n".join(told(rows, counts, args.show, dealt)))
+
+
+def marks_of(
+    rows: list[dict[str, Any]],
+    dealt: dict[Any, list[str]],
+    played: dict[Any, dict[str, Any]],
+    drawn: random.Random,
+) -> list[dict[str, Any]]:
+    """The games with their marked plays, a line a game and seat, as `--games-file` reads them
+    and as the look-ahead is asked: ``at``, the engine's answers before each decision; for a
+    marked one the answer that was wasted and those that are better, as numbers among the
+    ``of`` answers offered, with those better in every other world dealt; and as many decisions that
+    are not marked, of those the look-ahead looks at, drawn at random."""
+    found: dict[Any, dict[int, dict[str, Any]]] = {}
+    for row in rows:
+        if row["exact"] != "better" or row["step"]:
+            continue
+        mark = found.setdefault((row["game"], row["seat"]), {}).setdefault(
+            row["answer"],
+            {
+                "at": row["answer"],
+                "kind": row["kind"],
+                "of": row["offers"],
+                "wasted": row["chosen"],
+                "better": [],
+                "every": [],
+                "what": sort_of(row),
+            },
+        )
+        if row["given"] not in mark["better"]:
+            mark["better"].append(row["given"])
+        if whatever(dealt.get(key_of(row))) == "every" and row["given"] not in mark["every"]:
+            mark["every"].append(row["given"])
+    lines = []
+    for (game, seat), marked in sorted(
+        found.items(), key=lambda item: (str(item[0][0]), item[0][1])
+    ):
+        about = played[game]
+        others = [
+            {"at": answer, "kind": kind, "of": offers, "answer": chosen}
+            for answer, player, kind, step, chosen, offers in about["decisions"]
+            if player == seat and not step and kind in LOOKED and answer not in marked
+        ]
+        unmarked = drawn.sample(others, min(len(marked), len(others)))
+        lines.append(
+            {
+                "game": f"{Path(game[0]).stem}/{game[1]}",
+                "seat": seat,
+                "decks": about["decks"],
+                "setup_seed": about["seed"],
+                "record": about["record"],
+                "at": sorted({*marked, *(other["at"] for other in unmarked)}),
+                "marks": [marked[answer] for answer in sorted(marked)],
+                "unmarked": sorted(unmarked, key=lambda other: other["at"]),
+            }
+        )
+    return lines
+
+
+def marks(args: argparse.Namespace) -> None:
+    rows, dealt, _, played = gathered(args.files)
+    rows = [row for row in rows if row["kind"] not in ASIDE]
+    lines = marks_of(rows, dealt, played, random.Random(args.seed))
+    with args.out.open("w") as out:
+        for line in lines:
+            out.write(json.dumps(line) + "\n")
+    count = sum(len(line["marks"]) for line in lines)
+    every = sum(bool(mark["every"]) for line in lines for mark in line["marks"])
+    others = sum(len(line["unmarked"]) for line in lines)
+    print(
+        f"{args.out}: {len(lines)} lines of a game and seat, {count} marked decisions,"
+        f" {every} of them in every other world dealt, {others} not marked"
+    )
 
 
 def main() -> None:
@@ -779,8 +1126,10 @@ def main() -> None:
     played = commands.add_parser("play", help="play the lines and write what each tells")
     played.add_argument("checkpoint", type=Path)
     played.add_argument("--root", type=Path, default=ROOT)
-    played.add_argument("--decks", nargs="+", required=True)
+    played.add_argument("--decks", nargs="+", default=[])
     played.add_argument("--against", nargs="+", default=[], help="the decks opposite (--decks)")
+    played.add_argument("--games-file", type=Path, help="recorded games, a seat's answers judged")
+    played.add_argument("--alone", action="store_true", help="no pilot beside the seats")
     played.add_argument("--games", type=int, default=8)
     played.add_argument("--seed", type=int, default=1)
     played.add_argument("--part", type=int, default=0, help="this process's share of the games")
@@ -789,6 +1138,7 @@ def main() -> None:
     played.add_argument("--every", type=int, default=1, help="every so many decisions of a game")
     played.add_argument("--held", action="store_true", help="also keep a play given again")
     played.add_argument("--worlds", type=int, default=0, help="other worlds a marked play")
+    played.add_argument("--controls", type=int, default=4, help="own answers given again, a game")
     played.add_argument("--width", type=int, default=64, help="duels played at a time")
     played.add_argument("--limit", type=int, default=4096)
     played.add_argument("--device", default="cpu")
@@ -799,6 +1149,11 @@ def main() -> None:
     told_.add_argument("files", nargs="+", type=Path)
     told_.add_argument("--show", type=int, default=12)
     told_.set_defaults(run=read)
+    marked = commands.add_parser("marks", help="the games and their marked plays, a file")
+    marked.add_argument("files", nargs="+", type=Path)
+    marked.add_argument("--seed", type=int, default=1)
+    marked.add_argument("--out", type=Path, required=True)
+    marked.set_defaults(run=marks)
     args = parser.parse_args()
     args.run(args)
 
