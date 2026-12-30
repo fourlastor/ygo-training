@@ -26,8 +26,10 @@ The repository holds:
 - `releases.json`: every network of every release, newest release first,
   in the order GitHub's API gives the releases and their files: the release
   (its tag is `model/RELEASE`), its title, when it was published, its page,
-  the network and the SHA-256 of its weights. Of the releases it is the list
-  Beat Claudi-oh's Worker makes, entry for entry.
+  the network, the SHA-256 of its weights and what its seat is shown
+  (`seat_view`, as `NETWORK.json` tells it: `shown`, or `full` for a network
+  that reads all a player can tell of the duel). Of the releases it is the
+  list Beat Claudi-oh's Worker makes, entry for entry.
 - `RELEASE/NETWORK.safetensors`, `RELEASE/NETWORK.json` and
   `RELEASE/NETWORK.outputs.json`: a network's files for a project that seats
   it without PyTorch (`tools/model_release.py`), as its release holds them.
@@ -208,6 +210,54 @@ def fetched_from(repository: str) -> Callable[[str, str, Path], None]:
     return fetch
 
 
+def lay(
+    path: str,
+    digest: str,
+    target: Path,
+    sources: dict[str, Path],
+    fetch: Callable[[str, str, Path], None],
+) -> None:
+    """Put a file of a release at `target`: what is there already or in the
+    release's folder here where it has the checksum, else downloaded."""
+    release, file = path.split("/", 1)
+    if target.is_file() and digest_of(target) == digest:
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    local = sources.get(release, ROOT / "release" / release) / file
+    if local.is_file() and digest_of(local) == digest:
+        shutil.copyfile(local, target)
+    else:
+        with tempfile.TemporaryDirectory() as folder:
+            fetch(release, file, Path(folder))
+            shutil.move(Path(folder) / file, target)
+    if digest_of(target) != digest:
+        target.unlink()
+        raise SystemExit(f"{path} is not its release's: its checksum is not GitHub's")
+
+
+def with_views(
+    entries: Entries,
+    files: Files,
+    out: Path,
+    sources: dict[str, Path],
+    fetch: Callable[[str, str, Path], None],
+) -> Entries:
+    """The entries with what each network's seat is shown (`seat_view`), from
+    its `NETWORK.json`, laid out in `out`. One that says nothing of it was
+    exported before a network could be shown more. A network without that file
+    is left as it is: nobody could say how to seat it."""
+    told: Entries = []
+    for entry in entries:
+        path = f"{entry['release']}/{entry['network']}.json"
+        if path in files:
+            lay(path, files[path], out / path, sources, fetch)
+            about = json.loads((out / path).read_text(encoding="utf8"))
+            view = about.get("checkpoint", {}).get("seat_view", "shown")
+            entry = {**entry, "seat_view": view}
+        told.append(entry)
+    return told
+
+
 def stage(
     out: Path,
     entries: Entries,
@@ -225,22 +275,9 @@ def stage(
         raise SystemExit(f"No networks released in {', '.join(sorted(wanted - known))}")
     laid: list[str] = []
     for path, digest in files.items():
-        release, file = path.split("/", 1)
-        if wanted is not None and release not in wanted:
+        if wanted is not None and path.split("/", 1)[0] not in wanted:
             continue
-        target = out / path
-        if not target.is_file() or digest_of(target) != digest:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            local = sources.get(release, ROOT / "release" / release) / file
-            if local.is_file() and digest_of(local) == digest:
-                shutil.copyfile(local, target)
-            else:
-                with tempfile.TemporaryDirectory() as folder:
-                    fetch(release, file, Path(folder))
-                    shutil.move(Path(folder) / file, target)
-            if digest_of(target) != digest:
-                target.unlink()
-                raise SystemExit(f"{path} is not its release's: its checksum is not GitHub's")
+        lay(path, digest, out / path, sources, fetch)
         laid.append(path)
     (out / "releases.json").write_text(json.dumps(entries, indent=2) + "\n", encoding="utf8")
     shutil.copyfile(CARD, out / "README.md")
@@ -325,6 +362,14 @@ def checked(entries: Entries, files: Files) -> None:
     )
 
 
+def everything(
+    repository: str, sources: dict[str, Path], out: Path = STAGED
+) -> tuple[Entries, Files]:
+    """The list of every network and the files of each, as they should be there."""
+    entries, files = with_hub_only(*listed(github_releases(repository), sums_of(repository)))
+    return with_views(entries, files, out, sources, fetched_from(repository)), files
+
+
 def publish(
     wanted: set[str] | None = None,
     sources: dict[str, Path] | None = None,
@@ -334,7 +379,7 @@ def publish(
     list of every release's networks, and hold the repository to the
     releases."""
     repository = repository or origin()
-    entries, files = with_hub_only(*listed(github_releases(repository), sums_of(repository)))
+    entries, files = everything(repository, sources or {})
     laid = stage(STAGED, entries, files, wanted, sources or {}, fetched_from(repository))
     told = ", ".join(sorted(wanted)) if wanted else "every release"
     upload(STAGED, laid, f"The networks of {told}, with their checksums")
@@ -362,7 +407,7 @@ def main() -> None:
         publish(wanted)
         return
     repository = origin()
-    entries, files = with_hub_only(*listed(github_releases(repository), sums_of(repository)))
+    entries, files = everything(repository, {})
     if arguments.command == "check":
         checked(entries, files)
         return

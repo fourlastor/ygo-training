@@ -122,6 +122,28 @@ def fetcher(log: list[str]):
     return fetch
 
 
+def test_each_network_says_what_its_seat_is_shown(tmp_path):
+    entries, files = tool.listed(released(), sums)
+    newer = b'{"checkpoint": {"seat_view": "full"}}'
+    local = tmp_path / "local"
+    local.mkdir()
+    (local / "new.json").write_bytes(newer)
+    files["new/new.json"] = sha(newer)
+    log: list[str] = []
+
+    told = tool.with_views(entries, files, tmp_path / "out", {"new": local}, fetcher(log))
+
+    assert [entry["seat_view"] for entry in told] == ["full", "shown"]
+    assert [{**entry, "seat_view": None} for entry in entries] == [
+        {**entry, "seat_view": None} for entry in told
+    ]
+    assert log == ["old/one.json"], "a copy with the checksum is read here"
+    assert (tmp_path / "out/new/new.json").read_bytes() == newer
+
+    del files["old/one.json"]
+    assert "seat_view" not in tool.with_views(entries, files, tmp_path / "out", {}, fetcher(log))[1]
+
+
 def test_staging_takes_local_copies_with_the_checksum_and_downloads_the_rest(tmp_path):
     entries, files = tool.listed(released(), sums)
     local = tmp_path / "local"
