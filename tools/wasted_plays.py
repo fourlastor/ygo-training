@@ -22,6 +22,12 @@ An answer put off and given later in the same turn leaves the same table and tel
 With `--held`, where the network gives the answer again after the other one, the line is played
 once more with that answer kept from it until the turn's end.
 
+The one duel tells what a play came to, not what its seat could know: a monster brought back
+into a Set card that destroys it is wasted there, and was a fair risk. With `--worlds N`, each
+play marked is asked again in N other worlds, what its seat cannot see dealt again at the
+decision (`Episode::deal`), both answers played on in each. A play wasted in every one of them
+is wasted whatever the other player holds.
+
 Each line is a duel played again from its deal, by the game's own answers up to its decision:
 the pool shows no table of a duel that plays on from a decision it saved (`Pool::save`). It is
 exact, and slower than plays in place (`tools/in_place.py`); a check that is kept moves there,
@@ -309,14 +315,22 @@ class Play(Run):
     """A game played again with one answer changed: its own answers up to the decision
     ``at``, ``given`` there, then the network's first choices at both seats to the first
     decision of a later turn. With ``kept``, the game's answer there is kept from the seat for
-    the rest of the turn wherever it has another."""
+    the rest of the turn wherever it has another. With ``world``, what the seat cannot see at
+    the decision is dealt again from that seed before it is answered."""
 
-    def __init__(self, game: Game, at: int, given: int, kept: bool = False) -> None:
+    def __init__(
+        self, game: Game, at: int, given: int, kept: bool = False, world: int | None = None
+    ) -> None:
         self.game = game
         self.setup = game.setup
         self.at = at
         self.given = given
         self.kept = kept
+        # The seed of another world, dealt at the decision before it is answered.
+        self.world = world
+        self.undealt = False
+        # The asking again in other worlds this play is one of.
+        self.dealt: Dealt | None = None
         self.decision = game.decisions[at]
         self.seat = int(self.decision["player"])
         self.step = 0
@@ -347,6 +361,10 @@ class Play(Run):
                 ):
                     # Not the decision the game had there: the line is not read.
                     self.strayed = self.done = True
+                    return None
+                if self.world is not None and not self.episode.deal(self.world):
+                    # No such world can be dealt: the duel ended there, unanswered.
+                    self.undealt = self.done = True
                     return None
                 self.episode.choose(self.given)
                 self.step += 1
@@ -395,10 +413,12 @@ def row_of(play: Play, cards: Cards) -> dict[str, Any]:
         "offers": len(decision["said"]),
         "said": decision["said"][decision["chosen"]],
         "said_chance": decision["chances"][decision["chosen"]],
+        "given": play.given,
         "other": decision["said"][play.given],
         "other_chance": decision["chances"][play.given],
         "kept": play.kept,
         "again": play.again,
+        "result": result_of(game.over or {}, play.seat),
         "ends": [
             own if isinstance(own, float) else None,
             other if isinstance(other, float) else None,
@@ -481,6 +501,39 @@ def lines_of(game: Game, answers: int, every: int) -> list[Play]:
     return lines
 
 
+def world_seed(seed: int, at: int, number: int) -> int:
+    """The seed of the ``number``-th other world of a game's decision."""
+    return (seed * 1_000_003 + at * 8_191 + number + 1) & 0x7FFF_FFFF_FFFF_FFFF
+
+
+class Dealt:
+    """A marked play asked again in other worlds: in each, the network's own answer and the
+    other one played on, the two lines held together until all are played."""
+
+    def __init__(self, line: Play, worlds: int) -> None:
+        self.line = line
+        self.pairs: list[tuple[Play, Play]] = []
+        for number in range(worlds):
+            seed = world_seed(int(line.setup["seed"]), line.at, number)
+            own = Play(line.game, line.at, line.decision["chosen"], world=seed)
+            other = Play(line.game, line.at, line.given, line.kept, world=seed)
+            own.dealt = other.dealt = self
+            self.pairs.append((own, other))
+        self.left = 2 * worlds
+
+    def plays(self) -> list[Play]:
+        return [play for pair in self.pairs for play in pair]
+
+    def verdicts(self) -> list[str]:
+        """How the other answer stands in each world, ``undealt`` where it could not be dealt."""
+        return [
+            "undealt"
+            if own.outcome is None or other.outcome is None
+            else stands(own.outcome, other.outcome)
+            for own, other in self.pairs
+        ]
+
+
 def play(args: argparse.Namespace) -> None:
     import torch
 
@@ -521,19 +574,80 @@ def play(args: argparse.Namespace) -> None:
                 waiting.extend(lines)
                 continue
             assert isinstance(run, Play)
+            if run.dealt is not None:
+                asked = run.dealt
+                asked.left -= 1
+                if not asked.left:
+                    line = asked.line
+                    about = {"game": line.game.number, "at": line.at, "given": line.given}
+                    told_ = {**about, "kept": line.kept, "worlds": asked.verdicts()}
+                    out.write(json.dumps({"dealt": told_}) + "\n")
+                    counts["dealt"] += 1
+                continue
             if run.strayed:
                 counts["strayed"] += 1
-            else:
-                counts["lines"] += 1
-                out.write(json.dumps(row_of(run, cards)) + "\n")
-                if args.held and run.again and not run.kept:
-                    waiting.append(Play(run.game, run.at, run.given, kept=True))
+                continue
+            counts["lines"] += 1
+            row = row_of(run, cards)
+            out.write(json.dumps(row) + "\n")
+            if args.held and run.again and not run.kept:
+                waiting.append(Play(run.game, run.at, run.given, kept=True))
+            if args.worlds and row["exact"] == "better":
+                waiting.extend(Dealt(run, args.worlds).plays())
         out.write(json.dumps({"counts": dict(counts)}) + "\n")
     print(f"{args.out}: {dict(counts)}", flush=True)
 
 
-def told(rows: list[dict[str, Any]], counts: Counter[str], show: int = 12) -> list[str]:
-    """What the lines tell, as the lines of a report."""
+def whatever(worlds: list[str] | None) -> str | None:
+    """How a marked play fares in the other worlds dealt: ``every`` where the other answer is
+    better in each of them, ``most`` in three of four or more, ``few`` in fewer; None where none
+    was dealt."""
+    dealt = [verdict for verdict in worlds or [] if verdict != "undealt"]
+    if not dealt:
+        return None
+    better = sum(verdict == "better" for verdict in dealt)
+    return "every" if better == len(dealt) else "most" if 4 * better >= 3 * len(dealt) else "few"
+
+
+def gain(row: dict[str, Any]) -> str:
+    """What the other answer of a line that is better by the table keeps or takes."""
+    parts = []
+    if row["spared"]:
+        parts.append("keeps " + ", ".join(row["spared"]))
+    if row["theirs_fewer"]:
+        parts.append("takes " + ", ".join(row["theirs_fewer"]))
+    if row["life"][0]:
+        parts.append(f"{row['life'][0]:+} Life Points")
+    if row["life"][1]:
+        parts.append(f"theirs {row['life'][1]:+}")
+    return "; ".join(parts) or "the same cards, lying better"
+
+
+def sort_of(row: dict[str, Any]) -> str:
+    """What a line that is better leaves more of, in a word or two."""
+    if row["ends"][1] == 1.0:
+        return "a win that turn not taken"
+    if row["ends"] != [None, None]:
+        return "a loss that turn not avoided"
+    if row["spared"]:
+        return "a card of its own kept"
+    if row["life"][0] > 0:
+        return "its Life Points kept"
+    if row["theirs_fewer"]:
+        return "a card of theirs taken"
+    if row["life"][1] < 0:
+        return "more damage dealt"
+    return "the same cards, lying better"
+
+
+def told(
+    rows: list[dict[str, Any]],
+    counts: Counter[str],
+    show: int = 12,
+    dealt: dict[Any, list[str]] | None = None,
+) -> list[str]:
+    """What the lines tell, as the lines of a report. Plays are counted by turns: a turn once,
+    however many of its decisions are marked."""
     games = max(counts["games"], 1)
     lines = [row for row in rows if not row["kept"]]
     kept = [row for row in rows if row["kept"]]
@@ -550,22 +664,55 @@ def told(rows: list[dict[str, Any]], counts: Counter[str], show: int = 12) -> li
         shares = "".join(f"{tally[name] / max(len(lines), 1):9.1%}" for name in VERDICTS)
         report.append(f"  {tier:>9}{shares}")
 
-    def decisions(chosen: list[dict[str, Any]]) -> int:
-        return len({(row["game"], row["at"]) for row in chosen})
+    def turns(chosen: list[dict[str, Any]]) -> float:
+        return len({(row["game"], row["seat"], row["turn"]) for row in chosen}) / games
 
-    report.append("decisions where another answer leaves more, a game (both seats' together):")
+    report.append("turns with a decision where another answer leaves more, a game (both seats):")
     for tier in TIERS:
         better = [row for row in rows if row[tier] == "better"]
-        # By the duel's end: the other answer wins this turn, or the network's own loses in it.
-        won = [row for row in better if row["ends"][1] == 1.0]
-        lost = [row for row in better if row["ends"][0] == 0.0 and row["ends"][1] != 1.0]
+        sorts = Counter()
+        for name in ("a win that turn not taken", "a loss that turn not avoided"):
+            sorts[name] = turns([row for row in better if sort_of(row) == name])
         table = [row for row in better if row["ends"] == [None, None]]
         plain = [row for row in table if not row.get("graveyard")]
         report.append(
-            f"  {tier:>9}  {decisions(better) / games:6.2f}"
-            f"  (a win this turn not taken {decisions(won) / games:.2f}, a loss this turn not"
-            f" avoided {decisions(lost) / games:.2f}, by the table {decisions(table) / games:.2f},"
-            f" of those with no card of a use in the Graveyard spent {decisions(plain) / games:.2f})"
+            f"  {tier:>9}  {turns(better):5.2f}  ("
+            + ", ".join(f"{name} {share:.2f}" for name, share in sorts.items())
+            + f", by the table {turns(table):.2f}, of those with no card of a use in the"
+            f" Graveyard spent {turns(plain):.2f})"
+        )
+    marked = [row for row in rows if row["exact"] == "better"]
+    by_sort: dict[str, list[dict[str, Any]]] = {}
+    for row in marked:
+        by_sort.setdefault(sort_of(row), []).append(row)
+    fares = {id(row): whatever((dealt or {}).get(key_of(row))) for row in marked}
+    asked = [row for row in marked if fares[id(row)] is not None]
+    report.append("exact, by what the other answer leaves more of, turns a game:")
+    for name in sorted(by_sort, key=lambda name: -turns(by_sort[name])):
+        line = f"  {turns(by_sort[name]):5.2f}  {name}"
+        if asked:
+            every = [row for row in by_sort[name] if fares[id(row)] == "every"]
+            most = [row for row in by_sort[name] if fares[id(row)] in ("every", "most")]
+            line += (
+                f"; in every other world dealt {turns(every):.2f},"
+                f" in three of four or more {turns(most):.2f}"
+            )
+        report.append(line)
+    if asked:
+        every = [row for row in asked if fares[id(row)] == "every"]
+        most = [row for row in asked if fares[id(row)] in ("every", "most")]
+        report.append(
+            f"  of {len(asked)} marked plays asked again in other worlds, the other answer is"
+            f" better in every one for {len(every) / len(asked):.0%}, in three of four or more"
+            f" for {len(most) / len(asked):.0%}; turns a game: {turns(every):.2f} and"
+            f" {turns(most):.2f}"
+        )
+    wins = [row for row in marked if row["ends"][1] == 1.0]
+    if any(row.get("result") is not None for row in wins):
+        left = {(row["game"], row["seat"], row["turn"]): row.get("result") for row in wins}
+        report.append(
+            f"of {len(left)} turns with a win not taken, the game was lost after it in"
+            f" {sum(result == 0.0 for result in left.values())}"
         )
     apart = [row["moved"] for row in lines if "moved" in row and row["exact"] != "same"]
     if apart:
@@ -577,32 +724,30 @@ def told(rows: list[dict[str, Any]], counts: Counter[str], show: int = 12) -> li
                 for count in sorted(spread)
             )
         )
-    for tier in ("exact", "cards"):
+    lists = [("exact", [row for row in marked if row["ends"] == [None, None]])]
+    if asked:
+        certain = [row for row in lists[0][1] if fares[id(row)] == "every"]
+        lists.append(("exact and in every other world dealt", certain))
+    for name, chosen in lists:
         wasted: Counter[str] = Counter()
-        for row in rows:
-            if row[tier] != "better" or row["ends"] != [None, None]:
-                continue
-            gain = []
-            if row["spared"]:
-                gain.append("keeps " + ", ".join(row["spared"]))
-            if row["theirs_fewer"]:
-                gain.append("takes " + ", ".join(row["theirs_fewer"]))
-            if row["life"][0]:
-                gain.append(f"{row['life'][0]:+} Life Points")
-            if row["life"][1]:
-                gain.append(f"theirs {row['life'][1]:+}")
+        for row in chosen:
             wasted[
-                f"{row['said']}  ->  {row['other']}{' (kept)' if row['kept'] else ''}:"
-                f" {'; '.join(gain) or 'the same cards, lying better'}"
+                f"{row['said']}  ->  {row['other']}{' (kept)' if row['kept'] else ''}: {gain(row)}"
             ] += 1
         if wasted:
-            report.append(f"the commonest, {tier}:")
+            report.append(f"the commonest by the table, {name}:")
             report += [f"  {count:4}  {what}" for what, count in wasted.most_common(show)]
     return report
 
 
+def key_of(row: dict[str, Any]) -> tuple[Any, int, int, bool]:
+    """What tells a line apart, and joins it to its asking in other worlds."""
+    return (row["game"], int(row["at"]), int(row.get("given", -1)), bool(row["kept"]))
+
+
 def read(args: argparse.Namespace) -> None:
     rows: list[dict[str, Any]] = []
+    dealt: dict[Any, list[str]] = {}
     counts: Counter[str] = Counter()
     for path in args.files:
         with path.open() as lines:
@@ -610,9 +755,12 @@ def read(args: argparse.Namespace) -> None:
                 row = json.loads(line)
                 if "counts" in row:
                     counts.update(row["counts"])
+                elif "dealt" in row:
+                    asked = {**row["dealt"], "game": (str(path), row["dealt"]["game"])}
+                    dealt[key_of(asked)] = asked["worlds"]
                 else:
                     rows.append({**row, "game": (str(path), row["game"])})
-    print("\n".join(told(rows, counts, args.show)))
+    print("\n".join(told(rows, counts, args.show, dealt)))
 
 
 def main() -> None:
@@ -630,6 +778,7 @@ def main() -> None:
     played.add_argument("--answers", type=int, default=6, help="other answers a decision, at most")
     played.add_argument("--every", type=int, default=1, help="every so many decisions of a game")
     played.add_argument("--held", action="store_true", help="also keep a play given again")
+    played.add_argument("--worlds", type=int, default=0, help="other worlds a marked play")
     played.add_argument("--width", type=int, default=64, help="duels played at a time")
     played.add_argument("--limit", type=int, default=4096)
     played.add_argument("--device", default="cpu")

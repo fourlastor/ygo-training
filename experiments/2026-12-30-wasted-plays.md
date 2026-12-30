@@ -1,0 +1,95 @@
+# Which plays of the network does another answer show to be wasted?
+
+**Status:** FUTURE
+
+**Proposed:** 2026-12-30
+
+**Last updated:** 2026-12-30
+
+A person who plays the network, with the look-ahead or without it, sees plays that give a card away for
+nothing. Nothing here prices such a play. Against a network that plays alike a card is worth a point or
+two of winning ([2026-12-30](2026-12-30-what-tells-who-is-ahead.md)), under what the look-ahead changes a
+play for, and rules against waste gained nothing in a match against the network
+([2026-12-28](2026-12-28-rules-over-a-network.md)). This asks for a count that needs no estimate of
+winning: the plays another answer makes pointless. Nothing is trained.
+
+## How it is asked
+
+`tools/wasted_plays.py`. The network plays a game against itself by its first choices. At each of its
+decisions each other answer it was offered, its six likeliest, is played in the very same duel, dealt and
+drawn alike, the network at both seats by its first choices after it. The two lines are set side by side
+with nothing hidden at the first decision of a later turn, or by their results where one ends the duel
+before that.
+
+- **A play is wasted** where the other answer leaves the same table but for more of the seat's own: a card
+  still in its hand or on its field, Life Points, or a card or Life Points of the other player's taken.
+  Three ways of holding two tables together are counted. *Exact*: every card in the same place, position,
+  ATK, DEF and counters, and a card held in one line only has gone in the other. *Placed*: the same, but
+  for position and numbers. *Cards*: the same cards held, wherever. The last two are too loose to name a
+  play wasted (a monster Set is no worse than one Summoned that attacked for 100); they tell how near the
+  tables are.
+- **A play only put off** to later in the same turn leaves the same table. Where the network gives its
+  answer again after the other one, the line is played once more with that answer kept from it until the
+  turn's end.
+- **What the seat could know.** The one duel tells what a play came to: a monster brought back into a Set
+  card that destroys it is wasted there, and was a fair risk. Each marked play is asked again in eight
+  other worlds, what its seat cannot see dealt again at the decision, both answers played on in each. A
+  play wasted in every one is wasted whatever the other player holds.
+- Plays are counted by turns, a turn once however many of its decisions are marked, for both seats of a
+  game together.
+
+Network `gen-3-preview-2` on ten tournament lists (those of the rules' record), every pair of them in turn.
+Each line is a duel played again from its deal: exact, and slow (some six minutes a game on one core). The
+pool shows no table of a duel playing on from a decision it saved; a check that is kept moves in place.
+
+## A first look
+
+200 games of seeds 1000 to 1199, without the other worlds: 34,032 decisions, 74,706 lines of another answer
+and 19,606 more with the play kept from the seat.
+
+| the other answer's table | exact | placed | cards |
+| --- | --- | --- | --- |
+| the same | 22.5% | 27.2% | 36.4% |
+| the network's own leaves more | 15.1% | 21.1% | 26.5% |
+| **the other answer leaves more** | **1.3%** | 2.0% | 2.9% |
+| each has what the other lacks | 61.1% | 49.8% | 34.2% |
+
+**Tables the same but for resources are common**: two lines in five are the same table or differ by
+resources alone, and where they differ the network's play is the better one eleven times in twelve.
+
+Turns a game with a play marked, exact: **1.68**, in 150 of the 200 games.
+
+| what the other answer leaves more of | turns a game |
+| --- | --- |
+| a card of its own kept | 0.72 |
+| a win that turn, not taken | 0.34 |
+| more damage dealt, nothing else changed | 0.26 |
+| its own Life Points kept | 0.23 |
+| a card of the other player's taken | 0.17 |
+| a loss that turn, not avoided | 0.09 |
+
+Among them, by name: attacks into a face-up monster of a higher DEF (Thunder King Rai-Oh, Naturia Beast,
+XX-Saber Boggart Knight), Waboku passed at the first attack and used at a later one, Kalut passed where it
+ends the duel, Book of Moon and Bottomless Trap Hole spent where a pass leaves the same table, Monster
+Reborn on a monster that is gone again by the turn's end.
+
+## Readings fixed before the second sample
+
+Seeds 2000 to 2199, never played, with eight other worlds for each marked play.
+
+1. **The counts hold.** *Expected:* 1.1 to 1.5 turns a game by the table, 0.25 to 0.45 with a win not
+   taken.
+2. **How much of it the seat could know.** *Expected:* of the marked plays a third to a half are wasted
+   in every other world; most of the wins not taken and of the Life Points given, a quarter of the cards.
+   No reading before this one bears on it.
+3. **Whether it serves as a measure.** It does where plays by the table that are wasted in every other
+   world come to 0.2 turns a game or more, forty turns in 200 games, enough to tell two networks apart.
+   Under 0.05 the plays a person calls pointless are not of this kind, or do not come up against itself.
+
+## What it cannot see
+
+- An answer that is better only with a follow-up the network does not play: the lines are its own first
+  choices.
+- A card given for something the table does not show at the turn's end, or for something worth less than
+  the card. Those tables differ, and the play is not marked.
+- A card whose place in the Graveyard is its use is told by its text alone, roughly.

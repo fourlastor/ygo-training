@@ -6,12 +6,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from wasted_plays import (
     beyond,
+    key_of,
     moved,
     result_of,
     same_answer,
+    sort_of,
     stands,
     table_of,
     told,
+    whatever,
+    world_seed,
 )
 
 LOCATIONS = {
@@ -136,8 +140,12 @@ def row(game, at, verdicts, **more):
     exact, placed, cards = verdicts
     return {
         "game": game,
+        "seat": 0,
+        "turn": at,
         "at": at,
+        "given": 1,
         "kept": False,
+        "result": 1.0,
         "ends": [None, None],
         "exact": exact,
         "placed": placed,
@@ -153,26 +161,77 @@ def row(game, at, verdicts, **more):
     }
 
 
-def test_the_report_counts_a_decision_once_and_tells_the_duels_end_apart():
+def test_the_report_counts_a_turn_once_and_tells_the_duels_end_apart():
     rows = [
         row(0, 4, ("better", "better", "better")),
-        # Another answer of the same decision: the decision is counted once.
-        row(0, 4, ("better", "better", "better"), other="Activate Book of Moon"),
+        # Another answer of the same decision, and another decision of the same turn: one turn.
+        row(0, 4, ("better", "better", "better"), other="Activate Book of Moon", given=2),
+        row(0, 5, ("better", "better", "better"), turn=4),
         row(0, 9, ("apart", "apart", "better")),
-        row(1, 2, ("better", "better", "better"), ends=[None, 1.0]),
+        row(1, 2, ("better", "better", "better"), ends=[None, 1.0], result=0.0),
         row(1, 7, ("same", "same", "same"), moved=0),
         row(1, 8, ("better", "better", "better"), graveyard=True),
     ]
-    counts = Counter(games=2, decisions=40, examined=5, strayed=1)
+    counts = Counter(games=2, decisions=40, examined=6, strayed=1)
     report = "\n".join(told(rows, counts))
-    assert "2 games, 40 decisions with a choice, 5 looked at; 6 lines of another answer" in report
+    assert "2 games, 40 decisions with a choice, 6 looked at; 7 lines of another answer" in report
     assert "1 strayed, not read" in report
-    # Three decisions of two games by the exact tier: one a win this turn the network left,
-    # two by the table, one of those with a card of a use in the Graveyard spent.
-    by_game = [line for line in report.splitlines() if "by the table" in line]
-    exact = next(line for line in by_game if line.split()[0] == "exact")
-    assert "1.50" in exact and "not taken 0.50" in exact and "not avoided 0.00" in exact
+    # Three turns of two games by the exact tier: one a win that turn the network left, two by
+    # the table, one of those with a card of a use in the Graveyard spent.
+    by_tier = [line for line in report.splitlines() if "by the table" in line and "(" in line]
+    exact = next(line for line in by_tier if line.split()[0] == "exact")
+    assert " 1.50 " in exact and "not taken 0.50" in exact and "not avoided 0.00" in exact
     assert "table 1.00" in exact and "spent 0.50" in exact
-    cards = next(line for line in by_game if line.split()[0] == "cards")
-    assert "2.00" in cards
-    assert "   2  Activate Mystical Space Typhoon  ->  Pass: keeps Mystical Space Typhoon" in report
+    cards = next(line for line in by_tier if line.split()[0] == "cards")
+    assert " 2.00 " in cards
+    assert "   1.00  a card of its own kept" in report
+    assert "   0.50  a win that turn not taken" in report
+    assert "of 1 turns with a win not taken, the game was lost after it in 1" in report
+    assert "   3  Activate Mystical Space Typhoon  ->  Pass: keeps Mystical Space Typhoon" in report
+
+
+def test_a_play_wasted_in_every_world_is_told_from_one_wasted_in_this_one():
+    assert whatever(None) is None
+    assert whatever(["undealt", "undealt"]) is None
+    assert whatever(["better"] * 8) == "every"
+    assert whatever(["better"] * 7 + ["undealt"]) == "every"
+    assert whatever(["better"] * 6 + ["same", "apart"]) == "most"
+    assert whatever(["better"] * 5 + ["same"] * 3) == "few"
+    rows = [
+        row(0, 4, ("better", "better", "better")),
+        row(0, 9, ("better", "better", "better"), said="Activate Monster Reborn", other="EndTurn"),
+        row(1, 3, ("better", "better", "better"), ends=[None, 1.0]),
+    ]
+    dealt = {
+        key_of(rows[0]): ["better"] * 4,
+        key_of(rows[1]): ["same", "apart", "better", "same"],
+        key_of(rows[2]): ["better", "better", "better", "same"],
+    }
+    report = "\n".join(told(rows, Counter(games=2), dealt=dealt))
+    kept = next(line for line in report.splitlines() if "a card of its own kept" in line)
+    assert "1.00" in kept and "every other world dealt 0.50" in kept and "or more 0.50" in kept
+    won = next(line for line in report.splitlines() if "a win that turn not taken;" in line)
+    assert "every other world dealt 0.00" in won and "or more 0.50" in won
+    assert "of 3 marked plays asked again in other worlds" in report
+    assert "better in every one for 33%, in three of four or more for 67%" in report
+    every = report.split("exact and in every other world dealt:")[1]
+    assert "Mystical Space Typhoon" in every and "Monster Reborn" not in every
+
+
+def test_what_a_better_line_leaves_more_of():
+    assert sort_of(row(0, 1, ("better",) * 3)) == "a card of its own kept"
+    assert sort_of(row(0, 1, ("better",) * 3, ends=[None, 1.0])) == "a win that turn not taken"
+    assert sort_of(row(0, 1, ("better",) * 3, ends=[0.0, None])) == "a loss that turn not avoided"
+    plain = {"spared": [], "theirs_fewer": []}
+    assert sort_of(row(0, 1, ("better",) * 3, **plain, life=[200, 0])) == "its Life Points kept"
+    assert sort_of(row(0, 1, ("better",) * 3, **plain, life=[0, -900])) == "more damage dealt"
+    taken = {"spared": [], "theirs_fewer": ["Book of Moon"]}
+    assert sort_of(row(0, 1, ("better",) * 3, **taken)) == "a card of theirs taken"
+
+
+def test_other_worlds_have_seeds_of_their_own():
+    seeds = {
+        world_seed(seed, at, number) for seed in (1, 2) for at in (0, 7) for number in range(8)
+    }
+    assert len(seeds) == 32
+    assert all(0 < seed < 2**63 for seed in seeds)
