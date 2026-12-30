@@ -162,3 +162,39 @@ updates it is as near to the 8,000-update network as that run itself was after 2
 large mistakes again (65.9% for 66.8). The copy made half of them; self-play teaches the others back, at
 every reading. The second start can only make the arm look more ordinary, so the mark's *another way* is
 out of reach for it at this age; the start is still made, for `pulled` and for the reading at 2,000.
+
+## Held to the copy for 1,000 updates and left alone for 1,000, read on 2026-12-30: between, fading as before
+
+| | plays as the pilot where the 8,000-update network does otherwise | own turns ended with an empty hand | cards in hand |
+| --- | --- | --- | --- |
+| the copy | 78.9 ± 0.6% | 7.7 ± 0.8% | 2.76 |
+| held, 200 updates | 77.8 ± 0.7% | | |
+| 500 | 77.6 ± 0.6% | | |
+| 1,000, the hold's end | 68.5 ± 0.6% | 11.7 ± 1.0% | 2.34 |
+| 500 left alone after it | 42.6 ± 0.7% | | |
+| 1,000 left alone after it | 34.1 ± 0.6% | 14.1 ± 1.1% | 2.21 |
+| `left`, 1,000 left alone after the copy | 33.6 ± 0.6% | 16.3 ± 1.3% | 2.15 |
+| from nothing, 2,000 | 21.1 ± 0.6% | 16.1 ± 1.3% | 2.38 |
+
+Beside the network from nothing at 2,000, 0.25 ± 0.01 of the copy's distance is left in the plays and 0.11
+± 0.08 in the empty hands: *between* by the marks. **The hold only put the fading off.** A thousand updates
+after it ended the pilots' plays are where they were a thousand after the copy, 34.1% for 33.6.
+
+Strength, 2,304 games each: held, it stands still, at 47.4, 46.4 and 54.3% against the network from nothing
+at 1,000 updates after 200, 500 and 1,000 of its own (`left` 54.9, 60.7 and 63.2), and gains once let go:
+64.9 at 1,500, 66.8 at 2,000. There it wins 53.5% against the one from nothing at 2,000 and 44.5% against
+the one at 8,000, two points over `left` after half as many updates of self-play.
+
+| | otherwise than the one at 2,000 | its large mistakes made again | otherwise than the one at 8,000 | its large mistakes made again |
+| --- | --- | --- | --- | --- |
+| held, 200 updates | 23.9 ± 0.5% | 51.9 ± 2.4% | 22.2 ± 0.4% | 51.4 ± 2.8% |
+| 1,000, the hold's end | 22.1 ± 0.5% | 52.8 ± 2.4% | 20.2 ± 0.4% | 60.4 ± 2.8% |
+| 1,500 | 18.1 ± 0.4% | 62.3 ± 2.5% | 16.6 ± 0.3% | 60.1 ± 2.9% |
+| 2,000 | 16.5 ± 0.4% | 62.0 ± 2.3% | 15.0 ± 0.3% | 62.2 ± 2.9% |
+
+Whether that is a way of its own waits for the second ordinary start. It makes 62% of the large mistakes
+again where the ages of the first run make 64 to 70, which is not told apart from them.
+
+By the marks this arm would go on for 2,000 more. It fades as `left` does, and `left` is read after 2,000
+updates alone first: where nothing is left of the habits there, this one is not gone on with. Decided
+before that reading.
