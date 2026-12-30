@@ -173,13 +173,44 @@ These are the counts to go by.
 - **A decision:** of a thousand looked at, 27.0 hold a marked play and 11.0 one wasted in every other
   world; by the table 16.6 and 6.9.
 - Options and declarations left out: 75 lines, 2 of them marked.
-- **The control:** of 800 lines given the game's own answer again, 798 leave the game's table.
+- **The control:** of 800 lines given the game's own answer again, 798 leave the game's table. Every
+  decision of thirteen of the games given its own answer again: 2,124 of 2,140, and the sixteen are one
+  turn of one game, where Infernity Break or Infernity Barrier is Set at scores a rounding apart. Such a
+  line reads as apart, never as better.
 - Attacks that only cost Life Points are what they look like, seen on the board: Garoth, Lightsworn
   Warrior into a face-up Infernity Necromancer of 2,000 DEF, twice in one game at a chance of 100% and
   91%; Grandmaster of the Six Samurai into Gachi Gachi Gantetsu of 2,200 DEF at 96%.
 
 In these games a pilot places a seat's cards; where people play the network the zones are drawn. No answer
 is the pilot's, but the games are not the site's in that.
+
+## What the look-ahead does with them
+
+The look-ahead people play (`crates/ygo-ahead`, the fair rule: eight worlds, the best two on to 32, an
+answer taken at 3.09 errors and a lead of 5 points) was asked at the marked decisions of these games and
+at as many that are not marked, drawn at random, by its own program, which reads the games and the
+decisions and not which of them are marked. Fixed before the file was read: the share of the marked
+decisions at which it gives another answer than the wasted one, beside the share of the unmarked ones at
+which it leaves the network's answer. It looks ahead from commands, attacks, chain windows and yes or no:
+1,662 of the 1,772 decisions.
+
+| decisions | it gives another answer |
+| --- | --- |
+| not marked | 25 of 861, 2.9 ± 0.6% |
+| marked | 139 of 798, 17.4 ± 1.3% |
+| **marked, and wasted in every other world** | **96 of 333, 28.8 ± 2.5%** |
+
+- Of the 96 it leaves, 82 go to an answer that is better in every world. A better answer was among the six
+  it looks at in 324 of the 333: it sees the answer, and does not find it 5 points of winning better, or
+  not surely.
+- By where: the Main Phase 41 of 141, the battle 20 of 79, chain windows 34 of 106. By what, of all the
+  marked: a win that turn not taken 49 of 253, a card of its own kept 44 of 238, its Life Points kept 10 of
+  113, more damage 13 of 85, a loss not avoided 15 of 74, a card of the other player's taken 8 of 35.
+
+**The look-ahead finds these plays, ten times as often as it changes any other, and leaves seven in ten of
+them.** That fits a waste that costs little of the duel at hand, or one the network makes up for later;
+the counts do not say which. A network that wastes fewer has to learn it: looking ahead by its own
+play-outs prices a card at what the same network makes of it.
 
 ## Along a run: readings fixed before it is counted
 
