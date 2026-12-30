@@ -61,9 +61,11 @@ Fixed on 2026-12-30, before either runs, for both after 2,000 updates, and looke
    less.
 2. **Whether it punishes.** At that network's 331 large mistakes in its own searched duels, what the
    mistake costs beside the search's play, played on to the end in 32 worlds, with each opposite. A cost in
-   games shrinks where one side wins nearly all, so it is counted in the log of the odds: *it punishes*
-   where the mistake costs 1.25 times as much or more with *sighted* opposite as with *blind*, by two
-   errors; *it does not* under 1.10. *Expected:* 1.0 to 1.2; punishes, one chance in four.
+   games shrinks where one side wins nearly all, so it is counted in the log of the odds, common to all the
+   mistakes (Mantel and Haenszel's; 0.74 ± 0.05 with the plain network opposite, 0.80 ± 0.07 times that
+   with one that has learnt nothing of its sight): *it punishes* where the mistake costs 1.25 times as much
+   or more with *sighted* opposite as with *blind*, by two errors; *it does not* under 1.10. *Expected:*
+   1.0 to 1.2; punishes, one chance in four.
 3. **Whether it plays otherwise.** At the searched decisions of that network, each asked in its own view:
    how often it answers otherwise and how many of the large mistakes it makes again, beside *blind*.
    *Another way of playing* at 1.25 times as often or more and 8 points fewer of the mistakes. *Expected:*
