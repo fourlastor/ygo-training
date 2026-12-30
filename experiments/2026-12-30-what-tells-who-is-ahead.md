@@ -78,3 +78,43 @@ network's own does not, over the large mistakes the search has found: pairs of l
 in the third paper.
 
 Read again with `analysis/gen-3/judging-states/beyond_value.py`, half a minute (git-ignored).
+
+## What a better play leaves at the end of the turn
+
+The other way round: where the search left the network's play for a better one, how does the table differ
+once the turn is over? Of the older recipe's network after 16,000 updates, 22,873 commands of its own Main
+and Battle Phases were changed in 17,000 games, by 7.3 ± 0.2 points of the chance to win each, judged in
+fresh worlds. Of 8,638 of them (every one in which the search ends the turn, and as many others, weighed
+back to their true shares) both plays were played on by the network in six more worlds to the first
+decision of the next turn.
+
+| at the end of the turn | after the network's play | after the better play |
+| --- | --- | --- |
+| cards in its hand | 1.98 | +0.16 ± 0.01 |
+| its Spells and Traps | 1.52 | −0.08 ± 0.01 |
+| its monsters | 1.58 | +0.05 ± 0.01 |
+| the other side's cards | 5.34 | −0.14 ± 0.01 |
+| its lead in cards | −0.26 | +0.28 ± 0.01 |
+| its own estimate of winning | 49.3% | +5.3 ± 0.1 |
+
+| the better play's lead in cards | of the changes | of what they are worth |
+| --- | --- | --- |
+| better than after the network's | 36% | 52 ± 1% |
+| the same | 50% | 32 ± 1% |
+| worse | 14% | 16 ± 1% |
+
+**No count of cards is a reward for the better play:** half of what the better plays are worth comes where
+the lead in cards is the same or worse. A card more in hand is left by 26% of them and a card fewer by 16%,
+and these are worth a fifth of the whole each. In the 7,255 large mistakes it is the other side that loses
+cards (−0.30 ± 0.01) and life (−275 ± 13), the hand hardly differs (+0.08 ± 0.01).
+
+**The network knows most of it by the end of its turn.** Its estimate there shows 73% of what the better
+play is worth. It misjudges the play when it makes it, not the table the play leads to.
+
+**Holding back is what it sees least.** Where the better play ends the turn, its estimate shows 52 ± 4% of
+the worth, and 72 ± 3% where it Summons. A first look over the large mistakes alone had made it 9% where a
+Set was better left undone, most of it from having picked them by their judged worth. *It does not see it*
+had been fixed, before the second look, at half the share of a Summon or less by two errors; it is 0.72 ±
+0.07 of it, so that is not said. Such plays are 19% of the changes and 9% of what all are worth.
+
+Tools: `analysis/gen-3/judging-states/{turn_ends,turn_ends_read,turn_ends_all}.py` (git-ignored).
