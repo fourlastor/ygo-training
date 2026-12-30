@@ -109,13 +109,15 @@ twelve lists each, with a play wasted in all of eight other worlds:
 | 4,000 | 0.83 ± 0.08 | 39.5 ± 2.0% | 6.8 ± 0.6 | 0.76 ± 0.08 |
 | 5,000 | 0.62 ± 0.04 | 38.3 ± 2.0% | 5.1 ± 0.4 | 0.59 ± 0.04 |
 | 6,000 | 0.61 ± 0.05 | 35.0 ± 1.9% | 5.2 ± 0.4 | 0.58 ± 0.05 |
+| 7,000 | 0.67 ± 0.06 | 37.3 ± 2.0% | 5.5 ± 0.5 | 0.61 ± 0.06 |
 | 8,000 | 0.73 ± 0.06 | 40.2 ± 2.0% | 5.6 ± 0.4 | 0.65 ± 0.06 |
 
 *One run wanders.* The count falls from 4,000 to 5,000 updates, stays to 6,000 and rises again to 8,000, by
 some 15 to 20% beyond what a longer training explains; the errors are of the deals alone. So the plain
-networks after 5,000 and 7,000 updates are counted too, the 7,000 still to come. The first reading stays as
-it is, under both the 6,000 and the 8,000, and the five are told beside it: a trained network inside their
-range has shown nothing.
+networks after 5,000 and 7,000 updates are counted too, the 7,000 after the first reading was made. The first
+reading stays as it is, under both the 6,000 and the 8,000, and the five are told beside it: a trained
+network inside their range has shown nothing. With the discard below left out the rise is less, 0.58, 0.61
+and 0.65.
 
 *A discard the table may misread.* Thunder Dragon as goat plays it may be discarded with none left to
 fetch, and the three lists that play it want a LIGHT monster in the Graveyard for their Chaos monsters. The
@@ -127,6 +129,7 @@ table sees a card gone for nothing: 9 to 15% of the turns counted. A seat that p
 | 4,000 | 0.34 ± 0.04 | 59 of 99 | 6 | 0.98 ± 0.06 |
 | 5,000 | 0.13 ± 0.02 | 26 of 38 | 3 | 1.07 ± 0.06 |
 | 6,000 | 0.21 ± 0.03 | 34 of 61 | 5 | 1.04 ± 0.06 |
+| 7,000 | 0.29 | 52 of 85 | 8 | 1.06 ± 0.05 |
 | 8,000 | 0.42 ± 0.04 | 68 of 123 | 16 | 1.08 ± 0.06 |
 
 Mostly the table is right. The network that makes the discard half as often summons as many Chaos monsters;
@@ -157,9 +160,10 @@ played and searched as the plain networks' are.
 | Chaos monsters, a seat with Thunder Dragon | 1.02 ± 0.05 | 1.04 ± 0.06 | 1.08 ± 0.06 |
 
 1. *It wastes less.* 0.69 ± 0.08 times the plain network's turns at 6,000 and 0.58 ± 0.07 times those at
-   8,000; with the discard left out 0.73 ± 0.09 and 0.65 ± 0.08. It is under each of the four plain points
-   counted, under the lowest of them in 99.6% of the draws. It fell across the kinds of play: going to
-   battle, ending the turn, passing, Thunder Dragon.
+   8,000; with the discard left out 0.73 ± 0.09 and 0.65 ± 0.08. It is under each of the five plain points
+   counted, under the lowest of them in 99.9% of the draws, 99.6% with the discard left out, and 0.61 ± 0.06
+   times the five together. It fell across the kinds of play: going to battle, ending the turn, passing,
+   Thunder Dragon.
 2. *It does not hold back.* Against the plain network at 6,000, 576 duels: 2.05 cards in hand as its own
    turns end for 2.09 (-0.04 ± 0.05), 2.30 cards and effects a turn for 2.23; its duels against itself last
    14.9 turns for the plain one's 16.1.
