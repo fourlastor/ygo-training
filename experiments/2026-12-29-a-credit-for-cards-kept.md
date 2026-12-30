@@ -1,12 +1,16 @@
 # Does a credit for the cards a player keeps give another way of playing?
 
-**Status:** FUTURE (written on 2026-12-29, before anything was trained)
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-29. Every network of gen 3 plays alike, whatever was changed in how it learns, and
 the goat network, with a pool of twelve lists, comes to a level of large mistakes after 4,000 updates and
 stays there ([2026-12-28](2026-12-28-goat-from-nothing.md)). What would set it on another way is a reason
 of its own to play otherwise. Holding a card pays a network nothing but the chance of winning it may bring
 turns later.
+
+**Completed:** 2026-12-30
+
+**Last updated:** 2026-12-30
 
 ## Question
 
@@ -132,3 +136,26 @@ another way, by 0.2 points over the mark, and at no cost. The marks asked whethe
 not in what, and the one thing it does otherwise leaves what is wrong as it was. A hand kept is what good
 choices leave behind; paid for by itself it is had without them. `lead` is read as planned, and first for
 what it does to earn its credit.
+
+## Read: `lead` (2026-12-30)
+
+1. **The same way of playing.** In the Main Phase its first choice parts from that of the plain network after
+   6,000 updates at 20.4 ± 0.4% of the decisions, the plain one's after 8,000 at 20.0 ± 0.5: 0.3 ± 0.4
+   points more, for a mark of 5. The other half of the mark it meets: against itself it ends its own turns
+   with 2.36 cards in hand for that network's 2.00. In 576 duels against that network it holds 0.27 ± 0.06
+   more (the plain one after 8,000 0.13 ± 0.06), nearly all of it Spells (0.21 ± 0.05).
+2. **At no cost.** 49.9 ± 1.0% against the plain network after 6,000 updates, 51.8 and 49.6 against those
+   after 4,000 and 8,000, 92.1 ± 0.6% against the generic pilot.
+3. **It errs no less.** 0.655 large mistakes a game, at even standings 0.006 ± 0.046 more than the plain
+   networks after 4,000 and 8,000. It makes those of the plain network after 8,000 again at 68.6 ± 2.8%, as
+   they do.
+4. **No stalling.** 15.8 turns a duel against itself, the plain one 16.1.
+
+**What it earned the credit with is not told.** Against the plain network after 6,000 updates it ends its
+turns 0.59 ± 0.23 cards ahead, where the plain one after 8,000 is 0.12 ± 0.22 ahead: a difference of 0.47 ±
+0.32. No shortcut was found, and no other play.
+
+**Dropped, and the credit with it.** Paid for cards in hand a network leaves a trap in its hand; paid for
+its lead in cards it plays as before. Neither errs less. That fits what the searched games say of the lead
+in cards: the network's own estimate has it already, and half of what better plays are worth comes without
+it ([2026-12-30](2026-12-30-what-tells-who-is-ahead.md)).
