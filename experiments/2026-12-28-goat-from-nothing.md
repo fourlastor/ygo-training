@@ -2,7 +2,7 @@
 
 **Status:** FUTURE (written on 2026-12-28, before anything was trained; trained, measured and searched at
 every age on 2026-12-29, and played by two persons the same day; a second run, of the newer network, read
-at 4,000 updates the same day and going on to 8,000)
+at 4,000 updates the same day and at 8,000 on 2026-12-30: it errs less)
 
 **Proposed:** 2026-12-28. Every network of gen 3 comes to the same large mistakes, about seven in ten
 games, whatever was changed in how it learns. It learns 613 lists of 596 cards at once: 375,769 pairings,
@@ -152,6 +152,32 @@ at 8,000 alone; between, a small difference, told as such, and no further run is
 0.05 to 0.08 fewer; lower by the mark, two chances in five. From here its passes are asked only of what
 their minibatches hold ([commands](../docs/commands.md), "A pass asked of what is there"): the same sums
 but for their last digits.
+
+### Read at 8,000 updates (2026-12-30): it ends lower
+
+After 8,000 updates it wins 94.4% against the pilots, 53.4% against itself at 4,000, 63.0% against the
+first kind at 4,000 and 60.0% against it at 8,000 (2,304 games each, ± 1.0 and 0.5 against the pilots, a
+draw counted as half): the first kind's whole last doubling brought it 52.1%, wins alone counted.
+
+**Large mistakes:** 250 in 576 games, 5.5 per thousand decisions, for the first kind's 331. Counted at both
+sides' standings together, the error by deals:
+
+| the newer kind | beside the first kind | large mistakes a game | |
+|---|---|---|---:|
+| 4,000 and 8,000 together | 4,000 and 8,000 together | 0.459 for 0.575 | -0.116 ± 0.031 |
+| 8,000 | 4,000 and 8,000 together | 0.423 for 0.583 | -0.161 ± 0.037 |
+| 8,000 | 8,000 | 0.427 for 0.588 | -0.162 ± 0.043 |
+
+By the marks *it ends lower*: 0.07 fewer by two errors over both ages, and 0.05 fewer at 8,000 alone, were
+asked for. It was expected in two chances of five. Beside itself at 4,000 it makes 0.091 ± 0.042 fewer,
+where the first kind made no fewer after its last doubling: with each answer reading the cards, and its
+seat shown all a player can tell, practice goes on mending its play where it had stopped. What the search
+still finds to better in its duels has fallen with it, from 12.2 points of its games to 7.6.
+
+It is one run of one start, counted in each network's own duels by its own judgement, which is no even
+ground between two networks ([2026-12-29](2026-12-29-what-the-count-misses.md)); the direct games, 60.0%,
+say the same without it. By what it decides, gen 3 is made with the newer kind whatever its champions are.
+It is published as [goat-preview-2](../models/goat-preview-2.md).
 
 ## Two persons against it (read on 2026-12-29, and corrected the same day)
 

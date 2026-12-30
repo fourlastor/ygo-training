@@ -41,6 +41,10 @@ Everything else is as it was: the lists, the rules, the duels an update, how it 
 Each share is given to about 1.0 point, those against the pilot to 0.5. The pilot
 plays any deck and knows nothing of these four.
 
+It still makes large mistakes, answers that another of the same decision beats by 10 points of
+the chance to win or more when both are played on: 0.43 a game against itself, where
+`goat-8000` makes 0.57.
+
 ## The files
 
 This network has no release: it is on Hugging Face alone, in
