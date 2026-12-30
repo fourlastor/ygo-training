@@ -2,11 +2,11 @@
 //! of both seats of some duels, what a seat's account tells of the cards
 //! (`ygo_model_seat::account`) is what the engine keeps of them, asked of it
 //! card by card: which came this turn and how, whose each is, what each is
-//! equipped to or holds, what lies under each monster, what each is now, and
-//! the turn each came to its zone by a second count of the messages.  The
-//! cards of a chain are marked where they lie.  A card of the seat's own is
-//! marked as seen only where the other seat's own table names it.  And the
-//! rest of the view is the kept view's.
+//! equipped to or holds, what lies under each monster, how many counters each
+//! has, what each is now, and the turn each came to its zone by a second count
+//! of the messages.  The cards of a chain are marked where they lie.  A card of
+//! the seat's own is marked as seen only where the other seat's own table names
+//! it.  And the rest of the view is the kept view's.
 //!
 //! The duels are the pilots': each seat has its deck's pilot beside it here,
 //! which a full seat of an episode has not, and plays its answers.
@@ -47,6 +47,7 @@ const ASKED: u32 = query::CODE
     | query::EQUIP_CARD
     | query::TARGET_CARD
     | query::OVERLAY_CARD
+    | query::COUNTERS
     | query::OWNER
     | query::STATUS;
 
@@ -63,6 +64,8 @@ struct Truth {
     equipped: Option<Place>,
     targets: Vec<Place>,
     under: Vec<u32>,
+    /// Of every kind together, as a card is shown with them.
+    counters: u32,
     kind: (u32, u32, u64),
 }
 
@@ -83,6 +86,7 @@ fn truth(duel: &ygo_policies_duel::Duel, (controller, location, sequence): Place
         equipped: place(field(query::EQUIP_CARD)),
         targets: field(query::TARGET_CARD)[4..].chunks_exact(10).filter_map(place).collect(),
         under: field(query::OVERLAY_CARD)[4..].chunks_exact(4).map(whole).collect(),
+        counters: field(query::COUNTERS)[4..].chunks_exact(4).map(|kind| whole(kind) >> 16).sum(),
         kind: (
             whole(field(query::TYPE)),
             whole(field(query::ATTRIBUTE)),
@@ -221,6 +225,10 @@ fn of_the_cards(tally: &mut Tally, duel: &ygo_policies_duel::Duel, view: &View, 
         if !on_field {
             continue;
         }
+        // On a face-down card none, whoever's it is: the engine takes them
+        // off as it is turned, and off one that leaves its place.
+        tally.check("the counters on a card", card.counters == truth.counters, || say(&format!("{} counters", card.counters)));
+        *tally.checked.entry("(of them, with counters)").or_default() += usize::from(truth.counters > 0);
         let (now, turned) = (facts.turns == 0, facts.turned);
         let summoning = truth.status & SUMMONING != 0;
         if at.location == Location::MonsterZone && !summoning && truth.face_up {
@@ -391,7 +399,9 @@ fn checks(duels: impl Iterator<Item = u64>) -> Tally {
     for duel in duels {
         let mut episode = environment.start(&setup(&ids, duel, &caller(true, false))).unwrap();
         // The seats' tables made full ones, their pilots still beside them.
-        episode.duel.refresh_with(query::CURRENT);
+        // The refresh leaves the counters out, as that of EDOPro's server
+        // does: a table has them from the messages alone.
+        episode.duel.refresh_with(query::CURRENT & !query::COUNTERS);
         let mut placed = [Placed::default(), Placed::default()];
         for player in 0..2u8 {
             let start = episode.duel.start_message(player);
@@ -529,10 +539,13 @@ fn report(tally: &Tally) {
     assert!(told.is_empty(), "{}", told.join("\n"));
 }
 
-/// A few duels, every time the tests run.
+/// A few duels, every time the tests run: the last of two decks whose
+/// monsters have counters and are turned face-down with them.
 #[test]
 fn the_full_view_tells_what_the_engine_keeps() {
-    report(&checks(0..6));
+    let tally = checks((0..6).chain([160]));
+    report(&tally);
+    assert!(tally.checked["(of them, with counters)"] > 50, "a card with counters is seen often");
 }
 
 /// Some hundreds of duels, of the lists of `YGO_EXTRA_DECKS` too where it is

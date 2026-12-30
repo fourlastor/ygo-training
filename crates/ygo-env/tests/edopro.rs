@@ -143,8 +143,10 @@ fn room(listener: TcpListener, record: serde_json::Value, ours: u8) -> (usize, b
     let core = Core::open(None, &cards, &scripts).unwrap();
     let recorded = Recorded::from_json(&record).unwrap();
     let mut duel = recorded.duel(&core).unwrap();
-    // A refresh of EDOPro's says what a card is now as well, to every client.
-    duel.refresh_with(query::CURRENT);
+    // A refresh of EDOPro's says what a card is now as well, to every client,
+    // and says nothing of its counters: those a client has from the messages
+    // that place and remove them.
+    duel.refresh_with(query::CURRENT & !query::COUNTERS);
     let mut answers = [VecDeque::new(), VecDeque::new()];
     for (player, answer) in recorded.responses {
         answers[player as usize].push_back(answer);
@@ -269,6 +271,8 @@ fn the_seat_at_a_table_is_the_caller_of_an_episode() {
         (52_006, ["burn", "blackwing"], 1),
         (52_007, ["blackwing", "blackwing"], 0),
         (52_008, ["dragunity", "blackwing"], 1),
+        // Monsters with counters are turned face-down, and have none after.
+        (53_052, ["worm", "spellcaster"], 1),
     ] {
         let (shown, record, winner) = episode(&environment, seed, decks, caller, SeatView::Shown);
         assert!(shown.len() > 20, "a duel of {} decisions tells little", shown.len());
