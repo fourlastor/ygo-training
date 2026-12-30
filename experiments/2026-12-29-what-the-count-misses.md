@@ -1,6 +1,6 @@
 # What the count of large mistakes misses
 
-Status: FUTURE
+Status: COMPLETED
 
 ## Why
 
@@ -75,3 +75,29 @@ than what the network would have done, with the network going on in their seat.
 *Why gen 1 opposite is the harder one there: the ladder's decks are the pool's, which gen 3 never met. With
 gen 1 in the person's seat too, 8 worlds, passing once at the 17 is worth +0.7 ± 5.6 points against using,
 and at all they held +12.2 ± 2.7 ([2026-12-28](2026-12-28-a-strong-persons-plays.md)).*
+
+### The first, read on 2026-12-30
+
+The same thousand deals with batch seven in the other seat, each age searched there:
+
+| | after 8,000 updates | after 16,000 | the later less the earlier |
+| --- | --- | --- | --- |
+| won without the search | 64.1% | 65.5% | +1.4 ± 1.6 |
+| won with it | 77.1% | 78.3% | +1.2 ± 1.4 |
+| large mistakes a game, at even standings | 0.568 | 0.538 | −0.030 ± 0.036 |
+| points a game in large mistakes | 13.4 | 12.5 | −0.9 ± 0.9 |
+| points a game in all the search finds | 13.9 | 13.1 | −0.8 ± 0.9 |
+
+**Not told by the mark,** and as expected: 0.03 fewer lies between *sees* and *does not*. With the opponent
+the strength is counted against, the count goes the right way, where in duels against itself it stood still
+(0.582 and 0.586). All of the gain in strength may lie in fewer large mistakes, or none of it: a thousand
+games count them to 0.036 a game, some nine tenths of a point, and a doubling of the updates is worth two
+or three points.
+
+## What it leaves
+
+The count tells a network that errs much less, as a champion of its theme does, and not one doubling from
+the next. Networks near in strength are compared by games won against one fixed opponent, and by their
+answers at a third network's decisions, where 71,000 decisions tell 2.6 ± 0.6 points in minutes. Its points
+in large mistakes and in all the search finds go together, so nothing speaks for a finer count. More games
+for these two ages are not worth their hours.
