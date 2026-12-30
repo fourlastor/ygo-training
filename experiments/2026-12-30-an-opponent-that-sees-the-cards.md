@@ -146,3 +146,12 @@ said. Beside it the games of its training: where *bonus* wins three points more 
 and its first choices do not gain, drawing freely was not what held it back. *Expected:* *bonus* mends it
 one chance in four, *steps* one in five. Where neither does, the third is the likeliest, and what sight is
 worth is to be measured from a network with more left to learn.
+
+The blind arm with Adam went on to its 2,000 updates and comes back to its start's level, no higher (2,304
+games a cell, ± 1.0):
+
+| updates | against its start | the newer kind | the generic pilot |
+| ---: | ---: | ---: | ---: |
+| 500 | 48.1 | 43.4 | 91.4 |
+| 1,000 | 49.3 | 45.4 | 92.0 |
+| 2,000 | 50.2 | 45.1 | 92.2 |
