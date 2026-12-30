@@ -63,9 +63,35 @@ the Graveyards' among them, reacts no more than the one whose board is a mean ov
 was shown: of 2,504 decisions not one named any. The full view does name them, and the runs with it are
 under way.
 
+## Should it have changed?
+
+The searched decisions of gen 3's older recipe after 16,000 updates (17,000 duels against itself) say what
+the better play is, by fresh worlds in which the same network plays on. Decisions with the other hand empty
+are set beside those with three or four cards in it, like for like: the same turn, chance of winning by its
+estimate, Set cards there and monsters here (65,222 and 83,934 of the Main Phase; 35,374 and 39,378 of the
+Battle Phase). Points of a chance in 100, the hand empty less three or four cards:
+
+| | what the network plays | what the search changes of it |
+| --- | --- | --- |
+| Summons | −1.4 ± 0.4 | −0.6 ± 0.1 |
+| Sets a Spell or Trap | 0.0 ± 0.3 | −0.2 ± 0.1 |
+| goes to battle | +3.1 ± 0.4 | +0.1 ± 0.1 |
+| ends its turn in the Main Phase | +0.2 ± 0.3 | +0.5 ± 0.1 |
+| attacks | −3.1 ± 0.6 | 0.0 ± 0.1 |
+
+**No: with nothing in the other hand the search does not push more than the network does.** What little it
+changes there is the other way, fewer Summons and more turns ended. What leaving the network's play is
+worth is not told apart either: 5.6 ± 3.0 points more a hundred Main Phase decisions with the hand empty,
+1.6 ± 1.2 in battle. **Nor does it for a spent threat:** with a Heavy Storm, Mirror Force, Torrential
+Tribute or Dark Hole in the other Graveyard, no kind of play is changed by more than 0.3 more or less than
+without it, and nothing more is lost there.
+
+So the network's evenness is no mistake that its own search can see. Two things it cannot see: every play
+is judged by itself, with the same network playing on, so a turn pushed from beginning to end, or a duel
+played on such a habit, was not tried; and the other side is that network too, which a person is not.
+
 ## What it leaves
 
-How much the play should change: the same positions played on with the threat still among the cards dealt
-and without it. If the better play moves and the network's does not, it is a mistake with a name. Tools:
-`analysis/gen-3/elimination/{spent,hands,read}.py` and their `.sh`, a minute and a half a network
-(git-ignored).
+Nothing to train on. A hint of spent threats beside the answers is worth little by this count. Every new
+network can still be asked in a minute and a half: `analysis/gen-3/elimination/{spent,hands,read}.py` and
+their `.sh`; the better plays: `better.py`, `better_spent.py` (git-ignored).
