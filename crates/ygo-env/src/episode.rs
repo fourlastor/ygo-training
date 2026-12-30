@@ -181,7 +181,8 @@ pub struct SeatSetup {
     /// For a caller's seat, or a recorded one that is handed over: the worlds
     /// dealt from its decisions ([`Episode::deal`]) leave where they are the
     /// other player's cards it was shown and can still tell apart, as those
-    /// of a seat that keeps them do ([`SeatSetup::kept`]).  It is shown what
+    /// of a seat that keeps them do ([`SeatSetup::kept`]), and those it can
+    /// work out from them by elimination (`recall.rs`).  It is shown what
     /// it is without: a look ahead by a network trained on the plain view
     /// forgets nothing for that.
     #[serde(default)]
@@ -771,6 +772,7 @@ impl Environment {
             let table = match (seat.full, seat.kept) {
                 (true, _) => Table::full,
                 (false, true) => Table::kept,
+                (false, false) if seat.remembers => Table::remembering,
                 (false, false) => Table::new,
             };
             let mut table = table(self.db.clone(), player as u8);
@@ -2049,6 +2051,9 @@ mod kept_check;
 #[path = "hidden_check.rs"]
 mod hidden_check;
 #[cfg(test)]
+#[path = "recall_check.rs"]
+mod recall_check;
+#[cfg(test)]
 #[path = "told_check.rs"]
 mod told_check;
 
@@ -2225,7 +2230,7 @@ mod tests {
         assert!(super::duel_flags(Some("edison")).is_err());
     }
 
-    fn environment() -> super::Environment {
+    pub(super) fn environment() -> super::Environment {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../native/ygo-policies");
         super::Environment::open(&root.join("vendor/BabelCdb/cards.cdb"), &root.join("vendor/CardScripts"), &root.join("decks"))
             .unwrap()

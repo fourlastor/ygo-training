@@ -151,8 +151,10 @@ Current representation invariants:
   `tests/test_sighted.py`).
 - A network may look ahead before it answers where people play
   (`crates/ygo-ahead`, a page's module; decided on 2026-12-29). It may know
-  the other player's list and nothing else of theirs: for every play what its
-  seat cannot see is dealt again, and the engine's chance drawn again. With
+  the other player's list, the cards its seat was shown and what follows from
+  those for certain (`crates/ygo-env/src/recall.rs`), and nothing else of
+  theirs: for every play what its seat cannot see is dealt again, and the
+  engine's chance drawn again. With
   other hidden cards every play turns out the same, to the last bit
   (`crates/ygo-ahead/tests/ahead.rs`): keep that test.
 - An attack and its target are two decisions of one transaction. A

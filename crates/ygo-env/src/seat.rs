@@ -17,6 +17,7 @@ use ygo_policies_ocgcore::decision::{self, Sequential, Step};
 use ygo_policies_ocgcore::{message, redact, wire, Message, Projection};
 
 use crate::follow::Follower;
+use crate::recall::Recall;
 use crate::trail::Trail;
 use crate::view::View;
 use crate::Result;
@@ -33,6 +34,10 @@ pub struct Table {
     /// What the seat can tell of the duel beyond what lies on the table,
     /// where the table is a full one ([`Table::full`]).
     account: Option<Account>,
+    /// What the seat works out of the other player's cards, where the worlds
+    /// of its decisions go by it and it is shown none of it
+    /// ([`Table::remembering`]).
+    recall: Option<Recall>,
     /// The messages fed, as the seat is given them: a test's account.
     #[cfg(test)]
     pub(crate) tap: Option<Vec<Message>>,
@@ -47,9 +52,17 @@ impl Table {
             selection_hint: 0,
             kept: false,
             account: None,
+            recall: None,
             #[cfg(test)]
             tap: None,
         }
+    }
+
+    /// The view of `seat` as now, with what it remembers beside
+    /// ([`Table::remembered`]): the cards it was shown, and those it can
+    /// work out from them ([`Recall`]).
+    pub fn remembering(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
+        Table { recall: Some(Recall::new(Projection::new(Some(seat)))), ..Table::new(db, seat) }
     }
 
     /// The view of `seat` with the other player's cards it was shown and
@@ -146,6 +159,9 @@ impl Table {
             follower.apply(&parsed, &self.projection);
         }
         self.projection.apply(&parsed);
+        if let Some(recall) = &mut self.recall {
+            recall.apply(&parsed, &*self.db);
+        }
         if let Some(account) = &mut self.account {
             account.heard(&visible, &parsed, &self.projection).map_err(failed)?;
         }
@@ -179,6 +195,9 @@ impl Table {
             follower.apply(&update, &self.projection);
         }
         self.projection.apply(&update);
+        if let Some(recall) = &mut self.recall {
+            recall.apply(&update, &*self.db);
+        }
         if let Some(account) = &mut self.account {
             account.refreshed(&update, &self.projection).map_err(|e| e.to_string())?;
         }
@@ -191,8 +210,12 @@ impl Table {
         self.seen(self.projection.seat.unwrap_or(0))
     }
 
-    /// What the seat keeps of the duel, whichever view it is shown.
+    /// What the seat keeps of the duel, whichever view it is shown, with
+    /// what it works out where it does ([`Table::remembering`]).
     pub fn remembered(&self) -> Observation {
+        if let Some(recall) = &self.recall {
+            return recall.observation(&*self.db);
+        }
         self.projection.observation_kept(self.projection.seat.unwrap_or(0), &*self.db)
     }
 

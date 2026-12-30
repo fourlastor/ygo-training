@@ -6,16 +6,17 @@ turns later, in up to 32 worlds, and another answer is given where it turned out
 is the search the trainer reads its networks by (`tools/network_search.py`, its screen), built for
 WebAssembly with the engine, the pilots' account of a duel and the network in it.
 
-**Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set cards
-and the order of both Decks are dealt again for every world, so that none of them is known, nor how a
-coin will fall. What it was shown of them and can still tell apart it remembers, as a person does,
-though the network itself is not shown it again: a card added to the hand in the open stays in the
-hand of every world, wherever in it, and a monster turned face-down stays the one it was. Opened with
-`cheats`, every play goes on from the hidden cards as they truly lie, and
-only the engine's chance is drawn again: a page that offers that says so to the person. The other
-player's answers in a play are then drawn by the network's odds. At its first choices every world
-would be nearly the same play, the cards being known, and an answer that pays against that one reply
-alone would look certain to pay.
+**Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set
+cards and the order of both Decks are dealt again for every world, so that none of them is known,
+nor how a coin will fall. What it was shown of them and can still tell apart it remembers, as a
+person does, though the network itself is not shown it again: a card added to the hand in the open
+stays in the hand of every world, wherever in it, and a monster turned face-down stays the one it
+was. So it goes on by elimination where that is certain: a card Set among the Spells and Traps was
+no monster, and the last card of a hand, shown before, is the one Set now. Opened with `cheats`,
+every play goes on from the hidden cards as they truly lie, and only the engine's chance is drawn
+again: a page that offers that says so to the person. The other player's answers in a play are then
+drawn by the network's odds. At its first choices every world would be nearly the same play, the
+cards being known, and an answer that pays against that one reply alone would look certain to pay.
 
 ## Building it
 
