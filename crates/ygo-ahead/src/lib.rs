@@ -199,6 +199,8 @@ impl Table<'_> {
             episode.redraw(seed)?;
         } else if !episode.deal(seed)? {
             return Ok(None);
+        } else {
+            episode.even_effects()?;
         }
         episode.choose(choice)?;
         let mut chance = Chance(seed);

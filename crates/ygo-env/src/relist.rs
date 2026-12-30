@@ -17,6 +17,7 @@ extern "C" {
     fn ygo_env_printed_code(duel: *mut c_void, team: u8, location: u32, sequence: u32) -> u32;
     fn ygo_env_card_number(duel: *mut c_void, team: u8, location: u32, sequence: u32) -> u32;
     fn ygo_env_lets_go(duel: *mut c_void, team: u8, location: u32, sequence: u32, beside_set: i32) -> i32;
+    fn ygo_env_list_last(duel: *mut c_void, team: u8, location: u32, sequence: u32);
     fn ygo_env_replace_hidden_card(duel: *mut c_void, team: u8, location: u32, sequence: u32, code: u32) -> i32;
 }
 
@@ -211,11 +212,47 @@ pub(crate) fn lets_go(duel: &Duel, viewer: u8, known: &[(u8, u32, u32)], monster
     }))
 }
 
+/// List the effects of the cards a world of `viewer`'s dealt anew by the places they are in: each
+/// exchange lists the effects of its two cards last, so that their order tells the exchanges made.
+pub(crate) fn even_effects(duel: &mut Duel, viewer: u8, known: &[(u8, u32, u32)], monsters: &[u32]) -> Result<()> {
+    for (player, places) in dealt(duel, viewer, known, monsters)? {
+        for place in places {
+            unsafe { ygo_env_list_last(duel.handle(), player, place.location, place.sequence) };
+        }
+    }
+    Ok(())
+}
+
+/// Which of the engine's cards lies at each place of the Decks, the hands and the field.
+#[cfg(test)]
+pub(crate) fn numbers(duel: &Duel) -> Vec<(u8, u32, u32, u32)> {
+    let mut numbers = Vec::new();
+    for player in 0..2 {
+        for (place, size) in [(location::DECK, 60), (location::HAND, 60), (location::MZONE, 7), (location::SZONE, 8)] {
+            for sequence in 0..size {
+                let number = unsafe { ygo_env_card_number(duel.handle(), player, u32::from(place), sequence) };
+                numbers.push((player, u32::from(place), sequence, number));
+            }
+        }
+    }
+    numbers
+}
+
 /// Put the copies of each hidden card in the order of the engine's numbers for them, among the
 /// places a world of `viewer`'s deals again.  A copy the engine does not let go of stays where it
 /// is.
-pub(crate) fn even_copies(duel: &mut Duel, viewer: u8, known: &[(u8, u32, u32)], monsters: &[u32]) -> Result<()> {
-    for (player, hidden) in dealt(duel, viewer, known, monsters)? {
+pub(crate) fn even_copies(
+    duel: &mut Duel,
+    viewer: u8,
+    known: &[(u8, u32, u32)],
+    monsters: &[u32],
+    held: &[u32],
+) -> Result<()> {
+    for (player, mut hidden) in dealt(duel, viewer, known, monsters)? {
+        // The cards of the hand the seat knows stay where they are in every world: their copies
+        // come first, or which of them lies there would tell where the others are.
+        let hand = u32::from(location::HAND);
+        hidden.sort_by_key(|place| !(player != viewer && place.location == hand && held.contains(&place.sequence)));
         let mut copies: BTreeMap<u32, Vec<(u32, u32)>> = BTreeMap::new();
         for place in hidden {
             copies.entry(place.code).or_default().push((place.location, place.sequence));

@@ -50,6 +50,20 @@ extern "C" int32_t ygo_env_lets_go(OCG_Duel ocg_duel, uint8_t team, uint32_t loc
 		&& (!beside_set || !hidden_slot_compatible(pcard, LOCATION_MZONE) || unattached(pcard));
 }
 
+// Take the effects of the hidden card at a place off the duel's lists and put them on again, last.
+// The engine offers what several cards may do in the order their effects came on its lists.
+extern "C" void ygo_env_list_last(OCG_Duel ocg_duel, uint8_t team, uint32_t loc, uint32_t seq) {
+	auto* pduel = static_cast<duel*>(ocg_duel);
+	duel_arena_scope arena_scope(pduel->arena);
+	auto& game_field = *(pduel->game_field);
+	card* pcard = card_at(game_field, team, loc, seq);
+	if(!pcard)
+		return;
+	pcard->cancel_field_effect();
+	pcard->apply_field_effect();
+	game_field.adjust_disable_check_list();
+}
+
 // Replace the hidden card at a place of `team`'s by a new one of `code`: 1, or 0 where it cannot
 // be, the duel then not to be played on.  The new card has the number of the one it replaces, by
 // which the engine orders the cards of a group.

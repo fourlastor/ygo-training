@@ -1311,7 +1311,20 @@ impl Episode<'_> {
         let (viewer, other) = (viewer as u8, 1 - viewer as u8);
         put_held(&mut self.duel, &observation, other)?;
         let known = without_hand(known_slots(&observation), other);
-        relist::even_copies(&mut self.duel, viewer, &known, &unknown_set_monsters(&observation, viewer))
+        let held: Vec<u32> = shown_in_hand(&observation, other).into_iter().map(|(place, _)| place).collect();
+        relist::even_copies(&mut self.duel, viewer, &known, &unknown_set_monsters(&observation, viewer), &held)
+    }
+
+    /// Of a world just dealt, let the engine list what its cards may do in an
+    /// order that tells nothing of how they lay before ([`Episode::deal`]).
+    /// It offers two copies of a card in that order, and else a play could
+    /// turn out otherwise by the hidden cards as they truly are.
+    pub fn even_effects(&mut self) -> Result<()> {
+        let viewer = self.pending.as_ref().ok_or("no decision waits to put effects in order at")?.player;
+        let observation = self.known_to(viewer).into_owned();
+        let (viewer, other) = (viewer as u8, 1 - viewer as u8);
+        let known = without_hand(known_slots(&observation), other);
+        relist::even_effects(&mut self.duel, viewer, &known, &unknown_set_monsters(&observation, viewer))
     }
 
     /// Put the cards of the other player's hand in another order, drawn from
@@ -2373,6 +2386,44 @@ mod tests {
         same_whatever_lies_hidden(true);
     }
 
+    /// Down to which copy of a card lies where: the network's pick among copies, or the order the
+    /// engine offers them in, would tell the worlds apart.  A card the seat was shown stays in
+    /// its place while its copies are dealt again.
+    #[test]
+    fn a_world_has_each_copy_in_its_place_whatever_lies_hidden() {
+        let environment = environment();
+        let mut state = 9;
+        let (mut compared, mut shown) = (0, 0);
+        for seed in 0..12 {
+            let mut setup = callers(23 + seed, ["lightsworn", "blackwing"], false);
+            setup.seats.iter_mut().for_each(|seat| seat.remembers = true);
+            let mut episode = environment.start(&setup).unwrap();
+            while let Some(decision) = episode.advance().unwrap().decision {
+                let beyond = episode.seats[decision.player as usize].table.beyond();
+                if decision.step == 0 && beyond.hand > 0 && episode.dealable().unwrap() {
+                    let truth = episode.save().unwrap();
+                    let worlds = [None, Some(1), Some(2), Some(3)].map(|other| {
+                        episode.restore(&truth).unwrap();
+                        if let Some(seed) = other {
+                            assert!(episode.deal(seed).unwrap());
+                            episode.stir_hand(seed).unwrap();
+                        }
+                        episode.even_copies().unwrap();
+                        assert!(episode.deal(77).unwrap());
+                        crate::relist::numbers(&episode.duel)
+                    });
+                    assert!(worlds.iter().all(|world| *world == worlds[0]), "answer {} of duel {seed}", decision.answer);
+                    compared += 1;
+                    shown += beyond.hand;
+                    episode.restore(&truth).unwrap();
+                }
+                episode.choose(drawn(&mut state, &decision)).unwrap();
+            }
+        }
+        println!("{compared} decisions, {shown} cards of a hand shown before");
+        assert!(compared >= 100, "{compared}");
+    }
+
     fn same_whatever_lies_hidden(remembers: bool) {
         let environment = environment();
         let mut setup = callers(23, ["lightsworn", "blackwing"], false);
@@ -2402,6 +2453,9 @@ mod tests {
                         }
                         episode.even_copies().unwrap();
                         assert!(episode.deal(77).unwrap());
+                        if remembers {
+                            episode.even_effects().unwrap();
+                        }
                         episode.choose(drawn(&mut 13, &decision)).unwrap();
                         let over = drawn_out(&mut episode, &mut 31);
                         (over.winner, over.turns, over.digest)
