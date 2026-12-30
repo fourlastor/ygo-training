@@ -91,7 +91,7 @@ fn bench_left(environment: &Environment, seed: u64, ids: [&str; 2]) -> (Played, 
 }
 
 fn seat(control: Control, alone: bool, observe: bool) -> SeatSetup {
-    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, cheat: None }
+    SeatSetup { control, policy: None, alone, observe, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None }
 }
 
 fn setup(seed: u64, ids: [&str; 2], seats: [SeatSetup; 2]) -> Setup {

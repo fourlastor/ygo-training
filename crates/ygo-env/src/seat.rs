@@ -191,6 +191,11 @@ impl Table {
         self.seen(self.projection.seat.unwrap_or(0))
     }
 
+    /// What the seat keeps of the duel, whichever view it is shown.
+    pub fn remembered(&self) -> Observation {
+        self.projection.observation_kept(self.projection.seat.unwrap_or(0), &*self.db)
+    }
+
     /// Whether the seat is shown what it keeps of the other player's cards.
     pub fn keeps(&self) -> bool {
         self.kept

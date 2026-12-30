@@ -1,7 +1,7 @@
 // The rule that takes an answer, on plays made up: node --test crates/ygo-ahead/tests/rule.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { goingOn, lookAhead, taken } from "../js/rule.js";
+import { goingOn, lookAhead, RULE, ruled, taken } from "../js/rule.js";
 
 /** Plays whose results `value(answer, world)` tells, and how many were made. */
 const told = (value) => {
@@ -48,4 +48,14 @@ test("cut short in the first worlds it keeps to the network's own answer, later 
   const late = told((answer, world) => (world < 12 ? value(answer, world) : undefined));
   const best = await lookAhead({ first: 0, answers: [0, 1] }, late.play);
   assert.deepEqual([best.index, best.worlds], [1, 12]);
+});
+
+test("a rule changed in part is the module's in the rest, and nothing else is taken for one", async () => {
+  assert.deepEqual(ruled(), RULE);
+  assert.deepEqual(ruled({ lead: 0.04, errors: undefined }), { ...RULE, lead: 0.04 });
+  for (const wrong of [{ leads: 0.1 }, { lead: "much" }, { lead: -1 }, { worlds: [32, 8] }, { kept: 0 }]) assert.throws(() => ruled(wrong));
+  const { play } = told((answer, world) => (answer === 0 ? 0.06 : 0) + wavering(world) / 100);
+  const about = { first: 3, answers: [3, 0] };
+  assert.equal((await lookAhead(about, play, ruled())).index, 3);
+  assert.equal((await lookAhead(about, play, ruled({ lead: 0.04 }))).index, 0);
 });

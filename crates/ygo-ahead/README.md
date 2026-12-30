@@ -8,7 +8,10 @@ WebAssembly with the engine, the pilots' account of a duel and the network in it
 
 **Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set cards
 and the order of both Decks are dealt again for every world, so that none of them is known, nor how a
-coin will fall. Opened with `cheats`, every play goes on from the hidden cards as they truly lie, and
+coin will fall. What it was shown of them and can still tell apart it remembers, as a person does,
+though the network itself is not shown it again: a card added to the hand in the open stays in the
+hand of every world, wherever in it, and a monster turned face-down stays the one it was. Opened with
+`cheats`, every play goes on from the hidden cards as they truly lie, and
 only the engine's chance is drawn again: a page that offers that says so to the person. The other
 player's answers in a play are then drawn by the network's odds. At its first choices every world
 would be nearly the same play, the cards being known, and an answer that pays against that one reply
@@ -37,6 +40,7 @@ const ahead = await Ahead.open({
   wasm, // an ArrayBuffer: ahead_engine.wasm
   cards, scripts, weights, // and so are these: cards.json, scripts.bin, the network's .safetensors
   cheats: false,
+  rule: {}, // or { lead: 0.05 }: what this network does better by
 });
 const told = await ahead.think(saved, { seat, seconds: 5, signal });
 if (told) answer(told.index);
@@ -44,7 +48,8 @@ if (told) answer(told.index);
 
 `saved` is the duel so far as text: a record (`seed`, `flags`, `decks`, `start_lp`, `start_hand`,
 `draw_count` and `responses`, each a player and its bytes in hexadecimal), or a saved game that holds
-one as `duel`, by Master Rule 1. It is not parsed on the way, since JavaScript would round its seed.
+one as `duel`, by the engine's rules its `flags` name: goat's are 34226374444. One that names other
+`rules` is refused. It is not parsed on the way, since JavaScript would round its seed.
 `seat` is the network's, 0 going first. The network must be the first released kind (checkpoint
 format 15), seated without a pilot, its zones drawn.
 
@@ -63,6 +68,11 @@ Give `wasm`, fetched once by the page. Left out, every worker fetches `ahead_eng
 
 A worker takes 95 MB once it is open, and 160 to 220 MB after three games: a phone may do better with
 one.
+
+`rule` holds what is another for this network than in the module's own rule (`RULE` in `rule.js`):
+`lead`, how much better than the network's own an answer must turn out, on the value's scale from -1
+to 1 (0.1 unless given, five points in a hundred), `errors`, by how many standard errors, `worlds`
+and `kept`. `ahead.rule` tells the whole of it.
 
 The weights, the cards and the scripts must be those the network plays with: a card without a script
 does nothing in a play.

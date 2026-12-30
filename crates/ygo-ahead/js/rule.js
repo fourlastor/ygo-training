@@ -17,6 +17,19 @@ export const RULE = {
   lead: 0.1,
 };
 
+/** RULE with what `other` gives in place of its own: the rule a network looks ahead by. */
+export function ruled(other = {}) {
+  const unknown = Object.keys(other).filter((name) => !(name in RULE));
+  if (unknown.length) throw new Error(`the rule has no ${unknown.join(", ")}`);
+  const given = Object.fromEntries(Object.entries(other).filter(([, value]) => value !== undefined));
+  const rule = { ...RULE, ...given };
+  const [few, all] = rule.worlds;
+  const count = (value, least) => Number.isInteger(value) && value >= least;
+  if (!count(few, 1) || !count(all, few) || !count(rule.kept, 1)) throw new Error("the rule's worlds or answers kept are not counts");
+  if (!(rule.errors >= 0) || !(rule.lead >= 0)) throw new Error("the rule's errors or lead is not a number from 0");
+  return rule;
+}
+
 const played = (value) => value !== null && value !== undefined;
 const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 

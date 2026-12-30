@@ -114,7 +114,9 @@ impl Ahead {
     }
 
     fn start(&self, record: &Value) -> Result<Episode<'_>> {
-        let seat = json!({"control": "record", "handover": true, "alone": true});
+        // Of the other player's cards it was shown, those it can still tell apart lie in every world
+        // where they are, though the network that plays on is shown no more than it was trained on.
+        let seat = json!({"control": "record", "handover": true, "alone": true, "remembers": !self.cheats});
         let setup = json!({"seed": 0, "decks": ["", ""], "seats": [seat, seat], "record": record, "limit": 100_000});
         self.environment.start(&serde_json::from_value(setup).map_err(|e| e.to_string())?)
     }
@@ -175,7 +177,9 @@ impl Table<'_> {
                 value: output.value,
                 answers: if searched(&view) && (self.ahead.cheats || episode.dealable()?) { likeliest(&view, &output.logits) } else { Vec::new() },
             };
-            self.waiting = Some((about, even(episode)?));
+            // Where no world is to be dealt the engine may hold a card of theirs in its place.
+            let saved = if about.answers.is_empty() { episode.save()? } else { even(episode)? };
+            self.waiting = Some((about, saved));
         }
         self.whole = Some(whole);
         Ok(self.waiting.as_ref().map(|(about, _)| about))
@@ -219,7 +223,8 @@ impl Table<'_> {
     }
 
     /// Give the duel other hidden cards for its plays, those of the world `world`: another hand
-    /// and other Set cards to the other player, and both Decks in another order.  Every play must
+    /// and other Set cards to the other player, but for those the seat was shown and can still tell
+    /// apart, their hand in another order, and both Decks.  Every play must
     /// turn out as it did, to the last bit, since none may know which cards are the true ones; but
     /// where it cheats.
     /// The duel itself goes on from the true ones ([`Table::to`]).
@@ -231,6 +236,9 @@ impl Table<'_> {
         if !episode.deal(world_seed(!self.followed.len(), world))? {
             let failure = episode.advance()?.over.and_then(|over| over.failure);
             return Err(failure.unwrap_or_else(|| "a world cannot be dealt".into()));
+        }
+        if !self.ahead.cheats {
+            episode.stir_hand(world_seed(self.followed.len(), world))?;
         }
         *saved = even(episode)?;
         Ok(())

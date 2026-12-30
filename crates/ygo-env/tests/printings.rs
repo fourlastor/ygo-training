@@ -143,6 +143,7 @@ fn the_pilots_duels_show_no_card_read_as_another() {
             full: false,
             sighted: false,
             count_kept: false,
+            remembers: false,
             cheat: None,
         };
         let setup = Setup {

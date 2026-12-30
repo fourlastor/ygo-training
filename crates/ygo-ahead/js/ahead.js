@@ -7,7 +7,7 @@
 //   const told = await ahead.think(record, { seat: 1, seconds: 2, signal });
 //   // told?.index: the answer to give, among the decision's choices; null leaves it to the network
 
-import { lookAhead } from "./rule.js";
+import { lookAhead, ruled } from "./rule.js";
 
 /** One worker, and the calls it has not answered yet. */
 class Hand {
@@ -49,6 +49,9 @@ export class Ahead {
   #hands = [];
   #under; // the thought under way
 
+  /** The rule it takes an answer by (`rule.js`): the module's, but for what it was opened with. */
+  rule = ruled();
+
   /**
    * Start `workers` workers, each with an engine of its own. `module` is the address of the built
    * `ahead_engine.js`. The rest are bytes (ArrayBuffer): `wasm` the `ahead_engine.wasm` beside it,
@@ -57,10 +60,13 @@ export class Ahead {
    * With `cheats` it looks ahead from the hidden cards as they truly lie, the other player's hand
    * and Set cards and the order of both Decks, where it else deals them again for every play: the
    * person must know. The other player's answers in a play are then drawn by the network's odds.
+   * `rule` changes the rule an answer is taken by, for a network that does better by another: any
+   * of the parts of RULE in `rule.js`, the rest as they are there.
    */
-  static async open({ spawn, workers = 1, module, wasm, cards, scripts, weights, cheats = false }) {
-    const compiled = wasm && (await WebAssembly.compile(wasm));
+  static async open({ spawn, workers = 1, module, wasm, cards, scripts, weights, cheats = false, rule }) {
     const ahead = new Ahead();
+    ahead.rule = ruled(rule);
+    const compiled = wasm && (await WebAssembly.compile(wasm));
     ahead.#hands = Array.from({ length: workers }, () => new Hand(spawn()));
     try {
       const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, compiled, cards, scripts, weights, cheats })));
@@ -123,7 +129,7 @@ export class Ahead {
         while (idle.length && todo.length && !ended) next(idle.pop());
         return Promise.race([played, over.then(() => undefined)]);
       };
-      const told = await lookAhead(about, play);
+      const told = await lookAhead(about, play, this.rule);
       own.signal.throwIfAborted();
       const { first, kind, choices, turn, value } = about;
       return { ...told, first, kind, choices, turn, value, plays, seconds: (performance.now() - began) / 1000, out };
