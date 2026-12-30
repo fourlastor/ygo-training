@@ -88,18 +88,27 @@ that meets nothing else would learn not to try. So it would sit in a share of th
 The arm that does not see is there to say what training against one fixed opponent gives by itself. It was
 to win a little more than half; it loses strength instead. Its training games against the held network fall
 from 41% won in its first 160 updates to 34% between 720 and 960 (its answers drawn, the held network's at
-first choice), and at first choice it wins 45.6% of 2,304 games against its own start after 500 updates and
+first choice), and at first choice it wins 45.5% of 2,304 games against its own start after 500 updates and
 47.0% after 1,000. Its policy moves three times as far an update as at the end of the run it was begun from
 (an approximate KL of 0.032 for 0.011), in fewer than half the steps of the optimizer (72 for 159, one seat
 learning), and its answers spread (an entropy of 0.59 for 0.51).
+
+It never regains its start's strength in the 2,000 updates, though its steps grow smaller again after the
+first thousand (an approximate KL of 0.017 in the last 200, 38% of the training games). Games won of 2,304,
+and the arm that sees beside it:
+
+| updates | *blind*: against its start | the newer kind | the generic pilot | *sighted*: against its start | the newer kind | the generic pilot |
+| --- | --- | --- | --- | --- | --- | --- |
+| 500 | 45.5% | 40.9% | 91.0% | 39.8% | 35.1% | 87.4% |
+| 1,000 | 47.0% | 42.4% | 90.9% | 43.2% | 38.0% | 90.6% |
+| 2,000 | 46.9% | 40.9% | 90.6% | 45.9% | 41.5% | 90.8% |
 
 Two things meet there for the first time: Muon and a held opponent. The Blackwings champion with its start
 held ([2026-12-25](2026-12-25-what-changes-the-play.md)), stepped by Adam, moved evenly (0.0046 an update)
 and won more all along (50 to 55% of its training games); Muon has trained networks against themselves
 only. Which of the two does it, and why, is not known. A network that cannot hold its own strength in this
 training cannot show what its sight is worth either, so nothing is concluded from what the sighted arm
-does: 39.8, 43.2 and 45.9% against the held network after 500, 1,000 and 2,000 updates, 35.1, 38.0 and
-41.5% against the newer kind.
+does.
 
 ## Both arms again, with Adam (written on 2026-12-30, before they run)
 
