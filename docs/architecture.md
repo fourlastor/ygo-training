@@ -123,20 +123,33 @@ it says at a later step is used nowhere.
 
 ## A network that looks ahead on a page (`crates/ygo-ahead`)
 
-A page that seats a released network can have it look ahead first: the search
-of `tools/network_search.py --screen`, built for WebAssembly on this
-environment and a forward pass of its own in Rust, which
+A page that seats a network can have it look ahead first: the search of
+`tools/network_search.py --screen`, built for WebAssembly on this environment
+and a forward pass of its own in Rust, which
 `crates/ygo-ahead/tests/outputs.rs` holds to the trainer's. The page hands it
-the duel so far as a record; it goes on by that record
-(`Episode::follow`), and plays each answer worth a look on in worlds where
-what the seat cannot see is dealt again (`Episode::deal`). Nothing but the
-other player's list is known to it: a decision where the engine holds a
-hidden card in its place is left alone (`Episode::dealable`), and the copies
-of a hidden card are put in one order first (`Episode::even_copies`), so that
-with other hidden cards every play is the same to the last bit. Opened with
-`cheats` it plays on from the true cards instead, the other player's answers
-drawn by the network's odds, since at its first choices one reply would be
-taken for certain. A plain `cargo build` leaves the crate out; its
+the duel so far as a record; it goes on by that record (`Episode::follow`), and
+plays each answer worth a look on in worlds where what the seat cannot see is
+dealt again (`Episode::deal`). It reads the networks of format 15 and those
+that read each card before they answer and are shown all a player can tell,
+told apart by the header `tools/export_checkpoint.py` writes.
+
+Of the other player it knows their list, the cards its seat was shown and what
+follows from those for certain (`crates/ygo-env/src/recall.rs`), and nothing
+else: a decision where the engine holds a hidden card in its place is left
+alone (`Episode::dealable`), the copies of a hidden card are put in one order
+first (`Episode::even_copies`), as are the effects of the cards dealt
+(`Episode::even_effects`), and of the other player's earlier answers, which the
+network reads as its own when it answers for them in a play, only those the
+seat saw are left (`Episode::even_trail`). With other hidden cards, and none of
+those answers, every play is the same to the last bit. Opened with `cheats` it
+plays on from the true cards instead, the other player's answers drawn by the
+network's odds, since at its first choices one reply would be taken for
+certain.
+
+A host that shows its seats less than a network is trained on, or has no pass
+for it, leaves every question of the seat to the module: `Table::respond`,
+`answer` on a page, gives the engine's own bytes whatever is asked, having
+looked ahead or not. A plain `cargo build` leaves the crate out; its
 [README](../crates/ygo-ahead/README.md) tells how to build, call and test it.
 
 ## Python module boundaries
