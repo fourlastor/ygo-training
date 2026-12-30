@@ -200,9 +200,10 @@ which it leaves the network's answer. It looks ahead from commands, attacks, cha
 | marked | 139 of 798, 17.4 ± 1.3% |
 | **marked, and wasted in every other world** | **96 of 333, 28.8 ± 2.5%** |
 
-- Of the 96 it leaves, 82 go to an answer that is better in every world. A better answer was among the six
-  it looks at in 324 of the 333: it sees the answer, and does not find it 5 points of winning better, or
-  not surely.
+- Of the 96 it leaves, 82 go to an answer that is better in every world, each of them one that is better
+  with nothing held from the seat afterwards: where there is such an answer it takes one at 82 of 303. A
+  better answer was among the six it looks at in 324 of the 333: it sees the answer, and does not find it
+  5 points of winning better, or not surely.
 - By where: the Main Phase 41 of 141, the battle 20 of 79, chain windows 34 of 106. By what, of all the
   marked: a win that turn not taken 49 of 253, a card of its own kept 44 of 238, its Life Points kept 10 of
   113, more damage 13 of 85, a loss not avoided 15 of 74, a card of the other player's taken 8 of 35.
@@ -211,6 +212,19 @@ which it leaves the network's answer. It looks ahead from commands, attacks, cha
 them.** That fits a waste that costs little of the duel at hand, or one the network makes up for later;
 the counts do not say which. A network that wastes fewer has to learn it: looking ahead by its own
 play-outs prices a card at what the same network makes of it.
+
+## What it costs
+
+A core-minute a game as it stands, half a core-second a decision judged: some 35 decisions are played for
+each one judged, and each line plays the duel again from its deal. A self-play update of the trainer is 520
+duels at some 6 ms of the whole machine each, its learning with it. Played in place, judging every decision
+of a duel would cost about 35 duels, 0.2 s of the machine, the save points not counted: one duel in 350
+judged adds a tenth to a run, one in 35 doubles it. It pays for a count that goes along with a run, or for
+some thousands of judged decisions an update's duels apart, and not for every decision.
+
+As a reward it has a cheap way to be earned, to be looked at before anything else: a network that
+activates and Sets less wastes less, whatever that does to its play. A reward for cards kept was earned
+that way and dropped ([2026-12-29](2026-12-29-a-credit-for-cards-kept.md)).
 
 ## Along a run: readings fixed before it is counted
 
