@@ -46,6 +46,9 @@
 #     floor-S   At a share S of the decisions the network search searches, the answer drawn evenly among
 #               the network's second to sixth likeliest and not by its chances, one that loses
 #               counted by the chance the network gave it (`train --floor`).
+#     tidy-S    A share S of the decisions checked for waste, and an answer that leaves the same table
+#               and more than another taught over it, a pair at TIDY_WEIGHT transactions
+#               (`train --tidy-share`).
 #     attending The cards of the state read each other before the state reads their mean, over two
 #               layers (`train --board-representation attended-mean`); with `reading` the answers
 #               read those cards. Another network, from nothing alone.
@@ -92,6 +95,10 @@ changed() {
     reading-*) NETWORK="$NETWORK --answer-layers ${1#reading-}" ;;
     attending) NETWORK="$NETWORK --board-representation attended-mean" ;;
     floor-*) NETWORK="$NETWORK --floor ${1#floor-}" ;;
+    tidy-*)
+      NETWORK="$NETWORK --tidy-share ${1#tidy-} --tidy-weight ${TIDY_WEIGHT:-10}"
+      NETWORK="$NETWORK --tidy-most 4 --tidy-worlds 4"
+      ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;
     muon-*) NETWORK="$NETWORK --optimizer muon --muon-size ${1#muon-}" ;;

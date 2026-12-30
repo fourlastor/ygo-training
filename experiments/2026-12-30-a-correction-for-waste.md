@@ -1,6 +1,6 @@
 # Does a network taught the tidier of two answers waste less, and play better for it?
 
-**Status:** FUTURE
+**Status:** FUTURE: read on goat's lists, next on gen 3's
 
 **Proposed:** 2026-12-30. A play is wasted where another answer the network was offered leaves the same table
 as the turn ends and something more: a card, Life Points, damage, one of the other player's cards gone, the
@@ -107,13 +107,15 @@ twelve lists each, with a play wasted in all of eight other worlds:
 | plain network after | turns a game | games with one | in 1,000 decisions | turns a game, the discard below left out |
 | ---: | ---: | ---: | ---: | ---: |
 | 4,000 | 0.83 ± 0.08 | 39.5 ± 2.0% | 6.8 ± 0.6 | 0.76 ± 0.08 |
+| 5,000 | 0.62 ± 0.04 | 38.3 ± 2.0% | 5.1 ± 0.4 | 0.59 ± 0.04 |
 | 6,000 | 0.61 ± 0.05 | 35.0 ± 1.9% | 5.2 ± 0.4 | 0.58 ± 0.05 |
 | 8,000 | 0.73 ± 0.06 | 40.2 ± 2.0% | 5.6 ± 0.4 | 0.65 ± 0.06 |
 
-*One run wanders.* The count falls from 4,000 to 6,000 updates and rises again to 8,000, by some 15 to 20%
-beyond what a longer training explains; the errors are of the deals alone. So the plain networks after
-5,000 and 7,000 updates are counted too. The first reading stays as it is, under both the 6,000 and the
-8,000, and the five are told beside it: a trained network inside their range has shown nothing.
+*One run wanders.* The count falls from 4,000 to 5,000 updates, stays to 6,000 and rises again to 8,000, by
+some 15 to 20% beyond what a longer training explains; the errors are of the deals alone. So the plain
+networks after 5,000 and 7,000 updates are counted too, the 7,000 still to come. The first reading stays as
+it is, under both the 6,000 and the 8,000, and the five are told beside it: a trained network inside their
+range has shown nothing.
 
 *A discard the table may misread.* Thunder Dragon as goat plays it may be discarded with none left to
 fetch, and the three lists that play it want a LIGHT monster in the Graveyard for their Chaos monsters. The
@@ -123,6 +125,7 @@ table sees a card gone for nothing: 9 to 15% of the turns counted. A seat that p
 | plain network after | discards with none left, a game | surely wasted of them | followed by a Chaos monster the same turn | Chaos monsters summoned, a game |
 | ---: | ---: | ---: | ---: | ---: |
 | 4,000 | 0.34 ± 0.04 | 59 of 99 | 6 | 0.98 ± 0.06 |
+| 5,000 | 0.13 ± 0.02 | 26 of 38 | 3 | 1.07 ± 0.06 |
 | 6,000 | 0.21 ± 0.03 | 34 of 61 | 5 | 1.04 ± 0.06 |
 | 8,000 | 0.42 ± 0.04 | 68 of 123 | 16 | 1.08 ± 0.06 |
 
@@ -138,6 +141,95 @@ as well.
 
 The look-ahead's rule asks how the duel ends besides: of 19 duels it changed with these three lists, three
 turned into wins and one into a loss.
+
+## Read (2026-12-30): it wastes a third less, at no cost, and does not hold back
+
+2,000 updates from the first goat network at 4,000, 3 in 100 of the decisions checked; its duels counted,
+played and searched as the plain networks' are.
+
+| | after the correction | plain, 6,000 | plain, 8,000 |
+|---|---:|---:|---:|
+| turns a game with a play surely wasted | 0.42 ± 0.04 | 0.61 ± 0.05 | 0.73 ± 0.06 |
+| the same, Thunder Dragon's discard left out | 0.42 ± 0.04 | 0.58 ± 0.05 | 0.65 ± 0.06 |
+| games with one | 26.2 ± 1.8% | 35.0 ± 1.9% | 40.2 ± 2.0% |
+| decisions surely wasted, in 1,000 | 3.7 ± 0.3 | 5.2 ± 0.4 | 5.6 ± 0.4 |
+| a win on the table not taken, turns a game | 0.38 ± 0.03 | 0.58 | 0.57 |
+| Chaos monsters, a seat with Thunder Dragon | 1.02 ± 0.05 | 1.04 ± 0.06 | 1.08 ± 0.06 |
+
+1. *It wastes less.* 0.69 ± 0.08 times the plain network's turns at 6,000 and 0.58 ± 0.07 times those at
+   8,000; with the discard left out 0.73 ± 0.09 and 0.65 ± 0.08. It is under each of the four plain points
+   counted, under the lowest of them in 99.6% of the draws. It fell across the kinds of play: going to
+   battle, ending the turn, passing, Thunder Dragon.
+2. *It does not hold back.* Against the plain network at 6,000, 576 duels: 2.05 cards in hand as its own
+   turns end for 2.09 (-0.04 ± 0.05), 2.30 cards and effects a turn for 2.23; its duels against itself last
+   14.9 turns for the plain one's 16.1.
+3. *At no cost*, just inside the mark, and no stronger: 48.9% against the plain network at 6,000, 50.9%
+   against the one it began from, 46.9% against the one at 8,000, 92.4% against the pilots (2,304 games
+   each, ± 1.0, ± 0.5 against the pilots). What was wasted less is worth about half a point by [the cost of
+   a wasted play](2026-12-30-wasted-plays.md), measured on the lists of 2011, and this cannot tell so
+   little.
+4. *It errs no less by the mark*: 0.52 large mistakes a game at even standings for 0.57 over the plain
+   networks at 4,000 and 8,000, 0.05 ± 0.04 fewer where 0.10 was asked.
+5. *Nothing of worth is given up by the guard*: 1.02 Chaos monsters a game for the 1.06 of the plain
+   networks at 6,000 and 8,000, 0.04 ± 0.06 fewer.
+
+*What the guard does not see.* A seat that plays Thunder Dragon also discards it to fetch a card less
+often: 0.68 ± 0.03 times a game for 0.77 over the two plain networks, 0.09 ± 0.02 fewer. With five in six
+of the discards for nothing went one fetch in nine, which is a card gained: being taught that the play
+wastes where nothing is left to fetch has made it a little less likely everywhere. No count here says
+whether those fetches come later or never. On other lists it is watched for: a play taught to be a waste in
+one place, made less where it is a gain.
+
+*Was the better answer only pushed out of sight?* Not among the answers counted. The training plays on the
+four likeliest answers, the count each of the six next to the one played. By the place of the better
+answer, first to sixth, the plays surely wasted are 265, 191, 91, 42, 26 and 17 for 369, 226, 114, 76, 59
+and 24 of the plain network at 6,000: the places the training does not ask fell with the rest. The network
+gives the better answer no less chance either, 0.086 in the middle for 0.091. The answers beyond the sixth,
+which 9% of the decisions have, are asked next on the same deals.
+
+*What is not known.* It is one run, of one start. The run's network after 1,000 updates is counted next,
+which says whether its count is steady.
+
+As the first four readings were fixed: *less*, at no cost and with no holding back, so it goes on to the
+lists of gen 3.
+
+## On gen 3's lists: what is run, and its readings fixed before it is (2026-12-30)
+
+The same correction, the same share of 3 in 100 and the same weight, on the 613 tournament lists of 2011:
+2,000 updates more of the newest design (Muon, answers that read the cards, the full view) from its own
+network after 4,000 updates, beside that run's plain networks after 6,000 and 8,000
+(`experiments/commands/lists-tidy.sh`). There is less to mend: that network wastes a play in 0.43 ± 0.05
+turns a game, where the first goat network at the same age did in 0.83 ([the
+count](2026-12-30-wasted-plays.md)).
+
+*Is the table right on these lists?* They have cards wanted in the Graveyard and hands wanted empty. Of 303
+marks of the kind that is taught here, better in every other world, played on in 64 fresh worlds, the
+better answer was ahead by 6.1 ± 1.1 points, and behind at 15, by 4.6 at most. The veto by the network's
+value takes some of those away besides. So nothing is left out of what is taught.
+
+1. **Does it waste less?** The count over 600 deals, eight other worlds: *less* where the turns a game are
+   under those of the plain networks after 6,000 and after 8,000 by a quarter or more and by two errors,
+   and the games with one fall as well; *no less* under a tenth.
+2. **Does it hold back?** As on goat's lists, against the plain network after 6,000: 0.3 cards more in hand
+   as its own turns end, or 5% fewer cards and effects a duel.
+3. **Is it stronger?** 2,452 games against the plain network after 6,000 updates, ± 1.0: *stronger* at
+   52.0% or more, *at no cost* at 48.5% or more. Against batch seven it is told beside the plain ones.
+4. **Does it err less?** Large mistakes a game at even standings beside the plain network after 6,000, 600
+   games of each: *less* at 0.10 or more under and by two errors, *no less* under 0.05.
+5. **Is a good play made less?** On goat's lists a card that also gains was used less where it gains. For
+   each effect that the count marks ten times or more in the plain networks' duels, how often a seat that
+   plays it uses it where nothing is wasted: *a gain given up* where over all of them together that falls
+   by a tenth or more, by two errors.
+
+*Expected.* It wastes less by the mark: three in five, a quarter less being nearer the edge here. It holds
+back: one in eight. Within 1.5 points of the plain network: four in five; *stronger*: one in ten, since a
+third of so few plays is worth under a point. It errs less by the mark: one in ten. A gain given up: one in
+three.
+
+*What it decides.* Less, at no cost and with neither held back nor given up: the correction belongs to the
+recipe of the final gen 3. Less, with gains given up: taught at a lower weight, or only where the network's
+own value agrees by more, before it is taken. No less, or weaker: left to the look-ahead's rule, which
+stays whatever comes of this.
 
 ## What it decides
 

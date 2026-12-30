@@ -3749,6 +3749,10 @@ START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt SHARE=0.03 W
   bash experiments/commands/goat-tidy.sh
 ```
 
+The same on the tournament lists, begun from the network of the newest design after 4,000 updates and read
+beside its own later ones (`BESIDE`), is `experiments/commands/lists-tidy.sh`; `tidy-0.03` names the change
+among those of `experiments/commands/changes.sh`.
+
 `train --seat-view sighted` is a network that sees the hidden cards, the other player's hand and what they
 Set, in the arrays every network reads: an opponent to train and to measure against, which never plays
 where people do and which `edopro` and the exports refuse. `tools/widen_checkpoint.py CHECKPOINT
