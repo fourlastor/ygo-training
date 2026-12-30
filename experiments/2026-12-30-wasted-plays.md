@@ -39,9 +39,9 @@ before that.
   game together.
 
 Network `gen-3-preview-2` on ten tournament lists (those of the rules' record), every pair of them in turn.
-Each line is a duel played again from its deal: exact, and slow (two minutes a game on one core, the
-other worlds with it). The pool shows no table of a duel playing on from a decision it saved; a check that
-is kept moves in place.
+Each line is the duel played again by its record up to the decision: exact, and slow (a minute and a
+third a game on one core, the other worlds with it). The pool shows no table of a duel playing on from a
+decision it saved, so nothing here is played in place.
 
 ## A first look
 
@@ -126,7 +126,7 @@ Summoned after the battle where the attack was free.
 ## What it decides
 
 - **Tables the same but for resources are common**, two lines in five, and the count needs nothing else.
-- **A seat wastes a play it could have known wasted once in three games** by the table (0.65 turns a game
+- **A seat wastes a play it could have known wasted once in three games** by the table (0.68 turns a game
   for the two seats), a card of its own in half of those, and leaves a win every world gives once in
   nine. A match against itself prices the first at a point or two, and the look-ahead changes a play
   for no less than five.
@@ -150,6 +150,36 @@ Both samples above were counted before these, and are counted again.
   answer again as a control: each has to leave the game's table.
 - The tool reads a file of recorded games and judges one seat's answers as they were given, a person's
   among them, and writes such a file of its own games with their marked plays.
+
+## The same 200 games counted again
+
+Seeds 2000 to 2199 with all of the above: 33,038 decisions, 73,684 lines and 19,467 more with the play kept.
+These are the counts to go by.
+
+| what the other answer leaves more of, exact | turns a game | wasted in every other world | in three of four or more |
+| --- | --- | --- | --- |
+| a card of its own kept | 0.76 | 0.33 | 0.47 |
+| a win that turn, not taken | 0.43 | 0.23 | 0.29 |
+| more damage dealt, nothing else changed | 0.28 | 0.11 | 0.14 |
+| its own Life Points kept | 0.27 | 0.18 | 0.21 |
+| a card of the other player's taken | 0.18 | 0.07 | 0.09 |
+| a loss that turn, not avoided | 0.10 | 0.04 | 0.04 |
+| **by the table, together** | **1.42** | **0.68** | |
+| all | 1.84 | 0.92 | 1.18 |
+
+- **The mending moved little.** By the table and in every other world 0.68 turns a game, in 90 of the 200
+  games, for 0.65 in 87; of 1,322 marked plays 42% are wasted in every world, for 40%. The tie rule alone
+  moved nothing: 1.85 turns a game for 1.84.
+- **A decision:** of a thousand looked at, 27.0 hold a marked play and 11.0 one wasted in every other
+  world; by the table 16.6 and 6.9.
+- Options and declarations left out: 75 lines, 2 of them marked.
+- **The control:** of 800 lines given the game's own answer again, 798 leave the game's table.
+- Attacks that only cost Life Points are what they look like, seen on the board: Garoth, Lightsworn
+  Warrior into a face-up Infernity Necromancer of 2,000 DEF, twice in one game at a chance of 100% and
+  91%; Grandmaster of the Six Samurai into Gachi Gachi Gantetsu of 2,200 DEF at 96%.
+
+In these games a pilot places a seat's cards; where people play the network the zones are drawn. No answer
+is the pilot's, but the games are not the site's in that.
 
 ## Along a run: readings fixed before it is counted
 
