@@ -2706,7 +2706,7 @@ learn. It is checkpoint format 17, its cards in its state
 (`card_identity.codes`), told more of a card or not: `checkpoints.load`
 refuses a network built otherwise, and `evaluate-suite`, a held opponent, a
 past self and a run that goes on (`--continue`, `--resume`) build theirs
-with the checkpoint's cards. `tools/export_checkpoint.py` refuses it.
+with the checkpoint's cards. `tools/export_onnx.py` refuses it.
 
 `train --member-values levels` reads the value of each member of an answer
 (the engine's number for a card of a selection: its level in a sum, its
@@ -2726,7 +2726,7 @@ the rounding of a wider layer's sums. Either is checkpoint format 18,
 of halves or of rows, its reading in its description (`member_values`,
 `effect_index`): `checkpoints.load` refuses a network that reads otherwise,
 everything that builds a network from a checkpoint builds it reading as it
-says, and `tools/export_checkpoint.py` and `tools/widen_checkpoint.py`
+says, and `tools/export_onnx.py` and `tools/widen_checkpoint.py`
 refuse it.
 
 `train --weight-decay DECAY`, over 0, makes the learner's optimizer AdamW
@@ -2799,7 +2799,7 @@ begins with the weights of the one without and answers as it does; the value
 reads what it did. It is checkpoint format 23, whatever else the network
 reads. `checkpoints.load` refuses a network with another number of layers,
 `evaluate-suite` builds its network as the first checkpoint's,
-`tools/export_checkpoint.py` refuses it, and `tools/widen_checkpoint.py
+`tools/export_onnx.py` refuses it, and `tools/widen_checkpoint.py
 CHECKPOINT --answer-layers N --output FILE` gives a trained network the
 layers: it plays as it did, and its optimizer goes on.
 
@@ -2848,7 +2848,7 @@ of one view (`pool.one_view`), or are refused.
   (`schema.TOLD_ARRAY_SCHEMA`), which the network reads as it reads the arrays
   of the other views. Under one seed it begins with every weight a network of
   `kept` has, those of what is told drawn after them.
-  `tools/export_checkpoint.py` refuses it, and `tools/widen_checkpoint.py` other
+  `tools/export_onnx.py` refuses it, and `tools/widen_checkpoint.py` other
   widths of it.
 
   A network trained on `kept` goes on with `full` once
@@ -4892,7 +4892,9 @@ to the folder:
   with `mean-pool` the four `board_*` weights are not read), the revisions
   of this checkout, and every weight's shape.
 - `outputs.json`: what the network answers to each decision of
-  `native/ygo-model-input/input/vectors/decisions.json`, as a batch of one:
+  `native/ygo-model-input/input/vectors/decisions.json` (`told.json` beside it
+  for a network of `--seat-view full`, whose seat shows it more), as a batch
+  of one:
   a score for each answer, the place of the highest, how far it is ahead of
   the next (`margin`), and the value.
 
@@ -4900,6 +4902,16 @@ A forward pass written elsewhere is checked with them: the shared crates
 make the arrays of each decision of that file, the pass reads them with
 these weights, and what comes out is `outputs.json`. The reference is
 `PolicyValueNet.evaluate` (`ygo_training/model.py`).
+
+A network that reads its input otherwise than those of format 15 (`--card-rows
+cards`, `--member-values levels`, `--effect-index kinds`, `--answer-layers`,
+`--seat-view full`) says so in the header of `model.safetensors` and in
+`model.json`, all of `seat_view`, `card_rows`, `member_values`, `effect_index`
+and `answer_layers`: a pass refuses a value it does not know. The one of
+`crates/ygo-ahead` reads them all. One that is told of a card beside its
+input, leaves out some of it, normalises its layers, has its cards read each
+other in the state, or was trained on what its seat keeps alone or on the
+hidden cards is not exported.
 
 - The scores are 32-bit floats computed on the processor and reach the
   hundreds: a port agrees with them to a few parts in a million, not to the

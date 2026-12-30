@@ -772,10 +772,12 @@ impl Environment {
             let table = match (seat.full, seat.kept) {
                 (true, _) => Table::full,
                 (false, true) => Table::kept,
-                (false, false) if seat.remembers => Table::remembering,
                 (false, false) => Table::new,
             };
             let mut table = table(self.db.clone(), player as u8);
+            if seat.remembers {
+                table = table.remembering();
+            }
             table.feed(&start, &mut [])?;
             let sees = (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover);
             let sight = if sees || seat.sighted || seat.cheat.is_some() {
@@ -1224,6 +1226,12 @@ impl Episode<'_> {
     /// The record of the duel so far, which plays again up to here.
     pub fn record(&self) -> serde_json::Value {
         self.kept.to_json()
+    }
+
+    /// The answers given so far, each with the seat that gave it, as the
+    /// engine took them.
+    pub fn responses(&self) -> &[(u8, Vec<u8>)] {
+        &self.kept.responses
     }
 
     /// Go on with a recorded duel whose seats were handed over: `answers`,
@@ -2343,17 +2351,6 @@ mod tests {
         setup
     }
 
-    /// Play a duel on by answers drawn from `state` to its end.
-    fn drawn_out(episode: &mut super::Episode, state: &mut u64) -> super::Over {
-        loop {
-            let event = episode.advance().unwrap();
-            if let Some(over) = event.over {
-                return over;
-            }
-            episode.choose(drawn(state, &event.decision.unwrap())).unwrap();
-        }
-    }
-
     #[test]
     fn a_recorded_duel_goes_on_by_its_record() {
         let environment = environment();
@@ -2392,14 +2389,21 @@ mod tests {
 
     #[test]
     fn a_world_is_the_same_whatever_lies_hidden() {
-        same_whatever_lies_hidden(false);
+        same_whatever_lies_hidden(false, false);
     }
 
     /// So it is of a seat that remembers what it was shown, wherever in the
     /// other player's hand the cards it remembers lie.
     #[test]
     fn a_world_of_a_seat_that_remembers_is_the_same_whatever_lies_hidden() {
-        same_whatever_lies_hidden(true);
+        same_whatever_lies_hidden(true, false);
+    }
+
+    /// And of a seat shown all a player can tell: neither seat's account of the duel tells, in a
+    /// world, of the cards that truly lay there.
+    #[test]
+    fn a_world_of_a_full_seat_is_the_same_whatever_lies_hidden() {
+        same_whatever_lies_hidden(true, true);
     }
 
     /// Down to which copy of a card lies where: the network's pick among copies, or the order the
@@ -2440,10 +2444,10 @@ mod tests {
         assert!(compared >= 100, "{compared}");
     }
 
-    fn same_whatever_lies_hidden(remembers: bool) {
+    fn same_whatever_lies_hidden(remembers: bool, full: bool) {
         let environment = environment();
         let mut setup = callers(23, ["lightsworn", "blackwing"], false);
-        setup.seats.iter_mut().for_each(|seat| seat.remembers = remembers);
+        setup.seats.iter_mut().for_each(|seat| (seat.remembers, seat.full) = (remembers, full));
         let mut episode = environment.start(&setup).unwrap();
         let mut state = 9;
         let (mut compared, mut held) = (0, 0);
@@ -2465,20 +2469,40 @@ mod tests {
                             assert!(episode.deal(seed).unwrap());
                             if remembers {
                                 episode.stir_hand(seed).unwrap();
+                                episode.even_trail().unwrap();
                             }
                         }
                         episode.even_copies().unwrap();
+                        if remembers {
+                            episode.even_trail().unwrap();
+                        }
                         assert!(episode.deal(77).unwrap());
                         if remembers {
                             episode.even_effects().unwrap();
                         }
                         episode.choose(drawn(&mut 13, &decision)).unwrap();
-                        let over = drawn_out(&mut episode, &mut 31);
-                        (over.winner, over.turns, over.digest)
+                        // All either seat is shown on the way, and how it ends.
+                        let (mut state, mut shown) = (31, Vec::new());
+                        let over = loop {
+                            let event = episode.advance().unwrap();
+                            if let Some(over) = event.over {
+                                break over;
+                            }
+                            let decision = event.decision.unwrap();
+                            shown.push(serde_json::to_value(&decision).unwrap());
+                            episode.choose(drawn(&mut state, &decision)).unwrap();
+                        };
+                        (shown, over.winner, over.turns, over.digest)
                     })
                     .collect();
-                assert_eq!(ends[0], ends[1]);
-                assert_eq!(ends[0], ends[2]);
+                for other in &ends[1..] {
+                    for (at, (one, other)) in ends[0].0.iter().zip(&other.0).enumerate() {
+                        for (part, value) in one.as_object().unwrap() {
+                            assert_eq!(value, &other[part], "{part} of question {at} after decision {} (full: {full})", decision.answer);
+                        }
+                    }
+                    assert_eq!((ends[0].1, ends[0].2, &ends[0].3), (other.1, other.2, &other.3));
+                }
                 compared += 1;
                 episode.restore(&truth).unwrap();
             }

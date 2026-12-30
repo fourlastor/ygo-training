@@ -4,10 +4,20 @@ use std::collections::BTreeMap;
 
 use serde_json::Value;
 
+use super::reading::{Norm, ReadingAnswers, ReadingLayer};
 use super::{Board, Result};
 
-/// The checkpoint format this forward pass was written for.
-pub const FORMAT_VERSION: &str = "15";
+/// The checkpoint formats this forward pass was written for: 15, and those of the networks that
+/// read their input otherwise, whose files tell how ([`Reading`]).  A file of format 15 tells
+/// nothing of it.
+const FORMATS: [&str; 5] = ["15", "17", "18", "21", "23"];
+
+/// How wide the tables of an effect, of an option or a declaration and of a note's kind are, and
+/// what a note is read to.
+const EFFECT_WIDTH: usize = 8;
+const OPTION_WIDTH: usize = 16;
+const NOTE_KIND_WIDTH: usize = 16;
+pub(crate) const NOTE_WIDTH: usize = 64;
 
 /// `y = W x + b`.
 pub(crate) struct Linear {
@@ -85,9 +95,48 @@ impl Embedding {
     }
 }
 
+/// What a card's identity is looked up in.
+pub(crate) enum Identity {
+    /// The two halves of its code, so that none collides with another.
+    Halves(Embedding, Embedding),
+    /// A row of its own for each code, in order, and a last one of zeros for every other code.
+    Rows(Vec<i64>, Embedding),
+}
+
+impl Identity {
+    pub fn put(&self, code: i64, into: &mut Vec<f32>) -> Result<()> {
+        match self {
+            Identity::Halves(low, high) => {
+                low.put(code & 0xffff, into)?;
+                high.put((code >> 16) & 0xffff, into)
+            }
+            Identity::Rows(codes, table) => table.put(codes.binary_search(&code).unwrap_or(codes.len()) as i64, into),
+        }
+    }
+}
+
+/// How a network reads its input, where that is not as every network of format 15 does.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Reading {
+    /// It is shown all a player can tell of the duel, in the arrays packed for that.
+    pub told: bool,
+    /// A member's value as the input gives an answer's own, capped at 16 and divided by it.
+    pub levels: bool,
+}
+
+/// What a network shown all a player can tell reads it by.
+pub(crate) struct Told {
+    pub effect: Embedding,
+    pub option: Embedding,
+    pub note_kind: Embedding,
+    pub note: Linear,
+    /// What a card reads of the one it lies under or holds to, and of those that do so to it.
+    pub holder: Linear,
+    pub held: Linear,
+}
+
 pub(crate) struct Weights {
-    pub identity_low: Embedding,
-    pub identity_high: Embedding,
+    pub identity: Identity,
     pub card_kind: Embedding,
     pub attribute: Embedding,
     pub race: Embedding,
@@ -117,6 +166,11 @@ pub(crate) struct Weights {
     pub value_2: Linear,
     /// Only a checkpoint whose answers look at the field reads these.
     pub board: Option<Board>,
+    /// The effect an answer names as one of sixteen, where it is read so.
+    pub effect: Option<Embedding>,
+    pub told: Option<Told>,
+    /// The answers' reading of the cards and of each other, where they do.
+    pub reading: Option<ReadingAnswers>,
 }
 
 /// What a checkpoint says of itself.
@@ -128,6 +182,7 @@ pub struct About {
     pub fingerprint: String,
     pub board_representation: String,
     pub parameters: usize,
+    pub reading: Reading,
 }
 
 /// A checkpoint ready to answer.
@@ -154,20 +209,74 @@ impl<'a> File<'a> {
         Ok(File { header, data: &bytes[8 + length..], read: 0 })
     }
 
-    fn tensor(&mut self, name: &str, shape: &[usize]) -> Result<Vec<f32>> {
+    fn shape(&self, name: &str) -> Vec<usize> {
+        let shape = self.header.get(name).and_then(|entry| entry["shape"].as_array());
+        shape.map(|shape| shape.iter().filter_map(|size| size.as_u64().map(|size| size as usize)).collect()).unwrap_or_default()
+    }
+
+    /// The bytes of a tensor of numbers of `size` bytes, which the file calls `kind`.
+    fn bytes(&mut self, name: &str, shape: &[usize], kind: &str, size: usize) -> Result<&'a [u8]> {
         let entry = self.header.get(name).ok_or_else(|| format!("the checkpoint has no {name}"))?;
-        if entry["dtype"] != "F32" {
-            return Err(format!("{name} is not 32-bit floats"));
+        if entry["dtype"] != kind {
+            return Err(format!("{name} is not of the type {kind}"));
         }
-        let found: Vec<usize> = entry["shape"].as_array().map(|shape| shape.iter().filter_map(|size| size.as_u64().map(|size| size as usize)).collect()).unwrap_or_default();
+        let found = self.shape(name);
         if found != shape {
             return Err(format!("{name} is {found:?}, and this network's is {shape:?}"));
         }
         let (start, end) = (entry["data_offsets"][0].as_u64().unwrap_or(u64::MAX) as usize, entry["data_offsets"][1].as_u64().unwrap_or(u64::MAX) as usize);
         let count: usize = shape.iter().product();
-        let bytes = self.data.get(start..end).filter(|bytes| bytes.len() == count * 4).ok_or_else(|| format!("{name} is cut short"))?;
+        let bytes = self.data.get(start..end).filter(|bytes| bytes.len() == count * size).ok_or_else(|| format!("{name} is cut short"))?;
         self.read += count;
-        Ok(bytes.chunks_exact(4).map(|value| f32::from_le_bytes(value.try_into().unwrap())).collect())
+        Ok(bytes)
+    }
+
+    fn tensor(&mut self, name: &str, shape: &[usize]) -> Result<Vec<f32>> {
+        Ok(self.bytes(name, shape, "F32", 4)?.chunks_exact(4).map(|value| f32::from_le_bytes(value.try_into().unwrap())).collect())
+    }
+
+    fn norm(&mut self, name: &str, width: usize) -> Result<Norm> {
+        Ok(Norm { weight: self.tensor(&format!("{name}.weight"), &[width])?, bias: self.tensor(&format!("{name}.bias"), &[width])? })
+    }
+
+    /// A card's identity: its two halves, or a row for each code the file lists.
+    fn identity(&mut self, width: usize) -> Result<Identity> {
+        const CODES: &str = "card_identity.codes";
+        let [count] = self.shape(CODES)[..] else {
+            let (low, high) = (width / 2, width - width / 2);
+            return Ok(Identity::Halves(self.embedding("card_identity.low", 65536, low)?, self.embedding("card_identity.high", 65536, high)?));
+        };
+        let codes: Vec<i64> = self.bytes(CODES, &[count], "I64", 8)?.chunks_exact(8).map(|value| i64::from_le_bytes(value.try_into().unwrap())).collect();
+        if codes.windows(2).any(|pair| pair[0] >= pair[1]) {
+            return Err(format!("{CODES} is not in order"));
+        }
+        Ok(Identity::Rows(codes, self.embedding("card_identity.table", count + 1, width)?))
+    }
+
+    fn reading_answers(&mut self, layers: usize, card: usize, hidden: usize) -> Result<ReadingAnswers> {
+        const WIDTH: usize = 96;
+        let layers = (0..layers).map(|layer| {
+            let of = |part: &str| format!("reading_answers.layers.{layer}.{part}");
+            Ok(ReadingLayer {
+                first: self.norm(&of("first"), WIDTH)?,
+                asks: self.linear(&of("asks"), WIDTH, WIDTH)?,
+                keys: self.linear(&of("keys"), WIDTH, WIDTH)?,
+                values: self.linear(&of("values"), WIDTH, WIDTH)?,
+                attend_out: self.linear(&of("attend_out"), WIDTH, WIDTH)?,
+                second: self.norm(&of("second"), WIDTH)?,
+                forward_0: self.linear(&of("forward_layers.0"), WIDTH, 2 * WIDTH)?,
+                forward_2: self.linear(&of("forward_layers.2"), 2 * WIDTH, WIDTH)?,
+            })
+        });
+        let layers = layers.collect::<Result<_>>()?;
+        Ok(ReadingAnswers {
+            answer: self.linear("reading_answers.answer", 2 * hidden, WIDTH)?,
+            card: self.linear("reading_answers.card", card, WIDTH)?,
+            cards: self.norm("reading_answers.cards", WIDTH)?,
+            layers,
+            last: self.norm("reading_answers.last", WIDTH)?,
+            read: self.linear("reading_answers.read", WIDTH, hidden)?,
+        })
     }
 
     fn embedding(&mut self, name: &'static str, rows: usize, width: usize) -> Result<Embedding> {
@@ -188,16 +297,30 @@ impl Model {
     /// another network is refused, with the tensor it differs by.
     pub fn from_safetensors(bytes: &[u8]) -> Result<Model> {
         use ygo_model_input::features::{CATEGORIES, NUMERIC};
-        use ygo_model_input::pack::{ACTION_SCALARS, CONTEXT, HISTORY_SCALARS, SCALARS, STATUS};
+        use ygo_model_input::pack::{ACTION_SCALARS, CONTEXT, EFFECTS, FACTS, HISTORY_SCALARS, NOTE_SCALARS, OPTIONS, SCALARS, STATUS, TOLD_SCALARS};
         debug_assert_eq!(CATEGORIES, 8);
 
         let mut file = File::open(bytes)?;
         let told = |key: &str| file.header.get("__metadata__").and_then(|about| about[key].as_str()).unwrap_or_default().to_owned();
-        let mut about = About { checkpoint: told("checkpoint"), step: told("step"), fingerprint: told("fingerprint"), board_representation: told("board_representation"), parameters: 0 };
+        let mut about = About { checkpoint: told("checkpoint"), step: told("step"), fingerprint: told("fingerprint"), board_representation: told("board_representation"), parameters: 0, reading: Reading::default() };
         let format = told("format_version");
-        if format != FORMAT_VERSION {
-            return Err(format!("the checkpoint's format is {}, and this build reads format {FORMAT_VERSION}", if format.is_empty() { "not told" } else { &format }));
+        if !FORMATS.contains(&format.as_str()) {
+            return Err(format!("the checkpoint's format is {}, and this build reads the formats {}", if format.is_empty() { "not told" } else { &format }, FORMATS.join(", ")));
         }
+        // How it reads its input: what every file of format 15 leaves unsaid, and a later one tells.
+        let one_of = |key: &str, usual: &str, other: &str| match told(key).as_str() {
+            "" if format == FORMATS[0] => Ok(false),
+            found if found == usual => Ok(false),
+            found if found == other => Ok(true),
+            found => Err(format!("the checkpoint's {key} is \"{found}\", which this build does not know")),
+        };
+        about.reading = Reading { told: one_of("seat_view", "shown", "full")?, levels: one_of("member_values", "whole", "levels")? };
+        let kinds = one_of("effect_index", "number", "kinds")?;
+        let layers = match told("answer_layers").as_str() {
+            "" if format == FORMATS[0] => 0,
+            layers => layers.parse::<usize>().map_err(|_| format!("the checkpoint's answer_layers is \"{layers}\""))?,
+        };
+        let whole = about.reading.told;
         let tokens = match about.board_representation.as_str() {
             "mean-pool" => false,
             "individual-tokens" => true,
@@ -206,10 +329,12 @@ impl Model {
 
         let (embedding, hidden) = (96, 192);
         let card = embedding + 8 + 8 + 12 + 8 + 16 + 24;
-        let history = embedding + 16 + 24 + HISTORY_SCALARS;
+        // What is read beside the rest: an effect as one of sixteen, and what a player can tell.
+        let effect = if kinds { EFFECT_WIDTH } else { 0 };
+        let beside = |width: usize| if whole { width } else { 0 };
+        let history = embedding + 16 + 24 + effect + HISTORY_SCALARS;
         let weights = Weights {
-            identity_low: file.embedding("card_identity.low", 65536, embedding / 2)?,
-            identity_high: file.embedding("card_identity.high", 65536, embedding - embedding / 2)?,
+            identity: file.identity(embedding)?,
             card_kind: file.embedding("card_kind_embedding", 4, 8)?,
             attribute: file.embedding("attribute_embedding", 16, 8)?,
             race: file.embedding("race_embedding", 64, 12)?,
@@ -224,8 +349,8 @@ impl Model {
             action_kind: file.embedding("action_kind_embedding", 32, 24)?,
             card_numeric_0: file.linear("card_numeric.0", NUMERIC, 32)?,
             card_numeric_2: file.linear("card_numeric.2", 32, 24)?,
-            placed_card: file.linear("placed_card_encoder.0", card + 16 + 12 + 4 + STATUS, card)?,
-            context: file.linear("context_encoder.0", card, 48)?,
+            placed_card: file.linear("placed_card_encoder.0", card + 16 + 12 + 4 + STATUS + beside(FACTS), card)?,
+            context: file.linear("context_encoder.0", card + beside(EFFECT_WIDTH), 48)?,
             action_member: file.linear("action_member_encoder.0", card + 3, embedding)?,
             history_input: Linear {
                 inputs: history,
@@ -239,9 +364,9 @@ impl Model {
                 weight: Linear::turned(hidden, 4 * hidden, file.tensor("history.weight_hh_l0", &[4 * hidden, hidden])?),
                 bias: Some(file.tensor("history.bias_hh_l0", &[4 * hidden])?),
             },
-            state_0: file.linear("state.0", card + 12 + 8 + 8 + SCALARS + CONTEXT * 48 + hidden, hidden)?,
+            state_0: file.linear("state.0", card + 12 + 8 + 8 + SCALARS + CONTEXT * 48 + hidden + beside(NOTE_WIDTH + TOLD_SCALARS), hidden)?,
             state_2: file.linear("state.2", hidden, hidden)?,
-            action: file.linear("action.0", card + 24 + ACTION_SCALARS + embedding + 1, hidden)?,
+            action: file.linear("action.0", card + 24 + effect + ACTION_SCALARS + embedding + 1 + beside(OPTION_WIDTH), hidden)?,
             score_0: file.linear("score.0", hidden * 2, hidden)?,
             score_2: file.linear("score.2", hidden, 1)?,
             value_0: file.linear("value.0", hidden, hidden)?,
@@ -256,6 +381,20 @@ impl Model {
             } else {
                 None
             },
+            effect: if kinds { Some(file.embedding("effect_embedding", 16, EFFECT_WIDTH)?) } else { None },
+            told: if whole {
+                Some(Told {
+                    effect: file.embedding("told_effect_embedding", EFFECTS, EFFECT_WIDTH)?,
+                    option: file.embedding("option_embedding", OPTIONS, OPTION_WIDTH)?,
+                    note_kind: file.embedding("note_kind_embedding", 16, NOTE_KIND_WIDTH)?,
+                    note: file.linear("note_encoder.0", embedding + NOTE_KIND_WIDTH + 4 + 16 + EFFECT_WIDTH + OPTION_WIDTH + NOTE_SCALARS, NOTE_WIDTH)?,
+                    holder: file.bare("holder", card, card)?,
+                    held: file.bare("held", card, card)?,
+                })
+            } else {
+                None
+            },
+            reading: if layers > 0 { Some(file.reading_answers(layers, card, hidden)?) } else { None },
         };
         about.parameters = file.read;
         Ok(Model { about, weights, kept: Default::default() })

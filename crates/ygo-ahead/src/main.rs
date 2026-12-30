@@ -37,13 +37,32 @@ unsafe fn bytes<'a>(pointer: *const u8, length: usize) -> &'a [u8] {
     }
 }
 
+/// What `ask` is told at the table of the duel of `record`: the last one's, where it goes on from it.
+fn at_table(record: &[u8], ask: impl FnOnce(&mut Table<'static>, &serde_json::Value) -> Result<serde_json::Value>) -> usize {
+    STATE.with(|state| {
+        let state = &mut *state.borrow_mut();
+        let table = state.table.take();
+        let told = (|| {
+            let ahead = state.ahead.ok_or("nothing is opened")?;
+            let record = ygo_ahead::record(std::str::from_utf8(record).map_err(|e| format!("the record: {e}"))?)?;
+            let mut table = table.filter(|table| table.is_of(&record)).unwrap_or_else(|| ahead.table(&record));
+            let told = ask(&mut table, &record)?;
+            // One that failed is not kept: the next call takes its duel up anew.
+            state.table = Some(table);
+            Ok(told)
+        })();
+        answer(state, told)
+    })
+}
+
 /// Where the last answer is.
 #[no_mangle]
 pub extern "C" fn ahead_result() -> *const u8 {
     STATE.with(|state| state.borrow().result.as_ptr())
 }
 
-/// Open the page's `cards.json` and `scripts.bin` and a release's `.safetensors`: `{}`.  It looks
+/// Open the page's `cards.json` and `scripts.bin` and a release's `.safetensors`: `told`, whether
+/// its network is shown all a player can tell, as a duel is then played at its seats.  It looks
 /// ahead fairly where `cheats` is 0, and from the true hidden cards otherwise.
 ///
 /// # Safety
@@ -68,8 +87,9 @@ pub unsafe extern "C" fn ahead_open(
         let state = &mut *state.borrow_mut();
         let told = opened.map(|ahead| {
             state.table = None;
+            let told = ahead.about().reading.told;
             state.ahead = Some(Box::leak(Box::new(ahead)));
-            json!({})
+            json!({ "told": told })
         });
         answer(state, told)
     })
@@ -83,21 +103,7 @@ pub unsafe extern "C" fn ahead_open(
 /// `record` must be readable for `length` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn ahead_position(record: *const u8, length: usize, seat: u32) -> usize {
-    let record = bytes(record, length);
-    STATE.with(|state| {
-        let state = &mut *state.borrow_mut();
-        let table = state.table.take();
-        let told = (|| {
-            let ahead = state.ahead.ok_or("nothing is opened")?;
-            let record = ygo_ahead::record(std::str::from_utf8(record).map_err(|e| format!("the record: {e}"))?)?;
-            let mut table = table.filter(|table| table.is_of(&record)).unwrap_or_else(|| ahead.table(&record));
-            let about = serde_json::to_value(table.to(&record, seat as u8)?).map_err(|e| e.to_string())?;
-            // One that failed is not kept: the next call takes its duel up anew.
-            state.table = Some(table);
-            Ok(about)
-        })();
-        answer(state, told)
-    })
+    at_table(bytes(record, length), |table, record| serde_json::to_value(table.to(record, seat as u8)?).map_err(|e| e.to_string()))
 }
 
 /// How the seat stands after `choice` in the world `world`, from -1 to 1: not a number where the
@@ -107,6 +113,19 @@ pub extern "C" fn ahead_play(choice: u32, world: u32) -> f64 {
     STATE.with(|state| match &mut state.borrow_mut().table {
         None => 2.0,
         Some(table) => table.play(choice as usize, world).ok().flatten().map_or(f64::NAN, f64::from),
+    })
+}
+
+/// What `seat` answers the engine where the answers of `record` end, as [`ygo_ahead::Response`]
+/// has it: `choice` of the decision there, or what the network answers by itself below 0.  Every
+/// question of that seat has one.
+///
+/// # Safety
+/// `record` must be readable for `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ahead_respond(record: *const u8, length: usize, seat: u32, choice: i32) -> usize {
+    at_table(bytes(record, length), |table, record| {
+        serde_json::to_value(table.respond(record, seat as u8, usize::try_from(choice).ok())?).map_err(|e| e.to_string())
     })
 }
 

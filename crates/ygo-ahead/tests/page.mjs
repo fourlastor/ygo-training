@@ -1,9 +1,11 @@
 // The built module as a page uses it, in Node, over the duels of tests/games.json:
 //
-//   node crates/ygo-ahead/tests/page.mjs BUILT DATA WEIGHTS
+//   node crates/ygo-ahead/tests/page.mjs BUILT DATA WEIGHTS [DUELS]
 //
 // BUILT is the folder build.sh wrote, DATA the page's folder with cards.json and scripts.bin,
-// WEIGHTS a release's .safetensors. It tells the times and the memory as well.
+// WEIGHTS a release's .safetensors. DUELS, where given, is a file of records as games.json is, of
+// duels the network of WEIGHTS played against itself by its responses alone: each is held to them,
+// byte for byte. It tells the times and the memory as well.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -12,7 +14,7 @@ import { Worker } from "node:worker_threads";
 import { Ahead } from "../js/ahead.js";
 import { Engine } from "../js/engine.js";
 
-const [built, data, weightsAt] = process.argv.slice(2).map((path) => resolve(path));
+const [built, data, weightsAt, duelsAt] = process.argv.slice(2).map((path) => resolve(path));
 const read = (path) => { const bytes = readFileSync(path); return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length); };
 const module = pathToFileURL(join(built, "ahead_engine.js")).href;
 const files = { wasm: read(join(built, "ahead_engine.wasm")), cards: read(join(data, "cards.json")), scripts: read(join(data, "scripts.bin")), weights: read(weightsAt) };
@@ -96,5 +98,47 @@ for (const cheats of [false, true]) {
     ahead.close();
   }
   assert.deepEqual(taken[0], taken[1]);
+}
+// Every question has a response, whatever it asks, in one worker of three.
+{
+  const ahead = await Ahead.open({ spawn, workers: 3, module, ...files });
+  const times = [];
+  let decided = 0;
+  for (const { record, seat, at } of questions.filter((_, index) => index % 3 === 0)) {
+    const began = performance.now();
+    const { response, after, looked, about } = await ahead.answer(record, { seat, looks: false });
+    times.push(performance.now() - began);
+    assert.ok(/^([0-9a-f]{2})+$/.test(response) && after === at && looked === null);
+    decided += about ? 1 : 0;
+  }
+  times.sort((one, other) => one - other);
+  console.log(`a network ${ahead.told ? "told all a player can tell" : "shown what a pilot is"}: ${times.length} questions answered, ${decided} of them decisions, in ${times[times.length >> 1].toFixed(1)} ms, 99 of 100 under ${times[Math.floor(times.length * 0.99)].toFixed(1)} ms`);
+  let taken = 0;
+  for (const { record, seat, at } of questions.filter((_, index) => index % 11 === 0)) {
+    const own = await ahead.answer(record, { seat, looks: false });
+    const given = await ahead.answer(record, { seat });
+    assert.deepEqual(given.about, own.about);
+    const other = given.looked !== null && given.looked.index !== given.looked.first;
+    assert.equal(given.response !== own.response, other, `after ${at} answers`);
+    taken += other ? 1 : 0;
+    await assert.rejects(ahead.answer(record, { seat: 1 - seat, looks: false }), /asked nothing/);
+  }
+  const { record, seat } = questions[0];
+  await assert.rejects(ahead.answer(record, { seat, looks: false, signal: AbortSignal.abort(new Error("given up")) }), /given up/);
+  assert.ok((await ahead.answer(record, { seat, seconds: 0 })).response, "out of time it answers all the same");
+  console.log(`${taken} answers of a look ahead given in place of its own`);
+  ahead.close();
+}
+
+if (duelsAt) {
+  const engine = await table(false);
+  let given = 0;
+  for (const [index, duel] of JSON.parse(readFileSync(duelsAt, "utf8")).entries()) {
+    for (const [at, [seat, response]] of duel.responses.entries()) {
+      assert.equal(engine.respond(cut(duel, at), seat).response, response, `duel ${index}, after ${at} answers`);
+      given += 1;
+    }
+  }
+  console.log(`${given} responses of its own duels, each the same bytes`);
 }
 console.log("all as it should be");

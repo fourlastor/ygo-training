@@ -6,6 +6,8 @@
 //   });
 //   const told = await ahead.think(record, { seat: 1, seconds: 2, signal });
 //   // told?.index: the answer to give, among the decision's choices; null leaves it to the network
+//   const { response } = await ahead.answer(record, { seat: 1, looks: true, seconds: 2, signal });
+//   // the same for a host that asks at every question: the engine's own bytes, whatever it asked
 
 import { lookAhead, ruled } from "./rule.js";
 
@@ -71,6 +73,7 @@ export class Ahead {
     try {
       const opened = await Promise.all(ahead.#hands.map((hand) => hand.call("open", { module, compiled, cards, scripts, weights, cheats })));
       ahead.memory = opened.reduce((sum, { memory }) => sum + memory, 0);
+      ahead.told = opened[0].told;
     } catch (error) {
       ahead.close();
       throw error;
@@ -140,6 +143,31 @@ export class Ahead {
       signal?.removeEventListener("abort", stop);
       if (this.#under === own) this.#under = undefined;
     }
+  }
+
+  /**
+   * The engine's own response of the network's seat to the question where `record` ends: every
+   * question of that seat has one, whatever it asks, and none is null. With `looks` the network
+   * looks ahead first where the question is one to look ahead from, as `think` does, for `seconds`
+   * at most, and gives its own answer where the time is up; without, it answers at once, in one
+   * worker. Rejects as `think` does, and where the seat is asked nothing there.
+   *
+   * The same record and seat are given the same response, a zone that is drawn among them, unless
+   * the time cut a look short.
+   *
+   * Told: `response`, the bytes in hex as a record's `responses` hold them; `after`, how many of
+   * those the record held; `looked`, what `think` told, or null where it did not look ahead or came
+   * to nothing; `about`, the decision and the network's own answer to it, null where it had nothing
+   * to decide.
+   */
+  async answer(record, { seat, looks = true, seconds = Infinity, signal }) {
+    signal?.throwIfAborted();
+    let looked = null;
+    if (looks) looked = await this.think(record, { seat, seconds, signal });
+    else this.#under?.abort(new Error("another decision came"));
+    const told = await this.#hands[0].call("respond", { record, seat, answer: looked?.index });
+    signal?.throwIfAborted();
+    return { ...told, looked };
   }
 
   close() {

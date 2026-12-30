@@ -1,7 +1,8 @@
 //! The forward pass against the trainer's own network: a release's `outputs.json`, what that
-//! answered to the decisions of `ygo-model-input`'s vectors.  Needs the files of a release, in the
-//! folder `AHEAD_RELEASE` names or where `tools/model_release.py` leaves gen-3-preview-2's; without
-//! them nothing is tested, and it says so.
+//! answered to the decisions of `ygo-model-input`'s vectors.  Needs the files of a release, or of
+//! `tools/export_checkpoint.py`, in the folder `AHEAD_RELEASE` names or where
+//! `tools/model_release.py` leaves gen-3-preview-2's; without them nothing is tested, and it says
+//! so.
 
 use std::path::{Path, PathBuf};
 
@@ -44,15 +45,17 @@ fn ending(folder: &Path, end: &str) -> Option<Vec<u8>> {
 fn the_network_answers_as_the_trainers_does() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let release = std::env::var_os("AHEAD_RELEASE").map_or_else(|| root.join("release/gen-3-preview-2"), PathBuf::from);
-    let (Some(weights), Some(outputs)) = (ending(&release, ".safetensors"), ending(&release, ".outputs.json")) else {
+    let (Some(weights), Some(outputs)) = (ending(&release, ".safetensors"), ending(&release, "outputs.json")) else {
         eprintln!("nothing is tested: no release at {}", release.display());
         return;
     };
-    let vectors = std::fs::read(root.join("native/ygo-model-input/input/vectors/decisions.json")).unwrap();
+    let model = Model::from_safetensors(&weights).unwrap();
+    // The decisions are shown as the network's seat is.
+    let shown = if model.about.reading.told { "told.json" } else { "decisions.json" };
+    let vectors = std::fs::read(root.join("native/ygo-model-input/input/vectors").join(shown)).unwrap();
     let vectors: Vectors = serde_json::from_slice(&vectors).unwrap();
     let outputs: Outputs = serde_json::from_slice(&outputs).unwrap();
     let features = Features::from_rows(vectors.cards.iter().copied());
-    let model = Model::from_safetensors(&weights).unwrap();
     assert_eq!(vectors.decisions.len(), outputs.decisions.len());
     let mut furthest = 0.0f32;
     // Twice: the second time what it kept of the first is what it answers from.
@@ -69,6 +72,6 @@ fn the_network_answers_as_the_trainers_does() {
             }
         }
     }
-    println!("{} decisions, the furthest score {furthest:e} away", outputs.decisions.len());
+    println!("{:?}: {} decisions, the furthest score {furthest:e} away", model.about.reading, outputs.decisions.len());
     assert!(furthest < 1e-3);
 }

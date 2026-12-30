@@ -1,7 +1,8 @@
 //! The look-ahead over whole duels of the network against itself (`tests/games.json`), at the
 //! questions a page puts to it.  They need a release's weights: the file `AHEAD_WEIGHTS` names, or
 //! `gen-3-preview-2.safetensors` where `tools/model_release.py` leaves it; without them nothing is
-//! tested, and it says so.
+//! tested, and it says so.  A network shown all a player can tell plays the same duels from its
+//! own seats.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -103,6 +104,61 @@ fn the_hidden_cards_are_not_known() {
     }
     println!("{compared} plays compared");
     assert!(compared > 1_000);
+}
+
+/// The network plays whole duels by its responses alone, at both seats: the engine takes every one,
+/// whatever it asks, to the duel's end, and the same question is given the same response afresh.
+#[test]
+fn a_duel_is_played_by_its_responses() {
+    let Some(ahead) = opened(false) else { return };
+    let (mut given, mut decided) = (0, 0);
+    for game in games() {
+        let mut record = cut(&game, 0);
+        let mut table = ahead.table(&record);
+        loop {
+            let after = record["responses"].as_array().unwrap().len();
+            // The seat that is asked answers; the other is asked nothing.
+            let told = [0, 1].map(|seat| table.respond(&record, seat, None));
+            let (seat, response) = match told {
+                [Ok(response), Err(_)] => (0, response),
+                [Err(_), Ok(response)] => (1, response),
+                [Err(one), Err(other)] => {
+                    assert!(one.contains("the duel is over") && one == other, "after {after} answers: {one}, {other}");
+                    break;
+                }
+                both => panic!("after {after} answers both seats are asked: {both:?}"),
+            };
+            assert_eq!(response.after, after);
+            if after % 23 == 0 {
+                assert_eq!(response, ahead.table(&record).respond(&record, seat, None).unwrap(), "after {after} answers");
+            }
+            given += 1;
+            decided += usize::from(response.about.is_some());
+            record["responses"].as_array_mut().unwrap().push(json!([seat, response.response]));
+        }
+        assert!(record["responses"].as_array().unwrap().len() > 60, "a duel of {} answers", record["responses"]);
+    }
+    println!("{given} responses, {decided} to a decision");
+}
+
+/// The answer it looked ahead to is the one given, where another than the network's own.
+#[test]
+fn a_response_is_of_the_answer_taken() {
+    let Some(ahead) = opened(false) else { return };
+    let game = &games()[0];
+    let mut table = ahead.table(game);
+    let mut others = 0;
+    for (at, seat) in questions(game).into_iter().filter(|(at, _)| at % 7 == 0) {
+        let record = cut(game, at);
+        let Some(about) = table.to(&record, seat).unwrap().cloned().filter(|about| about.answers.len() > 1) else { continue };
+        let of = |table: &mut Table, choice| table.respond(&record, seat, choice).unwrap();
+        let own = of(&mut table, None);
+        assert_eq!(own, of(&mut table, Some(about.first)));
+        assert_eq!(own.about.as_ref(), Some(&about));
+        assert_ne!(own.response, of(&mut table, Some(about.answers[1])).response, "after {at} answers");
+        others += 1;
+    }
+    assert!(others > 5, "{others}");
 }
 
 /// Where it cheats, it does: with other hidden cards some plays turn out otherwise, and the same

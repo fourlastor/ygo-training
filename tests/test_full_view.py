@@ -172,8 +172,10 @@ def test_a_checkpoint_shown_all_a_player_can_tell_is_format_21(tmp_path):
     for other in ("shown", "kept"):
         with pytest.raises(ValueError, match="checkpoints.saved_seat_view"):
             load(path, PolicyValueNet(seat_view=other))
-    with pytest.raises(ValueError, match="--seat-view full.*not exported"):
-        export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
+    # Its weights are exported for a seat elsewhere that shows it as much, but no ONNX graph is.
+    export_checkpoint.exportable(loaded, path)
+    with pytest.raises(ValueError, match="'seat_view': 'full'.*not exported"):
+        export_checkpoint.read_as_ever(loaded, path)
     # A network of another view is described as it was before.
     for index, other in enumerate(("shown", "kept")):
         plain = PolicyValueNet(seat_view=other)

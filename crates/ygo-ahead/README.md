@@ -56,8 +56,26 @@ if (told) answer(told.index);
 `draw_count` and `responses`, each a player and its bytes in hexadecimal), or a saved game that holds
 one as `duel`, by the engine's rules its `flags` name: goat's are 34226374444. One that names other
 `rules` is refused. It is not parsed on the way, since JavaScript would round its seed.
-`seat` is the network's, 0 going first. The network must be the first released kind (checkpoint
-format 15), seated without a pilot, its zones drawn.
+`seat` is the network's, 0 going first, seated without a pilot: its zones are drawn.
+
+The network is any that `tools/export_checkpoint.py` writes: one of the first released kind
+(checkpoint format 15), or one whose file says in its header how else it reads its input. `open`
+rejects a file it cannot read. `ahead.told` tells of the network opened whether it is shown all a
+player can tell of the duel (`--seat-view full`), as its own seats show it here; a host that shows
+its seats less cannot ask such a network itself, and has `answer` do it:
+
+```js
+const { response, after, looked } =
+  await ahead.answer(saved, { seat, looks: true, seconds: 5, signal });
+```
+
+`answer` gives the engine's own response to every question of the seat, whatever it asks: a
+command, a chain window, one step after another of a selection, a zone. `response` is its bytes as
+a record's `responses` hold them, `after` how many of those the record held. With `looks` the
+network looks ahead first where `think` would, and `looked` is what that told, or `null`; without,
+it answers at once and in one worker, in about a millisecond. It is never `null`: out of time it is
+the network's own answer. The same record and seat are given the same bytes, a drawn zone too,
+unless the time cut a look short. It rejects as `think` does, and where the seat is asked nothing.
 
 `think` gives `null` where the question is not one to look ahead from, where the time was up before the
 duel was taken up, or, unless it cheats, where the engine holds a hidden card in its place (a Set
@@ -88,12 +106,13 @@ does nothing in a play.
 ```bash
 cargo test --release -p ygo-ahead
 node --test crates/ygo-ahead/tests/rule.test.mjs
-node crates/ygo-ahead/tests/page.mjs FOLDER DATA WEIGHTS
+node crates/ygo-ahead/tests/page.mjs FOLDER DATA WEIGHTS [DUELS]
 ```
 
-The first needs a release's files where `tools/model_release.py` leaves gen-3-preview-2's, or in the
-folder `AHEAD_RELEASE` names. The last runs the built module in Node on a page's `cards.json` and
-`scripts.bin`, and tells its times and its memory. Both hold the fair look-ahead to this: with other
-hidden cards every play turns out the same, to the last bit.
+The first needs a release's files where `tools/model_release.py` leaves gen-3-preview-2's, or those
+of another network: in the folder `AHEAD_RELEASE` names for its forward pass, the weights that
+`AHEAD_WEIGHTS` names for its duels. The last runs the built module in Node on a page's
+`cards.json` and `scripts.bin`, and tells its times and its memory. Both hold the fair look-ahead
+to this: with other hidden cards every play turns out the same, to the last bit.
 
 This crate is under the GNU Affero General Public License v3 or later, as the engine it is built with.

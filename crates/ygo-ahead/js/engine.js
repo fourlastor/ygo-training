@@ -40,10 +40,11 @@ export class Engine {
 
   /**
    * The page's `cards.json` and `scripts.bin` and a release's `.safetensors`, as bytes. With
-   * `cheats` it plays on from the hidden cards as they truly lie.
+   * `cheats` it plays on from the hidden cards as they truly lie. Told: `told`, whether its network
+   * is shown all a player can tell of the duel.
    */
   open(cards, scripts, weights, cheats = false) {
-    this.#told(this.#given([cards, scripts, weights], (c, s, w) =>
+    return this.#told(this.#given([cards, scripts, weights], (c, s, w) =>
       this.#module._ahead_open(c, cards.length, s, scripts.length, w, weights.length, cheats ? 1 : 0)));
   }
 
@@ -58,6 +59,15 @@ export class Engine {
     const value = this.#module._ahead_play(answer, world);
     if (value === 2) throw new Error("there is no duel to play on from");
     return Number.isNaN(value) ? null : value;
+  }
+
+  /**
+   * The engine's response of `seat` where the answers of `record` end: `answer` of the decision
+   * there, or what the network gives by itself.
+   */
+  respond(record, seat, answer = -1) {
+    const bytes = encoder.encode(record);
+    return this.#told(this.#given([bytes], (at) => this.#module._ahead_respond(at, bytes.length, seat, answer)));
   }
 
   /** Give the duel other hidden cards, for a test that nothing tells them from the true ones. */

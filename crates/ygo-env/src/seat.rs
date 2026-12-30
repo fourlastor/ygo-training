@@ -58,13 +58,6 @@ impl Table {
         }
     }
 
-    /// The view of `seat` as now, with what it remembers beside
-    /// ([`Table::remembered`]): the cards it was shown, and those it can
-    /// work out from them ([`Recall`]).
-    pub fn remembering(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
-        Table { recall: Some(Recall::new(Projection::new(Some(seat)))), ..Table::new(db, seat) }
-    }
-
     /// The view of `seat` with the other player's cards it was shown and
     /// can still tell apart ([`Projection::observation_kept`]): a network's
     /// trained on it, never a pilot's that plays.
@@ -78,6 +71,13 @@ impl Table {
     /// `wire::query::CURRENT`).
     pub fn full(db: Arc<dyn CardDatabase>, seat: u8) -> Self {
         Table { account: Some(Account::default()), ..Table::kept(db, seat) }
+    }
+
+    /// The same table, fed nothing yet, with what its seat remembers beside
+    /// ([`Table::remembered`]): the cards it was shown, and those it can work
+    /// out from them ([`Recall`]).  It shows what it showed.
+    pub fn remembering(self) -> Self {
+        Table { recall: Some(Recall::new(Projection::new(self.projection.seat))), ..self }
     }
 
     /// The step `asked` is at, the seat's, as a network trained on this table

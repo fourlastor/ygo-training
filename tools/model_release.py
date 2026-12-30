@@ -54,7 +54,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from export_checkpoint import ROOT, VECTORS, export
+from export_checkpoint import ROOT, export
 from hf_releases import publish as publish_on_hub
 from release_notes import notes
 
@@ -86,7 +86,7 @@ def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def written(name: str, checkpoint: Path, output: Path, vectors: Path) -> list[Path]:
+def written(name: str, checkpoint: Path, output: Path, vectors: Path | None) -> list[Path]:
     """Write a network's files into `output`, named by it, and say which
     they are."""
     if not NAME.fullmatch(name):
@@ -103,7 +103,7 @@ def written(name: str, checkpoint: Path, output: Path, vectors: Path) -> list[Pa
     return [played] + [output / f"{name}{suffix}" for _, suffix in EXPORTED]
 
 
-def release(networks: dict[str, Path], output: Path, vectors: Path) -> list[Path]:
+def release(networks: dict[str, Path], output: Path, vectors: Path | None) -> list[Path]:
     """Write the release's files into `output`, each network's named by it
     and one digest file for all, and say which they are."""
     files = [
@@ -198,7 +198,7 @@ def main() -> None:
         help="a network of a release of several, its files named NAME (repeated)",
     )
     parser.add_argument("--output", type=Path, help="the folder (release/NAME unless said)")
-    parser.add_argument("--vectors", type=Path, default=ROOT / VECTORS)
+    parser.add_argument("--vectors", type=Path)
     parser.add_argument("--publish", action="store_true", help="make the release, published")
     parser.add_argument("--ref", default="HEAD", help="the commit the tag points at (HEAD)")
     parser.add_argument(
@@ -215,7 +215,7 @@ def main() -> None:
             raise SystemExit(f"No file at {checkpoint}")
     ready = publishing(args.name, args.ref) if args.publish else None
     output = args.output or ROOT / "release" / args.name
-    files = release(networks, output, args.vectors.resolve())
+    files = release(networks, output, args.vectors and args.vectors.resolve())
     for path in files:
         print(f"{path.stat().st_size / 1e6:8.1f} MB  {path}")
     if ready is not None:

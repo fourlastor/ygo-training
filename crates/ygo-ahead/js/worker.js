@@ -8,11 +8,12 @@ const calls = {
   async open({ module, compiled, cards, scripts, weights, cheats }) {
     const { default: create } = await import(/* @vite-ignore */ module);
     engine = await Engine.load(create, compiled);
-    engine.open(new Uint8Array(cards), new Uint8Array(scripts), new Uint8Array(weights), cheats);
-    return { memory: engine.memory };
+    const { told } = engine.open(new Uint8Array(cards), new Uint8Array(scripts), new Uint8Array(weights), cheats);
+    return { memory: engine.memory, told };
   },
   position: ({ record, seat }) => engine.position(record, seat),
   play: ({ answer, world }) => engine.play(answer, world),
+  respond: ({ record, seat, answer }) => engine.respond(record, seat, answer),
   leave: () => engine.leave(),
 };
 

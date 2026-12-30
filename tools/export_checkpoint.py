@@ -57,6 +57,16 @@ from ygo_training.model import MONSTER_ZONE, SPELL_TRAP_ZONE
 
 SHARED = "native/ygo-model-input"
 VECTORS = f"{SHARED}/input/vectors/decisions.json"
+# How the networks of format 15 read their input (`readings`).
+FIRST_READINGS = {
+    "seat_view": "shown",
+    "card_rows": "halves",
+    **ANSWER_READING,
+    "answer_layers": 0,
+}
+# What the seats of an exported network are shown, and the shared decisions
+# shown so.
+EXPORTED_VIEWS = {"shown": VECTORS, "full": f"{SHARED}/input/vectors/told.json"}
 # What safetensors calls the types a network's weights come in.
 TYPES = {"float32": "F32", "float64": "F64", "int64": "I64", "int32": "I32", "bool": "BOOL"}
 # The checkouts whose revisions tell what a checkpoint is shown.
@@ -140,34 +150,16 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
             f"{checkpoint} is told of a card beside its input (its description, or an identity "
             "hidden), which a forward pass written elsewhere is not: it is not exported"
         )
-    if model.card_rows != "halves":
-        # Nor does one read a card's identity as a row of its own (format 17).
-        raise ValueError(
-            f"{checkpoint} reads a card's identity as a row of its own (`train --card-rows "
-            "cards`), which a forward pass written elsewhere does not: it is not exported"
-        )
-    if answer_reading(model) != ANSWER_READING:
-        # Nor an answer's members or effect as no network did before format 18.
-        raise ValueError(
-            f"{checkpoint} reads an answer's members or effect as {answer_reading(model)} "
-            "(`train --member-values`, `--effect-index`), which a forward pass written elsewhere "
-            "does not: it is not exported"
-        )
     if model.layer_norm:
         # Nor does one normalise what the layers give (format 22).
         raise ValueError(
             f"{checkpoint} normalises what its layers give (`train --layer-norm`), which a "
             "forward pass written elsewhere does not: it is not exported"
         )
-    if model.answer_layers:
-        # Nor do its answers read the cards and each other (format 23).
-        raise ValueError(
-            f"{checkpoint}'s answers read the cards and each other (`train --answer-layers`), "
-            "which a forward pass written elsewhere does not: it is not exported"
-        )
-    if model.seat_view != "shown":
-        # Nor a network trained on more than a pilot is shown (formats 20 and
-        # 21): a seat elsewhere shows it what a pilot is.
+    if model.seat_view not in EXPORTED_VIEWS:
+        # Nor does a seat elsewhere show a network what its seat keeps alone
+        # (format 20), and one that sees the hidden cards (format 24) plays
+        # nowhere where people do.
         raise ValueError(
             f"{checkpoint} was trained on more than a pilot is shown (`train --seat-view "
             f"{model.seat_view}`), which a seat elsewhere does not show it: it is not exported"
@@ -181,9 +173,66 @@ def exportable(model: torch.nn.Module, checkpoint: Path) -> None:
         )
 
 
-def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
+def readings(model: torch.nn.Module) -> dict[str, Any]:
+    """How a network reads its input where not as every network of format 15
+    does, all of it or nothing: what a forward pass written elsewhere must
+    know of it, which refuses what it does not."""
+    told = {
+        "seat_view": model.seat_view,
+        "card_rows": model.card_rows,
+        **answer_reading(model),
+        "answer_layers": model.answer_layers,
+    }
+    return {} if told == FIRST_READINGS else told
+
+
+def told_readings(model: torch.nn.Module) -> dict[str, str]:
+    """The same in words, for whoever writes such a pass."""
+    found = {}
+    if model.member_values == "levels":
+        found["member_values"] = (
+            "a member's value is read as its two halves of 16 bits, each no more than 16 and "
+            "divided by 16"
+        )
+    if model.effect_index == "kinds":
+        found["effect_index"] = (
+            "the effect an answer names, and one of the history, is also looked up in "
+            "effect_embedding, by the input's number for it times 15"
+        )
+    if model.answer_layers:
+        found["answer_layers"] = (
+            "the answers read the state's cards, each apart, and each other before they are "
+            "scored (reading_answers, `ReadingAnswers` of the same file)"
+        )
+    if model.seat_view == "full":
+        found["seat_view"] = (
+            "the network is shown all a player can tell of the duel: its decisions are those "
+            "of a `full` seat, with a view's `told` and the arrays packed from it"
+        )
+    return found
+
+
+def read_as_ever(model: torch.nn.Module, checkpoint: Path) -> None:
+    """Refuse a network that reads its input otherwise than those of format
+    15, for what writes only their forward pass (`tools/export_onnx.py`)."""
+    found = {
+        name: value for name, value in readings(model).items() if value != FIRST_READINGS[name]
+    }
+    if found:
+        raise ValueError(
+            f"{checkpoint} reads its input as {found}, which this forward pass does not: it is "
+            "not exported"
+        )
+
+
+def export(checkpoint: Path, output: Path, vectors: Path | None = None) -> dict[str, Any]:
+    """Write a checkpoint's weights, what they are and what the network
+    answers to the decisions of `vectors`: unless said, the shared ones shown
+    as its seat is."""
     model, payload = load_inference_model(checkpoint, device="cpu")
     exportable(model, checkpoint)
+    if vectors is None:
+        vectors = ROOT / EXPORTED_VIEWS[model.seat_view]
     state = {name: value.detach().cpu().numpy() for name, value in model.state_dict().items()}
     metadata = payload.get("metadata", {})
     about = {
@@ -193,6 +242,7 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
         "fingerprint": value_fingerprint(model.state_dict()),
         "board_representation": str(model.board_representation),
         "policy_input_schema_digest": metadata.get("policy_input_schema_digest"),
+        **readings(model),
     }
     kept = json.loads(vectors.read_text(encoding="utf8"))
     description = {
@@ -215,7 +265,12 @@ def export(checkpoint: Path, output: Path, vectors: Path) -> dict[str, Any]:
             "card_identity": (
                 "a card's code is looked up as two halves: its low 16 bits in "
                 "card_identity.low, the next 16 in card_identity.high"
+                if model.card_rows == "halves"
+                else "a card's code is looked up in card_identity.codes, which are in order: "
+                "its place there is its row of card_identity.table, whose last row is for "
+                "every code not among them"
             ),
+            **told_readings(model),
             "answer": (
                 "the highest of the scores of a decision's answers; the first of them "
                 "where several are equal, as copies of a card that lie alike are"
@@ -260,14 +315,14 @@ def main() -> None:
     parser.add_argument(
         "--vectors",
         type=Path,
-        default=ROOT / VECTORS,
-        help="the decisions the network answers (the shared repository's unless said)",
+        help="the decisions the network answers (unless said the shared repository's, shown "
+        "as the network's seat is)",
     )
     args = parser.parse_args()
     for path in (args.checkpoint, args.vectors):
-        if not path.is_file():
+        if path is not None and not path.is_file():
             raise SystemExit(f"No file at {path}")
-    found = export(args.checkpoint, args.output, args.vectors.resolve())
+    found = export(args.checkpoint, args.output, args.vectors and args.vectors.resolve())
     about = found["description"]["checkpoint"]
     decisions = found["outputs"]["decisions"]
     close = sum(

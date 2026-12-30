@@ -265,8 +265,9 @@ def test_a_checkpoint_of_it_is_format_23_and_plays_as_it_was(tmp_path, shape):
     # A measure builds its network as the checkpoint's.
     assert _told_as([path])["answer_layers"] == 2
     save(path, network(answer_layers=1), torch.optim.Adam(model.parameters()), 1, {})
-    with pytest.raises(ValueError, match="answers read the cards and each other"):
-        export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
+    # A pass written elsewhere may read as it does, but not the one an ONNX graph is made of.
+    with pytest.raises(ValueError, match="'answer_layers': 1.*not exported"):
+        export_checkpoint.read_as_ever(load_inference_model(path)[0], path)
     with pytest.raises(ValueError, match="not widened"):
         widen_checkpoint.widened(network(answer_layers=1), 192, 384, 2012)
 

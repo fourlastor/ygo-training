@@ -8,13 +8,16 @@
 //! `tests/outputs.rs` holds it to what the trainer's own network answered.
 
 use std::collections::HashMap;
+use std::rc::Rc;
 
-use ygo_model_input::pack::{Data, Packed};
+use ygo_model_input::pack::{Data, Packed, ACTION_SCALARS, FACTS};
 
+mod reading;
 mod weights;
 
-pub use weights::{About, Model};
-use weights::Linear;
+use reading::{add, CardTells};
+pub use weights::{About, Model, Reading};
+use weights::{Linear, Told, NOTE_WIDTH};
 
 use crate::Result;
 
@@ -85,6 +88,8 @@ fn sigmoid(value: f32) -> f32 {
 #[derive(Default)]
 pub(crate) struct Kept {
     cards: HashMap<u128, Vec<f32>, Hashed>,
+    /// What each card tells the answers that read it, of a network whose answers do.
+    tells: HashMap<u128, Rc<CardTells>, Hashed>,
     steps: HashMap<u128, Vec<f32>, Hashed>,
     states: HashMap<u128, (Vec<f32>, Vec<f32>), Hashed>,
 }
@@ -189,6 +194,54 @@ impl<'a> Placed<'a> {
     }
 }
 
+/// The cards of a decision, each encoded once: those of the state and, where the network is shown
+/// all a player can tell, those that its question and answers name and are none of them.
+struct Cards {
+    width: usize,
+    /// How many are the state's.
+    state: usize,
+    tokens: Vec<f32>,
+    /// A hash of all each was worked out from.
+    keys: Vec<u128>,
+}
+
+impl Cards {
+    fn row(&self, row: usize) -> &[f32] {
+        &self.tokens[row * self.width..(row + 1) * self.width]
+    }
+
+    /// The card at a place as the input counts them: a row of the state's from 1, below zero a
+    /// row of the others from 1, and at 0 none.
+    fn at(&self, place: i64) -> Vec<f32> {
+        match place {
+            0 => vec![0.0; self.width],
+            1.. => self.row(place as usize - 1).to_vec(),
+            _ => self.row(self.state + place.unsigned_abs() as usize - 1).to_vec(),
+        }
+    }
+}
+
+/// The cards the question or its answers name: each as it lies, or its place among the decision's.
+enum Named<'a> {
+    Cards(Placed<'a>),
+    Places(&'a [i64]),
+}
+
+impl<'a> Named<'a> {
+    fn of(arrays: &Arrays<'a>, prefix: &str, told: bool) -> Result<Named<'a>> {
+        Ok(if told { Named::Places(arrays.whole(&format!("{prefix}place"))?) } else { Named::Cards(Placed::of(arrays, prefix)?) })
+    }
+}
+
+/// The effect an answer names, as the input gives it, as one of sixteen.
+fn effect_kind(effect: f32) -> i64 {
+    (effect * 15.0).round().clamp(0.0, 15.0) as i64
+}
+
+/// Where the effect an answer names stands among its numbers, the history's and its own.
+const HISTORY_EFFECT: usize = 0;
+const ACTION_EFFECT: usize = 5;
+
 /// The mean of the rows, each `width` long, that `kept` keeps; zeros when it keeps none.
 fn masked_mean(rows: &[f32], width: usize, kept: impl Fn(usize) -> bool) -> Vec<f32> {
     let mut mean = vec![0.0f32; width];
@@ -212,9 +265,7 @@ impl Model {
     /// A card as printed: its identity and what the database says of it.
     fn card(&self, code: i64, categories: &[i64], numeric: &[f32], into: &mut Vec<f32>) -> Result<()> {
         let w = &self.weights;
-        // A code is looked up as two halves, so that none collides with another.
-        w.identity_low.put(code & 0xffff, into)?;
-        w.identity_high.put((code >> 16) & 0xffff, into)?;
+        w.identity.put(code, into)?;
         w.card_kind.put(categories[0], into)?;
         w.attribute.put(categories[1], into)?;
         w.race.put(categories[2], into)?;
@@ -243,14 +294,16 @@ impl Model {
         Ok(())
     }
 
-    /// The card in `row` of `cards`, where it lies.
-    fn placed(&self, cards: &Placed, row: usize) -> Result<Vec<f32>> {
+    /// The card in `row` of `cards`, where it lies, with what was done to it and by it where the
+    /// network is told that; and a hash of all it was worked out from.
+    fn placed(&self, cards: &Placed, row: usize, facts: &[f32]) -> Result<(u128, Vec<f32>)> {
         let w = &self.weights;
         let (categories, numeric, status) = (cards.categories.len() / cards.card.len(), cards.numeric.len() / cards.card.len(), cards.status.len() / cards.card.len());
         let key = mixed_whole(mixed_whole(1, &[cards.card[row], cards.location[row], cards.position[row], cards.controller[row]]), &cards.categories[row * categories..(row + 1) * categories]);
         let key = mixed_real(mixed_real(key, &cards.numeric[row * numeric..(row + 1) * numeric]), &cards.status[row * status..(row + 1) * status]);
+        let key = mixed_real(key, facts);
         if let Some(placed) = self.kept.borrow().cards.get(&key) {
-            return Ok(placed.clone());
+            return Ok((key, placed.clone()));
         }
         let mut input = Vec::with_capacity(w.placed_card.inputs);
         self.card(cards.card[row], &cards.categories[row * categories..(row + 1) * categories], &cards.numeric[row * numeric..(row + 1) * numeric], &mut input)?;
@@ -258,6 +311,7 @@ impl Model {
         w.position.put(cards.position[row], &mut input)?;
         w.controller.put(cards.controller[row], &mut input)?;
         input.extend_from_slice(&cards.status[row * status..(row + 1) * status]);
+        input.extend_from_slice(facts);
         let mut placed = w.placed_card.apply(&input);
         relu(&mut placed);
         let mut kept = self.kept.borrow_mut();
@@ -265,7 +319,99 @@ impl Model {
             kept.cards.clear();
         }
         kept.cards.insert(key, placed.clone());
-        Ok(placed)
+        Ok((key, placed))
+    }
+
+    /// The cards of a decision: the state's and, of a network told all a player can tell, those
+    /// known by their code alone, with what each reads of the one it lies under or holds to and
+    /// of those that do so to it.
+    fn cards(&self, arrays: &Arrays, board: &Placed) -> Result<Cards> {
+        let width = self.weights.placed_card.outputs;
+        let mut cards = Cards { width, state: board.card.len(), tokens: Vec::new(), keys: Vec::new() };
+        let mut put = |(key, token): (u128, Vec<f32>)| {
+            cards.keys.push(key);
+            cards.tokens.extend_from_slice(&token);
+        };
+        let Some(told) = &self.weights.told else {
+            for row in 0..board.card.len() {
+                put(self.placed(board, row, &[])?);
+            }
+            return Ok(cards);
+        };
+        for (row, facts) in arrays.real("state_fact")?.chunks_exact(FACTS).enumerate() {
+            put(self.placed(board, row, facts)?);
+        }
+        let named = Placed::of(arrays, "named_")?;
+        for row in 0..arrays.one("named_length")?.max(0) as usize {
+            put(self.placed(&named, row, &[0.0; FACTS])?);
+        }
+        self.hold(told, arrays, &mut cards)?;
+        Ok(cards)
+    }
+
+    fn hold(&self, told: &Told, arrays: &Arrays, cards: &mut Cards) -> Result<()> {
+        let pairs = arrays.whole("hold_card")?.iter().zip(arrays.whole("hold_host")?);
+        // Rows counted from 1, 0 where there is none.
+        let pairs: Vec<(usize, usize)> = pairs.filter(|(card, host)| **card > 0 && **host > 0).map(|(card, host)| (*card as usize - 1, *host as usize - 1)).collect();
+        // Each reads the others as they are before any has read.
+        let reads: Vec<_> = pairs.iter().map(|(card, host)| (told.holder.apply(cards.row(*host)), told.held.apply(cards.row(*card)), cards.keys[*host], cards.keys[*card])).collect();
+        for ((card, host), (of_host, of_card, host_key, card_key)) in pairs.into_iter().zip(reads) {
+            for (row, read, key, part) in [(card, of_host, host_key, 4), (host, of_card, card_key, 5)] {
+                add(&mut cards.tokens[row * cards.width..(row + 1) * cards.width], &read);
+                cards.keys[row] = mixed(mixed(mixed(cards.keys[row], part), key as u64), (key >> 64) as u64);
+            }
+        }
+        Ok(())
+    }
+
+    /// The card in a slot of those the question or its answers name.
+    fn named(&self, named: &Named, slot: usize, cards: &Cards) -> Result<Vec<f32>> {
+        match named {
+            Named::Cards(placed) => Ok(self.placed(placed, slot, &[])?.1),
+            Named::Places(places) => Ok(cards.at(places[slot])),
+        }
+    }
+
+    /// What the seat keeps in mind: its notes, each read, and their sum.
+    fn notes(&self, told: &Told, arrays: &Arrays) -> Result<Vec<f32>> {
+        let w = &self.weights;
+        let [kind, controller, card, location, effect, option] = ["note_kind", "note_controller", "note_card", "note_location", "note_effect", "note_option"].map(|name| arrays.whole(name));
+        let (kind, controller, card, location, effect, option) = (kind?, controller?, card?, location?, effect?, option?);
+        let scalars = arrays.real("note_scalars")?;
+        let per_scalars = scalars.len() / kind.len();
+        let mut sum = vec![0.0f32; NOTE_WIDTH];
+        for row in 0..(arrays.one("note_length")?.max(0) as usize).min(kind.len()) {
+            let mut input = Vec::with_capacity(told.note.inputs);
+            w.identity.put(card[row], &mut input)?;
+            told.note_kind.put(kind[row], &mut input)?;
+            w.controller.put(controller[row], &mut input)?;
+            w.location.put(location[row], &mut input)?;
+            told.effect.put(effect[row], &mut input)?;
+            told.option.put(option[row], &mut input)?;
+            input.extend_from_slice(&scalars[row * per_scalars..(row + 1) * per_scalars]);
+            let mut note = told.note.apply(&input);
+            relu(&mut note);
+            add(&mut sum, &note);
+        }
+        // A decision has some two notes: the trainer's divisor for their sum.
+        for value in &mut sum {
+            *value /= 4.0;
+        }
+        Ok(sum)
+    }
+
+    /// What the state's card in `row` tells the answers that read it.
+    fn card_tells(&self, reading: &reading::ReadingAnswers, cards: &Cards, row: usize) -> Rc<CardTells> {
+        let mut kept = self.kept.borrow_mut();
+        if let Some(tells) = kept.tells.get(&cards.keys[row]) {
+            return tells.clone();
+        }
+        if kept.tells.len() >= MOST {
+            kept.tells.clear();
+        }
+        let tells = Rc::new(reading.card_tells(cards.row(row)));
+        kept.tells.insert(cards.keys[row], tells.clone());
+        tells
     }
 
     /// The seat's own earlier answers, oldest first, as where an LSTM is left by the last.
@@ -304,10 +450,12 @@ impl Model {
         for step in from..length {
             if !kept.steps.contains_key(&entries[step]) {
                 input.clear();
-                w.identity_low.put(card[step] & 0xffff, &mut input)?;
-                w.identity_high.put((card[step] >> 16) & 0xffff, &mut input)?;
+                w.identity.put(card[step], &mut input)?;
                 w.location.put(location[step], &mut input)?;
                 w.action_kind.put(kind[step], &mut input)?;
+                if let Some(effect) = &w.effect {
+                    effect.put(effect_kind(scalars[step * per_scalars + HISTORY_EFFECT]), &mut input)?;
+                }
                 input.extend_from_slice(&scalars[step * per_scalars..(step + 1) * per_scalars]);
                 kept.steps.insert(entries[step], w.history_input.apply(&input));
             }
@@ -326,59 +474,65 @@ impl Model {
         Ok(h)
     }
 
-    /// What the network answers to one decision.
-    pub fn forward(&self, packed: &Packed) -> Result<Output> {
+    /// The state: every card the seat sees, where the turn stands, the cards the decision is
+    /// about, the seat's own answers so far and, where it is told them, its notes.
+    fn state(&self, arrays: &Arrays, cards: &Cards, present: usize) -> Result<Vec<f32>> {
         let w = &self.weights;
-        let arrays = Arrays(packed);
-
-        // The state: every card the seat sees, where the turn stands, the cards the
-        // decision is about, and the seat's own answers so far.
-        let board = Placed::of(&arrays, "state_")?;
-        let present = arrays.one("state_length")?.max(0) as usize;
-        let width = w.placed_card.outputs;
-        let mut tokens = Vec::with_capacity(board.card.len() * width);
-        for row in 0..board.card.len() {
-            tokens.extend_from_slice(&self.placed(&board, row)?);
-        }
-        let mut state = masked_mean(&tokens, width, |row| row < present);
+        let mut state = masked_mean(&cards.tokens[..cards.state * cards.width], cards.width, |row| row < present);
         w.phase.put(arrays.one("phase")?, &mut state)?;
         w.decision_kind.put(arrays.one("decision_kind")?, &mut state)?;
         w.hint.put(arrays.one("decision_hint")?, &mut state)?;
         state.extend_from_slice(arrays.real("scalars")?);
-        let context = Placed::of(&arrays, "context_")?;
-        let shown = arrays.flags("context_mask")?;
-        for (slot, shown) in shown.iter().enumerate() {
-            let mut card = w.context.apply(&self.placed(&context, slot)?);
+        let context = Named::of(arrays, "context_", w.told.is_some())?;
+        for (slot, shown) in arrays.flags("context_mask")?.iter().enumerate() {
+            let mut card = self.named(&context, slot, cards)?;
+            if let Some(told) = &w.told {
+                told.effect.put(arrays.whole("context_effect")?[slot], &mut card)?;
+            }
+            let mut card = w.context.apply(&card);
             relu(&mut card);
             if *shown == 0 {
                 card.fill(0.0);
             }
             state.extend_from_slice(&card);
         }
-        state.extend_from_slice(&self.history(&arrays)?);
+        state.extend_from_slice(&self.history(arrays)?);
+        if let Some(told) = &w.told {
+            state.extend_from_slice(&self.notes(told, arrays)?);
+            state.extend_from_slice(arrays.real("told_scalars")?);
+        }
         let mut state = w.state_0.apply(&state);
         relu(&mut state);
         let mut state = w.state_2.apply(&state);
         relu(&mut state);
+        Ok(state)
+    }
 
-        // Each answer: its card, its kind, and the cards it is made of.
+    /// Each answer: its card, its kind, and the cards it is made of.
+    fn answers(&self, arrays: &Arrays, cards: &Cards) -> Result<Vec<Vec<f32>>> {
+        let w = &self.weights;
         let kinds = arrays.whole("action_kind")?;
         let scalars = arrays.real("action_scalars")?;
-        let per_scalars = scalars.len() / kinds.len();
-        let cards = Placed::of(&arrays, "action_")?;
-        let members = Placed::of(&arrays, "action_member_")?;
-        let across = arrays.shape("action_member_card")?[1];
+        let card = Named::of(arrays, "action_", w.told.is_some())?;
+        let members = Named::of(arrays, "action_member_", w.told.is_some())?;
+        let across = arrays.shape("action_member_mask")?[1];
         let (member_value, member_order, member_mask) = (arrays.whole("action_member_value")?, arrays.real("action_member_order")?, arrays.flags("action_member_mask")?);
-        let on_field: Vec<bool> = (0..board.card.len()).map(|row| row < present && matches!(board.location[row], MONSTER_ZONE | SPELL_TRAP_ZONE)).collect();
-        let mut logits = Vec::with_capacity(kinds.len());
+        let member_part = |value: i64| {
+            let half = value & 0xffff;
+            if self.about.reading.levels { half.min(16) as f32 / 16.0 } else { half as f32 / 65535.0 }
+        };
+        let mut answers = Vec::with_capacity(kinds.len());
         for (row, kind) in kinds.iter().enumerate() {
-            let scalars = &scalars[row * per_scalars..(row + 1) * per_scalars];
+            let scalars = &scalars[row * ACTION_SCALARS..(row + 1) * ACTION_SCALARS];
             // An answer without a card has none to encode.
-            let mut input = self.placed(&cards, row)?;
+            let mut input = self.named(&card, row, cards)?;
             for value in &mut input {
                 *value *= scalars[0];
             }
             w.action_kind.put(*kind, &mut input)?;
+            if let Some(effect) = &w.effect {
+                effect.put(effect_kind(scalars[ACTION_EFFECT]), &mut input)?;
+            }
             input.extend_from_slice(scalars);
             let mut encoded = Vec::with_capacity(across * w.action_member.outputs);
             let mut count = 0usize;
@@ -390,27 +544,56 @@ impl Model {
                     continue;
                 }
                 count += 1;
-                let mut member = self.placed(&members, place)?;
-                member.push((member_value[place] & 0xffff) as f32 / 65535.0);
-                member.push(((member_value[place] >> 16) & 0xffff) as f32 / 65535.0);
-                member.push(member_order[place]);
+                let mut member = self.named(&members, place, cards)?;
+                member.extend([member_part(member_value[place]), member_part(member_value[place] >> 16), member_order[place]]);
                 let mut member = w.action_member.apply(&member);
                 relu(&mut member);
                 encoded.extend_from_slice(&member);
             }
             input.extend_from_slice(&masked_mean(&encoded, w.action_member.outputs, |column| member_mask[row * across + column] != 0));
             input.push(count as f32 / 64.0);
+            if let Some(told) = &w.told {
+                told.option.put(arrays.whole("action_option")?[row], &mut input)?;
+            }
             let mut action = w.action.apply(&input);
             relu(&mut action);
-            if let Some(board) = &w.board {
-                action = board.attend(&action, &tokens, width, &on_field);
-            }
-            let mut pair = state.clone();
-            pair.extend_from_slice(&action);
-            let mut hidden = w.score_0.apply(&pair);
-            relu(&mut hidden);
-            logits.push(w.score_2.apply(&hidden)[0]);
+            answers.push(action);
         }
+        Ok(answers)
+    }
+
+    /// What the network answers to one decision.
+    pub fn forward(&self, packed: &Packed) -> Result<Output> {
+        let w = &self.weights;
+        let arrays = Arrays(packed);
+        if w.told.is_some() != arrays.data("state_fact").is_ok() {
+            return Err("the decision is not packed as the network is shown it: its seat is another's".into());
+        }
+        let board = Placed::of(&arrays, "state_")?;
+        let present = arrays.one("state_length")?.max(0) as usize;
+        let cards = self.cards(&arrays, &board)?;
+        let state = self.state(&arrays, &cards, present)?;
+        let mut answers = self.answers(&arrays, &cards)?;
+        if let Some(looking) = &w.board {
+            let on_field: Vec<bool> = (0..cards.state).map(|row| row < present && matches!(board.location[row], MONSTER_ZONE | SPELL_TRAP_ZONE)).collect();
+            for action in &mut answers {
+                *action = looking.attend(action, &cards.tokens[..cards.state * cards.width], cards.width, &on_field);
+            }
+        }
+        let beside_state = |action: &[f32]| [&state, action].concat();
+        if let Some(reading) = &w.reading {
+            let tells: Vec<Rc<CardTells>> = (0..present).map(|row| self.card_tells(reading, &cards, row)).collect();
+            let asking: Vec<Vec<f32>> = answers.iter().map(|action| beside_state(action)).collect();
+            for (action, read) in answers.iter_mut().zip(reading.apply(&asking, &tells)) {
+                add(action, &read);
+            }
+        }
+        let score = |action: &Vec<f32>| {
+            let mut hidden = w.score_0.apply(&beside_state(action));
+            relu(&mut hidden);
+            w.score_2.apply(&hidden)[0]
+        };
+        let logits = answers.iter().map(score).collect();
 
         let mut hidden = w.value_0.apply(&state);
         relu(&mut hidden);

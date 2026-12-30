@@ -137,9 +137,12 @@ def test_a_checkpoint_of_a_row_each_is_format_17_and_loads_to_play_as_it_was(tmp
     with torch.no_grad():
         for ours, theirs in zip(model(batched(shown())), loaded(batched(shown())), strict=True):
             assert torch.equal(ours, theirs)
-    # Not exported, as a network told more of a card is not either.
-    with pytest.raises(ValueError, match="not exported" if told else "row of its own"):
-        export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
+    # Not as an ONNX graph; and a network told more of a card is not exported at all.
+    with pytest.raises(ValueError, match="'card_rows': 'cards'.*not exported"):
+        export_checkpoint.read_as_ever(loaded, path)
+    if told:
+        with pytest.raises(ValueError, match="told of a card beside its input"):
+            export_checkpoint.export(path, tmp_path / "exported")
 
 
 def test_a_network_of_a_row_each_loads_only_a_checkpoint_of_the_same_cards(tmp_path):

@@ -21,6 +21,28 @@ export interface Told {
   out: boolean;
 }
 
+/** The network's response to a question of the engine. */
+export interface Answered {
+  /** The engine's own bytes in hex, as a record's `responses` hold them. */
+  response: string;
+  /** How many responses the record held when it was given. */
+  after: number;
+  /** What it came to where it looked ahead: null where it did not, or the time was up first. */
+  looked: Told | null;
+  /** The decision, with the network's own answer to it: null where it had nothing to decide, one
+   *  answer alone or a zone that is drawn. */
+  about: {
+    seat: number;
+    turn: number;
+    kind: number;
+    choices: number;
+    first: number;
+    value: number;
+    /** Those it looks ahead at, where it does. */
+    answers: number[];
+  } | null;
+}
+
 /** What an answer other than the network's own is taken by. */
 export interface Rule {
   /** Every answer is played on in the first worlds, those that go on in all of them: [8, 32]. */
@@ -50,9 +72,13 @@ export class Ahead {
   }): Promise<Ahead>;
   /** The memory of all its workers as they were opened, in bytes. */
   memory: number;
+  /** Whether its network is shown all a player can tell of the duel, as its file says. */
+  told: boolean;
   /** The whole rule it goes by. */
   readonly rule: Rule;
   /** `record`: the duel so far, as the JSON text it is kept as. */
   think(record: string, options: { seat: number; seconds?: number; signal?: AbortSignal }): Promise<Told | null>;
+  /** The engine's response to any question of `seat`, having looked ahead or not. */
+  answer(record: string, options: { seat: number; looks?: boolean; seconds?: number; signal?: AbortSignal }): Promise<Answered>;
   close(): void;
 }

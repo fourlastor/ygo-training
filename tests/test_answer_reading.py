@@ -215,9 +215,9 @@ def test_a_checkpoint_that_reads_answers_otherwise_is_format_18_and_plays_as_it_
         batch = batched(summed([4, 3]), view())
         for ours, theirs in zip(model(batch), loaded(batch), strict=True):
             assert torch.equal(ours, theirs)
-    # Not exported: a forward pass written elsewhere reads an answer as before.
-    with pytest.raises(ValueError, match="not exported"):
-        export_checkpoint.export(path, tmp_path / "exported", tmp_path / "vectors")
+    # No ONNX graph is made of it: that reads an answer as before.
+    with pytest.raises(ValueError, match="reads its input as.*not exported"):
+        export_checkpoint.read_as_ever(loaded, path)
     with pytest.raises(ValueError, match="not widened"):
         widen_checkpoint.widened(loaded, 192, 384, 2012)
 

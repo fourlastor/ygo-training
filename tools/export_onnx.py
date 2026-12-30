@@ -63,7 +63,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from export_checkpoint import CHECKOUTS, VECTORS, exportable, revision
+from export_checkpoint import CHECKOUTS, VECTORS, exportable, read_as_ever, revision
 
 from ygo_training.card_rows import HALVES, CardRows, database_rows, kept_table
 from ygo_training.checkpoints import load_inference_model, value_fingerprint
@@ -220,6 +220,7 @@ def export(checkpoint: Path, output: Path, vectors: Path, *, trim: bool = False)
         ) from missing
     model, payload = load_inference_model(checkpoint, device="cpu")
     exportable(model, checkpoint)
+    read_as_ever(model, checkpoint)
     model.eval()
     for parameter in model.parameters():
         parameter.requires_grad_(False)

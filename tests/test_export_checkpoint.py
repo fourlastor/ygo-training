@@ -14,6 +14,7 @@ import torch
 
 from tests.views import (
     ACTIVATE,
+    MONSTER,
     OTHER_MONSTER,
     PASS,
     batched,
@@ -134,3 +135,43 @@ def test_a_checkpoint_is_exported_with_what_it_answers(tmp_path):
     assert [len(answered["logits"]) for answered in outputs["decisions"]] == [2, 3, 1]
     # A single answer is ahead of nothing.
     assert outputs["decisions"][2]["margin"] is None and outputs["decisions"][0]["margin"] >= 0
+
+
+def test_a_network_that_reads_otherwise_says_so(tmp_path):
+    """A network shown all a player can tell, whose answers read the cards:
+    exported with how it reads its input, and with its answers to decisions
+    shown as its seat is."""
+    torch.manual_seed(6)
+    model = PolicyValueNet(
+        board_representation="mean-pool",
+        seat_view="full",
+        identity_codes=torch.tensor([0, MONSTER, OTHER_MONSTER]),
+        member_values="levels",
+        effect_index="kinds",
+        answer_layers=2,
+    )
+    checkpoint = tmp_path / "model-00003.pt"
+    save(checkpoint, model, torch.optim.Adam(model.parameters()), 3, {})
+
+    found = tool.export(checkpoint, tmp_path / "exported")
+
+    readings = {
+        "seat_view": "full",
+        "card_rows": "cards",
+        "member_values": "levels",
+        "effect_index": "kinds",
+        "answer_layers": 2,
+    }
+    about = found["description"]["checkpoint"]
+    assert about["format_version"] == 23
+    assert {name: about[name] for name in readings} == readings
+    header, weights = read((tmp_path / "exported/model.safetensors").read_bytes())
+    told = header["__metadata__"]
+    assert {name: told[name] for name in readings} == {
+        name: str(value) for name, value in readings.items()
+    }
+    assert weights["card_identity.codes"].tolist() == [0, MONSTER, OTHER_MONSTER]
+    # The shared decisions of its view, unless others are given.
+    assert found["outputs"]["vectors"]["file"] == "input/vectors/told.json"
+    assert len(found["outputs"]["decisions"]) == 59
+    assert found["description"]["reading"].keys() >= {"seat_view", "answer_layers"}
