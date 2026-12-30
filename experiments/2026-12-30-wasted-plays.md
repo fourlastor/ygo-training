@@ -272,15 +272,16 @@ well it plays: the lines of both answers are played on by the same network.
 
 ## Along a run: what was counted
 
-The strengths are the games won against batch seven on the tournament lists, as
-[2026-12-26](2026-12-26-what-learns-faster.md) has them. The errors are of the 200 deals drawn again, the
+The strengths are the games won against batch seven on the tournament lists: the first recipe's from its
+run's own measures (`analysis/gen-3/from-nothing/dials/entropy/seed-2016/`, 9,808 games a checkpoint), the
+others' as [2026-12-26](2026-12-26-what-learns-faster.md) has them. The errors are of the 200 deals drawn again, the
 same deals for all seven, a ratio pair by pair.
 
 | network | updates | strength | wasted for certain, turns a game | in a thousand decisions | times the first at 32,000 | games with one | a win every world gives, a game |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | the first recipe | 1,000 | 38.3% | 1.56 ± 0.10 | 13.6 ± 1.1 | 1.97 ± 0.30 | 150 | 0.16 ± 0.03 |
-| | 4,000 | 52.2% | 1.01 ± 0.08 | 9.4 ± 0.8 | 1.36 ± 0.18 | 126 | 0.17 ± 0.03 |
-| | 16,000 | 62.6% | 0.78 ± 0.11 | 8.3 ± 1.8 | 1.21 ± 0.28 | 90 | 0.14 ± 0.03 |
+| | 4,000 | 53.0% | 1.01 ± 0.08 | 9.4 ± 0.8 | 1.36 ± 0.18 | 126 | 0.17 ± 0.03 |
+| | 16,000 | 62.4% | 0.78 ± 0.11 | 8.3 ± 1.8 | 1.21 ± 0.28 | 90 | 0.14 ± 0.03 |
 | | 32,000 | 66.6% | 0.68 ± 0.07 | 6.9 ± 0.9 | | 90 | 0.23 ± 0.04 |
 | reading the cards | 8,000 | 64.2% | 0.60 ± 0.07 | 5.3 ± 0.7 | 0.77 ± 0.13 | 72 | 0.15 ± 0.03 |
 | | 16,000 | 66.8% | 0.59 ± 0.10 | 5.2 ± 1.2 | 0.76 ± 0.18 | 69 | 0.14 ± 0.03 |
@@ -291,10 +292,11 @@ same deals for all seven, a ratio pair by pair.
    game; at 4,000 and at 16,000 as expected. Most of the fall is before 4,000 updates, and 200 games do
    not tell 16,000 from 32,000.
 2. **Equal strength is not equal count.** The reading design at 8,000 has 0.64 ± 0.14 of the count of the
-   first recipe at 16,000, which is 1.6 points weaker, and was expected within a quarter; at 16,000 it has
+   first recipe at 16,000, which is 1.8 points weaker, and was expected within a quarter; at 16,000 it has
    0.76 ± 0.18 of the first at 32,000, level in strength, within a quarter by its edge. It leaves a quarter
    to a third fewer of these than its strength accounts for, as it makes an eighth fewer large mistakes in
-   duels of its own.
+   duels of its own. Its networks also learned with Muon and the first recipe's with Adam: the fewer are of
+   the two together, and this does not say which.
 3. **Wins left do not fall.** Those every world gives are as many at 1,000 updates as at 16,000, and more
    at 32,000; all the wins not taken that turn are 0.41, 0.40, 0.33 and 0.43 a game. A win in the other
    answer's line is one the same network has to play out, and a weaker one plays out fewer: this is the
@@ -318,7 +320,8 @@ of the reading design at 16,000. The games with at least one such play are the s
 - Such a play costs 6.1 points of winning on average. The look-ahead already answers otherwise at the
   costly three in ten; the seven it leaves cost 1.6 points each and are plain to see.
 - The count falls as a network learns, and the designs taken for the next generation leave fewer at like
-  strength: reading the cards a quarter to a third fewer, the full view fewer again in its one checkpoint.
+  strength: reading the cards, learned with Muon, a quarter to a third fewer, of the two together; the full
+  view fewer again in its one checkpoint.
 - It names an answer that is better for certain at each such decision, at a core-minute a game. Nothing
   was trained on them. As a reward it has a cheap way to be earned, and is not proposed as one.
 
