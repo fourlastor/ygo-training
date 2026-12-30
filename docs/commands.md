@@ -3750,6 +3750,9 @@ START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-01999.pt \
   bash experiments/commands/goat-sees.sh
 ```
 
+With `AFTER=RUNS`, a folder of earlier runs of both, each goes on from its own network there (`AT`,
+`model-02499.pt`) against the same `START`.
+
 The arm `rare` counts an answer's push by one over the chance it was drawn at, ten times at most, over the
 minibatch's mean (`train --rare-weight 10`), and the entropy bonus's push on each answer the same.
 

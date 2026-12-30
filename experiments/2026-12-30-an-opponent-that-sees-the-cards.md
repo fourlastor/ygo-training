@@ -155,3 +155,35 @@ games a cell, ± 1.0):
 | 500 | 48.1 | 43.4 | 91.4 |
 | 1,000 | 49.3 | 45.4 | 92.0 |
 | 2,000 | 50.2 | 45.1 | 92.2 |
+
+## Smaller steps hold the start's strength (2026-12-30)
+
+Both trials ran their 1,000 updates. Games won of 2,304 against the start (± 1.0), against the generic
+pilot (± 0.6), and in training over the updates 800 to 1,000 (± 0.2):
+
+| the blind arm with Adam | against its start, 500 | 1,000 | the generic pilot, 1,000 | in training |
+| --- | ---: | ---: | ---: | ---: |
+| as it ran | 48.1 | 49.3 | 92.0 | 40.4 |
+| *bonus*, 0.01 on entropy | 47.6 | 47.2 | 92.1 | 44.5 |
+| *steps*, a rate of 3e-5 | 51.3 | 51.4 | 93.1 | 43.9 |
+
+*Bonus* does not mend it. It wins four points more of its training games and its first choices none:
+drawing freely was not what held it back. *Steps* falls between the marks, 51.4 where 52 was asked for and
+50.5 excluded, so by them nothing is said. Its odds move less than half as far an update (KL 0.0045 for
+0.0107), and it is the first of the four that is not weaker than its start at either point.
+
+## Both arms go on by smaller steps (written on 2026-12-30, before they run)
+
+It meets the condition the arms were given, half of its games after 1,000 updates, so the arms are run so.
+But a network given the sight has first to make up what the sight costs it, 10.6% for 50, and steps a third
+as large would spend the run on that. The first two arms have paid it: after 2,000 updates with Muon the
+one that sees wins 45.9% against the start and the one that does not 46.9%. Each goes on from there
+(`AFTER` of `experiments/commands/goat-sees.sh`, `runs/gen-3/goat/sees-on`) for 2,000 updates with Adam at
+3e-5, the network from nothing held in the other seat as before. They have had the same training but for
+the sight.
+
+The training is *sound* where the blind arm wins 49% or more against the held network after 1,000 and after
+2,000 updates, two points and more over where it goes on from; the marks above are then read after 2,000,
+unchanged. *Expected:* sound, three in four; *a player that uses its sight*, 10 points over the blind arm
+or more, one in seven, and under 4 points, *not one*, one in two: after 2,000 updates the two were one
+point apart.

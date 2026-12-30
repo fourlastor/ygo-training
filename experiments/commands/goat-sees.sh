@@ -10,6 +10,9 @@
 # (tools/widen_checkpoint.py), written into RUNS/start.pt. It never plays where people do.
 # blind. It is shown what every network is.
 #
+# With AFTER, a folder of earlier runs of both arms, each goes on from its own network there instead, that of
+# AFTER/ARM named AT, against the same START.
+#
 # Each is measured at POINTS against START, the generic pilot and the networks BESIDE names, into OUT/ARM.
 # What is there already is not made again. Asked to stop (STOP_FILE, a queue's pause), it stops at the end of
 # an update and goes on from there.
@@ -22,6 +25,8 @@ LAST=${LAST:-2000}
 POINTS=${POINTS:-500 1000 2000}
 STEP=${STEP:-25}
 BESIDE=${BESIDE:-}
+AFTER=${AFTER:-}
+AT=${AT:-model-02499.pt}
 PARTS=${PARTS:-run measure}
 NETWORK=${NETWORK:---entropy-coefficient 0.03 --optimizer muon}
 STOP_FILE=${STOP_FILE:-}
@@ -38,7 +43,7 @@ for arm in $ARMS; do
     sighted)
       from=$RUNS/start.pt
       seen=(--seat-view sighted)
-      if [ ! -f "$from" ]; then
+      if [ -z "$AFTER" ] && [ ! -f "$from" ]; then
         mkdir -p "$RUNS"
         "${python[@]}" tools/widen_checkpoint.py "$START" --seat-view sighted --output "$from.part"
         mv "$from.part" "$from"
@@ -53,6 +58,7 @@ for arm in $ARMS; do
       exit 1
       ;;
   esac
+  [ -z "$AFTER" ] || from=$AFTER/$arm/r3/checkpoints/$AT
   env PARTS="$PARTS" START="$from" HELD="$START" RUN="$RUNS/$arm" OUT="$OUT/$arm" LAST="$LAST" \
     POINTS="$POINTS" SEARCHED= STEP="$STEP" STOP_FILE="$STOP_FILE" BESIDE="held=$START $BESIDE" \
     NETWORK="$NETWORK ${seen[*]}" bash "$here/goat.sh"
