@@ -119,3 +119,30 @@ One condition comes before the marks: the training is *sound* where the blind ar
 and the training is looked into. *Expected:* sound, four in five, at 52 to 55%; and by what the first try
 shows, less of the sight than was expected before it: *a player that uses it* one chance in three, *it
 punishes* one in ten, *another way of playing* one in four.
+
+## With Adam the blind arm does not gain either (2026-12-30)
+
+After 500 and 1,000 updates the blind arm wins 48.1 and 49.3 ± 1.0% of its 2,304 games against its start.
+The condition asked for 50% after 1,000: the training is not sound, the marks are not read, and the sighted
+arm is not run.
+
+In training, where it draws its answers and the held network takes its first choice, it won 39.0 ± 0.3% of
+the games of the first 200 updates and 40 to 41% from the 600th on: what it is trained at gained one or two
+points, and its first choices none. With Muon the same games went from 41.3% down to 33.4% and back to
+38.2%. Two things may stand in the way, and a third may be all there is to it:
+
+- *It draws too freely.* Drawing costs it some ten points against a network that does not. The bonus on
+  entropy, 0.03, keeps it so: in self-play both seats pay for it alike, here one alone does.
+- *Its steps are too large.* Its odds move by 0.010 to 0.016 an update (KL) and lead nowhere, where the
+  Blackwings champion with its start held moved by 0.005 and gained.
+- *There is little left to learn.* The network after 8,000 updates wins 52.4% against itself after 4,000,
+  on twelve lists it has always played.
+
+Two runs of 1,000 updates, each the blind arm with Adam and one thing changed, take the time of the sighted
+arm: *bonus*, `--entropy-coefficient 0.01` (`runs/gen-3/goat/sees-bonus`), and *steps*, a learning rate of
+3e-5 (`runs/gen-3/goat/sees-steps`). Each is read by its 2,304 games against the start after 1,000 updates
+(± 1.0): *it mends the training* at 52% or more, *it does not* under 50.5%, and between them nothing is
+said. Beside it the games of its training: where *bonus* wins three points more of them than the arm above
+and its first choices do not gain, drawing freely was not what held it back. *Expected:* *bonus* mends it
+one chance in four, *steps* one in five. Where neither does, the third is the likeliest, and what sight is
+worth is to be measured from a network with more left to learn.
