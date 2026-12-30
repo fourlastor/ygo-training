@@ -1056,7 +1056,8 @@ def marks_of(
     """The games with their marked plays, a line a game and seat, as `--games-file` reads them
     and as the look-ahead is asked: ``at``, the engine's answers before each decision; for a
     marked one the answer that was wasted and those that are better, as numbers among the
-    ``of`` answers offered, with those better in every other world dealt; and as many decisions that
+    ``of`` answers offered, with those better in every other world dealt and those better only
+    with the wasted play held from the seat for the rest of the turn; and as many decisions that
     are not marked, of those the look-ahead looks at, drawn at random."""
     found: dict[Any, dict[int, dict[str, Any]]] = {}
     for row in rows:
@@ -1071,11 +1072,15 @@ def marks_of(
                 "wasted": row["chosen"],
                 "better": [],
                 "every": [],
+                "held": [],
                 "what": sort_of(row),
             },
         )
         if row["given"] not in mark["better"]:
             mark["better"].append(row["given"])
+            mark["held"].append(row["given"])
+        if not row["kept"] and row["given"] in mark["held"]:
+            mark["held"].remove(row["given"])
         if whatever(dealt.get(key_of(row))) == "every" and row["given"] not in mark["every"]:
             mark["every"].append(row["given"])
     lines = []

@@ -290,6 +290,11 @@ def test_the_marks_of_a_game_are_a_line_a_seat_with_as_many_plays_not_marked():
         row(game, 5, ("better", "better", "better"), step=2),
         row(game, 7, ("better", "better", "better"), seat=1, kind="Chain"),
         row(game, 8, ("worse", "worse", "worse")),
+        # An answer that is better only with the wasted play held from the seat afterwards,
+        # and one that is better both ways.
+        row(game, 4, ("same", "same", "same"), given=2),
+        row(game, 4, ("better", "better", "better"), given=2, kept=True),
+        row(game, 4, ("better", "better", "better"), given=3, kept=True),
     ]
     dealt = {key_of(rows[1]): ["better"] * 8, key_of(rows[0]): ["better", "same"]}
     decisions = [
@@ -313,8 +318,9 @@ def test_the_marks_of_a_game_are_a_line_a_seat_with_as_many_plays_not_marked():
             "kind": "Idle",
             "of": 5,
             "wasted": 0,
-            "better": [1, 3],
+            "better": [1, 3, 2],
             "every": [3],
+            "held": [2],
             "what": "a card of its own kept",
         }
     ]
