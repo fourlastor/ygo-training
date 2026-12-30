@@ -82,3 +82,31 @@ Fixed on 2026-12-30, before either runs, for both after 2,000 updates, and looke
 
 One danger is known before: an opponent that always knows cannot be bluffed nor surprised, and a network
 that meets nothing else would learn not to try. So it would sit in a share of the duels only.
+
+## The first two arms: their training is at fault (2026-12-30)
+
+The arm that does not see is there to say what training against one fixed opponent gives by itself. It was
+to win a little more than half; it loses strength instead. Its training games against the held network fall
+from 41% won in its first 160 updates to 34% between 720 and 960 (its answers drawn, the held network's at
+first choice), and at first choice it wins 45.6% of 2,304 games against its own start after 500 updates and
+47.0% after 1,000. Its policy moves three times as far an update as at the end of the run it was begun from
+(an approximate KL of 0.032 for 0.011), in fewer than half the steps of the optimizer (72 for 159, one seat
+learning), and its answers spread (an entropy of 0.59 for 0.51).
+
+Two things meet there for the first time: Muon and a held opponent. The Blackwings champion with its start
+held ([2026-12-25](2026-12-25-what-changes-the-play.md)), stepped by Adam, moved evenly (0.0046 an update)
+and won more all along (50 to 55% of its training games); Muon has trained networks against themselves
+only. Which of the two does it, and why, is not known. A network that cannot hold its own strength in this
+training cannot show what its sight is worth either, so nothing is concluded from what the sighted arm
+does: 39.8, 43.2 and 45.9% against the held network after 500, 1,000 and 2,000 updates, 35.1, 38.0 and
+41.5% against the newer kind.
+
+## Both arms again, with Adam (written on 2026-12-30, before they run)
+
+The same start, held network, 2,000 updates, measures and marks, with Adam at 1e-4 as every champion with
+its start held (`NETWORK="--entropy-coefficient 0.03"`, `runs/gen-3/goat/sees-adam`), the blind arm first.
+One condition comes before the marks: the training is *sound* where the blind arm wins 50% or more of its
+2,304 games against its start after 1,000 and after 2,000 updates; where it is not, the marks are not read
+and the training is looked into. *Expected:* sound, four in five, at 52 to 55%; and by what the first try
+shows, less of the sight than was expected before it: *a player that uses it* one chance in three, *it
+punishes* one in ten, *another way of playing* one in four.
