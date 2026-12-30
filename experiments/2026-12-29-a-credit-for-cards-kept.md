@@ -125,5 +125,10 @@ after 8,000 again at 68.0 ± 2.9%, where those after 4,000 and 6,000 do at 69.8 
 So the credit was earned the cheapest way, a trap left in the hand. It has the outside of the strong
 person's habit ([2026-12-28](2026-12-28-a-strong-persons-plays.md): 0.89 more in hand, 0.79 fewer Set on
 the first turn) and none of the strength, on other decks than theirs. The lead of `lead` counts a card Set
-as one in the hand, and pays nothing for this. By what was fixed above `hand` goes on to the lists of gen
-3; it does so once `lead` is read, beside it or in its place.
+as one in the hand, and pays nothing for this.
+
+**Dropped, against what was fixed above.** By the marks `hand` goes on to the lists of gen 3: it plays
+another way, by 0.2 points over the mark, and at no cost. The marks asked whether it plays otherwise and
+not in what, and the one thing it does otherwise leaves what is wrong as it was. A hand kept is what good
+choices leave behind; paid for by itself it is had without them. `lead` is read as planned, and first for
+what it does to earn its credit.
