@@ -1,6 +1,6 @@
 # Which plays of the network does another answer show to be wasted?
 
-**Status:** FUTURE
+**Status:** COMPLETED
 
 **Proposed:** 2026-12-30
 
@@ -270,9 +270,62 @@ quarter a decision, which is what two samples of one network may differ by, or w
 strength. A count that weak play does not raise measures how settled a network's follow-ups are, not how
 well it plays: the lines of both answers are played on by the same network.
 
+## Along a run: what was counted
+
+The strengths are the games won against batch seven on the tournament lists, as
+[2026-12-26](2026-12-26-what-learns-faster.md) has them. The errors are of the 200 deals drawn again, the
+same deals for all seven, a ratio pair by pair.
+
+| network | updates | strength | wasted for certain, turns a game | in a thousand decisions | times the first at 32,000 | games with one | a win every world gives, a game |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| the first recipe | 1,000 | 38.3% | 1.56 ± 0.10 | 13.6 ± 1.1 | 1.97 ± 0.30 | 150 | 0.16 ± 0.03 |
+| | 4,000 | 52.2% | 1.01 ± 0.08 | 9.4 ± 0.8 | 1.36 ± 0.18 | 126 | 0.17 ± 0.03 |
+| | 16,000 | 62.6% | 0.78 ± 0.11 | 8.3 ± 1.8 | 1.21 ± 0.28 | 90 | 0.14 ± 0.03 |
+| | 32,000 | 66.6% | 0.68 ± 0.07 | 6.9 ± 0.9 | | 90 | 0.23 ± 0.04 |
+| reading the cards | 8,000 | 64.2% | 0.60 ± 0.07 | 5.3 ± 0.7 | 0.77 ± 0.13 | 72 | 0.15 ± 0.03 |
+| | 16,000 | 66.8% | 0.59 ± 0.10 | 5.2 ± 1.2 | 0.76 ± 0.18 | 69 | 0.14 ± 0.03 |
+| the same with the full view | 4,000 | 62.0% | 0.43 ± 0.05 | 3.3 ± 0.5 | 0.48 ± 0.09 | 64 | 0.24 ± 0.04 |
+
+1. **It falls along the first recipe, by half.** At 1,000 updates 1.97 ± 0.30 times the count of 32,000 a
+   decision for the 2 expected, which is at the mark and neither met nor missed, and 2.32 ± 0.28 times a
+   game; at 4,000 and at 16,000 as expected. Most of the fall is before 4,000 updates, and 200 games do
+   not tell 16,000 from 32,000.
+2. **Equal strength is not equal count.** The reading design at 8,000 has 0.64 ± 0.14 of the count of the
+   first recipe at 16,000, which is 1.6 points weaker, and was expected within a quarter; at 16,000 it has
+   0.76 ± 0.18 of the first at 32,000, level in strength, within a quarter by its edge. It leaves a quarter
+   to a third fewer of these than its strength accounts for, as it makes an eighth fewer large mistakes in
+   duels of its own.
+3. **Wins left do not fall.** Those every world gives are as many at 1,000 updates as at 16,000, and more
+   at 32,000; all the wins not taken that turn are 0.41, 0.40, 0.33 and 0.43 a game. A win in the other
+   answer's line is one the same network has to play out, and a weaker one plays out fewer: this is the
+   count that weak play does not raise. **Wins not taken are kept as a list of plays, and dropped as a
+   count** to hold a network to.
+4. The full view at 4,000 has the fewest by every count, half the first recipe's at 32,000 a decision and
+   0.63 ± 0.12 of the reading design's at 8,000 without the view; by the games with one it lies near the
+   reading design, 64 for 72 and 69. One checkpoint of one seed.
+
+**The count of plays wasted by the table is kept**: it falls by half from 1,000 updates to 32,000 and does
+not rise with strength within a recipe. It is not a count of strength, and between designs it says
+something strength does not. A few games make much of it: one of 200 has 70 of the 295 decisions of the
+first recipe at 16,000 (a monster that attacks into a higher DEF turn after turn), another 43 of the 195
+of the reading design at 16,000. The games with at least one such play are the steadier count.
+
+## Conclusion
+
+- Tables alike but for resources are common, and the count needs no estimate of winning. The network
+  people play wastes a play it could have known wasted in 0.68 turns a game, in 45% of its games against
+  itself.
+- Such a play costs 6.1 points of winning on average. The look-ahead already answers otherwise at the
+  costly three in ten; the seven it leaves cost 1.6 points each and are plain to see.
+- The count falls as a network learns, and the designs taken for the next generation leave fewer at like
+  strength: reading the cards a quarter to a third fewer, the full view fewer again in its one checkpoint.
+- It names an answer that is better for certain at each such decision, at a core-minute a game. Nothing
+  was trained on them. As a reward it has a cheap way to be earned, and is not proposed as one.
+
 ## What it cannot see
 
-- **It counts too little, never too much.** An answer that is better only with a follow-up the network
+- **It counts too little, and seldom too much.** Played on in fresh worlds, 15 of 303 answers marked better
+  for certain were behind, by 4.6 points at most. An answer that is better only with a follow-up the network
   does not play is not seen: both lines are played on by its own first choices. In a person's turns a
   first step can look worse by such a check and the step after it better.
 - A card given for something the table does not show at the turn's end, or for something worth less than
