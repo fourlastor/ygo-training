@@ -646,11 +646,13 @@ smaller effect needs runs of more seeds.
 
 ## Beyond the decks and pairings trained on
 
-**Playing cards and decks it was never trained on is gen 4's goal, not gen 3's** (decided on
-2026-12-30): there is enough to do in getting the network to play well. So the parts below that
-serve it (11, 13's share kept on decks held out, 14), and under 30 a network that reads a card it
-never trained with, are kept for gen 4; so is 33, the decks that hold the whole card pool. Gen
-3's lists are the 613 tournament lists.
+**Playing a card it was never trained on is gen 4's goal, not gen 3's** (decided on 2026-12-30):
+a network that has learned Ryko and plays Man-Eater Bug, which does much the same, without having
+met it. There is enough to do in getting the network to play well. So the parts below that serve
+it (11, 13's share kept on decks held out, 14), and under 30 a network that reads a card it never
+trained with, are kept for gen 4. Gen 3 still has to cover the pool's some 4,000 cards, by
+training on decks that hold them (30, 33): the 613 tournament lists are the smaller pool its tests
+are made on, to be widened.
 
 11. **Card descriptions at the pool's scale.**
     - Format 16 places a vector of each card's text beside its identity, and hides
@@ -1359,7 +1361,7 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
    such a champion
    ([2026-12-25](../experiments/2026-12-25-what-changes-the-play.md)).
 2. Then what gen 3 trains: a champion a theme (31), decided on 2026-12-30, begun from the network of every
-   tournament list. From gens 1 and 2 the leaning is to distil them afterwards into a bigger network: one
+   list, on a pool widened to the cards the tournament lists leave out (33). From gens 1 and 2 the leaning is to distil them afterwards into a bigger network: one
    network of so many decks learns each with the noise of all the others. A network taught by two champions keeps 0.89 of
    their points and 0.79 of their fall in large mistakes, for a thirtieth of the duels
    ([2026-12-25](../experiments/2026-12-25-what-a-student-keeps.md)); at even standings the
@@ -1777,8 +1779,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     - Gen 3's own decks have few pilots, so a first phase on the pilots' decks, or pilots written
       for the largest kinds, would have been needed. Neither is.
 
-33. **The whole card pool's decks: in gen 4's pool.** Agreed on 2026-12-25 that they belong in gen 3's
-    in time; left to gen 4 on 2026-12-30, with the goal of playing any card.
+33. **The whole card pool's decks in gen 3's pool.** Agreed on 2026-12-25 that they belong there in
+    time, and again on 2026-12-30: the tournament lists are what the tests are made on.
     - What there is: 552 decks of 113 themes, 3,726 of the pool's 4,066 cards, four or five lists a
       theme so that a network learns the theme and not one deck; built from the decks the pool's cards
       come from, by the ban lists of the time. They answer 30's "decks built for breadth". Each has a
