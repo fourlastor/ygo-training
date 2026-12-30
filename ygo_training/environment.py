@@ -173,6 +173,12 @@ def _load(path: str) -> ctypes.CDLL:
     lib.ygo_pool_deal.restype = ctypes.c_int32
     lib.ygo_pool_save.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
     lib.ygo_pool_save.restype = ctypes.c_int32
+    # A library built before 2026-12-30 watches no turn: it plays all else.
+    if hasattr(lib, "ygo_pool_watch"):
+        lib.ygo_pool_watch.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+        lib.ygo_pool_watch.restype = ctypes.c_int32
+        lib.ygo_turn_stands.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint32]
+        lib.ygo_turn_stands.restype = ctypes.c_int32
     lib.ygo_pool_resume.argtypes = [
         ctypes.c_void_p,
         ctypes.c_uint64,

@@ -12,6 +12,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
+use crate::board::{End, Stands};
 use crate::edopro::{Event, Kept, Room, SeatView};
 use crate::episode::{Environment, Episode, Setup};
 use crate::pack::{Array, Batch};
@@ -443,6 +444,42 @@ pub unsafe extern "C" fn ygo_pool_save(pool: *mut Pool, duel: u64) -> i32 {
     })
 }
 
+/// Watch how the turn ends in each play from the decision the pool's duel
+/// `duel` is to save in the next round ([`Pool::watch`], after
+/// [`ygo_pool_save`]).  0, or -1 on failure.
+///
+/// # Safety
+/// `pool` comes from [`ygo_pool_open`].
+#[no_mangle]
+pub unsafe extern "C" fn ygo_pool_watch(pool: *mut Pool, duel: u64) -> i32 {
+    guarded(-1, || {
+        let pool = pool.as_mut().ok_or("pool is null")?;
+        pool.watch(duel as usize)?;
+        Ok(0)
+    })
+}
+
+/// How the end `one` of a turn stands to its end `other` for `player`, each as
+/// a round's `ends` gave it ([`End::stands`]): 0 the same, 1 with all the other
+/// has and more, 2 with less, 3 each with something the other lacks; or -1 on
+/// failure.
+///
+/// # Safety
+/// `one` and `other` are strings.
+#[no_mangle]
+pub unsafe extern "C" fn ygo_turn_stands(one: *const c_char, other: *const c_char, player: u32) -> i32 {
+    guarded(-1, || {
+        let end = |value, what| -> Result<End> { serde_json::from_str(read(value, what)?).map_err(|e| format!("{what}: {e}")) };
+        let player = u8::try_from(player).ok().filter(|player| *player < 2).ok_or("a player is 0 or 1")?;
+        Ok(match end(one, "one end")?.stands(&end(other, "the other end")?, player) {
+            Stands::Same => 0,
+            Stands::Better => 1,
+            Stands::Worse => 2,
+            Stands::Apart => 3,
+        })
+    })
+}
+
 /// Take the pool's duel `duel`, kept at its end, back to the decision it
 /// saved and give it `answer` there, in a world dealt from `world` where
 /// `dealt` is not 0 (from the list `list` names, as [`ygo_pool_deal`]), at
@@ -536,9 +573,14 @@ fn stepped(mut round: Round) -> Result<*mut Stepped> {
         finished.push(over);
     }
     let seconds = serde_json::json!({"threads": round.seconds[0], "batch": round.seconds[1]});
+    let mut ends = Vec::with_capacity(round.ends.len());
+    for (duel, end) in &round.ends {
+        ends.push(serde_json::json!([duel, serde_json::to_string(end).map_err(|e| e.to_string())?]));
+    }
     let layout = serde_json::json!({
         "arrays": arrays,
         "finished": finished,
+        "ends": ends,
         "in_flight": round.in_flight,
         "seconds": seconds,
         "views": std::mem::take(&mut round.views),
@@ -552,8 +594,9 @@ fn stepped(mut round: Round) -> Result<*mut Stepped> {
 /// apart under `meta_` names, then one number for each decision of an
 /// observed seat under `sample_` names); `finished`, the duels that ended,
 /// each with its number, how it ended and whether it is kept at its end for
-/// a decision it saved (`parked`, [`Pool::save`]); `in_flight`, the duels not yet
-/// ended; `seconds`, how long the `threads` took and then the `batch`;
+/// a decision it saved (`parked`, [`Pool::save`]); `ends`, how the turn ended in
+/// the plays that are watched, each with its duel ([`Round::ends`]), as
+/// [`ygo_turn_stands`] reads it; `in_flight`, the duels not yet ended; `seconds`, how long the `threads` took and then the `batch`;
 /// `views` and `sample_views`, the view of each waiting decision and of
 /// each observed one, null where its duel does not show them.
 ///

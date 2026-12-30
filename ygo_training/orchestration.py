@@ -197,12 +197,13 @@ class Coordinator:
         # decisions a held checkpoint answered, how many a floor on the
         # network's confidence covered and forced (`floor.py`), how many
         # the networks a distillation holds them to played (`frozen_play.py`),
-        # and the decisions branched and their answers' plays (`branches`).
+        # and the decisions branched and their answers' plays (`branches`), or
+        # those checked for waste (`tidy`).
         metrics.update(
             {
                 name: value
                 for name, value in asked.items()
-                if name.startswith(("pool_", "stream_", "floor_", "frozen_", "branched_"))
+                if name.startswith(("pool_", "stream_", "floor_", "frozen_", "branched_", "tidy_"))
                 or name == "held_decisions"
             }
         )

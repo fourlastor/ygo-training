@@ -434,6 +434,10 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         branch_kinds=None if args.branch_kinds is None else tuple(args.branch_kinds),
         branch_either=args.branch_either,
         branch_pairs=args.branch_pairs,
+        tidy_share=args.tidy_share,
+        tidy_weight=args.tidy_weight,
+        tidy_most=args.tidy_most,
+        tidy_worlds=args.tidy_worlds,
         margin_weight=args.margin_weight,
         reserve_weight=args.reserve_weight,
         reserve_of=args.reserve_of,
@@ -863,6 +867,14 @@ def train(args: argparse.Namespace) -> None:
             run_config["branch_either"] = True
         if config.branch_pairs:
             run_config["branch_pairs"] = True
+    if config.tidy_share > 0.0:
+        # Kept with a run that checks for waste alone, as a branched run's share is.
+        run_config["tidy"] = {
+            "share": config.tidy_share,
+            "weight": config.tidy_weight,
+            "most": config.tidy_most,
+            "worlds": config.tidy_worlds,
+        }
     if config.margin_weight > 0.0:
         # Kept with a run of a margin alone: it goes on with the reward it began with.
         run_config["margin_weight"] = config.margin_weight

@@ -555,6 +555,16 @@ class TrainerConfig:
     # Whether an answer's push moves its score and the first choice's alone (`--branch-pairs`),
     # and not every legal answer's of its decision.
     branch_pairs: bool = False
+    # The share of the same decisions whose likeliest answers are played on to the end of the
+    # turn, to tell which wastes less (`--tidy-share`, `tidy`,
+    # experiments/2026-12-30-a-correction-for-waste.md), 0 for none; the weight of a sure pair's
+    # term beside PPO's policy loss, as so many transactions' (`--tidy-weight`); how many answers
+    # are played on, at most, and in how many other worlds a pair is played again (`--tidy-most`,
+    # `--tidy-worlds`).
+    tidy_share: float = 0.0
+    tidy_weight: float = 1.0
+    tidy_most: int = 4
+    tidy_worlds: int = 4
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
@@ -1087,6 +1097,19 @@ class TrainerConfig:
                     "a branched decision's answers are drawn by the model and its opponent: "
                     "no floor forces them and no frozen network plays them"
                 )
+        if not 0.0 <= self.tidy_share <= 1.0:
+            raise ValueError("tidy_share is a share of decisions, from 0 to 1")
+        if not self.tidy_weight >= 0.0 or self.tidy_most < 2 or self.tidy_worlds < 0:
+            raise ValueError(
+                "tidy_weight and tidy_worlds are 0 or more, and tidy_most two answers or more"
+            )
+        if self.tidy_share > 0.0:
+            if self.branched:
+                raise ValueError("a decision's answers are played on for one thing at a time")
+            if not self.duels_in_flight:
+                raise ValueError("decisions are checked for waste in duels kept in flight alone")
+            if self.floor > 0.0 or self.frozen_play is not None:
+                raise ValueError("a floor or a frozen network plays beside no check for waste")
         if self.overlap:
             if self.overlap not in OVERLAPS:
                 raise ValueError(f"overlap must be one of {OVERLAPS}")

@@ -760,6 +760,42 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--tidy-share",
+        type=float,
+        default=0.0,
+        help=(
+            "the share of the learner's first decisions of a transaction, of the kinds a "
+            "search judges, whose likeliest answers are each played on to the end of the turn: "
+            "where one leaves the same and more than another in every world, the first is taught "
+            "over the second (experiments/2026-12-30-a-correction-for-waste.md; duels in flight "
+            "only; default: 0, none)"
+        ),
+    )
+    parser.add_argument(
+        "--tidy-weight",
+        type=float,
+        default=1.0,
+        help=(
+            "the weight of a pair taught by --tidy-share beside PPO's policy loss, as so many "
+            "transactions' (default: 1)"
+        ),
+    )
+    parser.add_argument(
+        "--tidy-most",
+        type=int,
+        default=4,
+        help="how many answers of a decision checked for waste are played on, at most (default: 4)",
+    )
+    parser.add_argument(
+        "--tidy-worlds",
+        type=int,
+        default=4,
+        help=(
+            "in how many other worlds, what the seat cannot see dealt again, one answer has to "
+            "leave more than another to be taught over it (default: 4)"
+        ),
+    )
+    parser.add_argument(
         "--margin-weight",
         type=float,
         default=0.0,

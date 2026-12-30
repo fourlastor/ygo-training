@@ -3738,6 +3738,17 @@ START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt \
   bash experiments/commands/goat-reserve.sh
 ```
 
+`train --tidy-share 0.03 --tidy-weight 10` checks that share of a network's decisions for waste as it
+learns: the likeliest answers (`--tidy-most`, four) are played on to the end of the turn, and where one
+leaves the same table and more than another, there and in other worlds (`--tidy-worlds`, four), it is taught
+over it. The duels and their rewards stay as they would be. For the goat network
+([2026-12-30](../experiments/2026-12-30-a-correction-for-waste.md)), a job of the queue:
+
+```sh
+START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt SHARE=0.03 WEIGHT=10 \
+  bash experiments/commands/goat-tidy.sh
+```
+
 `train --seat-view sighted` is a network that sees the hidden cards, the other player's hand and what they
 Set, in the arrays every network reads: an opponent to train and to measure against, which never plays
 where people do and which `edopro` and the exports refuse. `tools/widen_checkpoint.py CHECKPOINT
@@ -4627,6 +4638,18 @@ digest the search came to, and its plain one, as the policies' bench keeps a
 search's row (`search` and `baseline`). Two searches of one suite and case
 keep the same deals on the same lines. `story` tells both duels of a game
 with nothing hidden (`policy-bench replay`) beside its searched decisions.
+
+What a network wastes is counted without its estimate of winning: a play is
+wasted where another answer leaves the same table as the turn ends and more
+of its own ([2026-12-30](../experiments/2026-12-30-wasted-plays.md)). With
+`--worlds` each one marked is asked again with what its seat cannot see dealt
+again, and `read` tells the turns a game with one, and the games:
+
+```sh
+.venv/bin/python tools/wasted_plays.py play CHECKPOINT --decks DECK... \
+    --games 200 --seed 2000 --held --worlds 8 --out OUT.jsonl
+.venv/bin/python tools/wasted_plays.py read OUT.jsonl
+```
 
 A duel can be played on from one of its decisions in another world: what the
 seat whose decision waits cannot see is dealt again, as the policies' staged

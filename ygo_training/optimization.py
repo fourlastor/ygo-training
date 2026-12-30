@@ -36,6 +36,7 @@ from .schedules import (
     decayed_logits_threshold,
     learner_update,
 )
+from .tidy import tidy_term
 
 
 class PreparedSample(NamedTuple):
@@ -129,6 +130,8 @@ BRANCH_SUMS = (
     "branch_push_up",
     "branch_push_down",
 )
+# And what the term of the pairs told apart by their waste does (`tidy.tidy_term`).
+TIDY_SUMS = ("tidy_term", "tidy_pairs", "tidy_chance")
 
 
 def decision_kind_metrics(
@@ -610,6 +613,7 @@ class PpoOptimizer:
         # at the first minibatch that has one.
         branch_sums: dict[str, list[Any]] = defaultdict(list)
         branch_decisions = 0
+        tidy_sums: dict[str, list[Any]] = {name: [] for name in TIDY_SUMS}
         floor_decisions = 0
         gradients: dict[str, Any] = {}
         # The size of the gradient the head that guesses the hidden cards would give the
@@ -748,6 +752,14 @@ class PpoOptimizer:
                         branch_decisions += int(components["branch_decisions"])
                         if not gradients:
                             gradients = self._branch_gradients(components)
+                    if "tidy_term" in components:
+                        for name in TIDY_SUMS:
+                            value = components[name]
+                            tidy_sums[name].append(
+                                value.detach() if isinstance(value, torch.Tensor) else value
+                            )
+                        if not gradients:
+                            gradients = self._branch_gradients(components, "tidy")
                     if "below_floor" in components:
                         branch_sums["below_floor"].append(components["below_floor"])
                         floor_decisions += int(components["below_floor_decisions"])
@@ -793,6 +805,7 @@ class PpoOptimizer:
             held_sums,
             *kind_held_sums.values(),
             *branch_sums.values(),
+            *tidy_sums.values(),
             list(gradients.values()),
             list(belief_gradients.values()),
         ]
@@ -844,6 +857,15 @@ class PpoOptimizer:
                     branch_sums, branch_decisions, floor_decisions, gradients, probe
                 )
             )
+        if self.config.tidy_share:
+            metrics["tidy_trained"] = float(sum(tidy_sums["tidy_pairs"]))
+            metrics["tidy_chance"] = float(sum(tidy_sums["tidy_chance"])) / max(
+                1.0, metrics["tidy_trained"]
+            )
+            metrics["tidy_term"] = float(sum(tidy_sums["tidy_term"])) / max(
+                1, len(tidy_sums["tidy_term"])
+            )
+            metrics.update({name: float(value) for name, value in gradients.items()})
         # The mean over the last (possibly partial) epoch is the closest
         # available measure of how far this update moved the policy.
         metrics["duel_final_approximate_kl"] = sum(epoch_kls) / max(1, len(epoch_kls))
@@ -1588,6 +1610,19 @@ class PpoOptimizer:
             components["below_floor"], components["below_floor_decisions"] = below_floor(
                 logits, chunk, self.config.rollout_temperature
             )
+        if self.config.tidy_share:
+            # Each pair told apart by its waste (`tidy`), as so many transactions' terms.
+            taught = tidy_term(logits, chunk, self.config.rollout_temperature)
+            if taught is not None:
+                term, told = taught
+                once = 1.0 if thinned is None else thinned.once
+                transactions = max(1, int(root_positions.numel()))
+                weighted = self.config.tidy_weight * once * term / transactions
+                components["policy_ppo"] = components["policy"]
+                components["tidy_term"] = weighted
+                components["policy"] = components["policy"] + weighted
+                components["total"] = components["total"] + weighted
+                components.update(told)
         if self.config.policy_loss_weight != 1.0:
             components["total"] = (
                 self.config.policy_loss_weight * components["policy"]
@@ -1964,7 +1999,8 @@ class PpoOptimizer:
         trained on, a rare answer at a decision the network is sure of among
         them. The value is taught at those trained on, each once: another mix
         of decisions, each taught what it was. One that is branched
-        (`branches`) or whose answer a floor forced is never thinned."""
+        (`branches`), told apart by its waste (`tidy`) or whose answer a
+        floor forced is never thinned."""
         if self.config.thin_sure is None:
             return None
         chance, one_in = self.config.thin_sure
@@ -1977,7 +2013,7 @@ class PpoOptimizer:
             for members in units.values()
             if sum(samples[index].step["log_prob"] for index in members) >= least
             and not any(
-                "branch" in samples[index].step or "floor_weight" in samples[index].step
+                any(name in samples[index].step for name in ("branch", "tidied", "floor_weight"))
                 for index in members
             )
         ]
@@ -2139,15 +2175,16 @@ class PpoOptimizer:
             "belief_head_gradient_cosine": dot / (policy_norm * head_norm).clamp_min(1e-12),
         }
 
-    def _branch_gradients(self, components: dict[str, Any]) -> dict[str, Any]:
-        """The size of the gradient the branched decisions' term gives the network, beside the
-        size of PPO's policy loss's, and how alike their directions are, at one minibatch."""
+    def _branch_gradients(self, components: dict[str, Any], of: str = "branch") -> dict[str, Any]:
+        """The size of the gradient the branched decisions' term (or that of the pairs told apart
+        by their waste, ``of`` "tidy") gives the network, beside the size of PPO's policy loss's,
+        and how alike their directions are, at one minibatch."""
         weights = [weight for weight in self.model.parameters() if weight.requires_grad]
         ppo = torch.autograd.grad(
             components["policy_ppo"], weights, retain_graph=True, allow_unused=True
         )
         term = torch.autograd.grad(
-            components["branch_term"], weights, retain_graph=True, allow_unused=True
+            components[f"{of}_term"], weights, retain_graph=True, allow_unused=True
         )
         pairs = [
             (
@@ -2160,9 +2197,9 @@ class PpoOptimizer:
         ppo_norm = torch.sqrt(sum(one.float().pow(2).sum() for one, _ in pairs))
         term_norm = torch.sqrt(sum(two.float().pow(2).sum() for _, two in pairs))
         return {
-            "branch_gradient_norm": term_norm,
+            f"{of}_gradient_norm": term_norm,
             "policy_ppo_gradient_norm": ppo_norm,
-            "branch_gradient_cosine": dot / (ppo_norm * term_norm).clamp_min(1e-12),
+            f"{of}_gradient_cosine": dot / (ppo_norm * term_norm).clamp_min(1e-12),
         }
 
     def _branch_metrics(

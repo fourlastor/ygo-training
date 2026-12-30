@@ -42,6 +42,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::Instant;
 
+use crate::board::End;
 use crate::episode::{Environment, Episode, Event, Hidden, Over, Saved, Setup};
 use crate::follow::{Label, COUNTED};
 use crate::pack::{self, Array, Batch, Data, Packed};
@@ -109,6 +110,9 @@ pub struct Round {
     pub views: Vec<Option<serde_json::Value>>,
     pub sample_views: Vec<Option<serde_json::Value>>,
     pub finished: Vec<Finished>,
+    /// How the turn of a decision saved ended in the play under way of a duel
+    /// that is watched ([`Pool::watch`]), once a play, in the round it ended.
+    pub ends: Vec<(usize, End)>,
     /// Duels submitted and not yet ended.
     pub in_flight: usize,
     /// How long the round took: the threads (their engines and pilots, and
@@ -126,22 +130,21 @@ struct Queued {
 }
 
 enum Command {
-    /// Duels to queue, then the answers to this thread's waiting duels: those
-    /// of `group`, or all of them, each with the seed of the world dealt
-    /// before it is given where one is ([`Pool::deal`]) and whether its
-    /// decision is saved first ([`Pool::save`]).  Before them, the duels kept
-    /// at their ends that are let go ([`Pool::release`]); after them, those
-    /// that go back to their saved decisions to be answered there again,
-    /// each with its answer, its world and whether its save point goes
-    /// ([`Pool::resume`]).  First of all, the waiting duels whose plays are
-    /// dropped where they wait, given no answer and kept as at their ends
-    /// ([`Pool::stop`]).  With them, the decisions this thread showed in an
-    /// earlier round, once batched, for it to let go of: freed where they
-    /// were made, after the thread has reported, and not here.
+    /// Duels to queue, then the answers to this thread's waiting duels: those of
+    /// `group`, or all of them, each with the seed of the world dealt before it is
+    /// given where one is ([`Pool::deal`]) and, where its decision is saved first
+    /// ([`Pool::save`]), whether it is watched.  Before them, the duels kept at
+    /// their ends that are let go ([`Pool::release`]); after them, those that go
+    /// back to their saved decisions to be answered there again, each with its
+    /// answer, its world and whether its save point goes ([`Pool::resume`]).  First
+    /// of all, the waiting duels whose plays are dropped where they wait, given no
+    /// answer and kept as at their ends ([`Pool::stop`]).  With them, the decisions
+    /// this thread showed in an earlier round, once batched, for it to let go of:
+    /// freed where they were made, after the thread has reported, and not here.
     Run {
         group: Option<usize>,
         queued: Vec<Queued>,
-        answers: Vec<(usize, u32, Option<World>, bool)>,
+        answers: Vec<(usize, u32, Option<World>, Option<Watch>)>,
         resumes: Vec<(usize, u32, Option<World>, bool)>,
         releases: Vec<usize>,
         stops: Vec<usize>,
@@ -157,6 +160,10 @@ enum Command {
 /// player's cards beside it, where its duel's setup asked for them.
 type Kept = (Packed, Option<Packed>, Vec<Hidden>);
 
+/// Whether the plays from a decision saved are watched to the end of its turn
+/// ([`Pool::watch`]).
+type Watch = bool;
+
 #[derive(Default)]
 struct Report {
     waiting: Vec<Shown>,
@@ -164,6 +171,8 @@ struct Report {
     /// What became of the cards of decisions kept before, by their duel.
     labels: Vec<(usize, Label)>,
     finished: Vec<Finished>,
+    /// How the turn ended in the plays that are watched ([`Pool::watch`]).
+    ends: Vec<(usize, End)>,
     /// Duels kept at their end for a decision saved, let go with it.
     released: usize,
     /// How long the thread took over the round.
@@ -182,6 +191,10 @@ struct Running<'a> {
     saved: Option<Saved>,
     /// The duel ended where it had a decision saved, and is kept for it.
     parked: bool,
+    /// The plays from the decision saved are watched to the end of its turn
+    /// ([`Pool::watch`]), and the end of the one under way is still to come.
+    watched: Watch,
+    awaited: bool,
 }
 
 /// A decision as the pool passes it on, and the same with nothing hidden
@@ -226,14 +239,19 @@ pub struct World {
 
 /// Give a waiting duel its answer, in the world of `world` dealt first where
 /// there is one.  A duel the world cannot be dealt for ends there,
-/// unanswered.
-fn given(environment: &Environment, entry: &mut Running, answer: u32, world: Option<&World>) -> Result<()> {
+/// unanswered.  Where a play `begins` with it, from a decision saved whose
+/// plays are watched, so is this one.
+fn given(environment: &Environment, entry: &mut Running, answer: u32, world: Option<&World>, begins: bool) -> Result<()> {
     let duel = entry.duel;
     if let Some(world) = world {
         let list = world.list.as_deref().map(|deck| environment.deck(deck)).transpose()?;
         if !entry.episode.deal_from(world.seed, list.as_ref(), false).map_err(|e| format!("duel {duel}: {e}"))? {
             return Ok(());
         }
+    }
+    if begins && entry.watched {
+        entry.episode.watch_turn();
+        entry.awaited = true;
     }
     entry.episode.choose(answer as usize).map_err(|e| format!("duel {duel}: {e}"))
 }
@@ -251,7 +269,7 @@ fn round<'a>(
     slots: usize,
     groups: usize,
     group: Option<usize>,
-    answers: &[(usize, u32, Option<World>, bool)],
+    answers: &[(usize, u32, Option<World>, Option<Watch>)],
     resumes: &[(usize, u32, Option<World>, bool)],
     releases: &[usize],
     stops: &[usize],
@@ -288,13 +306,14 @@ fn round<'a>(
             .iter_mut()
             .find(|entry| entry.duel == *duel && taken(entry) && !entry.parked)
             .ok_or(format!("duel {duel} does not wait"))?;
-        if *save {
+        if let Some(watched) = save {
             if entry.follow {
                 return Err(format!("duel {duel}: a duel that follows its cards is not saved"));
             }
             entry.saved = Some(entry.episode.save().map_err(|e| format!("duel {duel}: {e}"))?);
+            entry.watched = *watched;
         }
-        given(environment, entry, *answer, world.as_ref())?;
+        given(environment, entry, *answer, world.as_ref(), save.is_some())?;
     }
     // Back to their saved decisions, answered there again.
     for (duel, answer, world, release) in resumes {
@@ -305,10 +324,12 @@ fn round<'a>(
         let saved = entry.saved.as_ref().ok_or(format!("duel {duel} has no decision saved"))?;
         entry.episode.restore(saved).map_err(|e| format!("duel {duel}: {e}"))?;
         entry.parked = false;
+        entry.awaited = false;
         if *release {
             entry.saved = None;
+            entry.watched = false;
         }
-        given(environment, entry, *answer, world.as_ref())?;
+        given(environment, entry, *answer, world.as_ref(), true)?;
     }
     let mut index = 0;
     loop {
@@ -324,7 +345,7 @@ fn round<'a>(
             };
             let Some(Queued { duel, setup, keep, show }) = next else { break };
             let episode = environment.start(&setup).map_err(|e| format!("duel {duel}: {e}"))?;
-            running.push(Running { duel, group: free, episode, keep, show, follow: setup.follow, saved: None, parked: false });
+            running.push(Running { duel, group: free, episode, keep, show, follow: setup.follow, saved: None, parked: false, watched: false, awaited: false });
         }
         if !taken(&running[index]) || running[index].parked {
             index += 1;
@@ -336,6 +357,13 @@ fn round<'a>(
             entry.episode.advance().map_err(|e| format!("duel {duel}: {e}"))?;
         if outside.is_some() {
             return Err(format!("duel {duel}: a pool's duels seat no outside program"));
+        }
+        // How the turn of the decision saved ended, once a play.
+        if entry.awaited {
+            if let Some(end) = entry.episode.turn_ended() {
+                report.ends.push((duel, end));
+                entry.awaited = false;
+            }
         }
         // What a duel plays on from a decision it saved is not kept.
         if entry.keep && entry.saved.is_none() {
@@ -492,6 +520,8 @@ pub struct Pool {
     /// ([`Pool::save`]); and the duels with a decision saved, from the round
     /// it was saved in until its save point goes.
     saves: HashSet<usize>,
+    /// Those of them whose plays are watched ([`Pool::watch`]).
+    watches: HashSet<usize>,
     holding: HashSet<usize>,
     /// The waiting duels whose plays the next round of their group drops
     /// where they wait ([`Pool::stop`]).
@@ -596,6 +626,7 @@ impl Pool {
             held: 0,
             worlds: HashMap::new(),
             saves: HashSet::new(),
+            watches: HashSet::new(),
             holding: HashSet::new(),
             stopping: HashSet::new(),
             parked: HashMap::new(),
@@ -686,6 +717,20 @@ impl Pool {
             return Err(format!("duel {duel} does not wait for an answer"));
         }
         self.saves.insert(duel);
+        Ok(())
+    }
+
+    /// Watch how the turn ends in each play from the decision the duel `duel`
+    /// is to save in the next round ([`Pool::save`], called first): the round
+    /// a turn ends in tells it ([`Round::ends`]), as the cards and Life Points
+    /// lie before the next draw, or how the duel ended in it
+    /// ([`Episode::turn_ended`]).  Two ends of one turn are compared by
+    /// [`End::stands`].
+    pub fn watch(&mut self, duel: usize) -> Result<()> {
+        if !self.saves.contains(&duel) {
+            return Err(format!("duel {duel} saves no decision in the next round"));
+        }
+        self.watches.insert(duel);
         Ok(())
     }
 
@@ -836,7 +881,7 @@ impl Pool {
     /// each with its answer.
     fn send(&mut self, group: Option<usize>, asked: &[usize], owners: &[(usize, usize)], answers: &[u32]) -> Result<()> {
         let threads = self.workers.len();
-        let mut given: Vec<Vec<(usize, u32, Option<World>, bool)>> = vec![Vec::new(); threads];
+        let mut given: Vec<Vec<(usize, u32, Option<World>, Option<Watch>)>> = vec![Vec::new(); threads];
         // A duel of the round whose play is dropped is not answered.
         let mut stops: Vec<Vec<usize>> = vec![Vec::new(); threads];
         for ((duel, (owner, _)), answer) in asked.iter().zip(owners).zip(answers) {
@@ -844,8 +889,9 @@ impl Pool {
                 stops[*owner].push(*duel);
                 continue;
             }
-            let save = self.saves.remove(duel);
-            if save {
+            let watched = self.watches.remove(duel);
+            let save = self.saves.remove(duel).then_some(watched);
+            if save.is_some() {
                 self.holding.insert(*duel);
             }
             given[*owner].push((*duel, *answer, self.worlds.remove(duel), save));
@@ -933,6 +979,7 @@ impl Pool {
         let mut samples = Vec::new();
         let mut labels = Vec::new();
         let mut finished = Vec::new();
+        let mut ends = Vec::new();
         let mut released = 0;
         let mut on: HashMap<usize, (usize, usize)> = HashMap::new();
         for (thread, report) in reports {
@@ -947,12 +994,14 @@ impl Pool {
             samples.extend(report.samples);
             labels.extend(report.labels);
             finished.extend(report.finished);
+            ends.extend(report.ends);
         }
         // A duel's own decisions come from one thread, in the order of play,
         // and these sorts leave them so.
         waiting.sort_by_key(|decision| decision.duel);
         samples.sort_by_key(|decision| decision.duel);
         finished.sort_by_key(|ended| ended.duel);
+        ends.sort_by_key(|(duel, _)| *duel);
         // A duel kept at its end is still in flight, until it is let go.
         self.in_flight -= finished.iter().filter(|ended| !ended.parked).count() + released;
         let duels: Vec<usize> = waiting.iter().map(|decision| decision.duel).collect();
@@ -1026,7 +1075,7 @@ impl Pool {
             self.spent[on[&decision.duel].0].push(decision);
         }
         let samples = sampled;
-        let round = Round { batch, duels, samples, views, sample_views, finished, in_flight: self.in_flight, seconds };
+        let round = Round { batch, duels, samples, views, sample_views, finished, ends, in_flight: self.in_flight, seconds };
         Ok((round, owners))
     }
 
