@@ -1654,6 +1654,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       a theme's lists have to sit there is open: one list's champion, from nothing at 16,000 updates,
       kept half of its gain with 23 other X-Saber lists, but after 1,000 updates from the network of
       every list the theme's was no better with them than one list's.
+    - **Gen 3 is made through champions** (decided on 2026-12-30). What spoke against them for
+      the common themes is the machines' time, not their play: a champion is stronger with its
+      theme than the network it begins from, and errs less. They are easier to use again than one
+      network of every deck. Some weeks of training are accepted for the final gen 3, so the
+      network of every list is trained first and a champion a theme is begun from it. None of it
+      starts before there is a plan for better play.
     - **From nothing.** Gen 3's champions are made by gen 3's own recipe (agreed on 2026-12-13,
       28), which begins from nothing. Gen 2's were continued from batch seven, a trained network
       of every deck, so what was read on them is of one deck *and* of a trained start, and says
