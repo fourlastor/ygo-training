@@ -1,6 +1,6 @@
 # An opponent that sees the cards
 
-Status: FUTURE
+Status: COMPLETED
 
 ## Why
 
@@ -187,3 +187,54 @@ The training is *sound* where the blind arm wins 49% or more against the held ne
 unchanged. *Expected:* sound, three in four; *a player that uses its sight*, 10 points over the blind arm
 or more, one in seven, and under 4 points, *not one*, one in two: after 2,000 updates the two were one
 point apart.
+
+## The sight is worth nothing to it (2026-12-30)
+
+Both arms ran their 2,000 updates by smaller steps. The training is sound: the blind arm wins 49.8% against
+the held network after 1,000 updates and 52.3% after 2,000, where 49 was asked for at both. Games won of
+2,304 a cell, a draw counted as half; the error of a difference is 1.5, and 0.8 against the generic pilot:
+
+| | updates | *blind* | *sighted* | difference |
+| --- | ---: | ---: | ---: | ---: |
+| the held network | 500 | 52.1 | 49.5 | -2.6 |
+| | 1,000 | 49.8 | 51.2 | +1.4 |
+| | 2,000 | 52.3 | 53.1 | +0.8 |
+| the newer kind at 4,000 | 500 | 45.5 | 44.4 | -1.1 |
+| | 1,000 | 44.9 | 46.3 | +1.5 |
+| | 2,000 | 46.0 | 47.2 | +1.2 |
+| the generic pilot | 500 | 92.4 | 91.8 | -0.6 |
+| | 1,000 | 92.0 | 92.3 | +0.3 |
+| | 2,000 | 92.8 | 92.5 | -0.3 |
+
+By the first mark it is *not one* that uses its sight: 0.8 ± 1.5 points where 10 were asked for and under 4
+says no. By what this decides, nothing is trained against it.
+
+It does not follow that seeing the cards is worth nothing. The look-ahead that plays on from the hidden
+cards as they lie wins more than the one that deals them again
+([2026-12-29](2026-12-29-a-network-that-looks-ahead-at-play.md)). What was measured is what 4,000 updates
+of this training make of the sight in a network that had learned to play without it.
+
+## It reads the cards and makes little of them (2026-12-30)
+
+A likely explanation was that the network had learned to pass over what it was shown. It was put to the
+test at the searched decisions of the held network (45,657 of 573 duels): each arm was asked in its own
+view, and *sighted* once more in the held network's view, where the hidden cards are not told.
+
+| asked at the same decisions | *blind* | *sighted* | *sighted*, the cards not told |
+| --- | ---: | ---: | ---: |
+| answers otherwise than the held network | 11.7 ± 0.3% | 13.5 ± 0.3% | 14.9 ± 0.3% |
+| makes its large mistake again (329) | 70.2 ± 2.8% | 68.7 ± 2.6% | 66.0 ± 2.6% |
+| answers otherwise than *sighted* | 12.4 ± 0.3% | | 12.3 ± 0.3% |
+| squared error of who wins (ends at -1 and 1) | 0.625 | 0.616 | 0.651 |
+
+So it does not pass over them: without the cards it answers one decision in eight otherwise, and its
+estimate of who wins moves by 0.15 on a scale from -1 to 1. With them it is no better off than *blind*:
+against how the duels ended, the squared error of its estimate is 0.616 for 0.625 (-0.008 ± 0.007, each
+fitted by a line of its own), where taking the cards from it costs it 0.035 ± 0.010. It has come to lean on
+the cards without telling much more from them than *blind* tells without.
+
+The third mark, whether it plays otherwise, is read from the same answers: it leaves the held network's
+answer 1.15 times as often as *blind* does, where 1.25 was asked for, and makes 1.5 points fewer of its
+large mistakes again (error near 2.6 on each share), where 8 were: *no other way of playing*. What was
+expected, two chances in three, was the opposite. The second mark, whether it punishes, was not measured,
+as by the first nothing is trained against it.
