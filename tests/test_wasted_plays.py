@@ -2,10 +2,13 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from wasted_plays import (
     beyond,
+    first_choice,
     key_of,
     moved,
     result_of,
@@ -235,3 +238,12 @@ def test_other_worlds_have_seeds_of_their_own():
     }
     assert len(seeds) == 32
     assert all(0 < seed < 2**63 for seed in seeds)
+
+
+def test_two_copies_of_a_card_are_one_first_choice_whatever_the_rounding():
+    assert first_choice(np.array([0.5, 2.0, 1.0])) == 1
+    # Scored alike but for rounding: the earlier, whichever came out a hair higher.
+    assert first_choice(np.array([0.5, 2.0, 2.000001])) == 1
+    assert first_choice(np.array([0.5, 2.000001, 2.0])) == 1
+    assert first_choice(np.array([0.5, 2.0, 2.01])) == 2
+    assert first_choice(np.array([-np.inf, 2.0, -np.inf])) == 1

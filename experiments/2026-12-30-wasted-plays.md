@@ -39,8 +39,9 @@ before that.
   game together.
 
 Network `gen-3-preview-2` on ten tournament lists (those of the rules' record), every pair of them in turn.
-Each line is a duel played again from its deal: exact, and slow (some six minutes a game on one core). The
-pool shows no table of a duel playing on from a decision it saved; a check that is kept moves in place.
+Each line is a duel played again from its deal: exact, and slow (two minutes a game on one core, the
+other worlds with it). The pool shows no table of a duel playing on from a decision it saved; a check that
+is kept moves in place.
 
 ## A first look
 
@@ -85,6 +86,52 @@ Seeds 2000 to 2199, never played, with eight other worlds for each marked play.
 3. **Whether it serves as a measure.** It does where plays by the table that are wasted in every other
    world come to 0.2 turns a game or more, forty turns in 200 games, enough to tell two networks apart.
    Under 0.05 the plays a person calls pointless are not of this kind, or do not come up against itself.
+
+## What the second sample said
+
+200 games of seeds 2000 to 2199: 32,967 decisions, 73,609 lines and 19,426 more with the play kept. The other
+answer leaves more in 1.5% of the lines, the network's own in 15.2%, the same table in 22.7%.
+
+| what the other answer leaves more of, exact | turns a game | wasted in every other world | in three of four or more |
+| --- | --- | --- | --- |
+| a card of its own kept | 0.76 | 0.33 | 0.45 |
+| a win that turn, not taken | 0.42 | 0.23 | 0.28 |
+| more damage dealt, nothing else changed | 0.28 | 0.10 | 0.14 |
+| its own Life Points kept | 0.27 | 0.17 | 0.21 |
+| a card of the other player's taken | 0.18 | 0.07 | 0.10 |
+| a loss that turn, not avoided | 0.10 | 0.04 | 0.04 |
+| **by the table, together** | **1.42** | **0.65** | 0.86 |
+| all | 1.84 | 0.88 | 1.14 |
+
+1. **The counts hold**: 1.42 turns a game by the table and 0.42 with a win not taken, both as expected.
+2. **Two marked plays in five are wasted whatever the other player holds**: of 1,301 asked again, 40% in
+   every other world, 55% in three of four or more, 15% in none. As expected overall, not in its parts:
+   half of the turns with a win not taken and three in five of those with Life Points given, where most
+   was expected, and two in five of those with a card, where a quarter was.
+3. **It serves as a measure**: 0.65 turns a game by the table are wasted in every other world, against a
+   mark of 0.2, in 87 of the 200 games.
+
+The network is sure of these plays: where one is wasted in every world its chance of it is 72% at the
+median, and 96% or more for a quarter. A win was left in 85 turns of 64 games, and the game lost after it
+in 11; one that every world gives in 45 turns of 35 games, the game lost after it in 6. Two were followed
+answer by answer and are what the count says: Kalut passed at 98% with Dark Armed Dragon attacking a
+player at 900 Life Points, and a Synchro Summon chosen over a Dark Armed Dragon whose three effects and
+attack ended the duel.
+
+By name, wasted in every world: attacks into a face-up monster of a higher DEF (Blackwing - Bora the Spear,
+Dark Grepher, Green Gadget), Shrink and Mirror Force spent where a pass leaves the same table, Shrink and
+Waboku passed at the window that saves the Life Points and used at a later one, a turn ended or a monster
+Summoned after the battle where the attack was free.
+
+## What it decides
+
+- **Tables the same but for resources are common**, two lines in five, and the count needs nothing else.
+- **A seat wastes a play it could have known wasted once in three games** by the table (0.65 turns a game
+  for the two seats), a card of its own in half of those, and leaves a win every world gives once in
+  eleven. A match against itself prices the first at a point or two, and the look-ahead changes a play
+  for no less than five.
+- It is a count to hold a network or a change to, and at each such decision it names an answer that is
+  better for certain. Whether a network learns from those is not asked here, and nothing was trained.
 
 ## What it cannot see
 

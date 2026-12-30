@@ -59,6 +59,9 @@ GONE = ("Graveyard", "Banished")
 # How closely two tables are held to each other, the strictest first.
 TIERS = ("exact", "placed", "cards")
 VERDICTS = ("same", "better", "worse", "apart")
+# Scores this near the highest are one first choice: two copies of a card are scored alike but
+# for rounding, which differs with the decisions a decision is asked beside.
+TIE = 1e-4
 # A card with a use of its own in the Graveyard or on its way there, by its text: sending it
 # there may be what its player wants, and a line that keeps it is not plainly the better one.
 GRAVEYARD_USE = re.compile(
@@ -195,6 +198,13 @@ def beyond(first: Side, second: Side) -> list[int]:
     return sorted(more.elements())
 
 
+def first_choice(scores: np.ndarray) -> int:
+    """The network's first choice of the answers scored: the highest, and of those within
+    rounding of it the earliest, so that a game is played alike however its decisions are
+    asked together."""
+    return int(np.flatnonzero(scores >= scores.max() - TIE)[0])
+
+
 def result_of(over: dict[str, Any], seat: int) -> float:
     """A duel's result for ``seat``: 1 won, 0 lost, a half drawn or stopped."""
     winner = over.get("winner")
@@ -280,7 +290,7 @@ class Game(Run):
         row = scores[: len(view["choices"])].astype(np.float64)
         chances = np.exp(row - row.max())
         chances /= chances.sum()
-        chosen = int(row.argmax())
+        chosen = first_choice(row)
         self.decisions.append(
             {
                 "player": int(view["player"]),
@@ -388,9 +398,9 @@ class Play(Run):
             ]
             if self.kept and same and len(same) < len(row):
                 row[same] = -np.inf
-            elif int(row.argmax()) in same:
+            elif first_choice(row) in same:
                 self.again = True
-        self.episode.choose(int(row.argmax()))
+        self.episode.choose(first_choice(row))
         self.step += 1
 
 
