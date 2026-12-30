@@ -99,6 +99,32 @@ duels of each network against itself on the same deals.
 within 1.5 points of the plain network's: four in five; *stronger*: one in ten. It errs less by the mark: one
 in eight, since plays wasted this way are few of the large mistakes.
 
+## The plain networks counted, and a card the count misreads (2026-12-30, written while the run trains)
+
+The plain networks' counts by [the count of wasted plays](2026-12-30-wasted-plays.md), 600 deals of the
+twelve lists each, with a play wasted in all of eight other worlds:
+
+| plain network after | turns a game | games with one | in 1,000 decisions | turns a game, the discard below left out |
+| ---: | ---: | ---: | ---: | ---: |
+| 4,000 | 0.83 ± 0.08 | 39.5 ± 2.0% | 6.8 ± 0.6 | 0.76 ± 0.08 |
+| 6,000 | 0.61 ± 0.05 | 35.0 ± 1.9% | 5.2 ± 0.4 | 0.58 ± 0.05 |
+| 8,000 | 0.73 ± 0.06 | 40.2 ± 2.0% | 5.6 ± 0.4 | 0.65 ± 0.06 |
+
+*One run wanders.* The count falls from 4,000 to 6,000 updates and rises again to 8,000, by some 15 to 20%
+beyond what a longer training explains; the errors are of the deals alone. So the plain networks after
+5,000 and 7,000 updates are counted too. The first reading stays as it is, under both the 6,000 and the
+8,000, and the five are told beside it: a trained network inside their range has shown nothing.
+
+*A technique counted as waste.* Thunder Dragon as goat plays it may be discarded with none left to fetch,
+and the three lists that play it want a LIGHT monster in the Graveyard for their Chaos monsters. The table
+sees a card gone for nothing. It is 9 to 15% of the turns counted. The training compares the same tables:
+its veto, the network's own value as the next turn begins, may let such a pair go and may not. So the first
+reading is taken both ways, and *less* stands only where it stands with this discard left out; and how
+often the trained network makes the discard is told beside the plain ones. Where it has given the discard
+up, the training taught a mistake there, whatever its count says, and the veto is looked at before anything
+goes on to other lists, which have cards of the kind too. The look-ahead's rule asks how the duel ends
+besides: of 19 duels it changed with these three lists, three turned into wins and one into a loss.
+
 ## What it decides
 
 *Less*, at no cost and with no holding back: it goes on to the lists of gen 3, from the network of the newest
