@@ -128,7 +128,7 @@ Summoned after the battle where the attack was free.
 - **Tables the same but for resources are common**, two lines in five, and the count needs nothing else.
 - **A seat wastes a play it could have known wasted once in three games** by the table (0.65 turns a game
   for the two seats), a card of its own in half of those, and leaves a win every world gives once in
-  eleven. A match against itself prices the first at a point or two, and the look-ahead changes a play
+  nine. A match against itself prices the first at a point or two, and the look-ahead changes a play
   for no less than five.
 - It is a count to hold a network or a change to, and at each such decision it names an answer that is
   better for certain. Whether a network learns from those is not asked here, and nothing was trained.
