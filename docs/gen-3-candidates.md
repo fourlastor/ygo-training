@@ -112,8 +112,9 @@ smaller effect needs runs of more seeds.
      again and finds the better play in 19.9%; its own duels there are being searched. It has
      learned the goat lists too, where the older kind's mistakes stop falling at 4,000 updates:
      55.8 ± 1.0% against that one at 8,000, and 0.07 ± 0.04 fewer large mistakes a game, which
-     does not yet say it ends lower, so it goes on to 8,000
-     ([its record](../experiments/2026-12-28-goat-from-nothing.md)). The first half joined to it,
+     did not yet say it ends lower. At 8,000 it does: 60.0 ± 1.0% against that one, 0.16 ± 0.04
+     fewer a game, and its mistakes still fall from 4,000 to 8,000 (read on 2026-12-30,
+     [its record](../experiments/2026-12-28-goat-from-nothing.md)). The first half joined to it,
      the cards reading each other before the answers read them (both flags together), was read
      the same evening: 2.3 ± 0.6 points behind the answers' reading alone at 1,000 updates, at
      two thirds of its pace, and it plays the same way: dropped. One layer in place of two was
