@@ -46,5 +46,17 @@
       ".json": "95c88c40943cca747ddce26004d1a56339c34db61438aaf198c8730e502ba72f",
       ".outputs.json": "419c542c46c83de4a95ede709075b63da2cca5c1171ed146cfd7cbde962b441b"
     }
+  },
+  {
+    "release": "goat-preview-2",
+    "title": "goat preview 2: four decks of the 2005 format, by a network that reads the cards",
+    "published": "2026-12-30T18:10:11Z",
+    "url": "https://github.com/fourlastor/ygo-training/blob/main/models/goat-preview-2.md",
+    "network": "goat-preview-2",
+    "files": {
+      ".safetensors": "b49b7ea36b56ae273fed427dce37ea7303e0e62f16152a9c0f6bbddbe8640bed",
+      ".json": "a7e9f90b98c55ac4d390a91e1409cc5da8bef9932ef745181b9626f8e70ba076",
+      ".outputs.json": "88bbeaea705a8712d65783146a9aaea3386f343dddfdad4842f3832245775724"
+    }
   }
 ]
