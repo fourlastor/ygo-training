@@ -98,3 +98,17 @@ plays cost against the same network is small.
 nothing kept, another answer is given at 247, 82% (96 by the lead, 151 by what is left; 32% before); of 30
 that need something kept, at one; of 465 wasted in some worlds only, at 46, 10%, three of them by what is
 left; and at 25 of 862 unmarked decisions, 2.9%, none of them by what is left.
+
+**It is safe on both networks.** 480 duels each, the mirrors of 240 deals with every list shuffled anew, by
+the network that looks ahead against the same one without. Where the rule changed an answer the duel was
+played again with the older rule on the same deal; elsewhere the two play alike. Errors are over the deals:
+
+| | with the rule | older rule | less | changed | to a win | to a loss |
+| --- | --- | --- | --- | --- | --- | --- |
+| gen 3 at 32,000 updates | 66.9 ± 1.7% | 66.9% | 0.0 ± 0.5 | 63 | 3 | 3 |
+| goat at 8,000 updates | 62.7 ± 1.6% | 61.9% | +0.8 ± 0.7 | 89 | 7 | 3 |
+
+It takes such an answer 0.17 and 0.27 times a duel. No gain is shown, as was expected against a network
+that errs in the same way; what it is worth against persons is not known. These rates take the place of the
+first one of gen 3, whose 192 duels were of 20 deals only. With other hidden cards dealt, 6,860 of 6,860
+plays, and what each leaves as its turn ends, came out the same.
