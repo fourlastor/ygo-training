@@ -21,8 +21,10 @@ duel, and how that becomes its input, is defined by
 - `releases.json`: every network, newest release first, and after them those of no
   release. Each entry names its release
   (`release`; the release's tag is `model/RELEASE`), the release's title (`title`), when
-  it was published (`published`), its page on GitHub (`url`), the network (`network`)
-  and the SHA-256 of its weights (`sha256`).
+  it was published (`published`), its page on GitHub (`url`), the network (`network`),
+  the SHA-256 of its weights (`sha256`) and what its seat is shown (`seat_view`): `shown`,
+  what lies open, or `full`, all a player can tell of the duel, which a program has to be
+  able to show it. One that is not leaves such a network out.
 - `RELEASE/NETWORK.safetensors`: the network's weights.
 - `RELEASE/NETWORK.json`: how it reads its input.
 - `RELEASE/NETWORK.outputs.json`: what it answers to the decisions of ygo-model-input's
