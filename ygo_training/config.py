@@ -147,6 +147,9 @@ class TrainerConfig:
     # large cores and small ones so keeps its network's threads on the large.
     # None: every thread runs where the system puts it.
     pool_cores: str | None = None
+    # The processors the rest of the run runs on, listed the same: with these alone the
+    # pool's threads run anywhere.  None: those `pool_cores` leaves.
+    network_cores: str | None = None
     # The threads that build a pass's coming minibatches where the pool keeps the
     # decisions, each a whole one, while the card works on this one: the same
     # minibatches in the same order.  Some 40 microseconds a decision, one thread

@@ -301,13 +301,35 @@ def test_the_duels_threads_on_cores_of_their_own_play_the_same_duels(trainer):
             later.join()
             assert seen == [may - theirs]
             apart = evaluate_games(pool, trainer.model, "cpu", **asked)
-        with pytest.raises(ValueError, match="leave the network some"):
+        with pytest.raises(ValueError, match="the network some"):
             DuelPool(ROOT, threads=1, slots=1, cores=",".join(map(str, sorted(may))))
     finally:
         for thread in masks():
             os.sched_setaffinity(thread, may)
     with DuelPool(ROOT, threads=3, slots=2) as pool:
         assert evaluate_games(pool, trainer.model, "cpu", **asked) == apart
+
+
+def test_the_network_kept_to_some_processors_leaves_the_duels_all_of_them():
+    may = os.sched_getaffinity(0)
+    if len(may) < 2:
+        pytest.skip("one processor")
+    first = min(may)
+    before = {int(name) for name in os.listdir("/proc/self/task")}
+    try:
+        for _ in range(2):  # A second pool of the process shares out the same processors.
+            with DuelPool(ROOT, threads=2, slots=1, network_cores=str(first)):
+                masks = {
+                    int(name): os.sched_getaffinity(int(name))
+                    for name in os.listdir("/proc/self/task")
+                }
+                assert os.sched_getaffinity(0) == {first}
+                assert [mask for thread, mask in masks.items() if thread not in before] == [may] * 2
+        with pytest.raises(ValueError, match="some the run may use"):
+            DuelPool(ROOT, threads=1, slots=1, network_cores=str(max(may) + 1))
+    finally:
+        for name in os.listdir("/proc/self/task"):
+            os.sched_setaffinity(int(name), may)
 
 
 def test_a_list_of_processors_is_read_as_taskset_reads_it():

@@ -29,6 +29,7 @@ import time
 from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 from typing import Any, Self
 
@@ -126,27 +127,36 @@ def processors(listed: str) -> set[int]:
     return found
 
 
-def _left(theirs: set[int]) -> set[int]:
-    """The processors this thread may run on that are not THEIRS, some at least."""
-    may = os.sched_getaffinity(0)
-    if not may - theirs or not theirs <= set(range(os.cpu_count() or 1)):
+@cache
+def _allowed() -> frozenset[int]:
+    """The processors this process might use before :func:`_keep_apart` first shared them out."""
+    return frozenset(os.sched_getaffinity(0))
+
+
+def _shares(cores: str | None, network: str | None) -> tuple[set[int], set[int]]:
+    """The processors of the duels' threads and those of the process's others, by the lists
+    CORES and NETWORK: the duels anywhere where CORES is none, the others where the duels are
+    not where NETWORK is none."""
+    may = _allowed()
+    duels = processors(cores) if cores else set(may)
+    rest = processors(network) if network else may - duels
+    if not rest or not duels | rest <= may:
         raise ValueError(
-            "The duels' processors must be of this machine, and leave the network some of those "
-            f"the run may use: {sorted(theirs)} of {sorted(may)}"
+            "The duels' processors and the network's must be some the run may use, and leave "
+            f"the network some: {sorted(duels)} and {sorted(rest)} of {sorted(may)}"
         )
-    return may - theirs
+    return duels, set(rest)
 
 
-def _keep_apart(others: set[int], theirs: set[int]) -> None:
-    """Has the threads started since OTHERS were counted run on the processors THEIRS alone,
-    and the process's other threads, with every thread those start later, on the rest of the
-    processors it may run on: the thread that makes the network's calls and passes, and the
-    one its gradients are worked out by, which a scheduler leaves on a small core as readily
-    as on a large one. Which duels are played, and how, does not change."""
-    rest = _left(theirs)
+def _keep_apart(others: set[int], duels: set[int], rest: set[int]) -> None:
+    """Has the threads started since OTHERS were counted run on the processors DUELS alone, and
+    the process's other threads, with every thread those start later, on REST: the thread that
+    makes the network's calls and passes, and the one its gradients are worked out by, which a
+    scheduler leaves on a small core as readily as on a large one. Which duels are played, and
+    how, does not change."""
     for thread in _threads():
         try:
-            os.sched_setaffinity(thread, rest if thread in others else theirs)
+            os.sched_setaffinity(thread, rest if thread in others else duels)
         except ProcessLookupError:  # It ended meanwhile.
             continue
 
@@ -164,6 +174,7 @@ class DuelPool:
         groups: int = 1,
         yields: bool = False,
         cores: str | None = None,
+        network_cores: str | None = None,
     ):
         """``shared``: the threads draw their duels from one queue, each
         taking the next as a slot of its own comes free, where a duel is
@@ -179,13 +190,12 @@ class DuelPool:
         processor (:func:`_give_way`).
 
         ``cores``: the duels' threads run on these processors alone, and the
-        rest of the process on the others (:func:`_keep_apart`)."""
+        rest of the process on the others, or on ``network_cores``; with
+        those alone the duels run anywhere (:func:`_keep_apart`)."""
         root = Path(root).resolve()
         self._lib = _load(str(library_path(root)))
-        theirs = processors(cores) if cores else set()
-        if theirs:
-            _left(theirs)
-        others = _threads() if yields or cores else set()
+        shares = _shares(cores, network_cores) if cores or network_cores else None
+        others = _threads() if yields or shares else set()
         self._handle = self._lib.ygo_pool_open(
             *card_paths(root),
             deck_folders(root),
@@ -198,8 +208,8 @@ class DuelPool:
             raise self._error("cannot open the pool")
         if yields:
             _give_way(others)
-        if theirs:
-            _keep_apart(others, theirs)
+        if shares:
+            _keep_apart(others, *shares)
         self.capacity = int(threads) * int(slots)
         self.groups = int(groups)
         # What each duel in flight was submitted as, for a report of it if

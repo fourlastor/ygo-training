@@ -371,6 +371,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         minibatch_builders=args.minibatch_builders,
         pool_yields=args.pool_yields,
         pool_cores=args.pool_cores,
+        network_cores=args.network_cores,
         ppo_epochs=args.ppo_epochs,
         minibatch=args.minibatch,
         limit=args.limit,

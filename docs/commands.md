@@ -1061,7 +1061,12 @@ made twice, each beside the same update as it was.
   duels on the 16 small cores and the rest on the 8 large ones, by turns
   of two minutes with every thread anywhere: a step of the pass 24.0 for
   28.3 ms, the games 8.5 for 6.8 s, which the round had room for, a round
-  13.7 for 15.9 s (1.16 times the updates an hour).
+  13.7 for 15.9 s (1.16 times the updates an hour). `--network-cores LIST`
+  names the processors of the rest of the run; alone, the duels run
+  anywhere. That is what a machine wants that has more threads on large
+  cores than small ones: on one of 6 large cores of two threads and 8
+  small, a round of a ring of four took 11.1 for 12.1 s with the network's
+  threads on the 12 of the large and the duels anywhere (1.10 times).
   `experiments/commands/ring-pace.sh` goes on from one checkpoint under
   several settings of a machine's threads and tells each one's pace.
 - **The same updates.** On the card the games, every figure, the model,

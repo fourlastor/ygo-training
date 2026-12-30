@@ -1063,6 +1063,14 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--network-cores",
+        metavar="LIST",
+        help=(
+            "the processors the rest of the run runs on, listed the same: alone, the duels' "
+            "threads run anywhere (default: those --pool-cores leaves)"
+        ),
+    )
+    parser.add_argument(
         "--minibatch-builders",
         type=int,
         default=1,
