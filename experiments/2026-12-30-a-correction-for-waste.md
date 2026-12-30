@@ -8,7 +8,7 @@ duel itself won. A network that looks ahead leaves most such plays by the count 
 ([2026-12-29](2026-12-29-a-network-that-looks-ahead-at-play.md)). This asks whether the network can be taught
 them, so that it needs no look ahead for it.
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 ## Question
 
@@ -197,6 +197,15 @@ which says whether its count is steady.
 As the first four readings were fixed: *less*, at no cost and with no holding back, so it goes on to the
 lists of gen 3.
 
+*Told after, not one of the marks: the effects it uses less.* Eight effects are marked ten times or more in
+the plain networks' duels at 6,000 and 8,000. Where no other answer is marked better, the trained network
+uses the eight together 0.96 ± 0.03 times as often a game as the plain network at 6,000 and 0.92 ± 0.03
+times as often as the two; the one at 8,000 plays longer duels. Against the two, Thunder Dragon alone is
+used less than by either in every draw, 0.83 ± 0.03; Creature Swap, Tribe-Infecting Virus, Metamorphosis and
+Monster Reincarnation lean the same way, 0.66 to 0.90; Mirror Force and Time Seal are used more, 1.21 ± 0.08
+and 1.28 ± 0.15. All activations together are 0.97 ± 0.02 of the two's, attacks 1.01 ± 0.02, Summons and Sets
+1.05 ± 0.02.
+
 ## On gen 3's lists: what is run, and its readings fixed before it is (2026-12-30)
 
 The same correction, the same share of 3 in 100 and the same weight, on the 613 tournament lists of 2011:
@@ -211,9 +220,10 @@ marks of the kind that is taught here, better in every other world, played on in
 better answer was ahead by 6.1 ± 1.1 points, and behind at 15, by 4.6 at most. The veto by the network's
 value takes some of those away besides. So nothing is left out of what is taught.
 
-1. **Does it waste less?** The count over 600 deals, eight other worlds: *less* where the turns a game are
-   under those of the plain networks after 6,000 and after 8,000 by a quarter or more and by two errors,
-   and the games with one fall as well; *no less* under a tenth.
+1. **Does it waste less?** The count over 600 deals of the ten tournament lists of [the earlier
+   counts](2026-12-30-wasted-plays.md), every list against every list, eight other worlds: *less* where the
+   turns a game are under those of the plain networks after 6,000 and after 8,000 by a quarter or more and
+   by two errors, and the games with one fall as well; *no less* under a tenth.
 2. **Does it hold back?** As on goat's lists, against the plain network after 6,000: 0.3 cards more in hand
    as its own turns end, or 5% fewer cards and effects a duel.
 3. **Is it stronger?** 2,452 games against the plain network after 6,000 updates, ± 1.0: *stronger* at
@@ -222,8 +232,10 @@ value takes some of those away besides. So nothing is left out of what is taught
    games of each: *less* at 0.10 or more under and by two errors, *no less* under 0.05.
 5. **Is a good play made less?** On goat's lists a card that also gains was used less where it gains. For
    each effect that the count marks ten times or more in the plain networks' duels, how often a seat that
-   plays it uses it where nothing is wasted: *a gain given up* where over all of them together that falls
-   by a tenth or more, by two errors.
+   plays it uses it where nothing is wasted, that is where no other answer is marked better: *a gain given
+   up* where over all of them together that falls by a tenth or more, by two errors, against the plain
+   network after 6,000, trained as long; against the two plain ones together it is told beside. On goat's
+   lists this would have read 0.96 ± 0.03, as above.
 
 *Expected.* It wastes less by the mark: three in five, a quarter less being nearer the edge here. It holds
 back: one in eight. Within 1.5 points of the plain network: four in five; *stronger*: one in ten, since a
