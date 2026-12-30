@@ -12,7 +12,8 @@ const calls = {
     return { memory: engine.memory, told };
   },
   position: ({ record, seat }) => engine.position(record, seat),
-  play: ({ answer, world }) => engine.play(answer, world),
+  play: ({ answer, world }) => ({ value: engine.play(answer, world), end: engine.ended() }),
+  stands: ({ ends, to, seat }) => engine.stands(ends, to, seat),
   respond: ({ record, seat, answer }) => engine.respond(record, seat, answer),
   leave: () => engine.leave(),
 };

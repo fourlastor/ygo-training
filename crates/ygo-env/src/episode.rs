@@ -35,6 +35,7 @@ use ygo_policies_ocgcore::{message, Message, SqliteCards};
 use ygo_policies_search::worlds::HiddenWorlds;
 use ygo_policies_themes::THEMES;
 
+use crate::board::{Board, End};
 use crate::cheat::{Baited, Cheat, CheatSetup};
 use crate::features::{self, Features};
 
@@ -834,6 +835,7 @@ impl Environment {
             turns: 0,
             turn_of: 0,
             ends: Vec::new(),
+            watched: None,
             digest: 0xcbf29ce484222325,
             departures: 0,
             over: None,
@@ -1042,6 +1044,8 @@ pub struct Episode<'a> {
     /// Whose turn it is, and the cards as every turn before it left them.
     turn_of: u8,
     ends: Vec<TurnEnd>,
+    /// The turn a caller asked to be told the end of, and that end once it came.
+    watched: Option<Option<End>>,
     digest: u64,
     departures: usize,
     over: Option<Over>,
@@ -1219,8 +1223,22 @@ impl Episode<'_> {
         self.departures = saved.departures;
         self.refreshes = saved.refreshes.clone();
         self.over = None;
+        self.watched = None;
         self.request = None;
         Ok(())
+    }
+
+    /// Keep how the turn under way ends, until the duel is restored: the cards
+    /// as it leaves them, before the next draw ([`crate::board`]).
+    pub fn watch_turn(&mut self) {
+        self.watched = Some(None);
+    }
+
+    /// How the turn [`Episode::watch_turn`] was called in ended: `None` while
+    /// it goes on, and where the duel stopped in it without having ended.
+    pub fn turn_ended(&self) -> Option<End> {
+        let over = || self.over.as_ref().filter(|over| over.failure.is_none() && !over.limit).map(|over| End::Over(over.winner.filter(|winner| *winner < 2)));
+        self.watched.as_ref().and_then(|end| end.clone().or_else(over))
     }
 
     /// The record of the duel so far, which plays again up to here.
@@ -1470,6 +1488,10 @@ impl Episode<'_> {
                         self.finish_followers();
                         if self.turns > 0 {
                             self.ends.push(self.turn_end());
+                        }
+                        if let Some(end @ None) = &mut self.watched {
+                            let life = self.seats[0].table.observation().life_points;
+                            *end = Some(End::Left(Board::of(&self.duel, life.map(|points| points.max(0) as u32))?));
                         }
                         self.turns += 1;
                         self.turn_of = sent.bytes.get(1).copied().unwrap_or(0) & 1;

@@ -7,8 +7,10 @@
 use std::cell::RefCell;
 use std::path::Path;
 
+use serde::Deserialize;
 use serde_json::json;
 use ygo_ahead::{cards, Ahead, Result, Table};
+use ygo_env::board::End;
 
 #[derive(Default)]
 struct State {
@@ -114,6 +116,37 @@ pub extern "C" fn ahead_play(choice: u32, world: u32) -> f64 {
         None => 2.0,
         Some(table) => table.play(choice as usize, world).ok().flatten().map_or(f64::NAN, f64::from),
     })
+}
+
+/// How the turn ended that the last play began in ([`Table::ended`]), or `null`.
+#[no_mangle]
+pub extern "C" fn ahead_ended() -> usize {
+    STATE.with(|state| {
+        let state = &mut *state.borrow_mut();
+        let told = state.table.as_ref().and_then(Table::ended);
+        answer(state, serde_json::to_value(told).map_err(|e| e.to_string()))
+    })
+}
+
+/// How the turn's ends stand to others for a seat: `{ seat, ends, to }`, each of `ends` beside the
+/// one of `to` in its place.  A list of `same`, `better`, `worse` and `apart`, `null` where either
+/// is.
+///
+/// # Safety
+/// `asked` must be readable for `length` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn ahead_stands(asked: *const u8, length: usize) -> usize {
+    #[derive(Deserialize)]
+    struct Asked {
+        seat: u8,
+        ends: Vec<Option<End>>,
+        to: Vec<Option<End>>,
+    }
+    let told = serde_json::from_slice::<Asked>(bytes(asked, length)).map_err(|e| format!("the turn's ends: {e}")).and_then(|asked| {
+        let stands = asked.ends.iter().zip(&asked.to).map(|(end, to)| Some(end.as_ref()?.stands(to.as_ref()?, asked.seat)));
+        serde_json::to_value(stands.collect::<Vec<_>>()).map_err(|e| e.to_string())
+    });
+    STATE.with(|state| answer(&mut state.borrow_mut(), told))
 }
 
 /// What `seat` answers the engine where the answers of `record` end, as [`ygo_ahead::Response`]

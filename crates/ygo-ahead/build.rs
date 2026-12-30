@@ -11,6 +11,8 @@ fn main() {
         "_ahead_open",
         "_ahead_position",
         "_ahead_play",
+        "_ahead_ended",
+        "_ahead_stands",
         "_ahead_respond",
         "_ahead_redeal",
         "_ahead_leave",

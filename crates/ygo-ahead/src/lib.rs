@@ -24,6 +24,7 @@ use std::path::Path;
 
 use serde::Serialize;
 use serde_json::{json, Value};
+use ygo_env::board::End;
 use ygo_env::{Environment, Episode, Saved, View};
 
 use model::{Model, Output};
@@ -244,6 +245,7 @@ impl Table<'_> {
         } else {
             episode.even_effects()?;
         }
+        episode.watch_turn();
         episode.choose(choice)?;
         let mut chance = Chance(seed);
         for _ in 0..QUESTIONS {
@@ -264,6 +266,12 @@ impl Table<'_> {
             episode.choose(if varied { output.drawn(chance.next()) } else { output.first_choice() })?;
         }
         Ok(None)
+    }
+
+    /// How the turn ended that the last [`Table::play`] began in.  None where it did not: the world
+    /// could not be played.
+    pub fn ended(&self) -> Option<End> {
+        self.episode.as_ref().and_then(Episode::turn_ended)
     }
 
     /// What `seat` answers the engine where the answers of `record`, which is this table's, end:

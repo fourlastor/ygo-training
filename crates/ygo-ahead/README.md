@@ -96,7 +96,10 @@ one.
 `rule` holds what is another for this network than in the module's own rule (`RULE` in `rule.js`):
 `lead`, how much better than the network's own an answer must turn out, on the value's scale from -1
 to 1 (0.1 unless given, five points in a hundred), `errors`, by how many standard errors, `worlds`
-and `kept`. `ahead.rule` tells the whole of it.
+and `kept`; `tidy` and `behind`, of an answer that does not lead so but leaves the network's own table
+and more as the turn ends, in every world: a card kept, damage dealt, the duel won
+([`board.rs`](../ygo-env/src/board.rs)). Such an answer is taken unless it turned out worse, and `tidy`
+in what is told is then true; `tidy: 0` leaves the rule without it. `ahead.rule` tells the whole of it.
 
 The weights, the cards and the scripts must be those the network plays with: a card without a script
 does nothing in a play.

@@ -9,6 +9,7 @@ use std::sync::OnceLock;
 
 use serde_json::{json, Value};
 use ygo_ahead::{Ahead, Table};
+use ygo_env::board::End;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -49,8 +50,12 @@ fn questions(game: &Value) -> Vec<(usize, u8)> {
     game["responses"].as_array().unwrap().iter().enumerate().map(|(at, answer)| (at, answer[0].as_u64().unwrap() as u8)).collect()
 }
 
-fn plays(table: &mut Table, answers: &[usize], worlds: u32) -> Vec<Option<u32>> {
-    answers.iter().flat_map(|answer| (0..worlds).map(move |world| (*answer, world))).map(|(answer, world)| table.play(answer, world).unwrap().map(f32::to_bits)).collect()
+/// How each play turns out, to the last bit, and how the turn it begins in ends.
+fn plays(table: &mut Table, answers: &[usize], worlds: u32) -> Vec<Option<(u32, End)>> {
+    answers.iter().flat_map(|answer| (0..worlds).map(move |world| (*answer, world))).map(|(answer, world)| {
+        let value = table.play(answer, world).unwrap()?;
+        Some((value.to_bits(), table.ended().expect("the turn has ended before it is told how a play stands")))
+    }).collect()
 }
 
 /// A duel taken up question after question stands where one taken up afresh does, and is played on

@@ -15,6 +15,9 @@ export interface Told {
   /** Its standard error, and the worlds it was told in. */
   error: number;
   worlds: number;
+  /** Whether `index` was taken for what it leaves as the turn ends, the network's table and more, and
+   *  not for its lead. */
+  tidy: boolean;
   /** The plays made, the seconds taken, and whether the time ran out. */
   plays: number;
   seconds: number;
@@ -53,6 +56,11 @@ export interface Rule {
   errors: number;
   /** ...and by this much, of a value from -1 to 1: 0.1, five points in a hundred. */
   lead: number;
+  /** Where none leads so, how many answers that leave the network's own table and more as the turn
+   *  ends go on after the first worlds, one of them to be taken: 2. With 0 the turn's end is not looked at. */
+  tidy: number;
+  /** ...unless it turned out worse by this many standard errors: 2. */
+  behind: number;
 }
 
 export class Ahead {

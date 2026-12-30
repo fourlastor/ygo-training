@@ -49,7 +49,7 @@ for (const cheats of [false, true]) {
   for (const { record, seat, at } of questions.filter((_, index) => index % 7 === 0)) {
     const about = engine.position(record, seat);
     if (!about || about.answers.length < 2) continue;
-    const all = () => about.answers.flatMap((answer) => [0, 1].map((world) => engine.play(answer, world)));
+    const all = () => about.answers.flatMap((answer) => [0, 1].map((world) => [engine.play(answer, world), JSON.stringify(engine.ended())]));
     const truth = all();
     try {
       engine.redeal(5);
@@ -61,8 +61,8 @@ for (const cheats of [false, true]) {
     }
     const others = all();
     plays += truth.length;
-    otherwise += truth.filter((value, index) => value !== others[index]).length;
-    unplayed += truth.filter((value) => value === null).length;
+    otherwise += truth.filter(([value, end], index) => value !== others[index][0] || end !== others[index][1]).length;
+    unplayed += truth.filter(([value]) => value === null).length;
   }
   assert.ok(plays > 100);
   assert.ok(cheats ? otherwise > plays / 4 : otherwise === 0, `${otherwise} of ${plays}`);
@@ -81,7 +81,8 @@ for (const cheats of [false, true]) {
     const times = thought.map(({ seconds }) => seconds).sort((one, other) => one - other);
     const at = (share) => times[Math.min(times.length - 1, Math.floor(share * times.length))].toFixed(2);
     console.log(`${cheats ? "cheating" : "fair"}, ${workers} worker(s): ${thought.length} of ${told.length} questions looked ahead from, ${thought.filter(({ index, first }) => index !== first).length} answered otherwise; seconds: mean ${(times.reduce((sum, one) => sum + one, 0) / times.length).toFixed(2)}, half within ${at(0.5)}, nine in ten ${at(0.9)}, the longest ${at(1)}; ${megabytes(ahead.memory)}`);
-    taken.push(told.map((one) => one && [one.index, one.lead, one.worlds]));
+    console.log(`  ${thought.filter(({ tidy }) => tidy).length} of them for what they leave as the turn ends`);
+    taken.push(told.map((one) => one && [one.index, one.lead, one.worlds, one.tidy]));
     if (workers === 3 && !cheats) {
       const { record, seat } = same[told.findIndex((one) => one && one.seconds > 0.1)];
       const short = await ahead.think(record, { seat, seconds: 0.02 });

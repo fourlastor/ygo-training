@@ -13,6 +13,7 @@
 //! * [`features`] and [`pack`]: a decision as the arrays the policy reads,
 //!   and batches of them;
 //! * [`trail`]: what a seat keeps of its own play;
+//! * [`board`]: the cards as a turn leaves them, and whether another play leaves more;
 //! * [`follow`]: what becomes of the cards a seat sees at a decision, the
 //!   labels of a head that learns how cards work;
 //! * `cheat`: a pilot that sees the hidden cards and lays baits, for training
@@ -26,6 +27,7 @@
 //! `native/ygo-model-input`, a repository of its own, and the modules of
 //! those names here pass them on.
 
+pub mod board;
 mod cheat;
 pub mod edopro;
 pub mod episode;

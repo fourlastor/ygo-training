@@ -61,6 +61,17 @@ export class Engine {
     return Number.isNaN(value) ? null : value;
   }
 
+  /** How the turn ended that the last play began in; null where that was not reached. */
+  ended() {
+    return this.#told(this.#module._ahead_ended());
+  }
+
+  /** How each of `ends` stands to the one of `to` in its place, for `seat`: "same", "better", "worse", "apart" or null. */
+  stands(ends, to, seat) {
+    const bytes = encoder.encode(JSON.stringify({ seat, ends, to }));
+    return this.#told(this.#given([bytes], (at) => this.#module._ahead_stands(at, bytes.length)));
+  }
+
   /**
    * The engine's response of `seat` where the answers of `record` end: `answer` of the decision
    * there, or what the network gives by itself.

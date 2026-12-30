@@ -7,8 +7,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use ygo_env::board::{End, Stands};
 use ygo_env::{Control, Environment, Options, Over, SeatSetup, Setup, View};
-use ygo_policies::{cards::CardDatabase, model::Location};
+use ygo_policies::{cards::{types, CardDatabase}, model::Location};
 use ygo_policies_duel::{Core, Deck, Duel, DuelOptions, Recorded, State, Step};
 use ygo_policies_ocgcore::message::{parse, Cards, Message, Offered};
 use ygo_policies_ocgcore::{wire::{location, msg, position}, Seat, SqliteCards};
@@ -303,6 +304,51 @@ fn a_folder_of_lists_adds_decks_that_the_generic_policy_pilots() {
 /// What two reports of the same decisions have in common.
 fn outline(views: &[View]) -> Vec<(usize, usize, u32, usize, Option<usize>, Option<usize>)> {
     views.iter().map(|view| (view.answer, view.step, view.transaction, view.choices.len(), view.label, view.chosen)).collect()
+}
+
+/// A turn that is watched is kept as it left the cards, before the next draw: as many in each hand
+/// and on each side of the field as the episode counts at its end, and the winner where the duel
+/// ended in it.
+#[test]
+fn a_watched_turn_is_kept_as_it_ends() {
+    let (environment, cards) = (environment(), SqliteCards::open(cards()).unwrap());
+    let alone = || seat(Control::Caller, true, false);
+    let (mut watched, mut ended) = (0, 0);
+    for seed in 1..=8 {
+        let mut episode = environment.start(&setup(seed, ["blackwing", "monarch"], [alone(), alone()])).unwrap();
+        let (mut kept, mut turn) = (Vec::new(), None);
+        let over = loop {
+            let event = episode.advance().unwrap();
+            if let Some(end) = episode.turn_ended() {
+                kept.push((turn.take().expect("no turn is told of unasked"), end));
+            }
+            let Some(view) = event.decision else { break event.over.unwrap() };
+            if turn.is_none() {
+                episode.watch_turn();
+                assert_eq!(episode.turn_ended(), None);
+                turn = Some(view.turn);
+            }
+            episode.choose(view.answer % view.choices.len()).unwrap();
+        };
+        for (turn, end) in &kept {
+            let Some(counted) = over.ends.get(*turn as usize - 1) else {
+                assert_eq!(*end, End::Over(over.winner));
+                ended += 1;
+                continue;
+            };
+            let told = serde_json::to_value(end).unwrap();
+            for player in 0..2 {
+                let side = &told["left"][player];
+                // A token is no card of a Deck, and the episode does not count it.
+                let token = |card: &serde_json::Value| cards.card(card[1].as_u64().unwrap() as u32).is_some_and(|card| card.kind & types::TOKEN != 0);
+                let held = |places: &[u64]| side["held"].as_array().unwrap().iter().filter(|card| places.contains(&card[0].as_u64().unwrap()) && !token(card)).count() as u32;
+                assert_eq!([held(&[2]), held(&[2, 4, 8])], [counted.1[player], counted.2[player]], "turn {turn} of seed {seed}, player {player}");
+            }
+            assert_eq!(end.stands(end, 0), Stands::Same);
+            watched += 1;
+        }
+    }
+    assert!(watched > 40 && ended > 1, "{watched} turns watched, {ended} duels ended in one");
 }
 
 #[test]

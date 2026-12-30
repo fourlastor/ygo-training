@@ -1,13 +1,20 @@
 // The rule that takes an answer, on plays made up: node --test crates/ygo-ahead/tests/rule.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { goingOn, lookAhead, RULE, ruled, taken } from "../js/rule.js";
+import { goingOn, lookAhead, RULE, ruled, taken, tidier } from "../js/rule.js";
 
-/** Plays whose results `value(answer, world)` tells, and how many were made. */
-const told = (value) => {
+/** Plays whose results `value(answer, world)` tells, and `end` how the turn ended, and how many were made. */
+const told = (value, end = () => null) => {
   const made = [];
-  return { made, play: async (answer, world) => { made.push([answer, world]); return value(answer, world); } };
+  const play = async (answer, world) => {
+    made.push([answer, world]);
+    const given = value(answer, world);
+    return given === undefined ? undefined : { value: given, end: end(answer, world) };
+  };
+  return { made, play };
 };
+/** Ends that are numbers: the one that is more stands better. */
+const stand = async (ends, to) => ends.map((end, at) => (end === to[at] ? "same" : end > to[at] ? "better" : "worse"));
 const wavering = (world) => ((world * 7) % 5) / 50;
 
 test("an answer that is no better leaves the network's own after the first worlds", async () => {
@@ -53,9 +60,48 @@ test("cut short in the first worlds it keeps to the network's own answer, later 
 test("a rule changed in part is the module's in the rest, and nothing else is taken for one", async () => {
   assert.deepEqual(ruled(), RULE);
   assert.deepEqual(ruled({ lead: 0.04, errors: undefined }), { ...RULE, lead: 0.04 });
-  for (const wrong of [{ leads: 0.1 }, { lead: "much" }, { lead: -1 }, { worlds: [32, 8] }, { kept: 0 }]) assert.throws(() => ruled(wrong));
+  const wrong = [{ leads: 0.1 }, { lead: "much" }, { lead: -1 }, { worlds: [32, 8] }, { kept: 0 }, { tidy: -1 }, { behind: "far" }];
+  for (const one of wrong) assert.throws(() => ruled(one));
   const { play } = told((answer, world) => (answer === 0 ? 0.06 : 0) + wavering(world) / 100);
   const about = { first: 3, answers: [3, 0] };
   assert.equal((await lookAhead(about, play, ruled())).index, 3);
   assert.equal((await lookAhead(about, play, ruled({ lead: 0.04 }))).index, 0);
+});
+
+test("an answer that leaves more in every world is taken though it leads by little", async () => {
+  const about = { first: 3, answers: [3, 0, 5, 7] };
+  const value = (answer, world) => (answer === 0 ? 0.02 : 0) + wavering(world);
+  const { made, play } = told(value, (answer, world) => (answer === 0 || (answer === 5 && world !== 20) ? 2 : 1));
+  const best = await lookAhead(about, play, RULE, stand);
+  assert.deepEqual([best.index, best.tidy, best.worlds], [0, true, 32]);
+  // The network's own, the one ahead that is tidier too, and the other tidier one.
+  assert.equal(made.length, 32 + 72);
+  assert.equal((await lookAhead(about, play, ruled({ tidy: 0 }), stand)).index, 3);
+  assert.equal((await lookAhead(about, play, RULE)).index, 3);
+  // One world of 32 in which it leaves no more is enough to leave it.
+  const once = told(() => 0, (answer, world) => (answer === 5 && world !== 20 ? 2 : 1));
+  assert.deepEqual((await lookAhead(about, once.play, RULE, stand)).index, 3);
+});
+
+test("an answer that leaves more is not taken where the duel goes worse by it", async () => {
+  const about = { first: 3, answers: [3, 0] };
+  const end = (answer) => (answer === 0 ? 2 : 1);
+  const worse = told((answer, world) => (answer === 0 ? -0.05 - wavering(world) / 10 : 0), end);
+  assert.equal((await lookAhead(about, worse.play, RULE, stand)).index, 3);
+  // Not surely worse, it is.
+  const unsure = told((answer, world) => (answer === 0 ? (world % 2 ? 0.2 : -0.21) : 0), end);
+  assert.deepEqual([(await lookAhead(about, unsure.play, RULE, stand)).index], [0]);
+});
+
+test("one that leads is taken before one that leaves more", async () => {
+  const lead = { 3: 0, 0: 0, 5: 0.4 };
+  const { play } = told((answer, world) => lead[answer] + wavering(world), (answer) => (answer === 0 ? 2 : 1));
+  const best = await lookAhead({ first: 3, answers: [3, 0, 5] }, play, RULE, stand);
+  assert.deepEqual([best.index, best.tidy], [5, false]);
+});
+
+test("the tidier ones are told the best first, and none of a world that told nothing", () => {
+  const results = new Map([[1, [0.1, 0.1]], [2, [0.3, 0.3]], [4, [0.5, null]], [6, [1, 1]]]);
+  const stands = new Map([[1, ["better", "better"]], [2, ["better", "better"]], [4, ["better"]], [6, ["better", "apart"]], [8, []]]);
+  assert.deepEqual(tidier(results, stands, 3), [4, 2, 1]);
 });

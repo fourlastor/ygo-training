@@ -92,8 +92,8 @@ export class Ahead {
    *
    * Told: `index`, the answer; `first`, the one the network gives without looking ahead; `kind`,
    * `choices` and `turn` of the decision; `value`, how the network holds the duel to stand;
-   * `lead`, how much better the answer turned out than `first` (0 where it is `first`); `plays`
-   * made, `seconds` taken and whether the time ran `out`.
+   * `lead`, how much better the answer turned out than `first` (0 where it is `first`); `tidy`,
+   * whether it is taken for the more it leaves as the turn ends and not for its lead; `plays` made, `seconds` taken and whether the time ran `out`.
    */
   async think(record, { seat, seconds = Infinity, signal }) {
     this.#under?.abort(new Error("another decision came"));
@@ -132,7 +132,8 @@ export class Ahead {
         while (idle.length && todo.length && !ended) next(idle.pop());
         return Promise.race([played, over.then(() => undefined)]);
       };
-      const told = await lookAhead(about, play, this.rule);
+      const stand = (ends, to) => Promise.race([this.#hands[0].call("stands", { ends, to, seat }), over.then(() => undefined)]);
+      const told = await lookAhead(about, play, this.rule, stand);
       own.signal.throwIfAborted();
       const { first, kind, choices, turn, value } = about;
       return { ...told, first, kind, choices, turn, value, plays, seconds: (performance.now() - began) / 1000, out };

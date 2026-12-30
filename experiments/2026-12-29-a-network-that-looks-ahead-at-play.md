@@ -73,6 +73,18 @@ other worlds. Errors are over the 95 duels.
 At 254 of the 303 the better answer is ahead by more than two errors, at 15 behind, by 4.6 points at most.
 So the look-ahead mends the wastes that cost much, and what it leaves costs little each time: some 0.8
 points of winning a seat and duel in all. Such a waste shows to a person all the same, and a play passes
-the turn's end on its way to where it is judged. **Next:** the look-ahead to keep the table there, and to
-take an answer that leaves the same and more in every world though it does not lead by five points; read by
-the share of marks it leaves, by its win rate, and by how often it changes an unmarked play.
+the turn's end on its way to where it is judged.
+
+## Taking the answer that leaves more
+
+Every play passes the end of the turn it begins in. The cards and Life Points are read there, before the
+next draw (`crates/ygo-env/src/board.rs`), and an answer is *tidier* than the network's own where it leaves
+the same and more, or a duel won, in every world. The two tidier answers that stand best after 8 worlds go
+on to 32 beside those that lead, and where none leads by the rule above, one that is still tidier in all of
+them is taken unless it lies behind the network's own by two standard errors.
+
+Fixed before it was asked. *Expected:* at the marks wasted in every world whose better answer needs nothing
+kept, another answer at 60% or more, for 27% to an answer listed; at unmarked decisions no more than 5%,
+for 2.9%. It is *safe* where, over the same deals, the win rate against the network without a look ahead is
+not lower by two errors than with the older rule; a gain is not expected to show there, since what these
+plays cost against the same network is small.
