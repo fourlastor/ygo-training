@@ -1930,6 +1930,21 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     exploiter comes of meeting the same two lists again and again. A chosen pairing or two for a
     champion's worst opponents stays open.
 
+42. **A correction for waste.** Built on 2026-12-30, its first run on goat's lists not read yet
+    ([its record](../experiments/2026-12-30-a-correction-for-waste.md)): where two answers bring
+    a turn to the same end but for what one of them spent, in nearly all of the ways the hidden
+    cards may lie, the network is taught the one that spends less. It says nothing of who is
+    ahead, so it rewards no holding back by itself. On to gen 3's lists where it wastes less,
+    costs no strength and does not hold its cards. The look-ahead keeps its own rule for the same
+    whatever comes of it.
+
+43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its
+    record](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)). Shown the other
+    player's hand and what they Set for 4,000 updates, a trained network wins no more than its
+    twin that is not (+0.8 ± 1.5 points) and makes as many of the same mistakes, though the cards
+    change one answer in eight. Whether one trained with the sight from nothing makes more of it
+    is not known.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
