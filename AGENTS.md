@@ -154,8 +154,10 @@ Current representation invariants:
   the other player's list, the cards its seat was shown and what follows from
   those for certain (`crates/ygo-env/src/recall.rs`), and nothing else of
   theirs: for every play what its seat cannot see is dealt again, and the
-  engine's chance drawn again. With
-  other hidden cards every play turns out the same, to the last bit
+  engine's chance drawn again, and of the other player's earlier answers,
+  which their network reads in a play, only those its seat saw are left
+  (`Trail::keep_what_was_seen`, 2026-12-30). With other hidden cards every
+  play turns out the same, to the last bit
   (`crates/ygo-ahead/tests/ahead.rs`): keep that test.
 - An attack and its target are two decisions of one transaction. A
   transaction is a command and the selections it leads to, until the other

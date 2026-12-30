@@ -121,6 +121,17 @@ impl Ahead {
         self.environment.start(&serde_json::from_value(setup).map_err(|e| e.to_string())?)
     }
 
+    /// The duel as it stands for its plays to begin from: its hidden copies of a card in one order
+    /// whichever is where, and of the other player's earlier answers, which their network reads as
+    /// it goes on, only what the seat saw of them, unless it cheats.
+    fn even(&self, episode: &mut Episode) -> Result<Saved> {
+        episode.even_copies()?;
+        if !self.cheats {
+            episode.even_trail()?;
+        }
+        episode.save()
+    }
+
     fn ask(&self, view: &View) -> Result<Output> {
         self.model.forward(&self.environment.pack(view)?)
     }
@@ -178,7 +189,7 @@ impl Table<'_> {
                 answers: if searched(&view) && (self.ahead.cheats || episode.dealable()?) { likeliest(&view, &output.logits) } else { Vec::new() },
             };
             // Where no world is to be dealt the engine may hold a card of theirs in its place.
-            let saved = if about.answers.is_empty() { episode.save()? } else { even(episode)? };
+            let saved = if about.answers.is_empty() { episode.save()? } else { self.ahead.even(episode)? };
             self.waiting = Some((about, saved));
         }
         self.whole = Some(whole);
@@ -226,7 +237,8 @@ impl Table<'_> {
 
     /// Give the duel other hidden cards for its plays, those of the world `world`: another hand
     /// and other Set cards to the other player, but for those the seat was shown and can still tell
-    /// apart, their hand in another order, and both Decks.  Every play must
+    /// apart, their hand in another order, and both Decks, and none of the answers they gave that
+    /// tell of the true ones.  Every play must
     /// turn out as it did, to the last bit, since none may know which cards are the true ones; but
     /// where it cheats.
     /// The duel itself goes on from the true ones ([`Table::to`]).
@@ -241,8 +253,9 @@ impl Table<'_> {
         }
         if !self.ahead.cheats {
             episode.stir_hand(world_seed(self.followed.len(), world))?;
+            episode.even_trail()?;
         }
-        *saved = even(episode)?;
+        *saved = self.ahead.even(episode)?;
         Ok(())
     }
 }
@@ -264,12 +277,6 @@ pub fn record(kept: &str) -> Result<Value> {
         fields.entry(field).or_insert_with(|| json!(usual));
     }
     Ok(duel)
-}
-
-/// The duel as it stands, its hidden copies of a card in one order whichever is where.
-fn even(episode: &mut Episode) -> Result<Saved> {
-    episode.even_copies()?;
-    episode.save()
 }
 
 /// An answer of a record: who gave it, and its bytes.

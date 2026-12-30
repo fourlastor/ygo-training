@@ -12,11 +12,16 @@ nor how a coin will fall. What it was shown of them and can still tell apart it 
 person does, though the network itself is not shown it again: a card added to the hand in the open
 stays in the hand of every world, wherever in it, and a monster turned face-down stays the one it
 was. So it goes on by elimination where that is certain: a card Set among the Spells and Traps was
-no monster, and the last card of a hand, shown before, is the one Set now. Opened with `cheats`,
-every play goes on from the hidden cards as they truly lie, and only the engine's chance is drawn
-again: a page that offers that says so to the person. The other player's answers in a play are then
-drawn by the network's odds. At its first choices every world would be nearly the same play, the
-cards being known, and an answer that pays against that one reply alone would look certain to pay.
+no monster, and the last card of a hand, shown before, is the one Set now. In a play the network
+answers for the other player too, and reads their earlier answers as its own: it is given those
+that were seen, the commands of cards in the open, and not which cards they Set or what they
+declined, which would tell it of the true ones.
+
+Opened with `cheats`, every play goes on from the hidden cards as they truly lie, and only the
+engine's chance is drawn again: a page that offers that says so to the person. The other player's
+answers in a play are then drawn by the network's odds. At its first choices every world would be
+nearly the same play, the cards being known, and an answer that pays against that one reply alone
+would look certain to pay.
 
 ## Building it
 

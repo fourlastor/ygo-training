@@ -1329,6 +1329,17 @@ impl Episode<'_> {
         relist::even_effects(&mut self.duel, viewer, &known, &unknown_set_monsters(&observation, viewer))
     }
 
+    /// Leave the other seat, of its own earlier answers, those the seat whose
+    /// decision waits saw it give ([`Trail::keep_what_was_seen`]).  Its network
+    /// reads them at every decision, and the others name the cards it truly
+    /// Set and tell the windows at which it truly had something to activate: a
+    /// world would be played on by what lies hidden ([`Episode::deal`]).
+    pub fn even_trail(&mut self) -> Result<()> {
+        let viewer = self.pending.as_ref().ok_or("no decision waits to leave a trail at")?.player;
+        self.seats[1 - viewer].trail.keep_what_was_seen();
+        Ok(())
+    }
+
     /// Put the cards of the other player's hand in another order, drawn from
     /// `seed`, and tell nobody: what a test of a look ahead's fairness does to
     /// the duel ([`Episode::even_copies`]).
