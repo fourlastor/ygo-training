@@ -223,3 +223,9 @@ the last eight. It leans to reading, for the strong one alone, and six games can
 **The 35 ladder games next,** the 575 choices gen 1 would not make, gen 1 at both seats, 64 worlds with the
 true cards beside the 64 dealt again, by the same marks. *Expected:* 2 to 6 points a game; reads them, one
 chance in three.
+
+**Read: no sign of it.** Over the 35 ladder games, 570 choices, theirs are worth +4.8 ± 9.8 points a game
+over gen 1's with the true cards and +4.2 ± 6.8 dealt again: 0.6 ± 5.4 between them, under the 2.5 of *they
+do not*, with an error that leaves room for 5. In chain windows it is +3.1 ± 3.0 and where they pick cards
++2.2 ± 1.9, in the Main Phase −4.7 ± 4.5: none told. Reading the other hand is not what sets them apart
+here.
