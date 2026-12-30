@@ -97,3 +97,33 @@ An arm that plays another way and costs nothing, or that errs less, goes on to t
 plays another way and is weaker is kept as another kind of opponent, to be trained against only if that is
 decided. One that plays as before is dropped, and the credit with it.
 
+## Read: `hand` (2026-12-30)
+
+1. **Another way, just.** In 576 duels against the plain network after 6,000 updates it ends its own turns
+   with 2.67 cards in hand for that one's 2.09, +0.58 ± 0.06, and with none in 9 of 100 for 19. In the Main
+   Phase its first choice parts from that network's at 25.3 ± 0.5% of the decisions, the plain one's after
+   8,000 at 20.0 ± 0.5: 5.2 ± 0.4 points more, for a mark of 5.
+2. **At no cost.** 49.4 ± 1.0% against the plain network after 6,000 updates, 50.7 and 47.8 against those
+   after 4,000 and 8,000, 92.5 ± 0.5% against the generic pilot.
+3. **It errs no less.** 0.594 large mistakes a game, at even standings 0.059 ± 0.045 more than the plain
+   networks after 4,000 and 8,000.
+4. **No stalling.** 15.0 ± 0.5 turns a duel against itself, the plain one 16.1 ± 0.6.
+
+**What it does otherwise is one thing: it Sets less, and at once.** On its first turn it Sets 0.37 ± 0.07
+fewer Spells and Traps and ends with 0.40 ± 0.07 more in hand; from the second turn on it Sets and plays
+about as many a turn as the plain network, and the difference stays, 0.5 to 0.8. A card held back once is
+counted at every turn's end after. Over a duel it Sets 5.1 for 5.6 and plays 16.5 cards and effects for
+16.8, and has 1.24 Spells and Traps down for 1.54. Of 1,000 Main Phase decisions of the plain network's
+searched duels it Sets a Spell or Trap at some 66 fewer than the plain network after 6,000 updates and ends
+the turn or goes to battle at 99 more.
+
+**What it holds it does not use better.** 42% of the cards kept at a turn's end are used within two turns,
+45% by the plain network. Its lead in all cards is 0.47 ± 0.22, that of the plain network after 8,000
+against the same opponent 0.12 ± 0.22: not told apart. And it makes the large mistakes of the plain network
+after 8,000 again at 68.0 ± 2.9%, where those after 4,000 and 6,000 do at 69.8 ± 2.6 and 73.4 ± 2.5.
+
+So the credit was earned the cheapest way, a trap left in the hand. It has the outside of the strong
+person's habit ([2026-12-28](2026-12-28-a-strong-persons-plays.md): 0.89 more in hand, 0.79 fewer Set on
+the first turn) and none of the strength, on other decks than theirs. The lead of `lead` counts a card Set
+as one in the hand, and pays nothing for this. By what was fixed above `hand` goes on to the lists of gen
+3; it does so once `lead` is read, beside it or in its place.
