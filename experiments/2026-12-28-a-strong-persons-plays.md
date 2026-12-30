@@ -206,3 +206,20 @@ Two things it does not say. One more trap Set was worth 3 to 5 points to the net
 ([2026-12-26](2026-12-26-setting-every-trap.md)), so the network taking up this one habit need not gain by
 it. And 0.7 cards ahead goes with winning but was not shown to cause it. The credit for cards in hand
 ([2026-12-29](2026-12-29-a-credit-for-cards-kept.md)) pushes a network to just this and is its test.
+
+## Do they read the other player's cards? (2026-12-30)
+
+Every judgement above deals the hidden cards again, and so calls a play chance that was right because its
+player had guessed what lay there. Judged twice, once so and once with the other hand and Set cards as they
+truly were, the Decks alone dealt again, a choice made by reading them is worth more the second time. Fixed
+on 2026-12-29, before it ran: *they read them* where their choices are worth 5 points a game or more over
+the network's by the true cards than by cards dealt again, and by two errors; *they do not* under 2.5.
+
+**Not told by the six goat games.** 189 choices apart from the network's after 8,000 updates, 128 worlds
+each: +12.9 ± 12.3 points a game with the true cards, +4.9 ± 9.7 dealt again, 7.9 ± 7.2 between them. The
+same of another person's 23 games, who lost 16 of them: −5.1 ± 7.1 over the first fifteen, −7.0 ± 10.0 over
+the last eight. It leans to reading, for the strong one alone, and six games cannot say.
+
+**The 35 ladder games next,** the 575 choices gen 1 would not make, gen 1 at both seats, 64 worlds with the
+true cards beside the 64 dealt again, by the same marks. *Expected:* 2 to 6 points a game; reads them, one
+chance in three.
