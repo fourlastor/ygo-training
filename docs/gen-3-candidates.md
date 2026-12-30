@@ -1757,6 +1757,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       record](../experiments/2026-12-25-what-changes-the-play.md)). A Blackwings champion
       continued so ends level with the plain one at 4,000 updates, in strength (0.0 ± 0.3 points)
       and in large mistakes (0.556 a game for 0.560), at 1.4 times the updates an hour.
+    - **Begun from the best network there is** (read on 2026-12-30, [the
+      record](../experiments/2026-12-29-a-champion-that-reads.md)). Begun from the network that
+      reads the cards, 3.8 points ahead of the older one, the Blackwings' champion ends 3.0 ahead
+      of the older one's, 56.1% for 53.1, with 0.455 large mistakes a game for 0.556. Practice
+      with a theme adds about as much to either, so what is gained in the network of every list
+      is gained in each champion.
 
 32. **Pilots opposite while the network is young: no.** Proposed on 2026-12-24, read on 2026-12-25
     ([the record](../experiments/2026-12-24-early-pilots.md)): in half of its duels they leave the

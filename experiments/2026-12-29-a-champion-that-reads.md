@@ -1,7 +1,8 @@
 # A champion begun from the network whose answers read the cards
 
-**Status:** FUTURE (written on 2026-12-29, before it runs; it begins when the network it starts from has
-its 16,000 updates)
+**Status:** COMPLETED (2026-12-30)
+
+**Last updated:** 2026-12-30
 
 **Proposed:** 2026-12-29, from [what learns faster](2026-12-26-what-learns-faster.md): that network errs
 less in duels of its own.
@@ -57,4 +58,43 @@ and more of them make no other player.
 ## Cost
 
 Some 600 to 700 updates an hour on the CUDA machine, so about six and a half hours, two searches of an hour
-and the measures: nine hours; six and a half with its start held.
+and the measures: nine hours; six and a half with its start held. It took five hours and fifty minutes, at some
+1,160 updates an hour.
+
+## Read (2026-12-30): it pays, and keeps its start's lead
+
+With the 24 lists it trained on against the recipe's network at 32,000 updates, on the same deals as the
+champion it stands beside; large mistakes in 613 games with tl-00156:
+
+| | begun from the network that reads | begun from the older one (`held`) | |
+| --- | --- | --- | --- |
+| the start | 51.1% | 47.3% | +3.8 ± 0.4 |
+| 500 updates | 52.2% | 49.3% | +2.9 ± 0.3 |
+| 1,000 | 52.6% | 50.4% | +2.2 ± 0.2 |
+| 2,000 | 54.4% | 51.9% | +2.5 ± 0.3 |
+| 4,000 | 56.1% | 53.1% | +3.0 ± 0.3 |
+| large mistakes a game, the start | 0.553 | 0.670 | |
+| at 4,000 | 0.455 | 0.556 | |
+
+1. **It errs less: *pays*,** by this search. At 4,000 updates 0.118 ± 0.043 fewer large mistakes a game at
+   even standings (0.101 ± 0.040 as counted), for a mark of 0.10 and two errors. One chance in three was
+   given. Two thirds of it is in the Main Phase's commands, 0.21 for 0.27; the chain windows give 0.22 for
+   0.24. It meets the mark by little, and the champion that practised in pairs, which met it by more, had
+   0.05 more on other deals ([2026-12-25](2026-12-25-what-changes-the-play.md)): this one is searched on
+   those deals too.
+2. **Its start's lead is *kept*:** 3.0 of 3.8 points, 0.81 ± 0.10 of it, for a mark of three quarters. By
+   the error it could lie under the mark one time in four; it is far from a quarter.
+3. **Its own fall is a champion's as before:** 0.10 fewer than its start as counted, 0.071 ± 0.043 at even
+   standings, beside 0.11.
+
+So practice with one theme adds about as much to either network, and does not bring them to one place. What
+the better network has over the older one its champion has too. It is the strongest of the Blackwings'
+champions made so far: the plain one has 54.7% after 8,000 updates. What is worth trying next, by what was
+fixed above, is the network a champion begins from. It says nothing of another way of playing: 0.455 large
+mistakes a game are still made. One theme, one seed.
+
+**A second search, its reading fixed before it runs.** The champion once more on the deals of seed 7012,
+beside the plain champion's second search (the held one was searched once, and is level with it). Over
+both, 1,226 games: *pays* stands at 0.10 or more under and by two errors; between 0.05 and 0.10 it is
+*fewer, by less than the first search said*; under 0.05 the first was luck. *Expected:* between, 0.08 to
+0.10. The second reading, its strength, does not hang on it.
