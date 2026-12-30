@@ -209,9 +209,26 @@ which it leaves the network's answer. It looks ahead from commands, attacks, cha
   113, more damage 13 of 85, a loss not avoided 15 of 74, a card of the other player's taken 8 of 35.
 
 **The look-ahead finds these plays, ten times as often as it changes any other, and leaves seven in ten of
-them.** That fits a waste that costs little of the duel at hand, or one the network makes up for later;
-the counts do not say which. A network that wastes fewer has to learn it: looking ahead by its own
-play-outs prices a card at what the same network makes of it.
+them.**
+
+**What such a play costs**, read by the look-ahead's own record
+([2026-12-29](2026-12-29-a-network-that-looks-ahead-at-play.md)), with no reading fixed beforehand: at the
+303 marks with an answer better in every world and nothing held, both answers were played on two turns in
+64 fresh worlds. The better answer is ahead by 6.1 ± 1.1 points of winning on average, by more than two
+errors at 254 and behind at 15, by 4.6 points at most: the comparison of tables is sound. The 95 the
+look-ahead answers otherwise cost 16.2 ± 1.9 points each, the 208 it leaves 1.6 ± 0.2. By what the other
+answer leaves: a loss avoided 13.6 ± 5.8, a win taken 8.7 ± 2.3, a card of its own kept 5.8 ± 1.0, more
+damage 2.0 ± 0.9, Life Points kept 1.4 ± 0.4.
+
+So the look-ahead mends the costly ones, and those it leaves are cheap, and plain to see for a person. A
+network that wastes none of them has to learn it, or the look-ahead has to take such an answer for the
+table's sake: its plays pass the turn's end, where the tables can be compared for nothing.
+
+**Where more is not better.** The comparison knows nothing of a Graveyard or an empty hand that is a
+resource: Dark Armed Dragon's three DARK monsters, Judgment Dragon's four names, a hand Infernity wants
+empty. Of the 96 marks that keep a card in every world Infernity has 22, Infernity Archfiend the commonest
+card kept. And the tables are taken at the first decision shown in a later turn, which may lie in another
+phase in the two lines; taken at the turn's change they would not.
 
 ## What it costs
 
