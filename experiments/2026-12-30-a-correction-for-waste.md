@@ -204,7 +204,9 @@ times as often as the two; the one at 8,000 plays longer duels. Against the two,
 used less than by either in every draw, 0.83 ± 0.03; Creature Swap, Tribe-Infecting Virus, Metamorphosis and
 Monster Reincarnation lean the same way, 0.66 to 0.90; Mirror Force and Time Seal are used more, 1.21 ± 0.08
 and 1.28 ± 0.15. All activations together are 0.97 ± 0.02 of the two's, attacks 1.01 ± 0.02, Summons and Sets
-1.05 ± 0.02.
+1.05 ± 0.02. One play all but goes: Thousand-Eyes Restrict's position is changed 40 times for 127 and 165,
+while it attacks as often, 247 times for 239 and 261. Those changes mostly had nothing follow, neither an
+attack that turn nor one of the other player's on the next, as no other monster attacks beside it.
 
 ## On gen 3's lists: what is run, and its readings fixed before it is (2026-12-30)
 

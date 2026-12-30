@@ -467,7 +467,9 @@ smaller effect needs runs of more seeds.
      ([its record](../experiments/2026-12-13-both-dials-long-run.md)), and the dials are run
      from seed A's start beside a control to 4,000
      ([a second seed](../experiments/2026-12-13-dials-second-seed.md)). The floor, the other
-     form, has not been run from nothing.
+     form, run from nothing with Muon at 0.03 ([read on
+     2026-12-31](../experiments/2026-12-26-what-learns-faster.md)): 2.7 ± 0.6 points behind
+     at 4,000 updates, and no other play. Not taken.
    - **Their gain is the recipe's (read on 2026-12-14).** From seed 2012's start both dials
      pay over plain at every point from 1,000 updates (+1.44 ± 0.32 points at 4,000), about a
      point under each dial's alone from seed B's start, and take the chain windows' collapse

@@ -9,7 +9,8 @@ as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older re
 62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66, and at 16,000 is level with
 the older recipe at 32,000 (66.8% for 66.6) and makes fewer of its mistakes again, 61% for 74%; shown all a
 player can tell besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000, is taken and goes on to
-16,000)
+16,000; made to try its unlikely answers, `muon+floor-0.03`, it is 2.7 behind `muon` at 4,000 and plays no
+other way)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -782,3 +783,22 @@ at their standings. *It errs a fifth less* at 0.13 or more under 0.658 and by tw
 `muon+reading` at 16,000, pair by pair, *the view lowers them* at 0.07 or more under and by two errors.
 *Expected:* 0.09 to 0.15 under the older recipe; lower than `muon+reading`'s by the mark, one chance in
 six.
+
+**`muon+floor-0.03` at 4,000 updates (read on 2026-12-31): no other play, and weaker.** On the CUDA machine
+in the end, at 1,250 updates an hour. 32.4, 39.9, 47.1 and 52.4% against batch seven on the lists' suite at
+500, 1,000, 2,000 and 4,000 updates, for the 32.0, 40.1, 48.8 and 55.1 of `muon`: level at first, then 1.7
+± 0.5 and 2.7 ± 0.6 behind, 0.74 times as fast a duel. At the searched decisions:
+
+| Network | A decision's worth, points | Same large mistake | The better play there | Right kept |
+|---|---|---|---|---|
+| `muon`, 2,000 | −0.460 ± 0.014 | 65.5 ± 0.4% | 15.8 ± 0.3% | 94.9 ± 0.2% |
+| `muon`, 4,000 | −0.288 ± 0.012 | 69.1 ± 0.4% | 14.6 ± 0.3% | 96.6 ± 0.2% |
+| `muon+floor-0.03`, 2,000 | −0.485 ± 0.014 | 62.8 ± 0.5% | 18.0 ± 0.4% | 94.0 ± 0.2% |
+| `muon+floor-0.03`, 4,000 | −0.396 ± 0.013 | 65.3 ± 0.4% | 16.6 ± 0.3% | 94.8 ± 0.2% |
+
+It makes 3.8 points fewer of the large mistakes again where 4 were asked, and keeps 1.8 fewer of the right
+answers where 1.0 was allowed: by the marks no other play, as was expected. At these decisions it answers
+as `muon` does after 2,000 updates, wrong ones and right ones alike; what it was made to try it does not
+keep where it is better more than where it is worse. In strength it is inside its limit of 3.0, and further
+behind than the 1 to 2 points expected. With the bonus twice as strong, behind at 2,000, both ways of
+making a network from nothing try its unlikely answers one at a time are read, and neither pays.
