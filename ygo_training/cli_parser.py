@@ -553,6 +553,23 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--profile-card",
+        metavar="PLACES",
+        help=(
+            "stretches of updates, named as --profile-updates names them, watched with the "
+            "card's work and the calls that hand it over alone, on a clock every run of a ring "
+            "shares: for tools/ring_profile_report.py (ygo_training/profiling.py)"
+        ),
+    )
+    parser.add_argument(
+        "--profile-clock",
+        metavar="PLACES",
+        help=(
+            "stretches of updates whose parts are timed by the processor's clock alone, with "
+            "what each thread ran and waited for a processor: it slows next to nothing"
+        ),
+    )
+    parser.add_argument(
         "--profile-output",
         type=Path,
         help="where the watched updates are kept (default: RUN/profile)",

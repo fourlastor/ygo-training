@@ -43,6 +43,7 @@ from .environment import (
     deck_folders,
     library_path,
 )
+from .profiling import span
 from .schedules import OTHER_SEATS, duel_sample_seed, keeps_label
 
 # What tells the decisions of a round apart, beside the model's input, and
@@ -1168,7 +1169,8 @@ def sampled_games(
         made = None if graphs is None else graphs.answer(given)
         with torch.no_grad():
             if made is None:
-                logits, values = apart.answered(model, given, device)
+                with span("a call of the games"):
+                    logits, values = apart.answered(model, given, device)
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, temperature)

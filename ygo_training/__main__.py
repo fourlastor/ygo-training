@@ -60,7 +60,7 @@ from .metrics import (
     read,
 )
 from .ppo_trainer import PpoTrainer
-from .profiling import Watch, places
+from .profiling import Watch, places, stretches
 from .revisions import duel_revisions, trainer_revision
 from .ring import RingStopped
 from .rules import match as match_with_rules
@@ -997,6 +997,8 @@ def train(args: argparse.Namespace) -> None:
     watch = Watch(
         places(getattr(args, "profile_updates", None)),
         getattr(args, "profile_output", None) or repository.run_dir / "profile",
+        card=stretches(getattr(args, "profile_card", None)),
+        clock=stretches(getattr(args, "profile_clock", None)),
     )
     try:
         for place, version in enumerate(range(start, start + args.updates), start=1):

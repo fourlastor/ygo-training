@@ -27,6 +27,7 @@ from .ppo import (
     transaction_advantages,
     transaction_upgo_advantages,
 )
+from .profiling import span
 from .rewards import RewardModel
 from .rotation import in_turns
 from .schedules import (
@@ -809,7 +810,8 @@ class PpoOptimizer:
             list(gradients.values()),
             list(belief_gradients.values()),
         ]
-        read = iter(copies.floats([value for values in lists for value in values]))
+        with span("the last read"):
+            read = iter(copies.floats([value for values in lists for value in values]))
         for values in lists:
             values[:] = [next(read) for _ in values]
         # A loss or a gradient gone non-finite stops the run here, before the trainer keeps
@@ -1488,7 +1490,8 @@ class PpoOptimizer:
                 batch = self._input(chunk)
                 logits, values = apart.called(self.learner, batch, apart.SCORES, there=True)
             else:
-                logits, values = self.forward_steps(self.learner, chunk)
+                with span("forward"):
+                    logits, values = self.forward_steps(self.learner, chunk)
             actions = copies.tensor([step["chosen"] for step in chunk], self.device)
         else:
             # The network's own parts, which the head that learns how cards
@@ -1762,7 +1765,8 @@ class PpoOptimizer:
         if ahead is None:
             return self.kept(rows)
         asked = time.perf_counter()
-        batch = ahead.result()
+        with span("the minibatch"):
+            batch = ahead.result()
         self.waited_for_minibatches += time.perf_counter() - asked
         return batch
 
@@ -2243,10 +2247,13 @@ class PpoOptimizer:
             self.card_head_optimizer.zero_grad()
         if self.belief_head_optimizer is not None:
             self.belief_head_optimizer.zero_grad()
-        loss.backward()
+        with span("backward"):
+            loss.backward()
         # Clipped to the run's norm (`TrainerConfig.max_grad_norm`), none at 0.
-        norm = clip_grad_norm_(self.model, self.config.max_grad_norm or math.inf)
-        self.optimizer.step()
+        with span("clip"):
+            norm = clip_grad_norm_(self.model, self.config.max_grad_norm or math.inf)
+        with span("optimizer"):
+            self.optimizer.step()
         # The head's own parameters, where a minibatch taught it.
         if self.card_head_optimizer is not None and self.card_head is not None:
             taught = [p for p in self.card_head.parameters() if p.grad is not None]

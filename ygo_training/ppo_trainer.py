@@ -54,7 +54,7 @@ from .orchestration import Coordinator, evaluation_assignments
 from .past_selves import PastSelves
 from .pool import SHOWN, DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
 from .pool import evaluate_games as pooled_games
-from .profiling import GAMES, PASS
+from .profiling import GAMES, PASS, span
 from .rewards import OutcomeRewardModel
 from .ring import Ring
 from .rotation import kept_off_card
@@ -1514,7 +1514,7 @@ class PpoTrainer(Trainer):
                 )
         else:
             self._playing_with = None
-            with record_function(GAMES):
+            with record_function(GAMES), span("games", threads=True):
                 trajectories, metrics = self.collect()
         self._let_go()
         metrics.update(hidden)
@@ -1579,17 +1579,19 @@ class PpoTrainer(Trainer):
             if self.ring.ahead and not has_teacher_steps:
                 # What the pass needs that the weights do not change, before the turn.
                 prepare_started = time.perf_counter()
-                self.policy_optimizer.prepare(trajectories)
+                with span("prepare", threads=True):
+                    self.policy_optimizer.prepare(trajectories)
                 metrics["ring_prepare_seconds"] = time.perf_counter() - prepare_started
             # The pass begins where the learner's last one ended, another run's.
-            metrics.update(self.ring.before(self.model, self.optimizer, self._beside_ring()))
+            with span("its turn", threads=True):
+                metrics.update(self.ring.before(self.model, self.optimizer, self._beside_ring()))
             if critic_found is not None:
                 taught = self._teach_critic(critic_found, step)
                 metrics["critic_seconds"] += taught.pop("seconds")
                 metrics.update(taught)
         update_started = time.perf_counter()
         self.policy_optimizer.begin_update(step)
-        with record_function(PASS):
+        with record_function(PASS), span("pass", threads=True):
             if has_teacher_steps:
                 metrics.update(self.imitation_update(trajectories))
             else:
@@ -1600,7 +1602,8 @@ class PpoTrainer(Trainer):
         if self.ring is not None:
             # Handed on as soon as the pass is made, the cards it was trained on
             # with it: the next run's pass waits for it.
-            metrics.update(self.ring.after(self.model, self.optimizer, self._beside_ring()))
+            with span("handing on", threads=True):
+                metrics.update(self.ring.after(self.model, self.optimizer, self._beside_ring()))
         metrics["board_representation"] = self.config.board_representation
         if self.config.leave_out:
             metrics["leave_out"] = list(self.config.leave_out)

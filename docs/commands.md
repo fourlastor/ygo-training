@@ -3529,6 +3529,28 @@ the pace as the network learns (a network from nothing plays duels of some
 37 turns where batch seven's take 15). Agreed on 2026-12-11, on the CUDA
 machine.
 
+**Where a ring's round goes** (prepared on 2026-12-30). A round is the passes of the runs in turn
+or, where that is longer, what one run needs of its own: its games, what precedes its turn, its pass.
+`its turn` in the rows (`ring_wait_seconds`) tells which: some seconds where the passes bind the
+round, next to nothing where a run's own work does. What hastens the other of the two hastens nothing.
+
+- `train --profile-card PLACES` and `--profile-clock PLACES` watch stretches of updates, named as
+  `--profile-updates` names them, every run of a ring the same ones, on one clock (nanoseconds since
+  the epoch, as PyTorch's profiler tells its times). `--profile-clock` keeps the parts of an update by
+  the processor's clock (games, prepare, its turn, the pass and a step's minibatch, forward, backward,
+  clip and optimizer) with what each thread ran and waited for a processor (`schedstat`), and slows
+  next to nothing; `--profile-card` keeps the card's work and the calls that hand it over beside them,
+  without PyTorch's own operations. Nothing is worked out or written before a stretch's last update is
+  made. Off, a mark is a test of one variable, and nothing an update computes differs either way.
+- `experiments/commands/ring-profile.sh` goes on from the network that reads the cards, eighteen
+  updates a run, in a ring of four, in one of three, and in a ring of four beside fourteen programs on
+  the processors it shares, those run at the queue's niceness and then under SCHED_IDLE
+  (`chrt --idle 0`). Timing only; the machine to itself, some forty minutes.
+- `tools/ring_profile_report.py` gives the pace of the rounds nothing watched; a step's parts; the
+  card's time by whom it works for, or idle; the pass split into its own work on the card, waiting for
+  the card and not yet handed over, beside the others' games and in the last round, whose last passes
+  have no games beside them; and the most each idea could gain for the whole ring.
+
 ### A network from nothing on the tournament lists
 
 ```sh
