@@ -23,6 +23,7 @@ from __future__ import annotations
 import ctypes
 import json
 import os
+import re
 import threading
 import time
 from collections import Counter, deque
@@ -112,6 +113,43 @@ def _give_way(others: set[int]) -> None:
         os.sched_setscheduler(thread, os.SCHED_IDLE, os.sched_param(0))
 
 
+def processors(listed: str) -> set[int]:
+    """The processors a list as `taskset -c` takes it names: ``8-23`` or ``0,2,8-23``."""
+    found: set[int] = set()
+    for part in listed.split(","):
+        named = re.fullmatch(r"\s*(\d+)(?:-(\d+))?\s*", part)
+        if named is None:
+            raise ValueError(f"Not a list of processors: {listed!r}")
+        first, last = named.groups()
+        found.update(range(int(first), int(last or first) + 1))
+    return found
+
+
+def _left(theirs: set[int]) -> set[int]:
+    """The processors this thread may run on that are not THEIRS, some at least."""
+    may = os.sched_getaffinity(0)
+    if not may - theirs or not theirs <= set(range(os.cpu_count() or 1)):
+        raise ValueError(
+            "The duels' processors must be of this machine, and leave the network some of those "
+            f"the run may use: {sorted(theirs)} of {sorted(may)}"
+        )
+    return may - theirs
+
+
+def _keep_apart(others: set[int], theirs: set[int]) -> None:
+    """Has the threads started since OTHERS were counted run on the processors THEIRS alone,
+    and the process's other threads, with every thread those start later, on the rest of the
+    processors it may run on: the thread that makes the network's calls and passes, and the
+    one its gradients are worked out by, which a scheduler leaves on a small core as readily
+    as on a large one. Which duels are played, and how, does not change."""
+    rest = _left(theirs)
+    for thread in _threads():
+        try:
+            os.sched_setaffinity(thread, rest if thread in others else theirs)
+        except ProcessLookupError:  # It ended meanwhile.
+            continue
+
+
 class DuelPool:
     """Duels spread over the library's threads and taken forward together."""
 
@@ -124,6 +162,7 @@ class DuelPool:
         shared: bool = False,
         groups: int = 1,
         yields: bool = False,
+        cores: str | None = None,
     ):
         """``shared``: the threads draw their duels from one queue, each
         taking the next as a slot of its own comes free, where a duel is
@@ -136,10 +175,16 @@ class DuelPool:
         it does a pool of one group.
 
         ``yields``: the duels' threads run where no other thread wants the
-        processor (:func:`_give_way`)."""
+        processor (:func:`_give_way`).
+
+        ``cores``: the duels' threads run on these processors alone, and the
+        rest of the process on the others (:func:`_keep_apart`)."""
         root = Path(root).resolve()
         self._lib = _load(str(library_path(root)))
-        others = _threads() if yields else set()
+        theirs = processors(cores) if cores else set()
+        if theirs:
+            _left(theirs)
+        others = _threads() if yields or cores else set()
         self._handle = self._lib.ygo_pool_open(
             *card_paths(root),
             deck_folders(root),
@@ -152,6 +197,8 @@ class DuelPool:
             raise self._error("cannot open the pool")
         if yields:
             _give_way(others)
+        if theirs:
+            _keep_apart(others, theirs)
         self.capacity = int(threads) * int(slots)
         self.groups = int(groups)
         # What each duel in flight was submitted as, for a report of it if

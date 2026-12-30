@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import threading
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,7 @@ from ygo_training.pool import (
     held_draw_seed,
     imitation_games,
     measured_draw_seed,
+    processors,
     sampled_games,
     taught_games,
 )
@@ -270,6 +272,50 @@ def test_the_duels_threads_that_give_way_play_the_same_duels(trainer):
     with DuelPool(ROOT, threads=3, slots=2) as pool:
         assert os.SCHED_IDLE not in policies().values()
         assert evaluate_games(pool, trainer.model, "cpu", **asked) == yielding
+
+
+def test_the_duels_threads_on_cores_of_their_own_play_the_same_duels(trainer):
+    """Theirs alone run on the processors named, the process's others and what those start
+    later on the rest, and the games are those of a pool whose threads run anywhere."""
+
+    def masks() -> dict[int, set[int]]:
+        return {
+            int(name): os.sched_getaffinity(int(name)) for name in os.listdir("/proc/self/task")
+        }
+
+    may = os.sched_getaffinity(0)
+    if len(may) < 2:
+        pytest.skip("one processor")
+    theirs = set(sorted(may)[1:])
+    asked = {"learner": "blackwing", "assignments": assignments(6), "limit": 4096}
+    before = masks()
+    try:
+        with DuelPool(ROOT, threads=3, slots=2, cores=",".join(map(str, sorted(theirs)))) as pool:
+            now = masks()
+            duels = {thread for thread, mask in now.items() if mask == theirs}
+            assert len(duels) == 3 and not duels & set(before)
+            assert all(mask == may - theirs for thread, mask in now.items() if thread not in duels)
+            later = threading.Thread(target=lambda: seen.append(os.sched_getaffinity(0)))
+            seen: list[set[int]] = []
+            later.start()
+            later.join()
+            assert seen == [may - theirs]
+            apart = evaluate_games(pool, trainer.model, "cpu", **asked)
+        with pytest.raises(ValueError, match="leave the network some"):
+            DuelPool(ROOT, threads=1, slots=1, cores=",".join(map(str, sorted(may))))
+    finally:
+        for thread in masks():
+            os.sched_setaffinity(thread, may)
+    with DuelPool(ROOT, threads=3, slots=2) as pool:
+        assert evaluate_games(pool, trainer.model, "cpu", **asked) == apart
+
+
+def test_a_list_of_processors_is_read_as_taskset_reads_it():
+    assert processors("8-11") == {8, 9, 10, 11}
+    assert processors("0,2,8-9") == {0, 2, 8, 9}
+    for wrong in ("", "fast", "3-", "-4", "1,,2"):
+        with pytest.raises(ValueError, match="Not a list of processors"):
+            processors(wrong)
 
 
 def test_a_round_is_the_decisions_of_the_duels_in_flight():

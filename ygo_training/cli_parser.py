@@ -1036,6 +1036,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--pool-cores",
+        metavar="LIST",
+        help=(
+            "the processors the duels' threads run on, as taskset lists them (8-23), and the "
+            "rest of the run on the others: on a machine with large cores and small ones the "
+            "network's calls and passes so keep to the large; the same duels and updates "
+            "(default: every thread where the system puts it)"
+        ),
+    )
+    parser.add_argument(
         "--minibatch-builders",
         type=int,
         default=1,

@@ -1052,6 +1052,16 @@ made twice, each beside the same update as it was.
   `--pool-yields` runs the duels' threads only where no other thread wants
   the processor (Linux's SCHED_IDLE), the same duels: in a ring one run
   makes its pass while the others' duels want the same processors.
+  `--pool-cores LIST` runs them on the processors listed (`8-23`) and the
+  rest of the run on the others, the same duels and updates (since
+  2026-12-30). On a machine of large cores and small ones the system left
+  the thread that works out a pass's gradients on a small core for 87% of
+  its time and the one that launches the pass for 42%, while duels ran on
+  the large. In a ring of four, whose round is its passes in turn, the
+  duels on the 16 small cores and the rest on the 8 large ones, by turns
+  of two minutes with every thread anywhere: a step of the pass 24.0 for
+  28.3 ms, the games 8.5 for 6.8 s, which the round had room for, a round
+  13.7 for 15.9 s (1.16 times the updates an hour).
   `experiments/commands/ring-pace.sh` goes on from one checkpoint under
   several settings of a machine's threads and tells each one's pace.
 - **The same updates.** On the card the games, every figure, the model,

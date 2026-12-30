@@ -142,6 +142,11 @@ class TrainerConfig:
     # The pool's threads run only where no other thread wants the processor
     # (`pool._give_way`): the network's calls and passes go before the duels.
     pool_yields: bool = False
+    # The processors the pool's threads run on, a list as `taskset -c` takes it: the
+    # rest of the run then runs on the others (`pool._keep_apart`).  A machine with
+    # large cores and small ones so keeps its network's threads on the large.
+    # None: every thread runs where the system puts it.
+    pool_cores: str | None = None
     # The threads that build a pass's coming minibatches where the pool keeps the
     # decisions, each a whole one, while the card works on this one: the same
     # minibatches in the same order.  Some 40 microseconds a decision, one thread
