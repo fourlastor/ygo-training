@@ -17,11 +17,16 @@ five points in a hundred. Nothing was trained.
 
 ## Against the same network without it
 
-| network | what it knows | games | won |
-| --- | --- | --- | --- |
-| `gen-3-preview-2`, ten tournament lists | the other list, and what its seat was shown | 192 | 64.1 ± 3.5% |
-| the same | the hidden cards as they lie, the other answers drawn by their odds | 192 | 82.8 ± 2.7% |
-| goat, 8,000 updates, mirrors of the twelve lists | the other list, what its seat was shown, and what follows from it | 240 | 62.1 ± 2.1% |
+| network | what it knows | games | deals | won |
+| --- | --- | --- | --- | --- |
+| `gen-3-preview-2`, ten tournament lists | the other list, and what its seat was shown | 192 | 20 | 64.1 ± 4.2% |
+| the same | the hidden cards as they lie, the other answers drawn by their odds | 192 | 20 | 82.8 ± 3.5% |
+| goat, 8,000 updates, mirrors of the twelve lists | the other list, what its seat was shown, and what follows from it | 240 | 120 | 62.1 ± 2.1% |
+
+The errors are those of the deals and not of the games. A deal given as a record is dealt as its lists are
+written, whatever its seed: the 192 games of the first two rows are 20 deals, each played from both seats
+some five times, alike until a Deck is shuffled. Until 2026-12-30 they stood here as 192 games apart, ± 3.5
+and ± 2.7.
 
 The rows come of the revisions as they were built: the first two before a seat went by the cards it had
 been shown (`Recall`), the third with it, and all of them before the leak below was mended. Remembering
@@ -88,3 +93,8 @@ kept, another answer at 60% or more, for 27% to an answer listed; at unmarked de
 for 2.9%. It is *safe* where, over the same deals, the win rate against the network without a look ahead is
 not lower by two errors than with the older rule; a gain is not expected to show there, since what these
 plays cost against the same network is small.
+
+**At the marks it does what it is for.** Of the 303 marks wasted in every world whose better answer needs
+nothing kept, another answer is given at 247, 82% (96 by the lead, 151 by what is left; 32% before); of 30
+that need something kept, at one; of 465 wasted in some worlds only, at 46, 10%, three of them by what is
+left; and at 25 of 862 unmarked decisions, 2.9%, none of them by what is left.

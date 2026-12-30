@@ -13,7 +13,7 @@ playing their own list better, not by the holes of the one they beat
 by it, not knowing what to do with them ([2026-12-27](2026-12-27-a-pilot-that-cheats.md)).
 
 A strong player does know. Looking ahead from the hidden cards as they truly lie the network wins 82.8 ±
-2.7% against itself where looking ahead from cards dealt again it wins 64.1 ± 3.5% (192 games each, the
+3.5% against itself where looking ahead from cards dealt again it wins 64.1 ± 4.2% (192 games each, the
 module of the site, `crates/ygo-ahead`). That one is far too slow to train against. A network that is shown
 the hidden cards is as fast as any other.
 
