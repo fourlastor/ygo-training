@@ -1,6 +1,6 @@
 # Does a way of playing taken from pilots outlast self-play?
 
-**Status:** FUTURE (written on 2026-12-29, before any of its runs)
+**Status:** COMPLETED on 2026-12-30: between by both sets of marks; neither arm goes on
 
 **Proposed:** 2026-12-29. Networks of three generations, begun from pilots' copies or from nothing, end as
 one player: they make the same kind of large mistake, and a change of the recipe changes how strong they
@@ -234,3 +234,52 @@ further on passes it.
 the second start makes 77.6 ± 2.0% of the first one's large mistakes at the same age, more than the first
 makes itself 2,000 updates later (69.7 ± 2.2%). What the networks get wrong is for the most part the
 recipe's and the age's, not the run's luck.
+
+## `left` after 2,000 updates, read on 2026-12-30: the pilots' habits nearly gone, a small difference that stays
+
+Strength, 2,304 games each: 65.1, 53.9 and 44.2% against the network from nothing at 1,000, 2,000 and 8,000
+updates, 91.2% against the generic pilot. The second thousand of its updates brought some two points; it
+stands where `pulled` does after as many of self-play (66.8, 53.5 and 44.5%).
+
+| | plays as the pilot where the 8,000-update network does otherwise | own turns ended with an empty hand | cards in hand |
+| --- | --- | --- | --- |
+| `left`, 1,000 | 33.6 ± 0.6% | 16.3 ± 1.3% | 2.15 |
+| 1,500 | 30.0% | | |
+| 2,000 | 27.7 ± 0.6% | 14.5 ± 1.1% | 2.34 |
+| from nothing, 2,000 | 21.1 ± 0.6% | 16.1 ± 1.3% | 2.38 |
+| the second start, 2,000 | 22.6 ± 0.5% | 18.7 ± 1.3% | 2.15 |
+
+Of the copy's distance 0.13 ± 0.01 is left in the plays and 0.09 ± 0.08 in the empty hands (0.10 ± 0.01 and
+0.24 ± 0.08 beside the second start): *between* by a hair, nearly *gone*. The two ordinary starts lie as
+far from one another in the empty hands.
+
+Its answers, though, have stopped coming nearer to the ordinary ones. Otherwise than the first run at 2,000
+it answers 15.9, 15.9 and 16.7% of the time after 1,000, 1,500 and 2,000 updates, 1.22 ± 0.02 times as
+often as the second start, with 14.3 ± 2.4 points fewer of the large mistakes: *between* again, just short
+of 1.25. That both arms were on their way to the ordinary play, as written above, does not hold after the
+first thousand. They are a family (`analysis/gen-3/goat/style/family.py`), answers otherwise than one
+another at the same 41,493 decisions:
+
+| | `left`, 2,000 | `pulled`, 2,000 | the second start, 2,000 | the first run, 2,000 | 4,000 | 8,000 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `left`, 2,000 | | 13.4% | 17.0% | 16.7% | 16.2% | 16.5% |
+| `pulled`, 2,000 | 13.4% | | 17.3% | 16.5% | 16.4% | 16.5% |
+| the second start, 2,000 | 17.0% | 17.3% | | 13.7% | 15.3% | 16.5% |
+
+Two begun from the pilots are as near to one another as two from nothing are, and either is 3 to 4 points
+further from the ordinary ones of its age (`left` 3.6 ± 0.3 from the second start, 3.3 ± 0.2 from the
+first). So a start is not forgotten. But the difference is small, and it is not one of the large mistakes:
+at those of the 8,000-update network `left` makes 65.9 ± 2.8% again and `pulled` 62.2 ± 2.9%, the second
+start 66.8 ± 2.6%. Where the two answer together against both ordinary starts (1,791 decisions) the
+commonest are passing through Main Phase 2 before the turn's end, which by itself changes nothing,
+activating at a chain window where the others pass, and Setting a Spell or Trap in place of ending the
+turn; by the first run's own search such an answer is worth 1.2 ± 0.1 points less than its own, as another
+ordinary network's are (1.6 ± 0.1).
+
+## What it leaves
+
+A start from pilots leaves a small mark that stays: the difference between two seeds and a fifth more. It
+saves nothing, for the copy took as many updates as the self-play it stands in for. It brings neither
+strength nor other large mistakes: self-play teaches those to whatever it is begun from. So neither arm
+goes on, no stranger pilot is written for a start, and another way of playing is to be looked for in what
+the training rewards and whom it meets, not in where it begins.
