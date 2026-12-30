@@ -156,12 +156,12 @@ Every network asked at each searched decision of 576 games of the one from nothi
 | 4,000 | 13.4 ± 0.4% | 69.7 ± 2.2% | 12.8 ± 0.3% | 69.8 ± 2.6% |
 | 8,000 | 15.5 ± 0.4% | 64.4 ± 2.4% | | |
 
-It does not settle into a way of its own: it comes to the way of the networks from nothing. After 1,000
-updates it is as near to the 8,000-update network as that run itself was after 2,000 (14.5% otherwise for
-16.0), though ages of one run are nearer to one another than two runs are, and it makes as many of the
-large mistakes again (65.9% for 66.8). The copy made half of them; self-play teaches the others back, at
-every reading. The second start can only make the arm look more ordinary, so the mark's *another way* is
-out of reach for it at this age; the start is still made, for `pulled` and for the reading at 2,000.
+It comes to the way of the networks from nothing. After 1,000 updates it is as near to the 8,000-update
+network as that run itself was after 2,000 (14.5% otherwise for 16.0), and it makes as many of the large
+mistakes again (65.9% for 66.8). The copy made half of them; self-play teaches the others back, at every
+reading. That two runs are further from one another than the ages of one was supposed here, and is not so:
+the second start, read on 2026-12-30 below, is as near to the first as its own later ages are in its
+answers, and nearer at the large mistakes.
 
 ## Held to the copy for 1,000 updates and left alone for 1,000, read on 2026-12-30: between, fading as before
 
@@ -198,3 +198,39 @@ again where the ages of the first run make 64 to 70, which is not told apart fro
 By the marks this arm would go on for 2,000 more. It fades as `left` does, and `left` is read after 2,000
 updates alone first: where nothing is left of the habits there, this one is not gone on with. Decided
 before that reading.
+
+## Beside the second ordinary start, read on 2026-12-30: between, both arms on their way to the ordinary play
+
+Goat's recipe from nothing on seed 2020 is as strong after 2,000 updates as on seed 2016: 50.2% of 2,304
+games against it, 41.8% against the 8,000-update network, 89.9% against the generic pilot. At the searched
+decisions of the first run after 2,000 updates (41,493, 419 large mistakes;
+`analysis/gen-3/goat/style/own_way.py`, errors by games drawn again):
+
+| | otherwise than the first at 2,000 | times the second start | its large mistakes made again | fewer than the second start |
+| --- | --- | --- | --- | --- |
+| **the second start, 2,000** | 13.7 ± 0.4% | | 77.6 ± 2.0% | |
+| the second start, 1,000 | 21.1 ± 0.6% | 1.54 ± 0.03 | 68.5 ± 2.3% | 9.1 ± 2.5 |
+| the first run, 1,000 | 19.2 ± 0.6% | 1.40 ± 0.03 | 69.2 ± 2.2% | 8.4 ± 2.5 |
+| 4,000 | 13.4 ± 0.4% | 0.98 ± 0.02 | 69.7 ± 2.2% | 7.9 ± 2.4 |
+| 8,000 | 15.5 ± 0.4% | 1.13 ± 0.02 | 64.4 ± 2.4% | 13.1 ± 2.5 |
+| `left`, 200 | 20.8 ± 0.5% | 1.52 ± 0.03 | 59.2 ± 2.3% | 18.4 ± 2.5 |
+| 500 | 18.4 ± 0.4% | 1.35 ± 0.02 | 60.4 ± 2.4% | 17.2 ± 2.6 |
+| **1,000** | 15.9 ± 0.4% | 1.16 ± 0.02 | 67.5 ± 2.2% | 10.0 ± 2.4 |
+| `pulled`, 1,000, the hold's end | 22.1 ± 0.5% | 1.62 ± 0.03 | 52.3 ± 2.4% | 25.3 ± 2.7 |
+| 1,500 | 18.1 ± 0.4% | 1.32 ± 0.02 | 62.1 ± 2.5% | 15.5 ± 2.6 |
+| **2,000** | 16.5 ± 0.4% | 1.21 ± 0.02 | 62.3 ± 2.3% | 15.3 ± 2.5 |
+
+By the marks both arms are *between*: `left` at 1.16 times and 10.0 points fewer, `pulled` at 1.21 times
+and 15.3 points fewer, where *another way* asks for 1.25 times and 8 points. The marks leave it to the next
+1,000 updates, and the way there says where it goes: `left` is at 1.52, 1.35 and 1.16 times after 200, 500
+and 1,000 updates alone, `pulled` at 1.62, 1.32 and 1.21 after 0, 500 and 1,000. Neither has stopped
+anywhere short of the ordinary play.
+
+The part of the mark on large mistakes tells less than it was meant to: the first run's own 4,000 and 8,000
+updates make 7.9 and 13.1 points fewer of them again, by having unlearned some, so an arm that is merely
+further on passes it.
+
+**Two starts of one recipe are one player.** Begun from other random weights and trained on other duels,
+the second start makes 77.6 ± 2.0% of the first one's large mistakes at the same age, more than the first
+makes itself 2,000 updates later (69.7 ± 2.2%). What the networks get wrong is for the most part the
+recipe's and the age's, not the run's luck.
