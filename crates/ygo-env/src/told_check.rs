@@ -232,6 +232,10 @@ fn of_the_cards(tally: &mut Tally, duel: &ygo_policies_duel::Duel, view: &View, 
         let (now, turned) = (facts.turns == 0, facts.turned);
         let summoning = truth.status & SUMMONING != 0;
         if at.location == Location::MonsterZone && !summoning && truth.face_up {
+            // Special Summoned face-down and shuffled with others, it cannot
+            // be told from them, and is not as it is turned up (Needle Worm,
+            // by Morphing Jar #2).
+            let lost = turned && !facts.summoned && facts.came == came::OTHERWISE && truth.status & SUMMONED == SPECIAL_SUMMON_TURN;
             for (what, bit, account) in [
                 ("Normal Summoned this turn", SUMMON_TURN, came::NORMAL_SUMMONED),
                 ("Special Summoned this turn", SPECIAL_SUMMON_TURN, came::SPECIAL_SUMMONED),
@@ -240,18 +244,21 @@ fn of_the_cards(tally: &mut Tally, duel: &ygo_policies_duel::Duel, view: &View, 
                 // Summoned twice in a turn, a Gemini monster is told as it
                 // was last; turned face-down since, as it was turned.
                 let since = facts.summoned && truth.status & SUMMONED != bit;
-                tally.check(what, since || (facts.summoned && facts.came == account) == (truth.status & bit != 0), || say(what));
+                tally.check(what, since || lost || (facts.summoned && facts.came == account) == (truth.status & bit != 0), || say(what));
             }
             // The engine forgets the Summon of one turned face-down since.
             let summoned = truth.status & SUMMONED != 0;
-            tally.check("Summoned this turn", facts.summoned == summoned || (facts.summoned && turned), || say("Summoned this turn"));
+            tally.check("Summoned this turn", facts.summoned == summoned || lost || (facts.summoned && turned), || say("Summoned this turn"));
         }
         if !truth.face_up {
             let set = facts.came == came::SET && (now || turned);
             // Special Summoned face-down, and perhaps shuffled since.
             let special = truth.status & SPECIAL_SUMMON_TURN != 0;
             let marks = if at.location == Location::MonsterZone { SET_TURN | FORM_CHANGED } else { SET_TURN };
-            tally.check("Set this turn", special || set == (truth.status & marks != 0), || say("Set this turn"));
+            // One whose activation Malfunction negated is Set again, and the
+            // engine takes its mark off, that it may be activated this turn.
+            let again = at.location == Location::SpellTrapZone && set && turned && facts.used > 0;
+            tally.check("Set this turn", special || again || set == (truth.status & marks != 0), || say("Set this turn"));
         }
         let since = placed.zones.get(&place).copied().flatten().map_or(-1, |since| (placed.turn - since) as i32);
         tally.check("turns in its zone", facts.turns == since, || say(&format!("{since} turns in its zone")));
