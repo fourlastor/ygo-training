@@ -884,6 +884,28 @@ counted up with their lesson, is enough to explain it. With the two ways of maki
 try its unlikely answers ([2026-12-26](2026-12-26-what-learns-faster.md)) it is the third that gives the
 rare answers more weight, and none pays.
 
+### `decided` at 4,000 updates (2026-12-31): surer once a duel is decided, and nothing else moves
+
+It wins 52.6% against the recipe's network at 32,000 updates, the plain champion 53.1% (−0.5 ± 0.4), and
+makes 0.028 ± 0.041 more large mistakes a game at even standings, 0.59 for 0.56; what its search gains is
+the same, 13.2 points for 13.5. Both as expected. So is what it was made for. The chance it gives its
+likeliest answer, over the decisions searched in 613 games each, by the value of what that answer leaves:
+
+| the seat's value | plain champion | `held` | `decided` |
+| --- | ---: | ---: | ---: |
+| under −0.8 | 0.804 ± 0.010 | 0.815 | 0.917 ± 0.005 |
+| −0.8 to −0.4 | 0.893 | 0.901 | 0.923 |
+| −0.4 to 0.4 | 0.882 ± 0.003 | 0.893 | 0.903 ± 0.003 |
+| 0.4 to 0.8 | 0.905 | 0.907 | 0.932 |
+| 0.8 and over | 0.826 ± 0.006 | 0.852 | 0.939 ± 0.003 |
+
+Once a duel is all but decided it follows its first answer 0.11 oftener, and as surely as in any other.
+Where people play a network gives its first answer always, so what they would see of it is only whether
+that answer is a better one there. That is what is left to read: the plays surely wasted a game, by the
+count of [the correction's record](2026-12-30-a-correction-for-waste.md), beside the plain champion's. It
+is taken for the champions where it wastes less by two errors, and left where it does not: strength speaks
+half a point against it, if anything.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
