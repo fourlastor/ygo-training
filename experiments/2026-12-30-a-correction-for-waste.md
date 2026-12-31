@@ -339,8 +339,9 @@ counted over the same 600 deals:
 | cards in hand as its own turns end, in duels against itself | 1.67 | 1.80 ± 0.06 | 1.70 ± 0.04 |
 
 The first thousand leaves 0.72 ± 0.07 of the waste and the second 0.76 ± 0.09 of what is left: nothing says
-it is through at 2,000. The wins not taken fall in the first as they do in the plain run (0.15 at 6,000),
-and only the second takes them further. The 25 marked effects are used 0.97 ± 0.02 times as often as by the
+it is through at 2,000. The wins not taken stand at 0.15 in the plain run at 6,000 and 8,000 and at 0.18 at
+16,000 (below), so its points wander by a third on this mark; the corrected one is at the lowest of them
+after the first thousand and under all four after the second. The 25 marked effects are used 0.97 ± 0.02 times as often as by the
 two plain networks at 1,000 and 1.01 at 2,000. Halfway it keeps some more cards, 0.13 ± 0.06 over the plain
 network at 6,000, and at 2,000 no longer (0.04 ± 0.05).
 
@@ -391,3 +392,21 @@ two standard errors; *at no cost* where it wins 49.0% or more against its start 
 lists' suite, by which time 2,000 plain updates would be worth some half a point; and its large mistakes a
 game, at even standings, with no mark, as 600 duels do not tell a sixth. *Expected:* it tidies, four in
 five, by a little less than from 4,000; at no cost, nine in ten.
+
+**Its start, counted before the run is read (2026-12-31).** The same 600 deals, with the plain run's
+earlier points:
+
+| | 4,000 | 6,000 | 8,000 | 16,000 |
+| --- | ---: | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 0.507 | 0.547 | 0.517 | 0.475 ± 0.043 |
+| games with one | 34.7% | 37.3% | 34.5% | 33.0% |
+| wins that turn not taken, turns a game | 0.468 | 0.333 | 0.330 | 0.448 ± 0.029 |
+| the same, in every world | 0.230 | 0.148 | 0.150 | 0.180 ± 0.017 |
+| the 25 marked effects used where nothing is marked, a game | 5.93 | 5.91 | 6.01 | 6.17 ± 0.15 |
+| cards in hand as its own turns end, in duels against itself | 1.67 | 1.66 | 1.68 | 1.72 ± 0.05 |
+
+Four times the training sheds next to none of the waste: the 16,000 has 0.91 ± 0.08 of the three before it
+together, where the correction leaves 0.58 ± 0.07 of the 16,000's after 6,000 updates in all. So *it
+tidies* asks for 0.36 turns a game or under. The effects' uses are held to the 16,000's own, which are 1.04
+± 0.02 times those of the two before it. The wins not taken go up and down along the plain run, so that
+mark is read against all four points and not against the start alone.
