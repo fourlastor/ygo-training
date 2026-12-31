@@ -251,6 +251,22 @@ value takes some of those away besides. So nothing is left out of what is taught
    only lean towards a fall, so every activation, chosen by nothing, is told beside, and so are the two
    narrower sets.
 
+*What it is held to, counted before it is made (2026-12-31).* The two plain networks over the 600 deals:
+
+| | plain, 6,000 | plain, 8,000 |
+| --- | ---: | ---: |
+| turns a game with a play surely wasted | 0.547 ± 0.041 | 0.517 ± 0.039 |
+| games with one | 37.3% | 34.5% |
+| wins that turn not taken, turns a game | 0.333 | 0.330 |
+| the game lost after one | 29 | 27 |
+
+Between the two the plain run hardly moves in turns a game, 0.95 ± 0.09 times over the deals they share,
+where the first goat network's rose from 0.61 to 0.73. So *less* asks for 0.39 turns a game or under. The
+waste is spread: entering the Battle Phase and passing are the plays wasted most often, 89 and 53 times in
+the two together, then attacks with Infernity Archfiend, 47. The effects of the fifth reading are 25 with
+the second network in, used 5.91 ± 0.14 and 6.01 ± 0.14 times a game where nothing is marked, 1.02 ± 0.02
+from the one to the other, so a fall of a tenth would be plain.
+
 *Expected.* It wastes less by the mark: three in five, a quarter less being nearer the edge here. It holds
 back: one in eight. Within 1.5 points of the plain network: four in five; *stronger*: one in ten, since a
 third of so few plays is worth under a point. It errs less by the mark: one in ten. A gain given up: one in
