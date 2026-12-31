@@ -173,7 +173,9 @@ points fewer were asked.
 
 2. *As strong*, and no stronger.
 
-3. *Its own large mistakes* are searched as this is written.
+3. *It errs no less of its own.* Over two searches of 600 games each, at the same standings, it makes 0.654
+large mistakes a game for the plain network's 0.602: 0.052 ± 0.034 more, where 0.10 fewer were asked. The
+first search has 0.021 ± 0.050 more and the second 0.079 ± 0.046.
 
 4. *Nothing cheated.* In 600 duels against the plain network on ten of the lists it ends its turns with
 0.07 ± 0.06 cards fewer in hand, with 0.05 ± 0.05 monsters more, and Sets 0.05 ± 0.02 more a turn, 6%; its
