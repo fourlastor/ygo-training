@@ -475,5 +475,17 @@ where the network corrected from 4,000 keeps 0.54 ± 0.06 of the plain ones it w
 Points are not overlooked by the correction: an end of the turn with more of them, and nothing else less,
 stands better (`Side::no_less` in `crates/ygo-env/src/board.rs`).
 
-*What follows.* Given for 2,000 updates at the end, the correction does perhaps half of what it does from
-4,000 on. The final network of gen 3 has it from early on, as was meant, and not as a last polish.
+*After its first 1,000 updates, counted afterwards on the same deals.* 0.305 ± 0.025 turns a game with a
+play surely wasted, 0.64 ± 0.06 of its start's and under 0.36 by two errors; games with one 24.8%; wins not
+taken 0.283 ± 0.022; the marked effects' good uses 6.15 a game; 1.68 ± 0.04 cards in hand as its own turns
+end; 50.4% against its start. All it has fewer than the 2,000 lies in the Infernity mirror, 27 turns for
+78. Without that list the two points are level, 0.260 ± 0.022 and 0.257 ± 0.024: the fall was whole within
+the first thousand updates, and it is 0.73 of the start where the network corrected from 4,000 came to
+0.54. The mark was set for the end of the run and stays not passed; a point in the middle that passes,
+looked at after the end did not, is no pass. Whether the mirror's stall is a habit that came back in the
+second thousand or the luck of four games is counted on 100 new deals of that list against itself, for the
+start and both points.
+
+*What follows.* At the end of a long run the correction costs nothing and takes away a fifth to a third of
+the waste, by the point read, where from 4,000 on it took nearly half. The final network of gen 3 has it
+from early on, as was meant, and not as a last polish.
