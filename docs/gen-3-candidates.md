@@ -1952,6 +1952,20 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     change one answer in eight. Whether one trained with the sight from nothing makes more of it
     is not known.
 
+44. **A push away from the usual turns: under test, and gen 3 waits for it.** Decided on
+    2026-12-31 ([its record](../experiments/2026-12-31-pushed-from-its-usual-turns.md)): no
+    change so far made another player of the network, and a stronger network that plays the same
+    turns makes the same mistakes. Two ways, each tried twice at most on the tournament lists: a
+    price on a turn that ends as an ordinary network ends it (`train --usual-penalty`), and
+    unusual turns played in the duel and paid by its result alone (`train --odd-share`). At a
+    price of 0.2 nothing moved; 0.8 is the last. If neither passes, gen 3 starts with the recipe
+    as it stands.
+
+45. **A bonus for openness that shrinks as a duel is decided: no.** `decided`, read on a
+    Blackwings champion on 2026-12-31 ([its
+    record](../experiments/2026-12-25-what-changes-the-play.md)): the champion is surer once a
+    duel is decided, wastes as much (0.245 turns a game for 0.255) and plays the same otherwise.
+
 ## An extension of a generation, not a priority
 
 - **A search at play.**
