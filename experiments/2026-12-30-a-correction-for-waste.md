@@ -396,6 +396,22 @@ changed 0.14 and 0.21. And the duels won, 50 where the correction is worth nothi
 *it pays there* at two errors over 50. *Expected:* a third fewer such changes, told by the mark in one case
 of two; the duels level, four in five.
 
+**Read (2026-12-31): nothing less is left for the rule, and it does not pay there.** The trained network
+wins 46.7 ± 1.8% of the 480 duels, the error over the 240 deals. The rule changes 0.123 of its answers a
+duel for what they leave and 0.144 of the plain one's, 0.021 ± 0.024 fewer, in 46 duels and in 57. By
+neither mark: once both look ahead the correction is worth nothing on goat's lists, and the duels lean
+against it by just under two standard errors, as the 48.9 ± 1.0% without the look-ahead leaned. Its other
+answers are changed a little more, 1.66 a duel for 1.52, 0.14 ± 0.07.
+
+*The same on gen 3's lists* (written before it is played). There the correction halved the waste, where
+goat's fell by a third, and cost nothing without the look-ahead, 50.6 ± 0.4%. The corrected network after
+6,000 updates and the plain one, both looking ahead, play 960 duels: 480 new deals of ten of the tournament
+lists, each list against itself, the seats changed. It is read once, when all are played. *Less is left for
+the rule*, and *it pays there*, as above. *It costs there* at two standard errors under 50: a network that
+will be played with the look-ahead is then made without the correction, whose tidying the rule does at
+play; between the two marks it stays in the recipe for where a network plays without one. *Expected:* fewer
+changes by the mark, two in three; it costs, one in ten; it pays, one in ten.
+
 ## At the end of a long run (written on 2026-12-31, before it is made)
 
 The correction was taught from 4,000 updates on. A network that has all its updates behind it,
