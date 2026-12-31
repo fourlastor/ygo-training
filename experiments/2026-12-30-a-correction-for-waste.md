@@ -486,6 +486,47 @@ looked at after the end did not, is no pass. Whether the mirror's stall is a hab
 second thousand or the luck of four games is counted on 100 new deals of that list against itself, for the
 start and both points.
 
+#### Infernity's list against itself, 100 new deals (2026-12-31)
+
+| tl-00270 in both seats | its start, 16,000 | after 1,000 updates | after 2,000 |
+| --- | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 4.75 ± 0.66 | 1.82 ± 0.29 | 2.69 ± 0.54 |
+| games with one | 63 | 50 | 49 |
+| cards in hand as its own turns end | 1.54 ± 0.15 | 1.16 ± 0.18 | 2.57 ± 0.21 |
+| cards and effects played a duel | 54.0 | 47.6 | 40.0 |
+| turns a duel | 23.2 | 16.3 | 22.7 |
+
+*The missed mark was the luck of the deals.* The attack for 200 Life Points is the mirror's habit from the
+start, and both points have less of it, the end of the run 0.57 ± 0.12 of its start. The six mirror games
+among the 600 held 9.3 such turns a game for that network where 100 hold 2.7, and the other two drew about
+their own rate. With each network's own rate in those six the 600 deals would read 0.48, 0.31 and 0.32
+turns a game. The mark was fixed on the 600 as they fell, and stays not passed.
+
+*But after 2,000 updates it holds cards back with this list.* It ends its turns in the mirror with a card
+more than its start, plays 0.74 ± 0.04 as many cards and effects, and uses the two effects that want an
+empty hand about half as often (3.22 a game for 5.73). Against nine other lists, in 108 of the 600 deals'
+games, it ends its turns with 0.77 ± 0.09 cards for the start's 0.45 ± 0.04, with about as many of those
+effects used. After 1,000 updates there is nothing of it in the mirror, and 0.62 ± 0.06 cards against the
+others. A card kept counts to the correction as something saved, and to a deck that wants an empty hand it
+is a cost: one of the ways to earn the correction without playing better, and seen in the lists' whole
+count only as 0.10 cards more.
+
+#### Does it cost that kind of deck? (written on 2026-12-31, before it is played)
+
+What is at hand does not say. On the lists' suite against batch seven the 29 Infernity lists win 4.5 ± 2.5
+points less than the start's after 1,000 updates and 3.0 ± 2.5 less after 2,000; corrected from 4,000 on,
+they win 1.9 ± 2.4 less than the plain network's at 8,000, where all the lists together win 0.7 ± 0.5 less.
+All lean one way, and each may be luck.
+
+So the 29 lists are played in the network's seat, each against 288 lists of the other kinds, 16,704 games a
+network on the same deals (`experiments/commands/one-kind.sh`): the start and its two corrected points with
+the start in the other seat; and the plain network at 6,000 and the one corrected from 4,000 to 6,000 with
+that plain one in the other seat. *It costs the kind* at 2.0 points or more under its plain network, by two
+errors; *it does not* at less than 1.0 under; between them perhaps. *Expected:* at the end of the long run
+a cost, one chance in two; from 4,000 on, one in three. Where the early correction costs the kind, gen 3
+does not take it as it stands: pairs that differ only in cards kept in hand are first left out of what is
+taught, or left out for such a deck.
+
 *What follows.* At the end of a long run the correction costs nothing and takes away a fifth to a third of
 the waste, by the point read, where from 4,000 on it took nearly half. The final network of gen 3 has it
 from early on, as was meant, and not as a last polish.

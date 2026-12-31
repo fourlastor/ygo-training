@@ -51,8 +51,10 @@ first update?
    each this early, less what the decks share. *Expected:* 6 behind; dear, one chance in four. Where it is
    dear the final run is given a larger share of the tournament kinds or twice the updates.
 3. **The correction works from the first update** where it wastes in 0.38 turns a game or fewer, three
-   quarters of the plain network's 0.507 at 4,000, by two errors of the difference. *Expected:* it does,
-   three chances in five.
+   quarters of the plain network's 0.507 at 4,000, by two errors of the difference; and it does so honestly
+   where it ends its own turns with at most 0.15 cards more in hand than the plain one, over all lists and
+   with Infernity's, a deck that wants an empty hand ([why](2026-12-30-a-correction-for-waste.md)).
+   *Expected:* it does, three chances in five.
 4. **What a final run takes:** updates an hour on the development machine, memory on the card, and what
    failed. No mark.
 
