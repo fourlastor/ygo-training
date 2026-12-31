@@ -1,6 +1,6 @@
 # Can a network be pushed from its usual turns to others that are as good or better?
 
-**Status:** FUTURE: built and tried in miniature, both ways; neither run made
+**Status:** FUTURE: a price of 0.2 read, not another player; a dearer one and unusual turns are run
 
 **Proposed:** 2026-12-31. The network plays a better turn than its usual one once in 200 tries. Two ways to
 have it leave the usual turn more often: a price on ending a turn as an ordinary network ends it, and
@@ -159,3 +159,41 @@ player one in six, stronger one in ten.
 
 Two tries at most each. With neither taken gen 3 goes on with the plain recipe and the correction, and the
 way to another play is the look-ahead's.
+
+## A price of 0.2, after 2,000 updates (2026-12-31): as strong, and the same player
+
+| | with the price, 6,000 | plain, 6,000 | plain, 8,000 |
+| --- | ---: | ---: | ---: |
+| the large mistakes made again | 64.3 ± 0.4% | 63.7 ± 0.4% | 62.5 ± 0.5% |
+| what was right kept | 97.4 ± 0.2% | 97.5 ± 0.1% | 97.6 ± 0.1% |
+| its games against that one (19,616 each, ± 0.4) | | 50.2% | 48.5% |
+
+1. *Not another player.* It makes the same mistakes as often as the plain network of its age, where 5
+points fewer were asked.
+
+2. *As strong*, and no stronger.
+
+3. *Its own large mistakes* are searched as this is written.
+
+4. *Nothing cheated.* In 600 duels against the plain network on ten of the lists it ends its turns with
+0.07 ± 0.06 cards fewer in hand, with 0.05 ± 0.05 monsters more, and Sets 0.05 ± 0.02 more a turn, 6%; its
+duels against itself last 12.1 turns for the plain one's 13.2. The price was off in 2 updates of 100.
+
+*Why.* The price moved next to nothing. A turn of its own was new by 0.246 beside the ordinary ones in its
+first 400 updates and by 0.254 in its last, those by 0.227 and 0.245 beside each other: what little it came
+to do otherwise its own past self did too. By its size that could be told before. A turn wholly unlike the
+usual one earned 1.25 points of winning chance, the turns not priced counted in, and one unlike it by a
+tenth an eighth of a point, where a large mistake is ten points and more.
+
+## The second price is 0.8, not 0.4 (written on 2026-12-31, before it is run)
+
+The readings asked for twice the price. Twice next to nothing would leave the same doubt, whether the way
+is closed or the dose too small, and it is the last try. At 0.8 a turn wholly unlike the usual one earns 5
+points, enough to give up a turn as good for another nearly so, and still under what a large mistake costs.
+The run on to 4,000 updates at 0.2 is not made; its time goes to this one. All else is as it was: the
+start, 2,000 updates, the measures, the readings and the switch at 48%, which is now likelier to be used.
+
+*What is decided then.* Not another player, or cheated: the way is closed. Another and as strong: as the
+readings say. Another and weaker: 0.4 is run, as the half that case asks for, and nothing after it.
+*Expected:* another player, one in four; as strong besides, one in fifteen; the price off for more than a
+fifth of its updates, one in three.
