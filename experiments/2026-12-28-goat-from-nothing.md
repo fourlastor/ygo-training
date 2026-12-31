@@ -177,7 +177,8 @@ still finds to better in its duels has fallen with it, from 12.2 points of its g
 It is one run of one start, counted in each network's own duels by its own judgement, which is no even
 ground between two networks ([2026-12-29](2026-12-29-what-the-count-misses.md)); the direct games, 60.0%,
 say the same without it. By what it decides, gen 3 is made with the newer kind whatever its champions are.
-It is published as [goat-preview-2](../models/goat-preview-2.md).
+It is published as [goat-preview-2](../models/goat-preview-2.md). With both looking ahead as they do where
+people play, it wins 57.7 ± 1.9% ([2026-12-29](2026-12-29-a-network-that-looks-ahead-at-play.md)).
 
 ## Two persons against it (read on 2026-12-29, and corrected the same day)
 

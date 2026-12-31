@@ -251,21 +251,26 @@ value takes some of those away besides. So nothing is left out of what is taught
    only lean towards a fall, so every activation, chosen by nothing, is told beside, and so are the two
    narrower sets.
 
-*What it is held to, counted before it is made (2026-12-31).* The two plain networks over the 600 deals:
+*What it is held to, counted before it is made (2026-12-31).* The plain run over the 600 deals: the network
+the correction starts from and the two it is read beside.
 
-| | plain, 6,000 | plain, 8,000 |
-| --- | ---: | ---: |
-| turns a game with a play surely wasted | 0.547 ± 0.041 | 0.517 ± 0.039 |
-| games with one | 37.3% | 34.5% |
-| wins that turn not taken, turns a game | 0.333 | 0.330 |
-| the game lost after one | 29 | 27 |
+| | plain, 4,000 | plain, 6,000 | plain, 8,000 |
+| --- | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 0.507 ± 0.034 | 0.547 ± 0.041 | 0.517 ± 0.039 |
+| games with one | 34.7% | 37.3% | 34.5% |
+| wins that turn not taken, turns a game | 0.468 ± 0.031 | 0.333 ± 0.023 | 0.330 |
+| the game lost after one | 36 | 29 | 27 |
 
-Between the two the plain run hardly moves in turns a game, 0.95 ± 0.09 times over the deals they share,
-where the first goat network's rose from 0.61 to 0.73. So *less* asks for 0.39 turns a game or under. The
-waste is spread: entering the Battle Phase and passing are the plays wasted most often, 89 and 53 times in
-the two together, then attacks with Infernity Archfiend, 47. The effects of the fifth reading are 25 with
-the second network in, used 5.91 ± 0.14 and 6.01 ± 0.14 times a game where nothing is marked, 1.02 ± 0.02
-from the one to the other, so a fall of a tenth would be plain.
+The plain run wastes as much at 8,000 as at 4,000, where the first goat network's went from 0.83 to 0.61 at
+6,000 and to 0.73; the 0.43 ± 0.05 above are the first 200 of these deals. It only comes to take more of
+its wins: at 6,000 a third fewer are missed. So *less* asks for 0.39 turns a game or under. The waste is
+spread: entering the Battle Phase and passing are the plays wasted most often, 89 and 53 times in the two
+later networks together, then attacks with Infernity Archfiend, 47.
+
+The effects of the fifth reading are 25 with the second network in, used 5.93, 5.91 and 6.01 times a game
+where nothing is marked, ± 0.14: the 4,000 is 1.00 ± 0.02 of the 6,000 and the 8,000 1.02 ± 0.02, so a fall
+of a tenth would be plain. Single effects wander by a third between plain networks, Shrink and Royal
+Tribute among them, and are not read one by one.
 
 *Expected.* It wastes less by the mark: three in five, a quarter less being nearer the edge here. It holds
 back: one in eight. Within 1.5 points of the plain network: four in five; *stronger*: one in ten, since a

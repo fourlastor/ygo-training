@@ -6,7 +6,7 @@
 
 **Completed:** 2026-12-30
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 The search the networks are read by (`tools/network_search.py`, its screen) made fast enough to sit between
 a network and a person: `crates/ygo-ahead`, for a page. Before each command, battle step, chain window and
@@ -112,3 +112,11 @@ It takes such an answer 0.17 and 0.27 times a duel. No gain is shown, as was exp
 that errs in the same way; what it is worth against persons is not known. These rates take the place of the
 first one of gen 3, whose 192 duels were of 20 deals only. With other hidden cards dealt, 6,860 of 6,860
 plays, and what each leaves as its turn ends, came out the same.
+
+## Two networks that both look ahead
+
+[goat-preview-2](../models/goat-preview-2.md) against goat-8000, both looking ahead by the rule above, on
+the 240 deals of the goat row, each played twice with the seats changed: it wins 57.7 ± 1.9%, for the 60.0
+± 1.0% it wins where neither looks ahead (2026-12-31). So what the better network has over the other mostly
+stands with the look-ahead on both: the look-ahead does not take the place of a better network. It gives
+another answer 1.46 times a duel, of 81 it looks at, and the older network 1.57 times of 76.
