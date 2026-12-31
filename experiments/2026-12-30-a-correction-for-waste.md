@@ -184,12 +184,14 @@ wastes where nothing is left to fetch has made it a little less likely everywher
 whether those fetches come later or never. On other lists it is watched for: a play taught to be a waste in
 one place, made less where it is a gain.
 
-*Was the better answer only pushed out of sight?* Not among the answers counted. The training plays on the
-four likeliest answers, the count each of the six next to the one played. By the place of the better
-answer, first to sixth, the plays surely wasted are 265, 191, 91, 42, 26 and 17 for 369, 226, 114, 76, 59
-and 24 of the plain network at 6,000: the places the training does not ask fell with the rest. The network
-gives the better answer no less chance either, 0.086 in the middle for 0.091. The answers beyond the sixth,
-which 9% of the decisions have, are asked next on the same deals.
+*Was the better answer only pushed out of sight?* No. The training plays on the four likeliest answers, the
+count each of the six next to the one played. By the place of the better answer, first to sixth, the plays
+surely wasted are 265, 191, 91, 42, 26 and 17 for 369, 226, 114, 76, 59 and 24 of the plain network at
+6,000: the places the training does not ask fell with the rest. The answers beyond the sixth, which 9 to
+10% of the decisions have, were asked on the same deals afterwards: 27 for 43, and 87 of the plain one at
+8,000. With every answer asked it wastes a play in 0.44 ± 0.04 turns a game for 0.63 ± 0.05 and 0.77 ±
+0.07, 0.69 ± 0.08 and 0.57 ± 0.07 times as many, as with six. The network gives the better answer no less
+chance either, 0.080 in the middle for 0.081.
 
 *What is not known.* It is one run, of one start. The run's network after 1,000 updates is counted next,
 which says whether its count is steady.
