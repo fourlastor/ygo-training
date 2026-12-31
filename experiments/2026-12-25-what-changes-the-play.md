@@ -906,6 +906,13 @@ count of [the correction's record](2026-12-30-a-correction-for-waste.md), beside
 is taken for the champions where it wastes less by two errors, and left where it does not: strength speaks
 half a point against it, if anything.
 
+**Counted (2026-12-31): it wastes no less, and is left.** Each champion's own list against the ten
+tournament lists, the network they began from opposite, 600 deals shared by the two, its own plays alone
+counted: a play surely wasted in 0.245 ± 0.026 turns a game for the plain champion's 0.255 ± 0.023, 0.010 ±
+0.031 fewer. In a thousand decisions with the duel all but won it wastes 2.1 ± 0.6 for 3.9 ± 0.9, short of
+two errors, and with it all but lost or open as many. It leaves more wins on the table that are there in
+every world dealt, 0.12 turns a game for 0.08 (0.040 ± 0.018 more). So the champions' bonus stays as it is.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
