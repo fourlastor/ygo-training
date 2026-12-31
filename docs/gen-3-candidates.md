@@ -1942,8 +1942,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     updates it wastes a third less on goat's lists and half as much on gen 3's, with the newest
     design. It costs no strength, does not hold its cards, and on gen 3's lists gives no good use
     of them up. It is no stronger for it, and makes no fewer large mistakes (0.55 a game for
-    0.58 over two searches). Reading the tables a turn later would find little more. The
-    look-ahead keeps its own rule for the same.
+    0.58 over two searches). Reading the tables a turn later would find little more. Given for
+    2,000 updates at the end of a long run instead, it costs nothing either but sheds perhaps
+    half as much: it is there from early on. The look-ahead keeps its own rule for the same.
 
 43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its
     record](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)). Shown the other

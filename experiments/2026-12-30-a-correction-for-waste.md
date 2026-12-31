@@ -445,3 +445,35 @@ together, where the correction leaves 0.58 ± 0.07 of the 16,000's after 6,000 u
 tidies* asks for 0.36 turns a game or under. The effects' uses are held to the 16,000's own, which are 1.04
 ± 0.02 times those of the two before it. The wins not taken go up and down along the plain run, so that
 mark is read against all four points and not against the start alone.
+
+### Read (2026-12-31): no cost, and less waste than its start, but not by the mark
+
+| over the same 600 deals | its start, 16,000 | with the correction, 18,000 |
+| --- | ---: | ---: |
+| turns a game with a play surely wasted | 0.475 ± 0.043 | 0.387 ± 0.055 |
+| games with one | 33.0% | 22.7% |
+| wins that turn not taken, turns a game | 0.448 ± 0.029 | 0.367 ± 0.028 |
+| the 25 marked effects used where nothing is marked, a game | 6.17 ± 0.15 | 6.20 ± 0.15 |
+| cards in hand as its own turns end | 1.72 ± 0.05 | 1.82 ± 0.06 |
+| large mistakes a game at even standings, one search of 600 games | 0.592 | 0.533 |
+
+*It tidies a finished network too: not passed.* It keeps 0.81 ± 0.12 of its start's turns with a play
+surely wasted, where three quarters and two standard errors were asked; from 4,000 the correction left 0.58
+of the 16,000's. The turns are fewer by 0.088 ± 0.058, 1.5 errors.
+
+*At no cost: passed.* It wins 50.4 ± 0.4% of 19,616 games against its start, over both seeds, and 67.8%
+against batch seven for the start's 67.5%. It gives none of the marked effects' good uses up. It ends its
+turns with 0.10 ± 0.05 cards more in hand and plays no fewer cards for it.
+
+*Large mistakes:* 0.059 ± 0.051 a game fewer in one search. It had no mark, and nothing is made of it.
+
+*Where the rest lies, looked at after the count and so no reading.* One list, Infernity's tl-00270, holds
+78 of the 232 turns that are left, and four of its six mirror games hold 56: turn after turn a monster
+attacks another in Defense Position that it cannot destroy, for 200 Life Points. There the waste grew, from
+70 turns. Without that list's seats it wastes 0.257 ± 0.024 for 0.358 ± 0.029, 0.72 ± 0.08 of its start,
+where the network corrected from 4,000 keeps 0.54 ± 0.06 of the plain ones it was read beside. The Life
+Points are not overlooked by the correction: an end of the turn with more of them, and nothing else less,
+stands better (`Side::no_less` in `crates/ygo-env/src/board.rs`).
+
+*What follows.* Given for 2,000 updates at the end, the correction does perhaps half of what it does from
+4,000 on. The final network of gen 3 has it from early on, as was meant, and not as a last polish.
