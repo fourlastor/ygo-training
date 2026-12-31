@@ -193,8 +193,27 @@ surely wasted are 265, 191, 91, 42, 26 and 17 for 369, 226, 114, 76, 59 and 24 o
 0.07, 0.69 ± 0.08 and 0.57 ± 0.07 times as many, as with six. The network gives the better answer no less
 chance either, 0.080 in the middle for 0.081.
 
-*What is not known.* It is one run, of one start. The run's network after 1,000 updates is counted next,
-which says whether its count is steady.
+*On goat's lists the fall is whole within the first thousand updates* (counted on 2026-12-31). After 1,000
+of the 2,000 the network makes a surely wasted play in 0.33 ± 0.03 turns a game, 0.53 ± 0.05 times the
+plain one at the same age (0.62) and under its own 0.42 at the end, 0.77 ± 0.09 of it. By decisions the two
+are level, 3.65 and 3.66 in a thousand, and the games with one 24.5% and 26.2%: the second thousand added
+nothing to what is surely wasted. What went on down is the count by the table as it lies, 10.8 then 9.2 in
+a thousand decisions, and the wins not taken, 0.44 then 0.38 turns a game. Thunder Dragon's discard with
+none left had gone by then, 14 times in 600 games for the start's 99. On gen 3's lists the second thousand
+still paid, below.
+
+*A design that reads the cards wastes less by itself.* The goat network of the newer design after 8,000
+updates, with no correction, makes a surely wasted play in 0.57 ± 0.04 turns a game for the first design's
+0.73. A fifth of its turns are Time Seal activated in the other player's turn, which [the count marks
+wrongly](2026-12-30-wasted-plays.md); without those 0.45 for 0.73, and with Thunder Dragon's discard left
+out too 0.43 ± 0.04 for 0.65, 0.67 ± 0.08 times as many: as few as the first design leaves after 2,000
+updates of the correction (0.42). The wins it does not take are 0.42 ± 0.03 turns a game, under each of the
+first design's five points. The check in training compares the tables at the same place, as does the rule
+of a network that looks ahead, so both would have Time Seal kept to the seat's own turn, where it skips the
+same draw: a card held a little longer, not one lost. The networks trained here activate it surely
+wastefully once and never in 600 games, and the lists of 2011 may not play it.
+
+*What is not known.* It is one run, of one start.
 
 As the first four readings were fixed: *less*, at no cost and with no holding back, so it goes on to the
 lists of gen 3.
