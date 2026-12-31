@@ -334,3 +334,12 @@ of the reading design at 16,000. The games with at least one such play are the s
 - A card given for something the table does not show at the turn's end, or for something worth less than
   the card. Those tables differ, and the play is not marked.
 - A card whose place in the Graveyard is its use is told by its text alone, roughly.
+- **An effect that lands after the turn the tables are compared at is marked, wrongly.** Time Seal, a card
+  of the goat format, skips the Draw Phase of the other player's next turn. Activated in the other
+  player's turn it skips the same draw as one kept to the seat's own turn, yet at the next turn's first
+  decision its table is the other's less the card. A card-reading goat network at 8,000 updates activates
+  it in the other player's turn 104 times in 600 games against itself, 63 of them in the End Phase: 86 are
+  marked by the table and 68 in every world dealt again, a fifth of its 340 turns with a play surely
+  wasted, which are 272 with those left out. A count of a format is read with its cards of that kind left
+  out. On gen 3's lists none of that size was found: of the 111 activations surely wasted in 600 games of
+  the reading recipe's network at 16,000 updates the nearest is Cold Wave, four of its 31.
