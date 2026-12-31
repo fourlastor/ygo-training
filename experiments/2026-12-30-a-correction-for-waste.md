@@ -511,6 +511,12 @@ others. A card kept counts to the correction as something saved, and to a deck t
 is a cost: one of the ways to earn the correction without playing better, and seen in the lists' whole
 count only as 0.10 cards more.
 
+*Corrected from 4,000 on, it has part of the same habit.* Over the same 100 deals the network corrected
+from 4,000 to 6,000 ends its turns in that mirror with 1.87 ± 0.18 cards in hand for the plain 6,000's 1.10
+± 0.20, in duels of 24.7 turns for 19.2. It plays as many cards and effects a duel (49.1 for 48.1) and uses
+the effects that want an empty hand as often. It wastes in 1.57 ± 0.32 turns a game for 2.10 ± 0.31, and
+passes up more attacks that would have taken a monster, in 51 turns of the hundred duels for 12.
+
 #### Does it cost that kind of deck? (written on 2026-12-31, before it is played)
 
 What is at hand does not say. On the lists' suite against batch seven the 29 Infernity lists win 4.5 ± 2.5
