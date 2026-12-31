@@ -244,12 +244,12 @@ value takes some of those away besides. So nothing is left out of what is taught
    *Which effects those are, fixed on 2026-12-31 before the trained network is made.* On goat's lists the
    eight were wasted surely, in every other world, ten times or more. Here the waste is spread over ten
    lists: in the 600 duels of the plain network after 6,000 only Shrink is, at 0.08 uses a game, on which a
-   tenth cannot be read. So here a mark of either kind counts, sure or by the table as it lies, a win not
-   taken among them: every effect marked at all ten times or more in the duels of the two plain networks
-   together, never the trained one's. In those of the first alone they are 15, used 4.39 ± 0.11 times a
-   game where nothing is marked. The set is drawn from duels it is then compared with, which can only lean
-   towards a fall, so every activation, chosen by nothing, is told beside, and so are the two narrower
-   sets.
+   tenth cannot be read. So here every mark counts, sure or by the table as it lies, a win not taken and a
+   loss not avoided among them: every effect marked at all ten times or more in the duels of the two plain
+   networks together, never the trained one's. In those of the first alone they are 15, used 4.39 ± 0.11
+   times a game where nothing is marked. The set is drawn from duels it is then compared with, which can
+   only lean towards a fall, so every activation, chosen by nothing, is told beside, and so are the two
+   narrower sets.
 
 *Expected.* It wastes less by the mark: three in five, a quarter less being nearer the edge here. It holds
 back: one in eight. Within 1.5 points of the plain network: four in five; *stronger*: one in ten, since a
