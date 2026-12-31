@@ -11,6 +11,7 @@ duel before that.
 
     python tools/wasted_plays.py play CHECKPOINT --decks DECK... --games N --seed S --out FILE
     python tools/wasted_plays.py play CHECKPOINT --games-file GAMES.jsonl --out FILE
+    python tools/wasted_plays.py play CHECKPOINT --other CHECKPOINT --decks DECK... --against DECK...
     python tools/wasted_plays.py read FILE...
     python tools/wasted_plays.py marks FILE... --out MARKS.jsonl
 
@@ -36,6 +37,14 @@ given, a person's among them: a line a game, `{"game", "seat", "record", "at"}`,
 numbers of engine answers given before each decision to judge. The seat's own line is the
 record's; every other one is played on by the network. `marks` writes such a file of the games
 `play` played itself, with the plays it marked and as many it did not, drawn at random.
+
+With `--other`, another network sits opposite: the first plays `--decks` against the other's
+`--against`, going first in every other game, and only its own plays are judged. A line is
+played on by each network's first choices at its own seat. What is counted is then one seat's,
+about half of what a network counts against itself.
+
+Each line keeps the network's value at its decision (`value`, from -1, lost, to 1, won), so that
+the plays of a duel all but decided can be told from the others.
 
 It counts too little, never too much: both lines are played on by the network's first choices,
 so a better first step that it does not know how to follow up is not seen. An option or a
@@ -263,9 +272,11 @@ def chances_of(scores: np.ndarray) -> np.ndarray:
     return chances / chances.sum()
 
 
-def decision_of(view: dict[str, Any], chosen: int, chances: np.ndarray, words: Any) -> dict:
-    """A decision as the lines are played from it: where it lies in its duel, the answer given
-    and the network's chances of each."""
+def decision_of(
+    view: dict[str, Any], chosen: int, chances: np.ndarray, words: Any, value: float | None = None
+) -> dict:
+    """A decision as the lines are played from it: where it lies in its duel, the answer given,
+    the network's chances of each and its value there."""
     from ygo_training.rules import Choice
 
     return {
@@ -284,6 +295,7 @@ def decision_of(view: dict[str, Any], chosen: int, chances: np.ndarray, words: A
             for number, choice in enumerate(view["choices"])
         ],
         "play": same_answer(view["choices"][chosen]),
+        "value": value,
     }
 
 
@@ -312,25 +324,48 @@ def seats_of(network: Any, recorded: bool = False, alone: bool = False, observe:
     return [dict(seat), dict(seat)]
 
 
+def seats_for(networks: list[Any], sides: tuple[int, int], **how: bool) -> list[dict[str, Any]]:
+    """The two seats of a duel, each shown what the network that answers at it was trained on:
+    ``sides`` names that network for either seat, as `seats_of` is asked for one."""
+    return [seats_of(networks[side], **how)[seat] for seat, side in enumerate(sides)]
+
+
+def faced(
+    decks: list[str], against: list[str], games: int
+) -> list[tuple[list[str], tuple[int, int]]]:
+    """The games of a network with another one opposite: for each, the decks by seat and the
+    network at either seat, 0 the one judged. Every pair of a deck and one opposite twice in
+    turn, the network judged going first in the one and second in the other."""
+    pairs = [(first, second) for first in decks for second in against]
+    found: list[tuple[list[str], tuple[int, int]]] = []
+    for number in range(games):
+        own, other = pairs[(number // 2) % len(pairs)]
+        found.append(([other, own], (1, 0)) if number % 2 else ([own, other], (0, 1)))
+    return found
+
+
 class Run:
     """A duel the network is asked in: `move` takes it to the next decision the network
     answers, whose view it returns, or to where the run is done; `answer` gives that decision
-    its answer by the network's scores."""
+    its answer by the network's scores, with its value there. Where two networks play,
+    ``sides`` names the one that answers at either seat."""
 
     setup: dict[str, Any]
     episode: Any = None
     done = False
+    sides: tuple[int, int] = (0, 0)
 
     def move(self) -> dict[str, Any] | None:
         raise NotImplementedError
 
-    def answer(self, scores: np.ndarray) -> None:
+    def answer(self, scores: np.ndarray, value: float | None = None) -> None:
         raise NotImplementedError
 
 
 class Game(Run):
-    """A game as the network plays it against itself by its first choices: its decisions, its
-    table at the first decision of each turn, and its record, by which it is played again."""
+    """A game as the network plays it against itself by its first choices, or against another
+    network opposite (``sides``): its decisions, its table at the first decision of each turn,
+    and its record, by which it is played again."""
 
     def __init__(
         self,
@@ -339,8 +374,10 @@ class Game(Run):
         handed: list[dict[str, Any]],
         words: Any,
         locations: dict[int, str],
+        sides: tuple[int, int] = (0, 0),
     ) -> None:
         self.number = number
+        self.sides = sides
         self.setup = {**setup, "keep_record": True}
         # What the game is played again with: the seats of its record, handed over.
         self.again = {**setup, "seats": handed}
@@ -366,11 +403,11 @@ class Game(Run):
             self.firsts[turn] = table_of(event["whole"], 0, self.locations)
         return self._view
 
-    def answer(self, scores: np.ndarray) -> None:
+    def answer(self, scores: np.ndarray, value: float | None = None) -> None:
         view = self._view
         row = scores[: len(view["choices"])].astype(np.float64)
         chosen = first_choice(row)
-        self.decisions.append(decision_of(view, chosen, chances_of(row), self.words))
+        self.decisions.append(decision_of(view, chosen, chances_of(row), self.words, value))
         self.episode.choose(chosen)
 
     def cut(self, answers: int) -> dict[str, Any]:
@@ -393,15 +430,20 @@ class Game(Run):
         return result_of(self.over or {}, seat)
 
     def told(self) -> dict[str, Any]:
-        """The game as `marks` needs it: its record, and where each decision lies in it."""
+        """The game as `marks` needs it: its record, and where each decision lies in it; with
+        the value its network gave at each, and the network at either seat."""
         return {
             "game": self.number,
             "seed": self.seed,
             "decks": self.setup["decks"],
+            "sides": list(self.sides),
             "record": self.record,
             "decisions": [
                 [d["answer"], d["player"], d["kind"], d["step"], d["chosen"], len(d["said"])]
                 for d in self.decisions
+            ],
+            "values": [
+                None if d["value"] is None else round(d["value"], 4) for d in self.decisions
             ],
         }
 
@@ -448,11 +490,11 @@ class Told(Game):
             return None
         return self._waiting[0]
 
-    def answer(self, scores: np.ndarray) -> None:
+    def answer(self, scores: np.ndarray, value: float | None = None) -> None:
         assert self._waiting
         view = self._waiting.pop(0)
         row = scores[: len(view["choices"])].astype(np.float64)
-        given = decision_of(view, int(view["chosen"]), chances_of(row), self.words)
+        given = decision_of(view, int(view["chosen"]), chances_of(row), self.words, value)
         self.decisions.append(given)
 
     def _replay(self) -> list[dict[str, Any]]:
@@ -509,7 +551,7 @@ class Told(Game):
 
 class Play(Run):
     """A game played again with one answer changed: its record's answers up to the decision
-    ``at``, ``given`` there, then the network's first choices at both seats to the first
+    ``at``, ``given`` there, then the first choices of the network at either seat to the first
     decision of a later turn. With ``kept``, the game's answer there is kept from the seat for
     the rest of the turn wherever it has another. With ``world``, what the seat cannot see at
     the decision is dealt again from that seed before it is answered."""
@@ -518,6 +560,7 @@ class Play(Run):
         self, game: Game, at: int, given: int, kept: bool = False, world: int | None = None
     ) -> None:
         self.game = game
+        self.sides = game.sides
         self.at = at
         self.given = given
         self.kept = kept
@@ -577,7 +620,7 @@ class Play(Run):
             self._view = view
             return view
 
-    def answer(self, scores: np.ndarray) -> None:
+    def answer(self, scores: np.ndarray, value: float | None = None) -> None:
         view = self._view
         row = scores[: len(view["choices"])].astype(np.float64)
         play = self.decision["play"]
@@ -616,6 +659,7 @@ def row_of(play: Play, cards: Cards) -> dict[str, Any]:
         "chosen": decision["chosen"],
         "said": decision["said"][decision["chosen"]],
         "said_chance": decision["chances"][decision["chosen"]],
+        "value": decision.get("value"),
         "given": play.given,
         "other": decision["said"][play.given],
         "other_chance": decision["chances"][play.given],
@@ -647,11 +691,13 @@ def drive(
 ) -> Iterator[Run]:
     """Take the runs of ``waiting`` to their ends, ``width`` of them at a time, the network
     asked once for all that wait on it; each is given back as it is done, and what is added
-    to ``waiting`` meanwhile is played as well."""
+    to ``waiting`` meanwhile is played as well. Given several networks, each is asked for the
+    decisions of the seats a run names it for (`Run.sides`)."""
     import torch
 
     from ygo_training.pool import _called
 
+    networks = list(network) if isinstance(network, (list, tuple)) else [network]
     active: list[Run] = []
     while waiting or active:
         while waiting and len(active) < width:
@@ -666,12 +712,17 @@ def drive(
         active = [run for run in active if not run.done]
         if not asked:
             continue
-        arrays = environment.batch([view for _, view in asked])
-        with torch.no_grad():
-            logits, _ = _called(network, arrays, device, None)
-        scores = logits.float().cpu().numpy()
-        for (run, _), row in zip(asked, scores, strict=True):
-            run.answer(row)
+        for which, called in enumerate(networks):
+            theirs = [(run, view) for run, view in asked if run.sides[int(view["player"])] == which]
+            if not theirs:
+                continue
+            arrays = environment.batch([view for _, view in theirs])
+            with torch.no_grad():
+                logits, values = _called(called, arrays, device, None)
+            scores = logits.float().cpu().numpy()
+            worth = values.float().cpu().numpy().reshape(len(theirs), -1)[:, 0]
+            for (run, _), row, value in zip(theirs, scores, worth, strict=True):
+                run.answer(row, float(value))
 
 
 def setups_of(
@@ -694,10 +745,14 @@ def setups_of(
 def lines_of(game: Game, answers: int, every: int) -> list[Play]:
     """The lines to play of a game: at every ``every``-th of its decisions, each of the other
     answers that were offered, the likeliest ``answers`` of them by the network's chances. A
-    decision the game left no table after is left out."""
+    decision the game left no table after is left out, and so is one of another network
+    opposite."""
     lines = []
     for at, decision in enumerate(game.decisions):
         if at % every or game.outcome(decision["player"], decision["turn"]) is None:
+            continue
+        if game.sides[decision["player"]]:
+            # The other network's decision: its plays are not judged.
             continue
         chosen = decision["chosen"]
         others = [number for number in np.argsort(decision["chances"])[::-1] if number != chosen]
@@ -747,8 +802,13 @@ def play(args: argparse.Namespace) -> None:
 
     if not args.decks and not args.games_file:
         raise SystemExit("--decks or --games-file")
+    if args.other and args.games_file:
+        raise SystemExit("--other is for the games the network plays, not for recorded ones")
     torch.set_num_threads(args.torch_threads)
     model, _ = load_inference_model(args.checkpoint, device=args.device)
+    networks = [model]
+    if args.other:
+        networks.append(load_inference_model(args.other, device=args.device)[0])
     counts: Counter[str] = Counter()
     drawn = random.Random(args.seed * 7_919 + args.part)
     with Environment(args.root) as environment, args.out.open("w") as out:
@@ -771,20 +831,43 @@ def play(args: argparse.Namespace) -> None:
             for deck in [*args.decks, *args.against]:
                 if deck not in environment.decks:
                     raise SystemExit(f"Unknown deck: {deck}")
-            setups = setups_of(
-                args.decks,
-                args.against or args.decks,
-                args.games,
-                args.seed,
-                seats_of(model, alone=args.alone),
-                args.limit,
-            )
-            waiting = deque(
-                Game(number, setup, handed, words, locations)
-                for number, setup in enumerate(setups)
-                if number % args.of == args.part
-            )
-        for run in drive(environment, model, args.device, waiting, args.width):
+            if args.other:
+                counts["opposite"] = 1
+                waiting = deque(
+                    Game(
+                        number,
+                        {
+                            "seed": args.seed + number,
+                            "decks": decks,
+                            "seats": seats_for(networks, sides, alone=args.alone),
+                            "limit": args.limit,
+                            "whole": True,
+                        },
+                        seats_for(networks, sides, recorded=True, alone=args.alone),
+                        words,
+                        locations,
+                        sides,
+                    )
+                    for number, (decks, sides) in enumerate(
+                        faced(args.decks, args.against or args.decks, args.games)
+                    )
+                    if number % args.of == args.part
+                )
+            else:
+                setups = setups_of(
+                    args.decks,
+                    args.against or args.decks,
+                    args.games,
+                    args.seed,
+                    seats_of(model, alone=args.alone),
+                    args.limit,
+                )
+                waiting = deque(
+                    Game(number, setup, handed, words, locations)
+                    for number, setup in enumerate(setups)
+                    if number % args.of == args.part
+                )
+        for run in drive(environment, networks, args.device, waiting, args.width):
             if isinstance(run, Game):
                 counts["games"] += 1
                 counts["decisions"] += len(run.decisions)
@@ -914,7 +997,8 @@ def told(
         looked = max(counts["examined"], 1)
         return 1000 * len({(row["game"], row["at"]) for row in chosen}) / looked
 
-    report.append("turns with a decision where another answer leaves more, a game (both seats):")
+    whose = "one seat, another network opposite" if counts["opposite"] else "both seats"
+    report.append(f"turns with a decision where another answer leaves more, a game ({whose}):")
     for tier in TIERS:
         better = [row for row in rows if row[tier] == "better"]
         sorts = Counter()
@@ -1090,7 +1174,7 @@ def marks_of(
         about = played[game]
         others = [
             {"at": answer, "kind": kind, "of": offers, "answer": chosen}
-            for answer, player, kind, step, chosen, offers in about["decisions"]
+            for answer, player, kind, step, chosen, offers, *_ in about["decisions"]
             if player == seat and not step and kind in LOOKED and answer not in marked
         ]
         unmarked = drawn.sample(others, min(len(marked), len(others)))
@@ -1133,6 +1217,7 @@ def main() -> None:
     played.add_argument("--root", type=Path, default=ROOT)
     played.add_argument("--decks", nargs="+", default=[])
     played.add_argument("--against", nargs="+", default=[], help="the decks opposite (--decks)")
+    played.add_argument("--other", type=Path, help="another network opposite, its plays not judged")
     played.add_argument("--games-file", type=Path, help="recorded games, a seat's answers judged")
     played.add_argument("--alone", action="store_true", help="no pilot beside the seats")
     played.add_argument("--games", type=int, default=8)

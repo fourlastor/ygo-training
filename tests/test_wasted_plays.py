@@ -8,9 +8,12 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 
 from wasted_plays import (
+    Game,
     beyond,
+    faced,
     first_choice,
     key_of,
+    lines_of,
     marks_of,
     moved,
     result_of,
@@ -333,3 +336,54 @@ def test_the_marks_of_a_game_are_a_line_a_seat_with_as_many_plays_not_marked():
     assert first["at"] == sorted([40, other["at"]])
     assert second["seat"] == 1 and [mark["at"] for mark in second["marks"]] == [70]
     assert second["unmarked"] == [{"at": 90, "kind": "YesNo", "of": 2, "answer": 1}]
+
+
+def test_a_network_with_another_opposite_goes_first_in_every_other_game():
+    games = faced(["own"], ["first", "second"], 8)
+    # A pair twice in turn, the network judged (0) with its own deck at its seat each time.
+    assert games[0] == (["own", "first"], (0, 1))
+    assert games[1] == (["first", "own"], (1, 0))
+    assert games[2] == (["own", "second"], (0, 1))
+    assert games[4] == games[0]
+    assert all(decks[sides.index(0)] == "own" for decks, sides in games)
+    assert sum(sides == (0, 1) for _, sides in games) == 4
+
+
+def decided(player, answer):
+    return {
+        "player": player,
+        "turn": 1,
+        "kind": "Idle",
+        "answer": answer,
+        "step": 0,
+        "chosen": 0,
+        "chances": [0.6, 0.3, 0.1],
+        "said": ["Pass", "Activate Mystical Space Typhoon", "Activate Book of Moon"],
+        "play": None,
+        "value": 0.9,
+    }
+
+
+def test_only_the_judged_networks_plays_get_lines_where_another_sits_opposite():
+    setup = {"seed": 7, "decks": ["first", "own"]}
+    game = Game(0, setup, [{}, {}], None, LOCATIONS, sides=(1, 0))
+    game.record = {"responses": [1, 2, 3]}
+    game.firsts = {1: table([]), 2: table([])}
+    game.decisions = [decided(0, 0), decided(1, 1), decided(1, 2)]
+    lines = lines_of(game, 6, 1)
+    # The other network answers at seat 0: its decision gets no line, and each line is played
+    # on by the same two networks at the same seats.
+    assert [(line.at, line.given) for line in lines] == [(1, 1), (1, 2), (2, 1), (2, 2)]
+    assert all(line.sides == (1, 0) for line in lines)
+    assert game.told()["sides"] == [1, 0] and game.told()["values"] == [0.9, 0.9, 0.9]
+    # A network against itself is judged at both seats.
+    game.sides = (0, 0)
+    assert {line.at for line in lines_of(game, 6, 1)} == {0, 1, 2}
+
+
+def test_the_report_says_whose_plays_it_counts():
+    rows = [row(0, 4, ("better", "better", "better"))]
+    alone = "\n".join(told(rows, Counter(games=1, decisions=9, examined=9)))
+    facing = "\n".join(told(rows, Counter(games=1, decisions=9, examined=4, opposite=1)))
+    assert "a game (both seats):" in alone
+    assert "a game (one seat, another network opposite):" in facing
