@@ -1,8 +1,8 @@
 # A champion begun from the network whose answers read the cards
 
-**Status:** COMPLETED (2026-12-30)
+**Status:** COMPLETED (2026-12-31)
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 **Proposed:** 2026-12-29, from [what learns faster](2026-12-26-what-learns-faster.md): that network errs
 less in duels of its own.
@@ -98,3 +98,21 @@ beside the plain champion's second search (the held one was searched once, and i
 both, 1,226 games: *pays* stands at 0.10 or more under and by two errors; between 0.05 and 0.10 it is
 *fewer, by less than the first search said*; under 0.05 the first was luck. *Expected:* between, 0.08 to
 0.10. The second reading, its strength, does not hang on it.
+
+## The second search (read on 2026-12-31): fewer, by less than the first said
+
+On the deals of seed 7012 it makes 0.506 large mistakes a game for the plain champion's 0.558. Over both
+searches, 1,226 games, the held champion's first and the plain one's second beside it:
+
+| Large mistakes a game | begun from the network that reads | beside it | less |
+| --- | --- | --- | --- |
+| as counted | 0.480 | 0.557 | 0.077 ± 0.028 |
+| at even standings | 0.471 | 0.557 | 0.086 ± 0.028 |
+| Main Phase commands | 0.210 | 0.269 | 0.060 ± 0.019 |
+| chain windows | 0.241 | 0.246 | 0.004 ± 0.019 |
+
+By what was fixed it is *fewer, by less than the first search said*: past 0.05, short of the 0.10 that
+*pays* asks. Some 15 in 100 of the large mistakes are gone, by three errors, where the first search had
+said 21. What is gone is gone from the Main Phase, in both searches alike (0.207 and 0.212 for 0.274 and
+0.264). The chain windows, when to answer and when to wait, are as before: the first search's small lead
+there does not come again. The champion's strength and what it keeps of its start's lead stand as read.
