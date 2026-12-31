@@ -663,6 +663,53 @@ fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
     assert_eq!((over.digest, over.winner, over.turns), (alone.digest, alone.winner, alone.turns));
 }
 
+/// The duel's own turn told beside the plays of it: from its save point a duel goes on watched
+/// ([`Pool::resume_watched`]), its turn's end told as the same play's was, once, and nothing else of
+/// the duel is another for it.
+#[test]
+fn a_duel_goes_on_from_its_save_point_with_its_turn_watched() {
+    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
+    let duel = Setup { seats: [caller(), caller()], ..setups(1).remove(0) };
+    // Every answer the first offered, the duel saved at seat 0's first Main Phase command of its
+    // third turn or later.
+    let third = |view: &serde_json::Value| {
+        view["player"] == 0 && view["question"]["kind"] == 1 && view["turn"].as_u64() >= Some(3)
+    };
+    let mut digests = Vec::new();
+    for watched in [None, Some(false), Some(true)] {
+        let mut through = pool(1, 1);
+        through.submit(vec![duel.clone()], false, true);
+        let (mut answers, mut ends, mut saved) = (Vec::new(), Vec::new(), false);
+        let over = loop {
+            let round = through.step(&answers).unwrap();
+            let told = !round.ends.is_empty();
+            ends.extend(round.ends.into_iter().map(|(_, end)| format!("{end:?}")));
+            if let Some(finished) = round.finished.first() {
+                assert!(!finished.parked);
+                break finished.over.clone();
+            }
+            answers = vec![0];
+            if watched.is_some() && !saved && round.views[0].as_ref().is_some_and(third) {
+                through.save(0).unwrap();
+                through.watch(0).unwrap();
+                saved = true;
+            } else if let (Some(watched), true, 1) = (watched, told, ends.len()) {
+                through.stop(0).unwrap();
+                if watched {
+                    through.resume_watched(0, 0).unwrap();
+                } else {
+                    through.resume(0, 0, None, true).unwrap();
+                }
+            }
+        };
+        assert_eq!(over.failure, None);
+        assert_eq!(ends.len(), match watched { None => 0, Some(false) => 1, Some(true) => 2 });
+        assert!(ends.iter().all(|end| *end == ends[0]));
+        digests.push((over.digest, over.winner, over.turns));
+    }
+    assert!(digests.iter().all(|digest| *digest == digests[0]));
+}
+
 /// A duel whose caller's decisions are kept, the other seat's pilot observed.
 fn kept_and_observed() -> Setup {
     let mut setup = setups(1).remove(0);

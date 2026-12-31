@@ -440,6 +440,17 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         tidy_weight=args.tidy_weight,
         tidy_most=args.tidy_most,
         tidy_worlds=args.tidy_worlds,
+        odd_share=args.odd_share,
+        odd_runs=args.odd_runs,
+        odd_temperature=args.odd_temperature,
+        odd_points=args.odd_points,
+        usual_penalty=args.usual_penalty,
+        usual_share=args.usual_share,
+        usual_plays=args.usual_plays,
+        usual_start=None if args.usual_start is None else str(args.usual_start.resolve()),
+        usual_every=args.usual_every,
+        usual_duels=args.usual_duels,
+        usual_floor=args.usual_floor,
         margin_weight=args.margin_weight,
         reserve_weight=args.reserve_weight,
         reserve_of=args.reserve_of,
@@ -634,6 +645,17 @@ def train(args: argparse.Namespace) -> None:
                     f"the past selves, every {config.past_self_every} of the learner's "
                     f"updates from {config.past_self_first}, are not all among the "
                     f"checkpoints kept (--keep-checkpoints {kept}, --keep-checkpoints-from "
+                    f"{args.keep_checkpoints_from}, ring of {of})"
+                )
+            if config.usual_penalty and (
+                (config.usual_every // of) % kept
+                or schedule_origin % kept
+                or schedule_origin + config.usual_every // of - 1 < args.keep_checkpoints_from
+            ):
+                raise ValueError(
+                    f"the learner's own past selves that play its usual turns, every "
+                    f"{config.usual_every} of its updates, are not all among the checkpoints "
+                    f"kept (--keep-checkpoints {kept}, --keep-checkpoints-from "
                     f"{args.keep_checkpoints_from}, ring of {of})"
                 )
         # A run that goes on takes up what its own last checkpoint kept, a
@@ -876,6 +898,24 @@ def train(args: argparse.Namespace) -> None:
             "weight": config.tidy_weight,
             "most": config.tidy_most,
             "worlds": config.tidy_worlds,
+        }
+    if config.odd_share > 0.0:
+        # And one that tries unusual turns, or prices the usual end.
+        run_config["odd"] = {
+            "share": config.odd_share,
+            "runs": config.odd_runs,
+            "temperature": config.odd_temperature,
+            "points": config.odd_points,
+        }
+    if config.usual_penalty > 0.0:
+        run_config["usual"] = {
+            "penalty": config.usual_penalty,
+            "share": config.usual_share,
+            "plays": config.usual_plays,
+            "start": config.usual_start,
+            "every": config.usual_every,
+            "duels": config.usual_duels,
+            "floor": config.usual_floor,
         }
     if config.margin_weight > 0.0:
         # Kept with a run of a margin alone: it goes on with the reward it began with.

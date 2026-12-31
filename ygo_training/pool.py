@@ -35,7 +35,7 @@ from typing import Any, Self
 
 import numpy as np
 
-from . import apart, branches, copies, tidy
+from . import apart, branches, copies, tidy, usual
 from .environment import (
     DuelError,
     Environment,
@@ -44,6 +44,7 @@ from .environment import (
     deck_folders,
     library_path,
 )
+from .past_selves import START
 from .profiling import span
 from .schedules import OTHER_SEATS, duel_sample_seed, keeps_label
 
@@ -423,12 +424,16 @@ class DuelPool:
         world: int | None = None,
         release: bool = False,
         deck: str | None = None,
+        watched: bool = False,
     ) -> None:
         """Take ``duel``, kept at its end, back to the decision it saved at the next round of
         its group and give it ``answer`` there, in a world dealt from ``world`` where there is
         one (as :meth:`deal`, from ``deck``'s list where one is named); it comes in that round
         as a duel that was answered does. With
-        ``release`` its save point goes, and it plays on from there as any other duel."""
+        ``release`` its save point goes, and it plays on from there as any other duel; and with
+        ``watched`` besides, in its own world, how its turn ends is told once more (:meth:`watch`)."""
+        if watched and not release:
+            raise ValueError("a duel's own turn is watched once its save point goes")
         dealt = world is not None
         seed = int(world) & 0xFFFF_FFFF_FFFF_FFFF if dealt else 0
         if (
@@ -438,7 +443,7 @@ class DuelPool:
                 int(answer),
                 int(dealt),
                 seed,
-                int(bool(release)),
+                2 if watched else int(bool(release)),
                 _named(deck),
             )
             != 0
@@ -1381,6 +1386,36 @@ class Locked:
         return self._waited.pop(threading.get_ident(), 0.0)
 
 
+@dataclass
+class _Ordinary:
+    """What ordinary networks answer in the learner's seat in a round (`Stream._ordinary_answers`):
+    the decisions that are theirs or nobody's, a mask over the round's; and for each network its
+    number, the rows it answers, the turns it begins and its answers, not waited for: one a row,
+    then ``each`` a turn."""
+
+    answered: np.ndarray
+    waiting: list[tuple[int, list[int], list[int], Any]]
+    each: int
+
+    def read(self, chosen: np.ndarray) -> dict[int, list[tuple[int, int]]]:
+        """The answers put into ``chosen``; and for each turn begun, by its row, the first answer
+        of each of its plays with who plays it."""
+        begun: dict[int, list[tuple[int, int]]] = {}
+        if not self.waiting:
+            return begun
+        found = copies.fetched(*(answers for *_, answers in self.waiting))
+        for (who, rows, firsts, _), made in zip(self.waiting, found, strict=True):
+            answers = made.tolist()
+            for row, answer in zip(rows, answers[: len(rows)], strict=True):
+                chosen[row] = answer
+            for at, row in enumerate(firsts):
+                start = len(rows) + at * self.each
+                begun.setdefault(row, []).extend(
+                    (answer, who) for answer in answers[start : start + self.each]
+                )
+        return begun
+
+
 class Stream:
     """Duels kept in flight from one update to the next (`train
     --duels-in-flight`).
@@ -1436,14 +1471,17 @@ class Stream:
         tidy_share: float = 0.0,
         tidy_most: int = tidy.MOST,
         tidy_worlds: int = tidy.WORLDS,
+        odd: usual.Tried | None = None,
+        usual_end: usual.Priced | None = None,
         hidden: bool = False,
         whole: bool = False,
         whole_deck: int = 0,
     ) -> None:
         branched = branch_share > 0.0 or branch_kinds is not None
-        if (branched or tidy_share > 0.0) and (floor > 0.0 or frozen is not None):
+        turning = odd is not None or usual_end is not None
+        if (branched or tidy_share > 0.0 or turning) and (floor > 0.0 or frozen is not None):
             raise ValueError("a branched decision's answers are drawn by the networks seated")
-        if branched and tidy_share > 0.0:
+        if (branched, tidy_share > 0.0, odd is not None, usual_end is not None).count(True) > 1:
             raise ValueError("a decision's answers are played on for one thing at a time")
         self.pool = pool
         # The learner's seat, with the settings a run gives it (`sampled_games`).
@@ -1518,9 +1556,19 @@ class Stream:
         self.tidy_share = tidy_share
         self.tidy_most = tidy_most
         self.tidy_worlds = tidy_worlds
+        # The learner's turns run through for an unusual one to try, or played by ordinary
+        # networks to price their usual end (`usual`): each seat's turn whose first command was
+        # last seen; and the duels whose odd turn is under way, with its line, or whose own turn
+        # is, with the plays it is told beside, the seat's first step of it and its value.
+        self.odd = odd
+        self.usual_end = usual_end
+        self.turning = turning
+        self.commanded: dict[int, dict[int, int]] = {}
+        self.lines: dict[int, usual.Line] = {}
+        self.priced: dict[int, tuple[usual.Plays, int]] = {}
         # Whether decisions have their answers played on at all, and whether by first choices.
         self.saving = branched or tidy_share > 0.0
-        self.playing_first = branch_aimed is not None or tidy_share > 0.0
+        self.playing_first = branch_aimed is not None or tidy_share > 0.0 or odd is not None
 
     def play(
         self,
@@ -1569,6 +1617,7 @@ class Stream:
                 self.steps[duel] = []
                 self.rows[duel] = []
                 self.transactions[duel] = {}
+                self.commanded[duel] = {}
             self.until = block
         asked = {"prompts": 0.0, "batches": 0.0, "max_batch": 0.0, "inference_seconds": 0.0}
         asked.update({f"pool_{part}_seconds": 0.0 for part in ("threads", "batch", "copy", "wait")})
@@ -1616,7 +1665,10 @@ class Stream:
         for part, seconds in round_.seconds.items():
             asked[f"pool_{part}_seconds"] = asked.get(f"pool_{part}_seconds", 0.0) + seconds
         for duel, end in round_.ends.items():
-            self.branching[duel]["end"] = end
+            if duel in self.priced:
+                self._turn_priced(duel, end, asked)
+            else:
+                self.branching[duel]["end"] = end
         for over in round_.finished:
             duel = int(over["duel"])
             if over.get("parked"):
@@ -1627,12 +1679,17 @@ class Stream:
                         asked["tidy_stopped"] = asked.get("tidy_stopped", 0.0) + 1.0
                     self._check_told(duel, branches.result_value(over, branch["player"]), asked)
                     continue
+                if "turn" in branch and self.turning:
+                    self._turn_told(duel, branches.result_value(over, branch["player"]), asked)
+                    continue
                 asked["branched_ended"] = asked.get("branched_ended", 0.0) + 1.0
                 if over.get("failure") is not None:
                     asked["branched_failed"] = asked.get("branched_failed", 0.0) + 1.0
                 self._branch_told(duel, branches.result_value(over, branch["player"]), asked)
                 continue
             self.ended.append((duel, over))
+            self.lines.pop(duel, None)
+            self.priced.pop(duel, None)
             if self.frozen is not None and self.frozen.how == "recorded":
                 # A recorded duel ends as it was recorded (`distill_records`).
                 self.frozen.ended(self.games[duel], over["digest"], len(self.steps[duel]))
@@ -1664,7 +1721,8 @@ class Stream:
         for row, duel in enumerate(duels):
             branch = self.branching.get(duel)
             if branch is not None:
-                playing[row] = branches.branch_seed(branch["root"], branch["decision"])
+                root = branch["turn"].seed if self.turning else branch["root"]
+                playing[row] = branches.branch_seed(root, branch["decision"])
                 branch["decision"] += 1
         # The decisions the network held in the other seat answers, and the
         # model's own.
@@ -1678,6 +1736,13 @@ class Stream:
             count=count,
         )
         chosen = np.zeros(count, dtype=np.int64)
+        # The turns whose first command waits here and is drawn to be played several times, and
+        # the decisions that ordinary networks answer in the learner's seat (`usual`).
+        begun = self._turns_begun(round_, duels, theirs, playing) if self.turning else {}
+        ordinary = None
+        if self.usual_end is not None:
+            ordinary = self._ordinary_answers(round_, duels, playing, begun, asked)
+            theirs &= ~ordinary.answered
         # The held network's answers, read with the model's in one wait.
         held_chosen = None
         if theirs.any():
@@ -1697,12 +1762,15 @@ class Stream:
             asked["held_decisions"] = asked.get("held_decisions", 0.0) + float(
                 theirs.sum() - played
             )
-            if played and not self.tidy_share:
+            if played and self.branched:
                 asked["branched_held"] = asked.get("branched_held", 0.0) + float(played)
-        mine = np.flatnonzero(~theirs)
+        mine = np.flatnonzero(~theirs if ordinary is None else ~(theirs | ordinary.answered))
         if not len(mine):
-            (held_chosen,) = copies.fetched(held_chosen)
-            chosen[theirs] = held_chosen.numpy()
+            if held_chosen is not None:
+                (held_chosen,) = copies.fetched(held_chosen)
+                chosen[theirs] = held_chosen.numpy()
+            if ordinary is not None:
+                ordinary.read(chosen)
             asked["inference_seconds"] += time.perf_counter() - started
             return chosen
         given = (
@@ -1741,6 +1809,8 @@ class Stream:
                 self.temperature,
                 self.device,
             )
+        # The answers of odd turns under way, as their lines have them.
+        lined = self._lined(round_, mine, playing) if self.lines else None
         made = None if self.graphs is None else self.graphs.answer(given)
         with torch.no_grad():
             if made is None:
@@ -1748,7 +1818,9 @@ class Stream:
             else:
                 logits, values = made
             drawn = _sample_with_seeds(logits, seeds, self.temperature)
-            if self.playing_first and playing:
+            if self.odd is not None:
+                drawn = self._odd_drawn(drawn, logits, round_, mine, playing, seeds, lined)
+            elif self.playing_first and playing:
                 at_first = np.array([row in playing for row in mine.tolist()], dtype=bool)
                 drawn = _at_first(drawn, logits, at_first)
             log_probs = torch.distributions.Categorical(logits=logits / self.temperature).log_prob(
@@ -1764,6 +1836,8 @@ class Stream:
             if self.tidy_share:
                 chances = torch.log_softmax(logits.float() / self.temperature, dim=-1)
                 beside.extend(chances.topk(min(branches.LOOKED, logits.shape[1]), dim=1))
+            if self.odd is not None and begun:
+                beside.extend(self._odd_firsts(logits, mine, begun))
             if floored is not None and len(floored):
                 beside.append(logits[copies.moved(torch.from_numpy(floored), logits.device)])
             if frozen_found is not None:
@@ -1812,7 +1886,15 @@ class Stream:
         if self.tidy_share:
             best, places = (next(scores).tolist() for _ in range(2))
             likely = list(zip(places, best, strict=True))
-        if playing:
+        firsts_of: dict[int, Any] = {}
+        if self.odd is not None and begun:
+            answers, told = (next(scores).tolist() for _ in range(2))
+            firsts_of = dict(zip(sorted(begun), zip(answers, told, strict=True), strict=True))
+        if ordinary is not None:
+            firsts_of = ordinary.read(chosen)
+        if playing and self.turning:
+            self._turns_read(round_, mine, playing, values, log_probs, chosen, asked)
+        elif playing:
             self._branches_read(round_, mine, playing, values, asked)
         for at, (
             duel,
@@ -1838,7 +1920,7 @@ class Stream:
                 strict=True,
             )
         ):
-            if branching and int(mine[at]) in playing:
+            if (branching or self.turning) and int(mine[at]) in playing:
                 # A play of a branched decision's answer: no step.
                 continue
             step = {
@@ -1858,8 +1940,17 @@ class Stream:
             if at in floored_kept:
                 # An answer the floor forced, as in `sampled_games`.
                 step["floor_chance"], step["floor_weight"] = floored_kept[at]
+            if duel in self.lines:
+                # A decision of an odd turn after its first, whichever seat's.
+                step["odd"] = "on"
             self.steps[duel].append(step)
-            if likely is not None:
+            if self.turning:
+                if int(mine[at]) in begun:
+                    row_ = int(mine[at])
+                    self._turn_begun(
+                        round_, row_, step, begun[row_], firsts_of[row_], chosen, asked
+                    )
+            elif likely is not None:
                 self._check_begun(
                     round_, int(mine[at]), step, *likely[at], seeds[at], chosen, asked
                 )
@@ -1880,6 +1971,9 @@ class Stream:
                         told = branches.KINDS_TOLD[self.branching[duel]["kind"]]
                         name = f"branched_decisions_{told}"
                         asked[name] = asked.get(name, 0.0) + 1.0
+        if self.turning and playing:
+            name = "odd_prompts" if self.odd is not None else "usual_prompts"
+            asked[name] = asked.get(name, 0.0) + float(len(playing))
         if branching:
             name = "tidy_prompts" if self.tidy_share else "branched_prompts"
             asked[name] = asked.get(name, 0.0) + float(len(playing))
@@ -2081,6 +2175,344 @@ class Stream:
         branch["step"]["branch"] = {name: branch[name] for name in ("answers", "values", "first")}
         self.pool.resume(duel, branch["own"], release=True)
 
+    def _turns_begun(
+        self, round_: Round, duels: list[int], theirs: np.ndarray, playing: dict[int, int]
+    ) -> dict[int, int]:
+        """The turns of the learner's seats whose first command waits in a round and is drawn to
+        be played several times (`usual.turn_drawn`), by the seed of its own answer there: the
+        row of each, with that seed."""
+        from .schema import SCALARS
+
+        first = (
+            (round_.arrays["decision_kind"] == usual.MAIN)
+            & (round_.arrays["scalars"][:, SCALARS.index("turn_player")] > 0.5)
+            & ~theirs
+        )
+        share = self.odd.share if self.odd is not None else self.usual_end.share  # type: ignore[union-attr]
+        begun: dict[int, int] = {}
+        for row in np.flatnonzero(first).tolist():
+            if row in playing:
+                continue
+            duel, player = duels[row], int(round_.player[row])
+            turn, seen = _turn_of(round_, row), self.commanded[duel]
+            if seen.get(player) == turn:
+                continue
+            seen[player] = turn
+            seed = duel_sample_seed(
+                int(self.games[duel]["rollout_seed"]),
+                int(self.games[duel]["episode_index"]),
+                len(self.steps[duel]),
+            )
+            if (
+                usual.turn_drawn(seed, share)
+                and self._opening(duel, player, int(round_.transaction[row]))
+                and int(round_.arrays["action_mask"][row].sum()) > 1
+            ):
+                begun[row] = seed
+        return begun
+
+    def _opening(self, duel: int, player: int, transaction: int) -> bool:
+        """Whether a decision of ``transaction`` is the first of it that ``player`` has a step of."""
+        last = next((s for s in reversed(self.steps[duel]) if int(s["player"]) == player), None)
+        return last is None or int(last["transaction"]) != transaction
+
+    def _turn_begun(
+        self,
+        round_: Round,
+        row: int,
+        step: dict[str, Any],
+        root: int,
+        firsts: tuple[list[int], list[float]] | list[tuple[int, int]],
+        chosen: np.ndarray,
+        asked: dict[str, float],
+    ) -> None:
+        """The turn whose first command is at ``row`` of a round, kept as ``step``, played from
+        here by each of its ``firsts``, unless the duel is as good as decided: its decision saved,
+        and the first of them given in ``chosen`` in place of its own answer. The runs that look
+        for an unusual turn lie in another world; the ordinary plays in the duel's own."""
+        name = "odd" if self.odd is not None else "usual"
+        if abs(float(step["value"])) > usual.DECIDED:
+            asked[f"{name}_decided"] = asked.get(f"{name}_decided", 0.0) + 1.0
+            return
+        duel, player = int(round_.duel[row]), int(step["player"])
+        turn: usual.Runs | usual.Plays
+        if self.odd is not None:
+            kinds = round_.arrays["action_kind"][row]
+            answers = [
+                (answer, chance, int(kinds[answer]))
+                for answer, chance in zip(*firsts, strict=True)  # type: ignore[call-overload]
+            ]
+            turn = usual.Runs(answers, player, root, self.odd.points)
+        else:
+            turn = usual.Plays(list(firsts), player, root)  # type: ignore[arg-type]
+        self.branching[duel] = {
+            "turn": turn,
+            "own": int(step["chosen"]),
+            "player": player,
+            "decision": 0,
+            "step": step,
+            "at": len(self.steps[duel]) - 1,
+            "number": _turn_of(round_, row),
+        }
+        self.pool.save(duel)
+        self.pool.watch(duel)
+        if isinstance(turn, usual.Runs):
+            self.pool.deal(duel, turn.world)
+        chosen[row] = turn.firsts[0][0]
+        asked[f"{name}_turns"] = asked.get(f"{name}_turns", 0.0) + 1.0
+
+    def _turns_read(
+        self,
+        round_: Round,
+        mine: np.ndarray,
+        playing: dict[int, int],
+        values: Any,
+        log_probs: Any,
+        chosen: np.ndarray,
+        asked: dict[str, float],
+    ) -> None:
+        """The runs through a turn come to their ends: at the first decision after it that the
+        model answers, its value there read, and the run dropped where it waits; an answer of the
+        turn's seat before that is kept with the run. The ordinary plays are read before the
+        networks are asked (`_ordinary_answers`)."""
+        if self.odd is None:
+            return
+        found, chances = values.tolist(), log_probs.tolist()
+        for at, row in enumerate(mine.tolist()):
+            if row not in playing:
+                continue
+            duel = int(round_.duel[row])
+            branch = self.branching[duel]
+            own = int(round_.player[row]) == branch["player"]
+            if "end" in branch:
+                self.pool.stop(duel)
+                self._turn_told(duel, float(found[at]) * (1.0 if own else -1.0), asked)
+            elif own:
+                kind = int(round_.arrays["decision_kind"][row])
+                answer = usual.answer_as(round_.arrays, row, int(chosen[row]))
+                branch["turn"].answered(kind, answer, chances[at])
+
+    def _turn_told(self, duel: int, value: float | None, asked: dict[str, float]) -> None:
+        """What the play under way of a turn came to: the duel, kept at its end, taken back to the
+        turn's first command with the next of them; or, after the last, let go on in its own
+        world: by the unusual turn, where one is to be tried, by its own answer otherwise, its end
+        told once more where that is priced."""
+        branch = self.branching[duel]
+        turn, end = branch["turn"], branch.pop("end", None)
+        branch["decision"] = 0
+        if isinstance(turn, usual.Runs):
+            answer = turn.told(end, value)
+            if answer is not None:
+                self.pool.resume(duel, answer, world=turn.world)
+                return
+            del self.branching[duel]
+            asked[f"odd_{turn.came_to}"] = asked.get(f"odd_{turn.came_to}", 0.0) + 1.0
+            if turn.chosen is None:
+                self.pool.resume(duel, branch["own"], release=True)
+                return
+            answer, chance, kind = turn.firsts[turn.chosen]
+            branch["step"].update(
+                chosen=answer,
+                log_prob=chance,
+                odd="first",
+                action_kind=self.pool.choice_names[kind],
+            )
+            self.lines[duel] = usual.Line(
+                turn.lines[turn.chosen], branch["player"], branch["number"]
+            )
+            for name, told in (
+                ("odd_chance", turn.chances[turn.chosen]),
+                ("odd_usual_chance", turn.chances[0]),
+                ("odd_apart", usual.apart(turn.tables[turn.chosen], turn.tables[0])),
+                ("odd_value_under", turn.values[0] - turn.values[turn.chosen]),
+            ):
+                asked[name] = asked.get(name, 0.0) + told
+            self.pool.resume(duel, answer, release=True)
+            return
+        answer = turn.told(end)
+        if answer is not None:
+            self.pool.resume(duel, answer)
+            return
+        del self.branching[duel]
+        self.priced[duel] = (turn, branch["at"])
+        self.pool.resume(duel, branch["own"], release=True, watched=True)
+
+    def _turn_priced(self, duel: int, end: bytes, asked: dict[str, float]) -> None:
+        """The learner's own turn has ended, as ``end``: every step of its seat in it is credited
+        with how new that is beside the ordinary turns, less how new those are beside each other,
+        at the price (`usual.Plays.credit`), which is nought while the learner loses too often to
+        the network the run began from."""
+        plays, begun = self.priced.pop(duel)
+        priced = self.usual_end
+        assert priced is not None
+        told = plays.credit(end)
+        if told is None:
+            asked["usual_over"] = asked.get("usual_over", 0.0) + 1.0
+            return
+        new, among = told
+        price = priced.price if self.past_selves.rate(START) >= priced.floor else 0.0
+        for step in self.steps[duel][begun:]:
+            if int(step["player"]) == plays.player:
+                step["usual"] = price * (new - among)
+        for name, amount in (
+            ("usual_priced", 1.0),
+            ("usual_new", new),
+            ("usual_among", among),
+            ("usual_as_one", float(new == 0.0)),
+            ("usual_price_on", float(price > 0.0)),
+        ):
+            asked[name] = asked.get(name, 0.0) + amount
+
+    def _lined(self, round_: Round, mine: np.ndarray, playing: dict[int, int]) -> dict[int, int]:
+        """The answers of odd turns under way that their lines have (`usual.Line`), by the
+        decisions' places among the model's; a line whose turn is over let go of."""
+        found: dict[int, int] = {}
+        for at, row in enumerate(mine.tolist()):
+            duel = int(round_.duel[row])
+            line = self.lines.get(duel)
+            if line is None or row in playing:
+                continue
+            if _turn_of(round_, row) != line.turn:
+                del self.lines[duel]
+                continue
+            if int(round_.player[row]) != line.player:
+                continue
+            answer = line.next(
+                int(round_.arrays["decision_kind"][row]),
+                lambda wanted, row=row: usual.offered_as(round_.arrays, row, wanted),
+            )
+            if answer is not None:
+                found[at] = answer
+        return found
+
+    def _odd_drawn(
+        self,
+        drawn: Any,
+        logits: Any,
+        round_: Round,
+        mine: np.ndarray,
+        playing: dict[int, int],
+        seeds: list[int],
+        lined: dict[int, int] | None,
+    ) -> Any:
+        """The model's answers DRAWN with those of the runs through a turn as they are played: the
+        usual turn's and the other seat's its first choices, the turn's seat's in the others drawn
+        at the runs' own temperature; and with those an odd turn's line has (``lined``)."""
+        import torch
+
+        from .inference import _sample_with_seeds
+
+        assert self.odd is not None
+        firsts = np.zeros(len(mine), dtype=bool)
+        warm = []
+        for at, row in enumerate(mine.tolist()):
+            if row not in playing:
+                continue
+            branch = self.branching[int(round_.duel[row])]
+            if branch["turn"].run and int(round_.player[row]) == branch["player"]:
+                warm.append(at)
+            else:
+                firsts[at] = True
+        if warm and self.odd.temperature != self.temperature:
+            rows = copies.moved(torch.tensor(warm), logits.device)
+            drawn = drawn.index_copy(
+                0,
+                rows,
+                _sample_with_seeds(logits[rows], [seeds[at] for at in warm], self.odd.temperature),
+            )
+        drawn = _at_first(drawn, logits, firsts)
+        if lined:
+            rows = copies.moved(torch.tensor(list(lined)), logits.device)
+            answers = copies.moved(torch.tensor(list(lined.values())), logits.device)
+            drawn = drawn.index_copy(0, rows, answers.to(drawn.dtype))
+        return drawn
+
+    def _odd_firsts(self, logits: Any, mine: np.ndarray, begun: dict[int, int]) -> tuple[Any, Any]:
+        """The first answers of the runs through each turn ``begun`` in a round, in the order of
+        their rows: the network's first choice, then one drawn for each other run; and the
+        logarithm of the chance the network gives each at the temperature it plays at."""
+        import torch
+
+        from .inference import _sample_with_seeds
+
+        assert self.odd is not None
+        listed = sorted(begun)
+        place = {row: at for at, row in enumerate(mine.tolist())}
+        rows = copies.moved(torch.tensor([place[row] for row in listed]), logits.device)
+        others = self.odd.runs - 1
+        seeds = [
+            branches.chosen_seed(usual.run_seed(begun[row], run))
+            for row in listed
+            for run in range(1, others + 1)
+        ]
+        of_turns = logits[rows]
+        tried = _sample_with_seeds(
+            of_turns.repeat_interleave(others, dim=0), seeds, self.odd.temperature
+        ).view(len(listed), others)
+        answers = torch.cat((of_turns.argmax(-1, keepdim=True), tried), dim=1)
+        chances = torch.log_softmax(of_turns.float() / self.temperature, dim=-1)
+        return answers, chances.gather(1, answers)
+
+    def _ordinary_answers(
+        self,
+        round_: Round,
+        duels: list[int],
+        playing: dict[int, int],
+        begun: dict[int, int],
+        asked: dict[str, float],
+    ) -> _Ordinary:
+        """The answers of the ordinary networks to a round's decisions: those of the learner's
+        seat in the plays of a turn, and the first of each play of the turns ``begun`` there. The
+        plays whose turn has ended are told so first, and dropped where they wait."""
+        import torch
+
+        from .inference import _sample_with_seeds
+
+        answered = np.zeros(len(duels), dtype=bool)
+        rows_of: dict[int, list[int]] = {}
+        for row in playing:
+            duel = duels[row]
+            branch = self.branching.get(duel)
+            assert branch is not None
+            if "end" in branch:
+                answered[row] = True
+                self.pool.stop(duel)
+                self._turn_told(duel, None, asked)
+            elif int(round_.player[row]) == branch["player"]:
+                answered[row] = True
+                rows_of.setdefault(branch["turn"].who, []).append(row)
+        assert self.usual_end is not None
+        players = self.past_selves.ordinary(self.usual_end.every)
+        each = self.usual_end.plays // len(players)
+        listed = sorted(begun)
+        waiting = []
+        for who in sorted({*rows_of, *(players if listed else ())}):
+            rows = rows_of.get(who, [])
+            firsts = listed if who in players else []
+            at = np.array([*rows, *firsts], dtype=np.int64)
+            with torch.no_grad():
+                logits, _ = apart.answered(
+                    self.past_selves.network(who),
+                    {name: array[at] for name, array in round_.arrays.items()},
+                    self.device,
+                )
+                made = []
+                if rows:
+                    seeds = [playing[row] for row in rows]
+                    made.append(_sample_with_seeds(logits[: len(rows)], seeds, self.temperature))
+                if firsts:
+                    before = players.index(who) * each
+                    seeds = [
+                        branches.chosen_seed(usual.run_seed(begun[row], before + play))
+                        for row in firsts
+                        for play in range(each)
+                    ]
+                    of_turns = logits[len(rows) :].repeat_interleave(each, dim=0)
+                    made.append(_sample_with_seeds(of_turns, seeds, self.temperature))
+            waiting.append((who, rows, firsts, torch.cat(made)))
+            asked["usual_calls"] = asked.get("usual_calls", 0.0) + 1.0
+        return _Ordinary(answered, waiting, each)
+
     def _handed(self, duels: int) -> tuple[list[dict[str, Any]], list[int]]:
         """The first ``duels`` of those that ended, as trajectories, and how
         many updates ago each began; their rows are let go of once trained
@@ -2091,6 +2523,7 @@ class Stream:
         for duel, _ in taken:
             self.drawn_by.pop(duel, None)
             self.transactions.pop(duel, None)
+            self.commanded.pop(duel, None)
         self.handed.append([row for duel, _ in taken for row in self.rows.pop(duel)])
         ended = {place: over for place, (_, over) in enumerate(taken)}
         ages = [self.update - int(game["begun_in"]) for game in games]

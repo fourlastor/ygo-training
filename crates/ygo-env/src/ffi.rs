@@ -484,7 +484,9 @@ pub unsafe extern "C" fn ygo_turn_stands(one: *const c_char, other: *const c_cha
 /// saved and give it `answer` there, in a world dealt from `world` where
 /// `dealt` is not 0 (from the list `list` names, as [`ygo_pool_deal`]), at
 /// the next round of its group; with `release` other than 0, its save point
-/// goes ([`Pool::resume`]).  0, or -1 on failure.
+/// goes ([`Pool::resume`]), and with 2 how the turn ends from there is told
+/// ([`Pool::resume_watched`]: in the duel's own world alone).  0, or -1 on
+/// failure.
 ///
 /// # Safety
 /// `pool` comes from [`ygo_pool_open`]; `list` is null or a NUL-ended text.
@@ -501,7 +503,11 @@ pub unsafe extern "C" fn ygo_pool_resume(
     guarded(-1, || {
         let pool = pool.as_mut().ok_or("pool is null")?;
         let world = if dealt != 0 { Some(world_of(world, list)?) } else { None };
-        pool.resume(duel as usize, answer, world, release != 0)?;
+        match release {
+            2 if world.is_some() => return Err("a duel goes on watched in its own world".into()),
+            2 => pool.resume_watched(duel as usize, answer)?,
+            _ => pool.resume(duel as usize, answer, world, release != 0)?,
+        }
         Ok(0)
     })
 }

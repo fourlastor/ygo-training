@@ -573,6 +573,30 @@ class TrainerConfig:
     tidy_weight: float = 1.0
     tidy_most: int = 4
     tidy_worlds: int = 4
+    # The share of the learner's own turns run through several times from the first command for one
+    # that ends unlike the others, played in the duel in place of the usual one and learned from by
+    # its result (`--odd-share`, `usual`, experiments/2026-12-31-pushed-from-its-usual-turns.md), 0
+    # for none; how many runs, the first the usual turn (`--odd-runs`); at what temperature the
+    # others are drawn (`--odd-temperature`); and how many points of winning chance the one tried
+    # may lie under the usual turn by the network's value (`--odd-points`).
+    odd_share: float = 0.0
+    odd_runs: int = 8
+    odd_temperature: float = 1.0
+    odd_points: float = 5.0
+    # What a turn that ends wholly unlike the ordinary network's earns its decisions
+    # (`--usual-penalty`, `usual`, the same record), 0 for nothing; in what share of the learner's
+    # own turns (`--usual-share`), beside how many ordinary plays of the turn (`--usual-plays`), by
+    # the network the run began from (`--usual-start`, a checkpoint) and by the learner's own
+    # latest past self kept every so many of its updates (`--usual-every`); and the share of its
+    # points against that first network, met in so many of each rollout's duels (`--usual-duels`),
+    # under which it earns nothing (`--usual-floor`).
+    usual_penalty: float = 0.0
+    usual_share: float = 0.125
+    usual_plays: int = 4
+    usual_start: str | None = None
+    usual_every: int = 500
+    usual_duels: int = 26
+    usual_floor: float = 0.48
     # How much of the reward is not the duel's result but by how many cards it was won or lost
     # (`--margin-weight`, `rewards.OutcomeRewardModel`): a share under a half, 0 the result alone.
     margin_weight: float = 0.0
@@ -691,6 +715,49 @@ class TrainerConfig:
         if over is None:
             over = GROUPS_OVER if groups > 1 else 0
         return Calls(groups=groups, groups_over=over, graphs=graphs)
+
+    def _check_turns(self) -> None:
+        """The learner's turns played several times (`usual`) are what they can be."""
+        if not 0.0 <= self.odd_share <= 1.0 or not 0.0 < self.usual_share <= 1.0:
+            raise ValueError("odd_share and usual_share are shares of the learner's own turns")
+        if self.odd_runs < 2 or not self.odd_temperature > 0.0 or not self.odd_points >= 0.0:
+            raise ValueError(
+                "odd_runs is two or more, odd_temperature over 0 and odd_points 0 or more"
+            )
+        if not 0.0 <= self.usual_penalty or not 0.0 <= self.usual_floor <= 1.0:
+            raise ValueError("usual_penalty is 0 or more, and usual_floor a share of points")
+        if not self.odd_share and not self.usual_penalty:
+            if self.usual_start is not None:
+                raise ValueError("usual_start plays the turns that usual_penalty prices")
+            return
+        if self.odd_share and self.usual_penalty:
+            raise ValueError("a turn is played several times for one thing at a time")
+        if self.branched or self.tidy_share:
+            raise ValueError("a decision's answers are played on for one thing at a time")
+        if not self.duels_in_flight:
+            raise ValueError("a turn is played several times in duels kept in flight alone")
+        if self.floor > 0.0 or self.frozen_play is not None:
+            raise ValueError("a floor or a frozen network plays beside no turn played again")
+        if self.odd_share:
+            if self.critic:
+                raise ValueError("an odd turn's credit is cut at the network's own value")
+            return
+        if self.usual_start is None or self.past_selves is None:
+            raise ValueError(
+                "usual_penalty prices a turn beside the plays of usual_start, the network the run "
+                "begins from, and of the learner's own past selves: it requires both"
+            )
+        if self.usual_plays < 2 or self.usual_plays % 2:
+            raise ValueError("usual_plays is even, half of them by each of the two")
+        if self.usual_every <= 0 or self.usual_every % max(1, self.ring_of):
+            raise ValueError(
+                "usual_every is a number of the learner's updates kept whole: a multiple of ring_of"
+            )
+        if (
+            not 0 < self.usual_duels
+            or self.usual_duels + self.past_self_duels > self.self_play_duels
+        ):
+            raise ValueError("usual_duels are of the duels against itself, beside the past selves'")
 
     def __post_init__(self) -> None:
         positive_integers = {
@@ -1118,6 +1185,7 @@ class TrainerConfig:
                 raise ValueError("decisions are checked for waste in duels kept in flight alone")
             if self.floor > 0.0 or self.frozen_play is not None:
                 raise ValueError("a floor or a frozen network plays beside no check for waste")
+        self._check_turns()
         if self.overlap:
             if self.overlap not in OVERLAPS:
                 raise ValueError(f"overlap must be one of {OVERLAPS}")

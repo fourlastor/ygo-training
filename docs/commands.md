@@ -3790,6 +3790,31 @@ The same on the tournament lists, begun from the network of the newest design af
 beside its own later ones (`BESIDE`), is `experiments/commands/lists-tidy.sh`; `tidy-0.03` names the change
 among those of `experiments/commands/changes.sh`.
 
+Two ways to have a network leave its usual turns
+([2026-12-31](../experiments/2026-12-31-pushed-from-its-usual-turns.md)), both in duels in flight alone.
+`train --odd-share 0.125` runs through that share of the learner's own turns `--odd-runs` times (eight) from
+the first command, in another world, the first time by its first choices and then drawn at
+`--odd-temperature`; the one that ends least like the others is played in the duel in place of the usual
+turn, unless its value lies more than `--odd-points` (5) under it, and is learned from by the duel's result.
+`train --usual-penalty 0.2` has the turns of a `--usual-share` of them played `--usual-plays` times (four) by
+the network the run begins from (`--usual-start`) and by the learner's own past self (`--usual-every`), and
+credits the learner's own turn with how much its end holds that theirs do not, at that price; it is off
+while the learner scores under `--usual-floor` (0.48) against `--usual-start`, which sits in `--usual-duels`
+of each rollout. It needs `--past-selves`. `odd-S` and `usual-W` name them among the changes. On the
+tournament lists, jobs of the queue:
+
+```sh
+CHANGE=odd-0.125 bash experiments/commands/lists-pushed.sh
+```
+
+```sh
+CHANGE=usual-0.2 bash experiments/commands/lists-pushed.sh
+```
+
+An update's figures tell of the first `odd_turns`, `odd_tried`, and summed over those tried the logarithm of
+the chance of the turn (`odd_chance`) and of the usual one (`odd_usual_chance`); of the second
+`usual_priced`, and summed over those `usual_new`, `usual_among`, `usual_as_one` and `usual_price_on`.
+
 `train --seat-view sighted` is a network that sees the hidden cards, the other player's hand and what they
 Set, in the arrays every network reads: an opponent to train and to measure against, which never plays
 where people do and which `edopro` and the exports refuse. `tools/widen_checkpoint.py CHECKPOINT

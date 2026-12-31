@@ -38,6 +38,7 @@ from .schedules import (
     learner_update,
 )
 from .tidy import tidy_term
+from .usual import cuts
 
 
 class PreparedSample(NamedTuple):
@@ -1015,6 +1016,16 @@ class PpoOptimizer:
             "teacher_argmax_agreement": matches / len(labeled),
         }
 
+    @staticmethod
+    def _units(steps: list[dict[str, Any]], player: int) -> list[list[tuple[int, dict[str, Any]]]]:
+        """The transactions of ``player`` in a duel, in their order, each its steps with their
+        places in the duel."""
+        by_key: dict[object, list[tuple[int, dict[str, Any]]]] = {}
+        for index, step in enumerate(steps):
+            if step["player"] == player:
+                by_key.setdefault(step["_transaction_key"], []).append((index, step))
+        return list(by_key.values())
+
     def prepare_samples(
         self, trajectories: list[dict[str, Any]]
     ) -> tuple[list[PreparedSample], torch.Tensor, dict[str, float | str]]:
@@ -1028,6 +1039,8 @@ class PpoOptimizer:
         all_values: list[float] = []
         all_outcomes: list[float] = []
         transaction_lengths: list[int] = []
+        # The advantage of each odd turn's first command (`usual`), before the normalising.
+        odd_advantages: list[float] = []
         for trajectory_index, trajectory in enumerate(trajectories):
             cutoff = False
             if not trajectory["terminal"]:
@@ -1056,20 +1069,16 @@ class PpoOptimizer:
             # seats', where it played against itself.
             both = not cutoff or trajectory.get("other") == "self"
             players = (0, 1) if both else (int(trajectory["learner_player"]),)
+            units_of = {player: self._units(steps, player) for player in (0, 1)}
+            # Where the credit of what came before an odd turn ends, and at what (`usual.cuts`).
+            cut_at: dict[int, dict[int, float]] = {0: {}, 1: {}}
+            if any(step.get("odd") == "first" for step in steps):
+                for player, place, value in cuts(units_of):
+                    cut_at[player][place] = value
             for player in players:
-                indexed = [
-                    (index, step) for index, step in enumerate(steps) if step["player"] == player
-                ]
-                if not indexed:
+                units = units_of[player]
+                if not units:
                     continue
-                units_by_key: dict[object, list[tuple[int, dict[str, Any]]]] = {}
-                units: list[list[tuple[int, dict[str, Any]]]] = []
-                for index, step in indexed:
-                    key = step["_transaction_key"]
-                    if key not in units_by_key:
-                        units_by_key[key] = []
-                        units.append(units_by_key[key])
-                    units_by_key[key].append((index, step))
                 terminal_reward = (
                     self.reward_model.cutoff()
                     if cutoff
@@ -1085,6 +1094,8 @@ class PpoOptimizer:
                     win_rewards.append(terminal_reward)
                 dones = [0.0] * len(units)
                 dones[-1] = 1.0
+                for place, value in cut_at[player].items():
+                    rewards[place], dones[place] = value, 1.0
                 estimates = [members[0][1]["value"] for members in units]
                 computed_advantages, returns = transaction_advantages(
                     rewards,
@@ -1112,6 +1123,17 @@ class PpoOptimizer:
                         for ours, theirs in zip(with_upgo, computed_advantages, strict=True)
                     )
                     computed_advantages = with_upgo
+                for place, members in enumerate(units):
+                    begun = members[0][1]
+                    if "odd" in begun:
+                        # No return of a turn the network would not have played is its value's.
+                        returns[place] = float(begun["value"])
+                        if begun["odd"] == "first":
+                            odd_advantages.append(computed_advantages[place])
+                    if "usual" in begun:
+                        # What its turn's end earned beside the ordinary ones, its own turn's
+                        # alone: neither the value nor what came before is told of it.
+                        computed_advantages[place] += float(begun["usual"])
                 for members, advantage, ret in zip(
                     units, computed_advantages, returns, strict=True
                 ):
@@ -1191,6 +1213,11 @@ class PpoOptimizer:
             metrics["upgo_advantage_mean"] = sum(upgo_parts) / counted
             positive = sum(part > 0.0 for part in upgo_parts)
             metrics["upgo_advantage_positive_rate"] = positive / counted
+        if odd_advantages:
+            metrics["odd_advantage_mean"] = sum(odd_advantages) / len(odd_advantages)
+            metrics["odd_advantage_positive_rate"] = sum(
+                advantage > 0.0 for advantage in odd_advantages
+            ) / len(odd_advantages)
         metrics.update(decision_advantage_metrics(samples, raw_advantages, advantages))
         metrics.update(
             decision_kind_metrics(

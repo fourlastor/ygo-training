@@ -136,7 +136,8 @@ enum Command {
     /// ([`Pool::save`]), whether it is watched.  Before them, the duels kept at
     /// their ends that are let go ([`Pool::release`]); after them, those that go
     /// back to their saved decisions to be answered there again, each with its
-    /// answer, its world and whether its save point goes ([`Pool::resume`]).  First
+    /// answer, its world and, where its save point goes, whether it is watched from
+    /// there once more ([`Pool::resume`], [`Pool::resume_watched`]).  First
     /// of all, the waiting duels whose plays are dropped where they wait, given no
     /// answer and kept as at their ends ([`Pool::stop`]).  With them, the decisions
     /// this thread showed in an earlier round, once batched, for it to let go of:
@@ -145,7 +146,7 @@ enum Command {
         group: Option<usize>,
         queued: Vec<Queued>,
         answers: Vec<(usize, u32, Option<World>, Option<Watch>)>,
-        resumes: Vec<(usize, u32, Option<World>, bool)>,
+        resumes: Vec<(usize, u32, Option<World>, Option<Watch>)>,
         releases: Vec<usize>,
         stops: Vec<usize>,
         spent: Vec<Shown>,
@@ -270,7 +271,7 @@ fn round<'a>(
     groups: usize,
     group: Option<usize>,
     answers: &[(usize, u32, Option<World>, Option<Watch>)],
-    resumes: &[(usize, u32, Option<World>, bool)],
+    resumes: &[(usize, u32, Option<World>, Option<Watch>)],
     releases: &[usize],
     stops: &[usize],
 ) -> Result<Report> {
@@ -325,9 +326,9 @@ fn round<'a>(
         entry.episode.restore(saved).map_err(|e| format!("duel {duel}: {e}"))?;
         entry.parked = false;
         entry.awaited = false;
-        if *release {
+        if let Some(watched) = release {
             entry.saved = None;
-            entry.watched = false;
+            entry.watched = *watched;
         }
         given(environment, entry, *answer, world.as_ref(), true)?;
     }
@@ -528,11 +529,11 @@ pub struct Pool {
     stopping: HashSet<usize>,
     /// The duels kept at their ends for the decisions they saved, with the
     /// thread and the group each is on; and of them, those to go back to
-    /// their decisions, each with its answer, its world and whether its save
-    /// point goes ([`Pool::resume`]), and those let go ([`Pool::release`]),
+    /// their decisions, each with its answer, its world and, where its save
+    /// point goes, whether it is watched ([`Pool::resume`]), and those let go ([`Pool::release`]),
     /// at the next round of their groups.
     parked: HashMap<usize, (usize, usize)>,
-    resuming: Vec<(usize, u32, Option<World>, bool)>,
+    resuming: Vec<(usize, u32, Option<World>, Option<Watch>)>,
     releasing: Vec<usize>,
 }
 
@@ -749,6 +750,17 @@ impl Pool {
     /// point goes as it is taken back, and it plays on from there as any
     /// other duel, to its end.
     pub fn resume(&mut self, duel: usize, answer: u32, world: Option<World>, release: bool) -> Result<()> {
+        self.resuming_with(duel, answer, world, release.then_some(false))
+    }
+
+    /// [`Pool::resume`] with `release`, in the duel's own world, how the turn
+    /// ends from there told as it was in the plays from the decision
+    /// ([`Pool::watch`]): the duel's own turn, beside the plays of it.
+    pub fn resume_watched(&mut self, duel: usize, answer: u32) -> Result<()> {
+        self.resuming_with(duel, answer, None, Some(true))
+    }
+
+    fn resuming_with(&mut self, duel: usize, answer: u32, world: Option<World>, release: Option<Watch>) -> Result<()> {
         if !self.kept_at_end(duel) {
             return Err(format!("duel {duel} is not kept at its end"));
         }
@@ -898,13 +910,13 @@ impl Pool {
         }
         // The duels kept at their ends that this round takes back or lets go.
         let ours = |of: usize| group.map_or(true, |group| group == of);
-        let mut resumes: Vec<Vec<(usize, u32, Option<World>, bool)>> = vec![Vec::new(); threads];
+        let mut resumes: Vec<Vec<(usize, u32, Option<World>, Option<Watch>)>> = vec![Vec::new(); threads];
         let mut releases: Vec<Vec<usize>> = vec![Vec::new(); threads];
         for resume in std::mem::take(&mut self.resuming) {
             let (thread, of) = self.parked[&resume.0];
             if ours(of) {
                 self.parked.remove(&resume.0);
-                if resume.3 {
+                if resume.3.is_some() {
                     self.holding.remove(&resume.0);
                 }
                 resumes[thread].push(resume);

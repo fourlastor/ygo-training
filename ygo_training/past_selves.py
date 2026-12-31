@@ -60,6 +60,12 @@ UNMET = (0.5, 1.0)
 # three to six times as long (2026-12-24).
 CACHED = 4
 RECENT = 16
+# The network the run began from, where it sits among them (`PastSelves.start`): a snapshot of
+# number 0, told apart from the learner's by more results, some thousand, than a past self is met
+# in: a run reads its own strength by it (`train --usual-penalty`).
+START = 0
+START_DECAY = 1.0 / 1024.0
+START_UNMET = (512.0, 1024.0)
 
 
 def loaded(
@@ -104,6 +110,8 @@ class PastSelves:
         device: Any = "cpu",
         pairings: Any = None,
         keep: Any = None,
+        start: Path | None = None,
+        start_duels: int = 0,
     ) -> None:
         if every <= 0 or every % of:
             raise ValueError(f"past selves every {every} updates: not a whole round of {of}")
@@ -132,15 +140,38 @@ class PastSelves:
         # and those of the last RECENT blocks.
         self.dealt: list[int] = []
         self.recent: deque[int] = deque(maxlen=RECENT)
+        # The network the run began from, where it is met beside them, in how many duels of a
+        # block; the networks kept loaded whatever the blocks draw; and the run's update the last
+        # block was dealt at (`latest`).
+        self.start = start
+        self.start_duels = start_duels
+        self.staying: tuple[int, ...] = ()
+        self.update = 0
 
     def available(self, update: int) -> list[int]:
         """The snapshots surely written at the run's ``update``-th update."""
         bound = (update - 3) * self.of
         return list(range(self.first, bound + 1, self.every))
 
+    def latest(self, every: int) -> int | None:
+        """The latest of the learner's updates, every so many, whose checkpoint is surely written at
+        the update the last block was dealt at; none before the first."""
+        return max(0, (self.update - 3) * self.of) // every * every or None
+
+    def ordinary(self, every: int) -> tuple[int, ...]:
+        """Who plays a turn as an ordinary network would: the one the run began from, and the
+        learner's own latest kept (`latest`), once there is one. Both stay loaded, and the one
+        before the latest with them, whose plays may still be under way."""
+        latest = self.latest(every)
+        if latest is None:
+            self.staying = (START,)
+            return (START,)
+        self.staying = (START, latest, latest - every)
+        return (START, latest)
+
     def rate(self, snapshot: int) -> float:
         """The learner's recent share of points against ``snapshot``."""
-        points, weight = self.rates.get(snapshot, UNMET)
+        points, weight = self.rates.get(snapshot, START_UNMET if snapshot == START else UNMET)
         return points / weight
 
     def choose(self, seed: int, update: int) -> int | None:
@@ -162,6 +193,8 @@ class PastSelves:
         ``seed``, played against its past self: the learner's seat as it was,
         the other a held one (``other`` is ``checkpoint``), ``past_self`` the
         learner's update it was kept at."""
+        self.update = update
+        games = self._with_start(games, seed)
         snapshot = self.choose(seed, update)
         if snapshot is None:
             return games
@@ -176,6 +209,21 @@ class PastSelves:
             for place, game in enumerate(games)
         ]
 
+    def _with_start(self, games: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
+        """The block's games with ``start_duels`` of those against itself, drawn by ``seed``,
+        played against the network the run began from: none without one."""
+        if self.start is None or not self.start_duels:
+            return games
+        itself = [place for place, game in enumerate(games) if game.get("other") == "self"]
+        drawn = random.Random(seed ^ SEATED ^ CHOSEN).sample(
+            itself, min(self.start_duels, len(itself))
+        )
+        taken = set(drawn)
+        return [
+            {**game, "other": "checkpoint", "past_self": START} if place in taken else game
+            for place, game in enumerate(games)
+        ]
+
     def path(self, snapshot: int) -> Path:
         """The learner's checkpoint that holds its ``snapshot``-th update."""
         version = self.origin + snapshot // self.of - 1
@@ -187,6 +235,12 @@ class PastSelves:
         if snapshot in self.networks:
             self.networks.move_to_end(snapshot)
             return self.networks[snapshot]
+        if snapshot == START and self.start is not None:
+            network, _ = loaded(
+                self.start, device=self.device, pairings=self.pairings, keep=self.keep
+            )
+            self.networks[START] = network
+            return network
         path = self.path(snapshot)
         network, saved = loaded(path, device=self.device, pairings=self.pairings, keep=self.keep)
         step = int(saved.get("step", -1))
@@ -199,7 +253,7 @@ class PastSelves:
         for kept in list(self.networks):
             if len(self.networks) < CACHED:
                 break
-            if kept not in self.recent:
+            if kept not in self.recent and kept not in self.staying:
                 del self.networks[kept]
         self.networks[snapshot] = network
         return network
@@ -213,8 +267,9 @@ class PastSelves:
                 continue
             winner, player = trajectory["winner"], int(trajectory["learner_player"])
             score = 1.0 if winner == player else 0.0 if winner in (0, 1) else 0.5
-            points, weight = self.rates.get(int(snapshot), UNMET)
-            kept = 1.0 - DECAY
+            begun = int(snapshot) == START
+            points, weight = self.rates.get(int(snapshot), START_UNMET if begun else UNMET)
+            kept = 1.0 - (START_DECAY if begun else DECAY)
             self.rates[int(snapshot)] = (points * kept + score, weight * kept + 1.0)
 
     def metrics(self, trajectories: list[dict[str, Any]], update: int) -> dict[str, Any]:

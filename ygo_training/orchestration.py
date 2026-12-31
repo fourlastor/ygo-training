@@ -36,6 +36,11 @@ Drawn = Callable[[list[dict[str, Any]], int, bool], tuple[list[dict[str, Any]], 
 Blocks = Callable[[int], tuple[list[dict[str, Any]], int]]
 Streamed = Callable[[Blocks, int, bool], tuple[list[dict[str, Any]], dict[str, float]]]
 
+# How the figures begin that a rollout's games tell of themselves.
+TOLD_OF_GAMES = (
+    "pool_", "stream_", "floor_", "frozen_", "branched_", "tidy_", "odd_", "usual_",
+)  # fmt: skip
+
 
 def evaluation_assignments(
     opponents: list[str], games_per_opponent: int, seed: int, seat: int | None = None
@@ -198,13 +203,12 @@ class Coordinator:
         # network's confidence covered and forced (`floor.py`), how many
         # the networks a distillation holds them to played (`frozen_play.py`),
         # and the decisions branched and their answers' plays (`branches`), or
-        # those checked for waste (`tidy`).
+        # those checked for waste (`tidy`), or the turns played several times (`usual`).
         metrics.update(
             {
                 name: value
                 for name, value in asked.items()
-                if name.startswith(("pool_", "stream_", "floor_", "frozen_", "branched_", "tidy_"))
-                or name == "held_decisions"
+                if name.startswith(TOLD_OF_GAMES) or name == "held_decisions"
             }
         )
         if self.past_selves is not None and not imitation_only:

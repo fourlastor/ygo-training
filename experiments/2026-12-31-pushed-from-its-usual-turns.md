@@ -1,0 +1,161 @@
+# Can a network be pushed from its usual turns to others that are as good or better?
+
+**Status:** FUTURE: built and tried in miniature, both ways; neither run made
+
+**Proposed:** 2026-12-31. The network plays a better turn than its usual one once in 200 tries. Two ways to
+have it leave the usual turn more often: a price on ending a turn as an ordinary network ends it, and
+unusual turns tried and paid by the duel's result alone.
+
+**Last updated:** 2026-12-31
+
+## Question
+
+Does a network trained so play another way than the plain one of its recipe and age, making fewer of the
+same large mistakes, and is it as strong or stronger for it?
+
+## What is known
+
+- Of 598 turns searched whole, the best of the turns the network draws itself is worth 3.31 ± 0.37 points
+  more than the turn of its first choices, where the unseen cards are dealt again. It draws that turn once
+  in 200, its usual one once in 12. One decision put right gives 2.37 ± 0.31 of it
+  ([2026-12-28](2026-12-28-do-winning-lines-hold.md)).
+- A lead of 3 points is as large as the error of some 280 duels' results from one position. A network that
+  tries the turn once in 200 would have to come back there more than 50,000 times to see it.
+- Its unlikely answers forced one at a time cost 2.7 points and changed nothing else
+  ([2026-12-26](2026-12-26-what-learns-faster.md)), and counted ten times over in a champion 3.3 points
+  ([2026-12-25](2026-12-25-what-changes-the-play.md)).
+- A reward for cards kept was earned by leaving a trap in the hand
+  ([2026-12-29](2026-12-29-a-credit-for-cards-kept.md)). A price has to be read for its cheapest way first.
+- The correction for waste halves what the network wastes and leaves its large mistakes as they were
+  ([2026-12-30](2026-12-30-a-correction-for-waste.md)). It is in neither arm here: one change at a time.
+- Networks that read the cards part by themselves from the older one's mistakes as they train. So
+  *different* is told beside a plain network of the same recipe and age, never by a fixed number.
+
+## A price on the usual end (`train --usual-penalty`)
+
+At one in eight of the learner's own turns, drawn by the duel's seeds, the turn is played four times over
+from its first command, in the duel as it is dealt, by ordinary networks in the learner's seat: the network
+the run began from, and once the run has kept one, its own latest past self, two plays each. The other seat
+answers as it would. Then the duel goes on with the learner's own turn, and the tables are compared as the
+turn ends: how much the learner's holds that each ordinary one does not, against how much the ordinary ones
+hold that the others do not. The turn's decisions are credited with the difference, at a price. An ordinary
+network would earn nought by it on the whole, wherever it stood. Neither what came before the turn nor the
+value is told of it, and what the plays saw goes to the credit alone, never to a network.
+
+What counts as new on a table: a monster of its own, by its name; a Spell or Trap of its own face-up; a
+monster of the other player's gone; damage, half a card for each 1,000, a card at most. Two such are a turn
+wholly unlike.
+
+### The cheapest ways to earn it
+
+Written down before any of it was built, since a network finds them if they are there.
+
+| the cheap way | what stands against it |
+| --- | --- |
+| The same plays in another order, another zone, another copy of a card, another battle position | Only the end of the turn is read, by names; zones and battle positions are not in it |
+| The whole hand Set: every card a new one on the table, and the cheapest way of all | A Spell or Trap Set counts for nothing, and a monster Set for no more than the same one Summoned. The first draft counted them; seen before a line of it was run |
+| Playing less: a card held, the turn passed | Less on the table is not new. The hand is not counted at all |
+| Cards spent for nothing, which would fill the Graveyard with new names | Its own Graveyard and banished cards are not counted |
+| Walking into the other player's Traps, whose cards then go | Of theirs only monsters gone from the field count |
+| Whichever monster is not the usual one, every turn | Not stopped at once. The ordinary turns come to be played by its own past self too, so that half of it stops paying within some hundred updates; the other half goes on paying for being away from where it began. **Read:** the strength, and the monsters Summoned |
+| More turns, each with its price | A turn's credit goes to that turn's own decisions, not to those before it. **Read:** the length of duels |
+| Not winning where the ordinary networks win, a table being newer than a duel that is over | A turn in which the duel ends, in its own play or in an ordinary one, is not counted |
+| Toying once the duel is decided | No turn begun with a value past 95 or under 5 points of winning chance is counted |
+| Playing plainly worse, and different for it | The price is off while the learner scores under 48% in its training duels against the network it began from. **The weak point:** a plain network gains some points over its start in as many updates, so 48% leaves room to lose them all. **Read:** the strength beside the plain network as old |
+
+*What it comes to, tried on 311 turns of the network the run begins from:* a turn is new by 0.23 beside the
+ordinary ones, those by 0.22 beside each other: nought on the whole, as it should be. 43% of its turns end
+as all four ordinary ones do. At a price of 0.2 the credit of a turn spreads by 0.04 about nought, beside
+0.36 for PPO's own advantages, and a turn wholly unlike the usual one earns at most 10 points of winning
+chance where it is priced: a point and a quarter for every turn, priced or not.
+
+## Unusual turns tried (`train --odd-share`)
+
+At one in eight of the learner's own turns, drawn by the duel's seeds, eight turns are run through from the
+first command: one of its first choices, seven drawn from its own chances at a temperature of 2. They are
+run through in another world, what the seat cannot see dealt again: in the duel's own, a turn that a hidden
+Trap undoes would be left aside for what no player knows, and the network taught that such turns are safe.
+The one that ends least like the others is then played in the duel, answer by answer as the line had it.
+Left aside are those that end like the turn of first choices, and those that the network's value, read as
+the next turn begins, puts more than 5 points under it. A command the duel does not offer ends the line,
+and the network goes on by itself; a question the line did not meet is the network's. A turn begun with a
+value past 95 or under 5 points is left alone.
+
+Being unusual is never paid. The odd turn's decisions are learned from the duel's result as any others, by
+the chance the network gave them. What came before it is not judged by it: both seats' credit is cut there,
+as if the duel had stopped at the value of that position, and the value is not taught by the turn itself.
+So there is nothing to earn, and nothing to cheat; the worst is that nothing changes.
+
+*The first dose was too weak to tell anything.* One turn in sixteen, eight runs at the network's own
+chances: a turn is then tried at most one and a half times as often as the network already plays it, since
+it is found among as many of its own draws. PPO sees some 6,000 of its own turns an update without it, the
+unusual ones among them. So the share is doubled and the runs are drawn at a temperature of 2, which costs
+nothing. Counted on some 330 turns of the network the run begins from, run through at each:
+
+| the runs drawn at | a turn was tried in | the turn tried, by the network's own chances, in the middle | the usual one |
+| --- | ---: | ---: | ---: |
+| a temperature of 1 | 75% | once in 276 | once in 16 |
+| 1.5 | 83% | once in 848 | once in 13 |
+| 2 | 83% | once in 1,962 | once in 17 |
+
+At 2 four in ten of the runs that end otherwise lie more than 5 points under the usual turn, for three in
+ten at 1: they are left aside. The turns tried are other plays and not a hand put down: they leave 2.05
+cards in the hand for the usual turns' 1.87, 1.42 monsters for 1.32 and 1.44 cards Set for 1.70.
+
+## Protocol
+
+*The runs* (`experiments/commands/lists-pushed.sh`), on the 613 tournament lists of 2011 that gen 3 is for:
+the newest design (Muon, answers that read the cards, the full view) from its own network after 4,000
+updates, for 2,000 updates and then for 4,000, once with each way; beside that run's plain networks after
+6,000 and 8,000. One change at a time: the correction for waste is in neither. In its first 2,000 updates
+neither meets past selves, as every run begun from another; the one with a price meets the network it began
+from in 26 of its 520 duels an update, which its switch reads.
+
+*What it costs.* Timed on one run of a ring's four alone, beside another program on the card: an update's
+games take 1.5 to 1.7 times as long with a price and 2.2 to 2.7 times with unusual turns, most of it the
+engine's; the pass takes as long as before. In a ring a part of that is hidden behind the other runs'
+passes: its pace is read in the run's first minutes.
+
+*What each update tells.* With a price: how new its turns are and the ordinary ones, how many end as all of
+them do, its share against the network it began from and whether the price is on. With unusual turns: how
+many were tried, their chance and the usual turn's, and the advantage they came to, so whether they won
+more than the network expected.
+
+*The measures*, after 1,000 and 2,000 updates, then 3,000 and 4,000:
+
+- *Strength:* 2,452 games against each of the two plain networks, over two seeds of the lists' suite.
+- *Play:* the answers of each network to the same 5,000 searched decisions. The plain one after 6,000 makes
+  63.7 ± 0.4% of the large mistakes again and keeps 97.5 ± 0.1% of what was right; after 8,000 62.5 ± 0.5%
+  and 97.6 ± 0.1%. A younger network of another recipe makes 58.6% again and keeps 92.6%: that is weaker
+  play, not another.
+- *Own large mistakes a game* over 600 of its duels searched twice, on two sets of deals, read together.
+- *The cheap ways:* cards in the hand as its own turns end, the length of duels, cards and effects played,
+  monsters Summoned and cards Set.
+
+## Readings, fixed before the runs
+
+Beside the plain network trained as long.
+
+1. **Is it another player?** *It is* where it makes at least 5 points fewer of the large mistakes again and
+   keeps what is right within a point of the plain one's. Fewer than 2 points: *it is not*.
+2. **Is it as strong?** *As strong* at 48.5% or more; *stronger* at two errors over 50 or more, 52.0%.
+3. **Does it err less of its own?** *Less* at 0.10 large mistakes a game under and by two errors, over the
+   two searches; *no less* under 0.05.
+4. **Was the price cheated on?** *It was* where, against the plain network, its duels last a fifth longer,
+   it ends its turns with 0.3 cards more or fewer in hand, or Sets a third more; or where the price was off
+   for more than a fifth of its updates.
+
+*Expected.* With a price: another player one in two, stronger one in fifteen. With unusual turns: another
+player one in six, stronger one in ten.
+
+*What is decided.*
+
+- *Another player and as strong:* it is what the last network of gen 3 was waiting for. It is taken, with
+  the correction for waste, and tried from nothing before that.
+- *Another player and weaker:* once more at half the price, or for unusual turns with those allowed 2
+  points under the usual one and not 5.
+- *Not another player:* once more at twice the price; unusual turns are not tried again.
+- *Cheated:* the way found is closed, and that is its second try.
+
+Two tries at most each. With neither taken gen 3 goes on with the plain recipe and the correction, and the
+way to another play is the look-ahead's.

@@ -51,7 +51,7 @@ from .model import PolicyValueNet
 from .muon import Muon, matrices
 from .optimization import DIAGNOSTIC_STEP_KEYS, PpoOptimizer
 from .orchestration import Coordinator, evaluation_assignments
-from .past_selves import PastSelves
+from .past_selves import START, PastSelves
 from .pool import SHOWN, DuelPool, Locked, Stream, imitation_games, sampled_games, taught_games
 from .pool import evaluate_games as pooled_games
 from .profiling import GAMES, PASS, span
@@ -60,6 +60,7 @@ from .ring import Ring
 from .rotation import kept_off_card
 from .searched_games import Searched, SearchedGame, searched
 from .trainer import Trainer
+from .usual import Priced, Tried
 
 
 def teachers_places(count: int, device: str, resident: int) -> list[str]:
@@ -439,7 +440,18 @@ class PpoTrainer(Trainer):
                 temperature=config.past_self_temperature,
                 device=self.device,
                 keep=self.card_rows,
+                start=Path(config.usual_start) if config.usual_penalty else None,  # type: ignore[arg-type]
+                start_duels=config.usual_duels if config.usual_penalty else 0,
             )
+            if config.usual_penalty:
+                # The network the run began from sits among them and plays its usual turns:
+                # loaded before anything is played, one that cannot stops the run at once.
+                begun = self.past_selves.network(START)
+                if begun.seat_view != config.seat_view:
+                    raise ValueError(
+                        f"{config.usual_start} was trained on the view `{begun.seat_view}`, and "
+                        f"the learner is shown `{config.seat_view}`"
+                    )
         elif config.exploiters:
             # A round of exploiters in their place, all loaded before anything is played: one
             # that cannot sit there stops the run at once.
@@ -1092,6 +1104,27 @@ class PpoTrainer(Trainer):
                 tidy_share=self.config.tidy_share,
                 tidy_most=self.config.tidy_most,
                 tidy_worlds=self.config.tidy_worlds,
+                odd=(
+                    None
+                    if not self.config.odd_share
+                    else Tried(
+                        self.config.odd_share,
+                        self.config.odd_runs,
+                        self.config.odd_temperature,
+                        self.config.odd_points,
+                    )
+                ),
+                usual_end=(
+                    None
+                    if not self.config.usual_penalty
+                    else Priced(
+                        self.config.usual_share,
+                        self.config.usual_penalty,
+                        self.config.usual_plays,
+                        self.config.usual_every,
+                        self.config.usual_floor,
+                    )
+                ),
                 hidden=self.config.belief_head,
                 whole=self.config.critic,
                 whole_deck=self.config.critic_deck,

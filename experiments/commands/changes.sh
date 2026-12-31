@@ -49,6 +49,13 @@
 #     tidy-S    A share S of the decisions checked for waste, and an answer that leaves the same table
 #               and more than another taught over it, a pair at TIDY_WEIGHT transactions
 #               (`train --tidy-share`).
+#     odd-S     A share S of its own turns run through ODD_RUNS times from the first command, drawn at
+#               ODD_TEMPERATURE, and the one that ends least like the others played in place of the
+#               usual one, its duel's result alone paying for it (`train --odd-share`).
+#     usual-W   A turn that ends unlike the same turn played by START, the network the run begins
+#               from, and by its own past self earns its decisions up to W, one that ends as they do
+#               loses it, at USUAL_SHARE of its own turns; START sits in USUAL_DUELS of its duels
+#               (`train --usual-penalty`).
 #     attending The cards of the state read each other before the state reads their mean, over two
 #               layers (`train --board-representation attended-mean`); with `reading` the answers
 #               read those cards. Another network, from nothing alone.
@@ -98,6 +105,15 @@ changed() {
     tidy-*)
       NETWORK="$NETWORK --tidy-share ${1#tidy-} --tidy-weight ${TIDY_WEIGHT:-10}"
       NETWORK="$NETWORK --tidy-most 4 --tidy-worlds 4"
+      ;;
+    odd-*)
+      NETWORK="$NETWORK --odd-share ${1#odd-} --odd-runs ${ODD_RUNS:-8}"
+      NETWORK="$NETWORK --odd-temperature ${ODD_TEMPERATURE:-2} --odd-points ${ODD_POINTS:-5}"
+      ;;
+    usual-*)
+      NETWORK="$NETWORK --usual-penalty ${1#usual-} --usual-share ${USUAL_SHARE:-0.125}"
+      NETWORK="$NETWORK --usual-start ${START:?START is the network the run begins from}"
+      NETWORK="$NETWORK --usual-plays 4 --usual-every ${USUAL_EVERY:-500} --usual-duels ${USUAL_DUELS:-26}"
       ;;
     rows) NETWORK="$NETWORK --identity-learning-rate-scale 10" ;;
     muon) NETWORK="$NETWORK --optimizer muon" ;;

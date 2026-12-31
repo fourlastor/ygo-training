@@ -13,7 +13,11 @@
 #   against each network BESIDE names, NAME=CHECKPOINT, on the same games of each of SEEDS
 #   (OUT/POINT/NAME-SEED.json).
 # search. What the network search finds in GAMES of its duels against itself after LAST, and in those of
-#   each network SEARCHED names, on the same deals (OUT/POINT/own and OUT/NAME).
+#   each network SEARCHED names, on the same deals (OUT/POINT/own and OUT/NAME); once more on the deals
+#   of each other of SEARCH_SEEDS (OUT/POINT/own-SEED).
+#
+# CHANGE names another change of experiments/commands/changes.sh in the correction's place, and nothing
+# else is another (experiments/commands/lists-pushed.sh).
 #
 # What is there already is not made again. Asked to stop (STOP_FILE, a queue's pause), the run stops at
 # the end of an update and goes on from there, and no measure or search is begun.
@@ -21,6 +25,7 @@ set -euo pipefail
 START=${START:?START is the network the run begins from}
 DESIGN=${DESIGN:-muon+reading+full}
 SHARE=${SHARE:-0.03}
+CHANGE=${CHANGE:-tidy-$SHARE}
 WEIGHT=${WEIGHT:-10}
 SEED=${SEED:-2016}
 LAST=${LAST:-2000}
@@ -29,6 +34,7 @@ BESIDE=${BESIDE:-}
 SEARCHED=${SEARCHED:-}
 SEEDS=${SEEDS:-2012 2013}
 GAMES=${GAMES:-600}
+SEARCH_SEEDS=${SEARCH_SEEDS:-7100}
 PARTS=${PARTS:-run measure search}
 RUNS=${RUNS:-runs/gen-3/tidy-lists}
 OUT=${OUT:-analysis/gen-3/tidy-lists}
@@ -42,7 +48,7 @@ PYTHON=${PYTHON:-}
 python=(uv run python)
 [ -z "$PYTHON" ] || python=("$PYTHON")
 here=$(dirname "${BASH_SOURCE[0]}")
-name=$DESIGN+tidy-$SHARE
+name=$DESIGN+$CHANGE
 run=$RUNS/$name/seed-$SEED
 out=$OUT/$name/seed-$SEED
 
@@ -95,10 +101,14 @@ fi
 
 if [[ " $PARTS " == *" search "* ]]; then
   network=$(checkpoint "$LAST")
-  for other in "$LAST/own=$network" $SEARCHED; do
-    ! asked || break
-    [ -f "${other#*=}" ] || continue
-    env CHECKPOINT="${other#*=}" OUT="$out/${other%%=*}" LISTS="$LISTS" GAMES="$GAMES" \
-      DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/own-duels.sh"
+  for seed in $SEARCH_SEEDS; do
+    for other in "$LAST/own=$network" $SEARCHED; do
+      ! asked || break 2
+      [ -f "${other#*=}" ] || continue
+      at=$out/${other%%=*}
+      [ "$seed" = 7100 ] || at=$at-$seed
+      env CHECKPOINT="${other#*=}" OUT="$at" LISTS="$LISTS" GAMES="$GAMES" SEED="$seed" \
+        DEVICE="$DEVICE" PYTHON="$PYTHON" bash "$here/own-duels.sh"
+    done
   done
 fi

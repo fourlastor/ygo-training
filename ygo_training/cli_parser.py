@@ -813,6 +813,95 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--odd-share",
+        type=float,
+        default=0.0,
+        help=(
+            "the share of the learner's own turns run through several times from the first command, "
+            "in another world, for one that ends unlike the others: it is played in the duel in "
+            "place of the usual one and learned from by the duel's result alone "
+            "(experiments/2026-12-31-pushed-from-its-usual-turns.md; duels in flight only; "
+            "default: 0, none)"
+        ),
+    )
+    parser.add_argument(
+        "--odd-runs",
+        type=int,
+        default=8,
+        help="how many runs through a turn of --odd-share, the first the usual turn (default: 8)",
+    )
+    parser.add_argument(
+        "--odd-temperature",
+        type=float,
+        default=1.0,
+        help="the temperature the other runs' answers are drawn at (default: 1, as it plays)",
+    )
+    parser.add_argument(
+        "--odd-points",
+        type=float,
+        default=5.0,
+        help=(
+            "how many points of winning chance the turn tried may lie under the usual one, by the "
+            "network's value as the next turn begins (default: 5)"
+        ),
+    )
+    parser.add_argument(
+        "--usual-penalty",
+        type=float,
+        default=0.0,
+        help=(
+            "what a turn that ends wholly unlike an ordinary network's earns its decisions, in "
+            "values (0.2 is 10 points of winning chance), less where it ends as one: beside the "
+            "same turn played by --usual-start and by the learner's own past self "
+            "(experiments/2026-12-31-pushed-from-its-usual-turns.md; duels in flight only; "
+            "default: 0, nothing)"
+        ),
+    )
+    parser.add_argument(
+        "--usual-share",
+        type=float,
+        default=0.125,
+        help="the share of the learner's own turns priced by --usual-penalty (default: 0.125)",
+    )
+    parser.add_argument(
+        "--usual-plays",
+        type=int,
+        default=4,
+        help="how many ordinary plays a priced turn is told beside, an even number (default: 4)",
+    )
+    parser.add_argument(
+        "--usual-start",
+        type=Path,
+        help="the checkpoint of the network the run begins from, for --usual-penalty",
+    )
+    parser.add_argument(
+        "--usual-every",
+        type=int,
+        default=500,
+        help=(
+            "the learner's own past self that plays its usual turns is the latest kept every so "
+            "many of its updates, among its kept checkpoints (default: 500)"
+        ),
+    )
+    parser.add_argument(
+        "--usual-duels",
+        type=int,
+        default=26,
+        help=(
+            "of each rollout's duels against itself, how many meet --usual-start, which says how "
+            "strong the learner stands (default: 26)"
+        ),
+    )
+    parser.add_argument(
+        "--usual-floor",
+        type=float,
+        default=0.48,
+        help=(
+            "the learner's share of the points against --usual-start under which --usual-penalty "
+            "is off (default: 0.48)"
+        ),
+    )
+    parser.add_argument(
         "--margin-weight",
         type=float,
         default=0.0,
