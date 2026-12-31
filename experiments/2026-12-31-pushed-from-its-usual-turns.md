@@ -1,6 +1,6 @@
 # Can a network be pushed from its usual turns to others that are as good or better?
 
-**Status:** FUTURE: a price of 0.2 read, not another player; a dearer one and unusual turns are run
+**Status:** COMPLETED: neither way makes another player of it, nor a better one; both are closed
 
 **Proposed:** 2026-12-31. The network plays a better turn than its usual one once in 200 tries. Two ways to
 have it leave the usual turn more often: a price on ending a turn as an ordinary network ends it, and
@@ -269,7 +269,9 @@ bound held 1 loser in 200.
 
 2. *As strong* by the mark, and no stronger.
 
-3. *Its own large mistakes* are searched as this is written.
+3. *It errs no less of its own.* Over two searches of 600 games each it makes 0.624 large mistakes a game
+for the plain network's 0.561: 0.063 ± 0.034 more, where 0.10 fewer were asked. The first search has none
+apart (0.002 ± 0.046 fewer) and the second 0.128 ± 0.046 more.
 
 4. *Nothing cheated.* Against the plain network it ends its turns with as many cards in hand (0.01 ± 0.07
 fewer) and Sets as often (0.01 ± 0.02 less a turn); its duels against itself last 11.3 turns for 13.2.
@@ -278,3 +280,16 @@ An unusual turn was tried in 72% of the turns that were run through. By the netw
 tried ended 0.06 better than its usual turn, some three points of winning chance, those far under it having
 been left out; in the duels they came out as the value had expected (0.01 under it, and over it in half of
 them). So they cost the network little and taught it nothing new.
+
+## What it comes to (2026-12-31)
+
+Neither is taken. Three runs of 2,000 updates each, two of the price and one of the unusual turns, repeat
+the large mistakes as often as plain training does (63.5 to 64.3% for 63.7), keep what was right, are no
+stronger (49.2 to 50.2% against the plain network of their age) and make no fewer large mistakes of their
+own. Nothing was cheated on. The price did not move where a turn ends, and the turns tried came out as the
+network's value had said they would, so there was nothing in them to learn from.
+
+What was not tried: a longer run, a price over 0.8, a start from nothing, and a network's turns judged by
+anything but its own duels. By the readings gen 3 goes on with the plain recipe and the correction for
+waste, as far as that stands ([its record](2026-12-30-a-correction-for-waste.md)), and the way to another
+play is the look-ahead's.
