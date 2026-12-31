@@ -1,6 +1,6 @@
 # Does a network taught the tidier of two answers waste less, and play better for it?
 
-**Status:** FUTURE: read on goat's lists, next on gen 3's
+**Status:** FUTURE: read on goat's lists and on gen 3's, its large mistakes there searched once more
 
 **Proposed:** 2026-12-30. A play is wasted where another answer the network was offered leaves the same table
 as the turn ends and something more: a card, Life Points, damage, one of the other player's cards gone, the
@@ -281,6 +281,55 @@ three.
 recipe of the final gen 3. Less, with gains given up: taught at a lower weight, or only where the network's
 own value agrees by more, before it is taken. No less, or weaker: left to the look-ahead's rule, which
 stays whatever comes of this.
+
+## Read on gen 3's lists (2026-12-31): it wastes half as much, at no cost, and gives nothing up
+
+| | corrected, 6,000 | plain, 6,000 | plain, 8,000 |
+| --- | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 0.277 ± 0.023 | 0.547 ± 0.041 | 0.517 ± 0.039 |
+| games with one | 23.0% | 37.3% | 34.5% |
+| wins that turn not taken, in every world, turns a game | 0.095 | 0.148 | 0.150 |
+| the marked effects used where nothing is marked, a game | 6.02 ± 0.15 | 5.91 | 6.01 |
+
+1. *Less.* 0.277 turns a game, 0.52 ± 0.05 times the two plain networks together and under the lower of
+   them in every draw; the games with one 0.64 ± 0.05 times. It is a larger fall than on goat's lists, over
+   a base that does not wander.
+2. *It does not hold back.* Against the plain network at 6,000, 1,200 duels on the ten lists: 1.46 cards in
+   hand as its own turns end for 1.54 (-0.08 ± 0.04), 2.60 cards and effects a turn for 2.61. In duels
+   against itself 34.3 cards and effects a duel for 33.6, and 11.5 turns for 11.1, where the plain one at
+   8,000 has 11.5.
+3. *At no cost*, and no stronger: 50.6 ± 0.4% against the plain network at 6,000 and 49.3 ± 0.4% against
+   the one at 8,000, 19,616 games each over the 613 lists, more than were foreseen; 63.9% against batch
+   seven.
+4. *Just short of the mark.* 0.520 large mistakes a game for the plain network's 0.618, at both sides'
+   standings together: 0.097 ± 0.043 fewer where 0.10 was asked. A first search has said too much before
+   ([2026-12-29](2026-12-29-a-champion-that-reads.md)), so both are searched again in 600 other duels, of
+   seed 7012, and the mark is read over the two searches together: *less* at 0.10 by two errors, *a little
+   less* where only the errors allow it.
+5. *No gain given up.* The 25 marked effects are used 1.02 ± 0.02 times as often as by the plain network at
+   6,000 where nothing is marked, and 1.01 ± 0.02 times as by the two together; every activation 1.02 ±
+   0.02, every attack 1.03 ± 0.02. Giant Trunade alone is used less than by any plain network, 71 times for
+   96 and more; one of 25, it is only named.
+
+*Where it fell.* Entering the Battle Phase where ending the turn left more, 18 times for 46 and 43;
+passing, 10 for 32 and 21; attacks with Infernity Archfiend, 4 for 13 and 34. Cards of its own and Life
+Points kept fell by half or more, wins not taken in every world by a third. Two kinds did not fall: a card
+of the other player's not taken, 0.05 turns a game, and a loss not avoided, 0.04. And what cost most stays:
+it lost the game after a win not taken in 34 of the 600, for 29 and 27.
+
+*What is left is less sure.* Of its marked plays a quarter are wasted in every world, of the plain
+networks' a third or more: so by the table as it lies it falls less, 0.68 ± 0.06 and 0.81 ± 0.07 times a
+thousand decisions, than surely, 0.43 and 0.51.
+
+*A turn further would find little more.* The same count with the tables read after the other player's next
+turn, in 48 duels of the plain network at 6,000: a play surely wasted in 0.33 turns a game, for 0.71 in the
+same duels at the turn's end, and of the 0.33 only 0.04 are not marked there. Asked for in three worlds of
+four, with no world worse, 0.77 for 0.96, and 0.19 of them new. After the other player's answer two tables
+seldom differ by resources alone. So the correction is not stretched.
+
+By the marks the correction belongs to the recipe of the final gen 3, whatever the second search says. It
+makes the network tidier, and neither stronger nor another player: the sure waste of a like network was put
+at some 0.8 points a seat and duel, and half of that is no more than the error of these games.
 
 ## What it decides
 

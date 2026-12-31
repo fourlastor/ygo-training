@@ -1934,14 +1934,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     exploiter comes of meeting the same two lists again and again. A chosen pairing or two for a
     champion's worst opponents stays open.
 
-42. **A correction for waste.** Read on goat's lists on 2026-12-30 ([its
-    record](../experiments/2026-12-30-a-correction-for-waste.md)): where two answers bring a turn
-    to the same end but for what one of them spent, in nearly all of the ways the hidden cards
-    may lie, the network is taught the one that spends less. After 2,000 updates it wastes a
-    third less, costs no strength and does not hold its cards; it makes large mistakes as often,
-    and uses the discard it was taught to waste less a little less where it gains, too. Next on
-    gen 3's lists with the newest design, which wastes half as much to begin with. The look-ahead
-    keeps its own rule for the same whatever comes of it.
+42. **A correction for waste: taken.** Read on goat's lists on 2026-12-30 and on gen 3's on
+    2026-12-31 ([its record](../experiments/2026-12-30-a-correction-for-waste.md)): where two
+    answers bring a turn to the same end but for what one of them spent, in nearly all of the
+    ways the hidden cards may lie, the network is taught the one that spends less. After 2,000
+    updates it wastes a third less on goat's lists and half as much on gen 3's, with the newest
+    design. It costs no strength, does not hold its cards, and on gen 3's lists gives no good use
+    of them up. It is no stronger for it. Its large mistakes there are a sixth fewer at a first
+    search, being asked again. Reading the tables a turn later would find little more. The
+    look-ahead keeps its own rule for the same.
 
 43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its
     record](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)). Shown the other
