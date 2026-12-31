@@ -1941,8 +1941,8 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     ways the hidden cards may lie, the network is taught the one that spends less. After 2,000
     updates it wastes a third less on goat's lists and half as much on gen 3's, with the newest
     design. It costs no strength, does not hold its cards, and on gen 3's lists gives no good use
-    of them up. It is no stronger for it. Its large mistakes there are a sixth fewer at a first
-    search, being asked again. Reading the tables a turn later would find little more. The
+    of them up. It is no stronger for it, and makes no fewer large mistakes (0.55 a game for
+    0.58 over two searches). Reading the tables a turn later would find little more. The
     look-ahead keeps its own rule for the same.
 
 43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its

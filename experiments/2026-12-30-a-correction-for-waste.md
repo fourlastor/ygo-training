@@ -1,6 +1,6 @@
 # Does a network taught the tidier of two answers waste less, and play better for it?
 
-**Status:** FUTURE: read on goat's lists and on gen 3's, its large mistakes there searched once more
+**Status:** FUTURE: read on goat's lists and on gen 3's, taken; the run goes on, and a finished network is tidied
 
 **Proposed:** 2026-12-30. A play is wasted where another answer the network was offered leaves the same table
 as the turn ends and something more: a card, Life Points, damage, one of the other player's cards gone, the
@@ -301,11 +301,12 @@ stays whatever comes of this.
 3. *At no cost*, and no stronger: 50.6 ± 0.4% against the plain network at 6,000 and 49.3 ± 0.4% against
    the one at 8,000, 19,616 games each over the 613 lists, more than were foreseen; 63.9% against batch
    seven.
-4. *Just short of the mark.* 0.520 large mistakes a game for the plain network's 0.618, at both sides'
-   standings together: 0.097 ± 0.043 fewer where 0.10 was asked. A first search has said too much before
-   ([2026-12-29](2026-12-29-a-champion-that-reads.md)), so both are searched again in 600 other duels, of
-   seed 7012, and the mark is read over the two searches together: *less* at 0.10 by two errors, *a little
-   less* where only the errors allow it.
+4. *No fewer large mistakes.* A first search of 600 duels gave 0.520 a game for the plain network's 0.618,
+   at both sides' standings together: 0.097 ± 0.043 fewer, just short of the 0.10 asked. As a first search
+   has said too much before ([2026-12-29](2026-12-29-a-champion-that-reads.md)), both were searched again
+   in 600 other duels, of seed 7012, the mark to be read over the two searches together. The second gives
+   0.587 for 0.544, 0.043 ± 0.048 more; together 0.554 for 0.580, 0.026 ± 0.033 fewer, and the points in
+   them 1.0 ± 0.8 a game fewer. The errors do not allow even *a little less*: the first search was luck.
 5. *No gain given up.* The 25 marked effects are used 1.02 ± 0.02 times as often as by the plain network at
    6,000 where nothing is marked, and 1.01 ± 0.02 times as by the two together; every activation 1.02 ±
    0.02, every attack 1.03 ± 0.02. Giant Trunade alone is used less than by any plain network, 71 times for
@@ -350,9 +351,9 @@ against the plain network at 8,000: 48.5% of the games, 0.3 cards in hand, 0.90 
 effects; and its large mistakes are read beside those of that plain network. *Expected:* it levels, three
 in five; at no cost, four in five.
 
-By the marks the correction belongs to the recipe of the final gen 3, whatever the second search says. It
-makes the network tidier, and neither stronger nor another player: the sure waste of a like network was put
-at some 0.8 points a seat and duel, and half of that is no more than the error of these games.
+By the marks the correction belongs to the recipe of the final gen 3. It makes the network tidier, and
+neither stronger nor surer in its large mistakes nor another player: the sure waste of a like network was
+put at some 0.8 points a seat and duel, and half of that is no more than the error of these games.
 
 ## What it decides
 
