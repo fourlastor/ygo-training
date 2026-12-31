@@ -337,3 +337,33 @@ at some 0.8 points a seat and duel, and half of that is no more than the error o
 design, where the look-ahead over it is measured too. *Less* and holding back, or weaker: dropped as it is, and
 the veto looked at again before anything like it. *No less* at this dose: what is sure at a decision is not
 carried to the next, and teaching single plays is left.
+
+## With the look-ahead on both (written on 2026-12-31, before it is read)
+
+Where people play, a network answers with [a look-ahead](2026-12-29-a-network-that-looks-ahead-at-play.md)
+whose own rule already takes back a play that leaves its seat surely worse. That rule stays whatever
+training brings; the question is what is left for it to do. The goat network trained with the correction
+and the plain one after as many updates, 6,000, both looking ahead by that rule, play 480 duels of 240
+deals of the goat lists, the seats changed.
+
+Read: *less is left for the rule* where it changes fewer answers a duel for the trained network than for
+the plain one by two standard errors over the deals; between the two goat networks after 8,000 updates it
+changed 0.14 and 0.21. And the duels won, 50 where the correction is worth nothing once both look ahead:
+*it pays there* at two errors over 50. *Expected:* a third fewer such changes, told by the mark in one case
+of two; the duels level, four in five.
+
+## At the end of a long run (written on 2026-12-31, before it is made)
+
+The correction was taught from 4,000 updates on. A network that has all its updates behind it,
+`muon+reading+full` after 16,000 (67.5% against batch seven on the lists' suite, the strongest of its size
+made from nothing; [its record](2026-12-26-what-learns-faster.md)), goes on for 2,000 updates with the same
+share and weight, by the same launcher, on the CUDA machine. If a finished network is tidied as well, the
+correction need not be there from early on: it can be given to any network at its end, a champion among
+them.
+
+Read beside the network it begins from, over the 600 deals and the games of the first reading: *it tidies a
+finished network too* at three quarters or less of its start's turns a game with a play surely wasted, by
+two standard errors; *at no cost* where it wins 49.0% or more against its start over two seeds of the
+lists' suite, by which time 2,000 plain updates would be worth some half a point; and its large mistakes a
+game, at even standings, with no mark, as 600 duels do not tell a sixth. *Expected:* it tidies, four in
+five, by a little less than from 4,000; at no cost, nine in ten.

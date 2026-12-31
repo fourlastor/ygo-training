@@ -8,9 +8,9 @@ taken for what it shows, `muon+batch-1024`, `muon+value-0.1`, `muon+value-2`, `m
 as well, 1.50 times as fast an hour, is taken, and at 8,000 is past the older recipe at 16,000 (64.2% for
 62.6) and errs less in duels of its own: 0.58 large mistakes a game for 0.66, and at 16,000 is level with
 the older recipe at 32,000 (66.8% for 66.6) and makes fewer of its mistakes again, 61% for 74%; shown all a
-player can tell besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000, is taken and goes on to
-16,000; made to try its unlikely answers, `muon+floor-0.03`, it is 2.7 behind `muon` at 4,000 and plays no
-other way)
+player can tell besides, `muon+reading+full`, it is 1.2 ahead of that at 4,000 and taken, and at 16,000 is
+level with it, 67.5% for 66.8; made to try its unlikely answers, `muon+floor-0.03`, it is 2.7 behind `muon`
+at 4,000 and plays no other way)
 
 **Proposed:** 2026-12-26, beside [the series of one change at a time to a
 champion](2026-12-25-what-changes-the-play.md): a champion's large mistakes shrink as it grows stronger,
@@ -783,6 +783,24 @@ at their standings. *It errs a fifth less* at 0.13 or more under 0.658 and by tw
 `muon+reading` at 16,000, pair by pair, *the view lowers them* at 0.07 or more under and by two errors.
 *Expected:* 0.09 to 0.15 under the older recipe; lower than `muon+reading`'s by the mark, one chance in
 six.
+
+**`muon+reading+full` at 16,000 updates (read on 2026-12-31): level with `muon+reading`, and the strongest
+network of the 7M size made from nothing so far.** On the same games:
+
+| Updates | `muon+reading` | `muon+reading+full` | Ahead by |
+|---|---|---|---|
+| 8,000 | 64.2% | 64.6% | +0.4 ± 0.5 |
+| 16,000 | 66.8% | 67.5% | +0.7 ± 0.5 |
+
+Under 1.0, so by the mark *level*: the late lead at 4,000 did not grow, and the 1 to 2 points expected are
+not there. What the view shows costs nothing and buys at most a point; it stays for what it shows. It
+gained 2.6 ± 0.5 points from 4,000 to 8,000 and 2.9 ± 0.5 from there to 16,000, no slower at the end. It is
+4.9 ± 0.5 over `taken` at 16,000 and 0.9 ± 0.5 over the older recipe at 32,000, with half its duels.
+
+At the searched decisions, with no mark fixed, it goes further the way `muon+reading` went: 60.0 ± 0.5% of
+the large mistakes made again for 61.2, the better answer in 21.6 ± 0.4% of them for 19.9, and 97.5 ± 0.1%
+of the right ones kept for 98.2; a decision of its choosing is worth −0.126 ± 0.010 points for −0.111. Its
+own duels are being searched.
 
 **`muon+floor-0.03` at 4,000 updates (read on 2026-12-31): no other play, and weaker.** On the CUDA machine
 in the end, at 1,250 updates an hour. 32.4, 39.9, 47.1 and 52.4% against batch seven on the lists' suite at

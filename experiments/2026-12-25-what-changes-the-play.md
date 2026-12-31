@@ -874,6 +874,16 @@ the plain champion's pace. By the rule fixed before it went on, champions of gen
 start held in the other seat. It is no answer to how a champion plays, only to what one costs: 26 themes of
 8,000 updates come to some seven tenths of the hours they did.
 
+### `rare`, the early look (2026-12-31): well behind, dropped
+
+Against the plain champion's shares it is 1.5 ± 0.3 points behind at 500 updates, 2.9 ± 0.4 at 1,000 and
+3.3 ± 0.4 at 2,000 (47.9% for 51.2%): further back at every reading, and by far more than the half point
+under which it would have gone on all the same. It gains 0.7 points from 500 to 2,000 updates where the
+plain champion gains 2.5: it learns less, not later. What speaks against it above, that the draws' noise is
+counted up with their lesson, is enough to explain it. With the two ways of making a network from nothing
+try its unlikely answers ([2026-12-26](2026-12-26-what-learns-faster.md)) it is the third that gives the
+rare answers more weight, and none pays.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
