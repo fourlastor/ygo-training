@@ -197,3 +197,28 @@ start, 2,000 updates, the measures, the readings and the switch at 48%, which is
 readings say. Another and weaker: 0.4 is run, as the half that case asks for, and nothing after it.
 *Expected:* another player, one in four; as strong besides, one in fifteen; the price off for more than a
 fifth of its updates, one in three.
+
+## The first run of unusual turns broke, and its repair (2026-12-31)
+
+The run with `--odd-share 0.125` stopped itself after 320 of its 2,000 updates: a gradient was no longer a
+number. It had been spoilt since update 164. Until then no update's gradient had a norm over 5.6, in any of
+the ring's four; in the second half of the run 35 of 40 lines of the metrics hold one over 10 in one of
+them at least, up to 7 x 10^16. Its networks are not measured, and nothing is gone on from them.
+
+*Why.* An answer is learned from by how much likelier it has become than when it was played. Where it won,
+PPO stops counting at a fifth more; where it lost, it never stops. An answer the network plays by itself is
+as rare in its duels as its chance, and the two make up for each other. A turn drawn at a temperature of 2
+is not: an answer with a chance of one in a million is played now and then, loses, and if the network's
+other steps have meanwhile raised it to one in a hundred it counts ten thousand times. That one answer is
+then the whole of the update. It is how the floor of 2026-11-30 broke
+([2026-12-03](2026-12-03-floor-by-chance.md)), and should have been seen before this run. The trials of the
+code were too short to show it.
+
+*What is changed*, both in `usual.py`'s words: no answer under one in a thousand by the network's own
+chances is drawn for a run, nor followed in the duel (`train --odd-least 0.001`); and a decision of an odd
+turn that came out under what was expected counts three times its advantage at most, the bound of the
+floor's repair (`ppo.DUAL_CLIP`). The floor's other rule, that a loser counts only by its chance, is not
+taken: a winner would then count more than a loser as good as it, and being unusual would be paid.
+
+*What it does to the turns tried:* next to nothing. Of the same 335 turns run through, one is tried in 82%
+for 83%; in the middle the network plays it once in 1,458 times for once in 1,962.

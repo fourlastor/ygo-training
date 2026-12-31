@@ -444,6 +444,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         odd_runs=args.odd_runs,
         odd_temperature=args.odd_temperature,
         odd_points=args.odd_points,
+        odd_least=args.odd_least,
         usual_penalty=args.usual_penalty,
         usual_share=args.usual_share,
         usual_plays=args.usual_plays,
@@ -906,6 +907,7 @@ def train(args: argparse.Namespace) -> None:
             "runs": config.odd_runs,
             "temperature": config.odd_temperature,
             "points": config.odd_points,
+            "least": config.odd_least,
         }
     if config.usual_penalty > 0.0:
         run_config["usual"] = {

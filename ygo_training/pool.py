@@ -2397,7 +2397,8 @@ class Stream:
     ) -> Any:
         """The model's answers DRAWN with those of the runs through a turn as they are played: the
         usual turn's and the other seat's its first choices, the turn's seat's in the others drawn
-        at the runs' own temperature; and with those an odd turn's line has (``lined``)."""
+        at the runs' own temperature among the answers likely enough (`usual.likely`); and with
+        those an odd turn's line has (``lined``), but for one that is not so likely here."""
         import torch
 
         from .inference import _sample_with_seeds
@@ -2413,24 +2414,29 @@ class Stream:
                 warm.append(at)
             else:
                 firsts[at] = True
-        if warm and self.odd.temperature != self.temperature:
+        if warm:
             rows = copies.moved(torch.tensor(warm), logits.device)
+            open_ = usual.likely(logits[rows], self.temperature, self.odd.least)
             drawn = drawn.index_copy(
                 0,
                 rows,
-                _sample_with_seeds(logits[rows], [seeds[at] for at in warm], self.odd.temperature),
+                _sample_with_seeds(open_, [seeds[at] for at in warm], self.odd.temperature),
             )
         drawn = _at_first(drawn, logits, firsts)
         if lined:
             rows = copies.moved(torch.tensor(list(lined)), logits.device)
             answers = copies.moved(torch.tensor(list(lined.values())), logits.device)
-            drawn = drawn.index_copy(0, rows, answers.to(drawn.dtype))
+            open_ = usual.likely(logits[rows], self.temperature, self.odd.least)
+            follow = torch.isfinite(open_.gather(1, answers.unsqueeze(1)).squeeze(1))
+            answers = torch.where(follow, answers.to(drawn.dtype), drawn[rows])
+            drawn = drawn.index_copy(0, rows, answers)
         return drawn
 
     def _odd_firsts(self, logits: Any, mine: np.ndarray, begun: dict[int, int]) -> tuple[Any, Any]:
         """The first answers of the runs through each turn ``begun`` in a round, in the order of
-        their rows: the network's first choice, then one drawn for each other run; and the
-        logarithm of the chance the network gives each at the temperature it plays at."""
+        their rows: the network's first choice, then one drawn for each other run among those
+        likely enough (`usual.likely`); and the logarithm of the chance the network gives each at
+        the temperature it plays at."""
         import torch
 
         from .inference import _sample_with_seeds
@@ -2446,8 +2452,9 @@ class Stream:
             for run in range(1, others + 1)
         ]
         of_turns = logits[rows]
+        open_ = usual.likely(of_turns, self.temperature, self.odd.least)
         tried = _sample_with_seeds(
-            of_turns.repeat_interleave(others, dim=0), seeds, self.odd.temperature
+            open_.repeat_interleave(others, dim=0), seeds, self.odd.temperature
         ).view(len(listed), others)
         answers = torch.cat((of_turns.argmax(-1, keepdim=True), tried), dim=1)
         chances = torch.log_softmax(of_turns.float() / self.temperature, dim=-1)

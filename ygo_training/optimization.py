@@ -907,6 +907,11 @@ class PpoOptimizer:
             metrics["floor_lost"] = float(lost)
             metrics["floor_weight"] = sum(floor_sums["floor_weight_sum"]) / lost if lost else 0.0
             metrics["floor_dual_clipped"] = float(sum(floor_sums["floor_dual_clipped"]))
+        if self.config.odd_share > 0.0:
+            # The odd turns' transactions under zero, over the update's passes, and at how many
+            # the dual clip held the term.
+            metrics["odd_lost"] = float(sum(floor_sums["floor_lost"]))
+            metrics["odd_dual_clipped"] = float(sum(floor_sums["floor_dual_clipped"]))
         metrics.setdefault("optimization_loss", 0.0)
         metrics.setdefault("teacher_imitation_loss", 0.0)
         metrics["teacher_imitation_samples"] = float(imitation_samples)
@@ -1581,6 +1586,13 @@ class PpoOptimizer:
             ]
             forced = copies.tensor([weight >= 0.0 for weight in weights], self.device, torch.bool)
             forced_weights = copies.tensor([max(weight, 0.0) for weight in weights], self.device)
+        elif self.config.odd_share > 0.0:
+            # Those of the odd turns: bounded where their advantage is under zero as a floor's
+            # are, and learned from in full (`usual`).
+            forced = copies.tensor(
+                ["odd" in chunk[root] for root in root_positions.tolist()], self.device, torch.bool
+            )
+            forced_weights = torch.ones(len(forced), device=self.device)
         counted = None
         if thinned is not None:
             counted = [thinned.counted.get(index, thinned.once) for index in root_indices.tolist()]

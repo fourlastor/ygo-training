@@ -1112,6 +1112,7 @@ class PpoTrainer(Trainer):
                         self.config.odd_runs,
                         self.config.odd_temperature,
                         self.config.odd_points,
+                        self.config.odd_least,
                     )
                 ),
                 usual_end=(

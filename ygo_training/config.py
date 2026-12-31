@@ -577,12 +577,14 @@ class TrainerConfig:
     # that ends unlike the others, played in the duel in place of the usual one and learned from by
     # its result (`--odd-share`, `usual`, experiments/2026-12-31-pushed-from-its-usual-turns.md), 0
     # for none; how many runs, the first the usual turn (`--odd-runs`); at what temperature the
-    # others are drawn (`--odd-temperature`); and how many points of winning chance the one tried
-    # may lie under the usual turn by the network's value (`--odd-points`).
+    # others are drawn (`--odd-temperature`), among answers of what least chance (`--odd-least`);
+    # and how many points of winning chance the one tried may lie under the usual turn by the
+    # network's value (`--odd-points`).
     odd_share: float = 0.0
     odd_runs: int = 8
     odd_temperature: float = 1.0
     odd_points: float = 5.0
+    odd_least: float = 0.001
     # What a turn that ends wholly unlike the ordinary network's earns its decisions
     # (`--usual-penalty`, `usual`, the same record), 0 for nothing; in what share of the learner's
     # own turns (`--usual-share`), beside how many ordinary plays of the turn (`--usual-plays`), by
@@ -724,6 +726,8 @@ class TrainerConfig:
             raise ValueError(
                 "odd_runs is two or more, odd_temperature over 0 and odd_points 0 or more"
             )
+        if not 0.0 <= self.odd_least < 1.0:
+            raise ValueError("odd_least is a chance")
         if not 0.0 <= self.usual_penalty or not 0.0 <= self.usual_floor <= 1.0:
             raise ValueError("usual_penalty is 0 or more, and usual_floor a share of points")
         if not self.odd_share and not self.usual_penalty:

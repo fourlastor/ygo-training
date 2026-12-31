@@ -16,6 +16,13 @@ it: nothing hidden chooses the turn. Being unusual is never paid. The answers ar
 duel's result with the chance the network gave them, as any others; what came before the turn is not
 judged by it (`cuts`), and the value is not taught by it.
 
+An answer played oftener than its chance and losing is pushed down however small that chance is, and
+a chance once down among the millionths can come back a thousandfold in one update, whose loss is
+then that one answer's: the first run of 2026-12-31 broke so, as the floor of 2026-11-30 had. Two
+things stand against it. No answer the network gives less than ``least`` is drawn for a run, nor
+followed in the duel (`likely`); and a transaction of an odd turn whose advantage is under zero is
+bounded as a floor's are (`ppo.DUAL_CLIP`), at its full weight.
+
 *A price on the usual end* (`Plays`). The turn is played in the duel as it lies by ordinary networks in
 the learner's seat, and then by the learner; its decisions there are credited with how much its end
 holds that the ordinary ones do not, less how much the ordinary ones hold that the others of them do
@@ -67,12 +74,14 @@ DECIDED = 0.9
 class Tried:
     """How unusual turns are tried (`train --odd-share` and what goes with it): in what share of
     the learner's turns, by how many runs, the first the usual turn, drawn at what temperature,
-    and how many points of winning chance the one tried may lie under the usual one."""
+    how many points of winning chance the one tried may lie under the usual one, and the least
+    chance of an answer the runs may draw, as the network plays."""
 
     share: float
     runs: int = 8
     temperature: float = 1.0
     points: float = 5.0
+    least: float = 0.001
 
 
 @dataclass(frozen=True)
@@ -87,6 +96,17 @@ class Priced:
     plays: int = 4
     every: int = 500
     floor: float = 0.48
+
+
+def likely(logits: Any, temperature: float, least: float) -> Any:
+    """The scores of each decision's answers, those of a chance under ``least`` at
+    ``temperature`` taken out, its likeliest answer never."""
+    import torch
+
+    chances = torch.softmax(logits.float() / temperature, dim=-1)
+    out = chances < least
+    out.scatter_(-1, logits.argmax(-1, keepdim=True), False)
+    return logits.masked_fill(out, float("-inf"))
 
 
 def turn_drawn(root: int, share: float) -> bool:

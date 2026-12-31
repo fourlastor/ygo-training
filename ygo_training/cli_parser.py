@@ -846,6 +846,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--odd-least",
+        type=float,
+        default=0.001,
+        help=(
+            "the least chance of an answer the other runs may draw, as the network plays: one "
+            "under it is neither drawn nor followed in the duel (default: 0.001)"
+        ),
+    )
+    parser.add_argument(
         "--usual-penalty",
         type=float,
         default=0.0,

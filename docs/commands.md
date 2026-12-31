@@ -3796,6 +3796,7 @@ Two ways to have a network leave its usual turns
 the first command, in another world, the first time by its first choices and then drawn at
 `--odd-temperature`; the one that ends least like the others is played in the duel in place of the usual
 turn, unless its value lies more than `--odd-points` (5) under it, and is learned from by the duel's result.
+No answer the network gives less than `--odd-least` (0.001) is drawn for one or followed in the duel.
 `train --usual-penalty 0.2` has the turns of a `--usual-share` of them played `--usual-plays` times (four) by
 the network the run begins from (`--usual-start`) and by the learner's own past self (`--usual-every`), and
 credits the learner's own turn with how much its end holds that theirs do not, at that price; it is off

@@ -255,6 +255,64 @@ def test_what_came_before_an_odd_turn_is_not_judged_by_it_and_the_value_is_not_t
     assert ended[7].advantage == ordinary[7].advantage
 
 
+def test_the_runs_draw_no_answer_the_network_hardly_gives():
+    scores = torch.log(torch.tensor([[0.6, 0.3995, 0.0005, 0.0], [0.25, 0.25, 0.25, 0.25]]))
+    open_ = usual.likely(scores, 1.0, 0.001)
+    assert torch.isfinite(open_).tolist() == [[True, True, False, False], [True] * 4]
+    assert torch.equal(open_[torch.isfinite(open_)], scores[torch.isfinite(open_)])
+    # At the temperature the network plays at, and its likeliest answer always.
+    assert torch.isfinite(usual.likely(scores, 2.0, 0.001)).tolist()[0] == [True, True, True, False]
+    assert torch.isfinite(usual.likely(scores, 1.0, 0.5)).tolist() == [
+        [True, False, False, False],
+        [True, False, False, False],
+    ]
+
+
+def test_an_odd_turn_that_loses_is_bounded_however_little_its_answer_was_given():
+    from ygo_training.model import PolicyValueNet
+    from ygo_training.optimization import PpoOptimizer
+    from ygo_training.rewards import OutcomeRewardModel
+
+    # Four transactions of one decision each, the first answer of two kept with a chance of one in
+    # a million where the network now gives it a half: an odd turn's and an ordinary one's.
+    steps = [
+        step(0, at, 0.0, log_prob=float(np.log(chance)))
+        for at, chance in enumerate((1e-6, 1e-6, 0.5, 0.5), 1)
+    ]
+    steps[0]["odd"] = steps[2]["odd"] = "on"
+    pushes = {}
+    for share in (0.0, 0.1):
+        config = TrainerConfig(duels=4, duels_in_flight=8, pool_slots=16, odd_share=share)
+        model = PolicyValueNet()
+        optimizer = PpoOptimizer(
+            model, torch.optim.Adam(model.parameters()), config, OutcomeRewardModel(), "cpu"
+        )
+        trajectory = {
+            "episode_index": 0,
+            "terminal": True,
+            "winner": 1,
+            "learner_player": 0,
+            "other": "self",
+            "steps": steps,
+        }
+        samples = optimizer.prepare_samples([trajectory])[0]
+        scores = torch.zeros(4, 2, requires_grad=True)
+        optimizer.forward_steps = lambda _, chunk, scores=scores: (scores, torch.zeros(4))
+        for sign in (-1.0, 1.0):
+            found = optimizer.objective(samples, torch.full((4,), sign), [0, 1, 2, 3])
+            (pushes[share, sign],) = torch.autograd.grad(found.components["policy"], scores)
+            if share:
+                assert int(found.components["floor_lost"]) == (2 if sign < 0 else 0)
+                assert int(found.components["floor_dual_clipped"]) == (1 if sign < 0 else 0)
+    # Without the bound the loss is that one answer's; with it the odd one's is held, and an
+    # ordinary one's is as it was.
+    lost, bounded = pushes[0.0, -1.0].abs().sum(-1), pushes[0.1, -1.0].abs().sum(-1)
+    assert lost[0] > 1e4 and bounded[0] == 0.0
+    assert torch.equal(lost[1:], bounded[1:]) and bounded[2] > 0.0
+    # One that wins is learned from as ever.
+    assert torch.equal(pushes[0.0, 1.0], pushes[0.1, 1.0])
+
+
 def test_a_price_goes_to_the_turn_s_own_decisions_and_to_nothing_else():
     plain = [step(0, 1, 0.1), step(1, 2, -0.2), step(0, 3, 0.3), step(0, 4, 0.2), step(0, 5, 0.5)]
     priced = [dict(one) for one in plain]
@@ -350,6 +408,7 @@ def test_the_options_say_what_they_need():
         {**flight, "odd_share": 1.1},
         {**flight, "odd_share": 0.1, "odd_runs": 1},
         {**flight, "odd_share": 0.1, "odd_temperature": 0.0},
+        {**flight, "odd_share": 0.1, "odd_least": 1.0},
         {**flight, "odd_share": 0.1, "tidy_share": 0.1},
         {**flight, "odd_share": 0.1, "floor": 0.1},
         {**flight, "odd_share": 0.1, "critic": True},
@@ -483,7 +542,8 @@ def test_an_odd_turn_is_carried_through_and_every_answer_kept_with_the_network_s
             checked["steps"] += 1
             checked["odd"] += "odd" in one
 
-    odd = usual.Tried(0.4, runs=4, temperature=2.0, points=100.0)
+    least = 0.05
+    odd = usual.Tried(0.4, runs=4, temperature=2.0, points=100.0, least=least)
     handed, told = streamed(networks, keep=keep, odd=odd)
     assert checked["odd"] > 20 and checked["steps"] > checked["odd"]
     tried = total(told, "odd_tried")
@@ -499,6 +559,7 @@ def test_an_odd_turn_is_carried_through_and_every_answer_kept_with_the_network_s
                 assert one["prompt_type"] == "Idle"
                 before = [s["transaction"] for s in steps[:at] if s["player"] == one["player"]]
                 assert not before or before[-1] != one["transaction"]
+                assert one["log_prob"] >= np.log(least)
             elif one.get("odd") == "on":
                 assert "odd" in steps[at - 1]
     assert firsts
