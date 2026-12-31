@@ -527,6 +527,22 @@ a cost, one chance in two; from 4,000 on, one in three. Where the early correcti
 does not take it as it stands: pairs that differ only in cards kept in hand are first left out of what is
 taught, or left out for such a deck.
 
+**Read the same day: it does not.** The 29 lists' games won, on the same deals:
+
+| in the network's seat | against | games won | less the plain one's |
+| --- | --- | ---: | ---: |
+| plain, 6,000 | plain, 6,000 | 40.5% | |
+| corrected from 4,000 to 6,000 | plain, 6,000 | 42.1% | +1.6 ± 0.4 |
+| the start, 16,000 | the start | 43.6% | |
+| corrected for 1,000 updates | the start | 43.2% | −0.4 ± 0.4 |
+| corrected for 2,000 | the start | 44.0% | +0.4 ± 0.5 |
+
+None is 1.0 under, so what leaned the other way on the suites was luck. With tl-00270 alone the two late
+points are 1.4 and 1.2 under the start in 576 games each, which tells nothing. So the card held back in
+that mirror at the end of the long run is a habit between two copies of one network, and other decks do not
+make it pay for it. The correction stays as it is for this kind of deck, and whether it holds cards is read
+in every network made with it.
+
 *What follows.* At the end of a long run the correction costs nothing and takes away a fifth to a third of
 the waste, by the point read, where from 4,000 on it took nearly half. The final network of gen 3 has it
 from early on, as was meant, and not as a last polish.
