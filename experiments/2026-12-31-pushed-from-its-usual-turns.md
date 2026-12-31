@@ -241,14 +241,14 @@ for 83%; in the middle the network plays it once in 1,458 times for once in 1,96
 
 4. *Nothing cheated.* In 600 duels against the plain network on ten of the lists it ends its turns with
 0.17 ± 0.06 cards fewer in hand and Sets 0.03 ± 0.02 more a turn; its duels against itself last 12.0 turns
-for the plain one's 13.2. The price was off in 7 updates of 500.
+for the plain one's 13.2. The price was off for 1 update in 70.
 
 *Why.* The price was there to be earned, and hardly was. Of its turns 39% ended just as an ordinary one in
 the first 400 updates and 36% in the last; a turn of its own was new by 0.253 beside the ordinary ones, and
 at the end by 0.267, where those went from 0.211 to 0.237 beside each other. Four times the price moved the
-turn by about one part in seventy more than the first had. What a turn is priced on is where it ends, and
-that is paid to all its decisions alike; whether a dearer price still, or a longer run, would come to more
-is not known, and two tries were what was given to it.
+turn's end by a hundredth more than the first had. What is priced is where a turn ends, and that is paid to
+all its decisions alike; whether a dearer price still, or a longer run, would come to more is not known,
+and two tries were what was given to it.
 
 ## Unusual turns, after 2,000 updates (2026-12-31): the same player, and no stronger
 
@@ -258,8 +258,8 @@ is not known, and two tries were what was given to it.
 | what was right kept | 97.7 ± 0.1% | 97.5 ± 0.1% | 97.6 ± 0.1% |
 | its games against that one (19,616 each, ± 0.4) | | 49.2% | 47.8% |
 
-The mended run ended with every update calm: no gradient had a norm over 1.2, and the bound held 1 loser in
-200.
+The mended run ended with every update calm: no gradient of the four runs had a norm over 1.2, and the
+bound held 1 loser in 200.
 
 1. *Not another player.* By the readings unusual turns are not tried again.
 
@@ -270,6 +270,7 @@ The mended run ended with every update calm: no gradient had a norm over 1.2, an
 4. *Nothing cheated.* Against the plain network it ends its turns with as many cards in hand (0.01 ± 0.07
 fewer) and Sets as often (0.01 ± 0.02 less a turn); its duels against itself last 11.3 turns for 13.2.
 
-An unusual turn was tried in 72% of the turns that were run through; the network's own value put the one
-tried under its usual turn by 0.07, on a scale from -1 to 1, at the end of the run as near its start
-(0.06).
+An unusual turn was tried in 72% of the turns that were run through. By the network's own value the one
+tried ended 0.06 better than its usual turn, some three points of winning chance, those far under it having
+been left out; in the duels they came out as the value had expected (0.01 under it, and over it in half of
+them). So they cost the network little and taught it nothing new.
