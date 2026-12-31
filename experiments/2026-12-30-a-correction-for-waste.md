@@ -327,6 +327,29 @@ same duels at the turn's end, and of the 0.33 only 0.04 are not marked there. As
 four, with no world worse, 0.77 for 0.96, and 0.19 of them new. After the other player's answer two tables
 seldom differ by resources alone. So the correction is not stretched.
 
+*It was still falling when the run ended.* The network halfway, after 1,000 updates of the correction,
+counted over the same 600 deals:
+
+| updates of the correction | 0 | 1,000 | 2,000 |
+| --- | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 0.507 ± 0.034 | 0.365 ± 0.034 | 0.277 ± 0.023 |
+| games with one | 34.7% | 25.7% | 23.0% |
+| wins that turn not taken, in every world, turns a game | 0.230 | 0.153 | 0.095 |
+| cards in hand as its own turns end, in duels against itself | 1.67 | 1.80 ± 0.06 | 1.70 ± 0.04 |
+
+The first thousand leaves 0.72 ± 0.07 of the waste and the second 0.76 ± 0.09 of what is left: nothing says
+it is through at 2,000. The wins not taken fall in the first as they do in the plain run (0.15 at 6,000),
+and only the second takes them further. The 25 marked effects are used 0.97 ± 0.02 times as often as by the
+two plain networks at 1,000 and 1.01 at 2,000. Halfway it keeps some more cards, 0.13 ± 0.06 over the plain
+network at 6,000, and at 2,000 no longer (0.04 ± 0.05).
+
+So the run goes on to 4,000 updates of the correction, 8,000 in all (written before it does), by the same
+launcher. *It levels* where the third and fourth thousand together leave three quarters or more of the
+0.277; *it goes on falling* at 0.20 or under, by two errors. It is held to the same limits as before,
+against the plain network at 8,000: 48.5% of the games, 0.3 cards in hand, 0.90 of the uses of the 25
+effects; and its large mistakes are read beside those of that plain network. *Expected:* it levels, three
+in five; at no cost, four in five.
+
 By the marks the correction belongs to the recipe of the final gen 3, whatever the second search says. It
 makes the network tidier, and neither stronger nor another player: the sure waste of a like network was put
 at some 0.8 points a seat and duel, and half of that is no more than the error of these games.
