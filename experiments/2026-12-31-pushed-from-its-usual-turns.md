@@ -237,7 +237,11 @@ for 83%; in the middle the network plays it once in 1,458 times for once in 1,96
 
 2. *As strong*, and no stronger.
 
-3. *Its own large mistakes* are searched as this is written.
+3. *It errs no less of its own.* Over two searches of 600 games each, read as those of the first price
+were, it makes 0.587 large mistakes a game for the plain network's 0.566: 0.021 ± 0.031 more, where 0.10
+fewer were asked. The first search has 0.029 ± 0.042 fewer and the second 0.070 ± 0.045 more. The plain
+network's rate is of the same searches as beside the first price; it differs from the 0.602 there because
+each pair is read at the standings of its own two networks' games.
 
 4. *Nothing cheated.* In 600 duels against the plain network on ten of the lists it ends its turns with
 0.17 ± 0.06 cards fewer in hand and Sets 0.03 ± 0.02 more a turn; its duels against itself last 12.0 turns
