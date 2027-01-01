@@ -9,8 +9,9 @@
 # alike. With BEGIN=base it begins from BASE and learns as gen 3's champions do, by Adam, BASE held in
 # the other seat at its first choice; with BEGIN=nothing it begins from nothing and learns as gen 3's
 # network of many decks does, by Muon, its own network in both seats and its past selves in some duels.
-# Shown, read and corrected for waste alike. A checkpoint every 500 updates; one that has made its
-# updates goes on from there to a larger LAST.
+# Shown and read alike, and neither corrected for waste: a last thousand updates do that, once a network
+# plays. A checkpoint every 500 updates; one that has made its updates goes on from there to a larger
+# LAST.
 #
 # measure. BASE and the champion at POINTS, those made, on the theme's lists against EACH lists of the
 # other kinds, THIRD in the other seat (experiments/commands/one-kind.sh), into OUT/NAME.
@@ -49,8 +50,8 @@ python=(uv run python)
 here=$(dirname "${BASH_SOURCE[0]}")
 name=${THEME%%=*} list=${THEME#*=}
 case $BEGIN in
-  base) design=reading+full+tidy-0.03 start=$BASE held=$BASE ;;
-  nothing) design=muon+reading+full+tidy-0.03 start= held= ;;
+  base) design=reading+full start=$BASE held=$BASE ;;
+  nothing) design=muon+reading+full start= held= ;;
   *)
     echo "A champion begins from base or from nothing (BEGIN), not $BEGIN" >&2
     exit 1

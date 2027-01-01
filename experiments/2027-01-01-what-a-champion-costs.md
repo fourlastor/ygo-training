@@ -43,9 +43,12 @@ that plays many decks, by the newest recipe? And does that network have to have 
   So the two differ in more than where they begin. What is compared is two ways to a champion, each at its
   best as far as is known, and not the worth of a start alone.
 - **Alike in all else:** a list of the theme in one seat, each alike, a tournament list in the other, each
-  kind by the root of its lists; each answer reads the cards, all a player can tell is shown, and 3% of the
-  decisions are checked for waste. 520 duels an update. One seed: two champions of a recipe lie some half a
-  point apart.
+  kind by the root of its lists; each answer reads the cards, and all a player can tell is shown. 520 duels
+  an update. One seed: two champions of a recipe lie some half a point apart.
+- **Neither is corrected for waste.** The correction is a matter of a last thousand updates, as the base
+  had it: it cost no strength there, it slows a run by some three tenths, and given from the first update
+  [it showed nothing](2026-12-31-the-whole-pool-from-nothing.md). That count came before any of the four
+  was begun, and they were planned with it.
 - **How long:** 4,000 updates each, and the two from nothing on to 8,000. They go on to 16,000 if they are
   still behind and still closing.
 - **Measured** at 500, 1,000, 2,000, 4,000 and 8,000 updates beside the base itself, each at its first
@@ -78,6 +81,6 @@ less, 1 in 2, and at five or more, 1 in 6.
 
 ## Cost
 
-By the paces read so far, some 680 updates an hour on the development machine and 550 on the CUDA machine
-with the checks for waste: 16,000 updates from nothing on the first, a day, and 8,000 from the base on the
-second, 15 hours. The measures take minutes, the four searches an hour each.
+By the paces read so far without those checks, some 1,000 updates an hour on the development machine and
+830 on the CUDA machine: 16,000 updates from nothing on the first, 16 hours, and 8,000 from the base on the
+second, 10 hours. The measures take minutes, the four searches an hour each.
