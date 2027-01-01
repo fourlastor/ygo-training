@@ -1,11 +1,11 @@
 # The newest design from nothing on the whole pool's decks, corrected for waste from its first update
 
-**Status:** FUTURE: queued on the development machine
+**Status:** FUTURE: made and its strength read; the count of its waste is being made
 
 **Proposed:** 2026-12-31. A rehearsal of the final gen 3's first step. What that step is made of was each
 read apart and never together, nor from nothing on so many decks.
 
-**Last updated:** 2026-12-31 (the readings fixed before it runs)
+**Last updated:** 2027-01-01
 
 ## Question
 
@@ -60,3 +60,31 @@ first update?
 
 One run, so what its luck is worth is not told. It is no network to release, and the final gen 3 does not
 go on from it: lists are held out of it.
+
+## Read (2027-01-01): it learns the new decks, and they are dear on the tournament lists
+
+Games won against gen 1's network with the same lists, and the gain over the same
+design's network of the tournament lists alone after 4,000 updates:
+
+| | tournament lists | new lists learned | other lists of a theme learned | themes never met | hand-made |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| tournament lists alone, 4,000 | 61.1 ± 0.8 | 31.1 ± 0.7 | 32.7 ± 0.7 | 28.3 ± 0.7 | 30.6 ± 0.7 |
+| whole pool, 1,000 | 39.6 | 39.8 | 38.6 | 31.2 | 28.2 |
+| whole pool, 2,000 | 46.7 | 44.7 | 43.3 | 37.4 | 33.9 |
+| whole pool, 4,000 | 50.8 ± 0.8 | 49.0 ± 0.8 | 47.0 ± 0.8 | 39.8 ± 0.8 | 36.6 ± 0.7 |
+| gain at 4,000 | −10.2 ± 0.9 | +17.9 | +14.3 ± 0.9 | +11.5 ± 0.9 | +5.9 |
+
+1. *It learns the new decks: yes,* 17.9 points ahead where 10 was the mark and 15 expected. Four fifths of
+   the gain carry to a list it never met of a theme it learned, and 64% to themes it never met.
+2. *What they cost on the tournament lists: dear,* 10.2 points behind where 8 was the mark and 6 expected.
+   By the strength the design has after 500, 1,000 and 2,000 updates on those lists alone (40.5%, 49.7% and
+   56.2% on the lists' suite, where the network after 4,000 reads 0.9 higher than here), the whole pool's
+   stands after 4,000 where that one stood after some 1,200; its share of the seats alone, 37.5%, would be
+   1,500. After 1,000 and 2,000 updates it stood where the other did at a half and at some two fifths of
+   them: it falls further behind as it goes.
+4. *What a final run takes:* 6.0 hours for 4,000 updates on the development machine, so 48 for 32,000. In
+   its first 1,232 updates one duel of some 118,000 was lost, to a card's script; the other failures its
+   rows count are plays of the checks that were given up, whose duels went on.
+
+So by the rule written beside the second mark the final run is given a larger share of the tournament kinds
+or twice the updates. The third mark, the correction's, waits for its count.
