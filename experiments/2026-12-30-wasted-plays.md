@@ -4,7 +4,7 @@
 
 **Proposed:** 2026-12-30
 
-**Last updated:** 2026-12-30
+**Last updated:** 2027-01-01
 
 A person who plays the network, with the look-ahead or without it, sees plays that give a card away for
 nothing. Nothing here prices such a play. Against a network that plays alike a card is worth a point or
@@ -311,6 +311,31 @@ not rise with strength within a recipe. It is not a count of strength, and betwe
 something strength does not. A few games make much of it: one of 200 has 70 of the 295 decisions of the
 first recipe at 16,000 (a monster that attacks into a higher DEF turn after turn), another 43 of the 195
 of the reading design at 16,000. The games with at least one such play are the steadier count.
+
+## A strong person's games, both players counted (2027-01-01)
+
+Whether waste is what parts a strong person from the network was not known: all counts above are of the
+network against itself. Said before this one was made: a network that clearly wastes more speaks for waste as
+the main thing to mend, and one that wastes about as much does not. Counted are 71 games of one person
+against the gen 3 networks where people play, most with the look-ahead, 35 of them against the one that sees
+the hidden cards. At each choice given at a command, a chain window or a yes or no, the network's five
+likeliest others are held to it in two worlds dealt at the decision, and those that leave the same table and
+more in both in six others; wasted is a choice beaten in all eight. After either answer `gen-3-preview-3`
+plays on at both seats, whoever gave it. 9,450 choices are read, and 199 were not.
+
+| | games | turns with a wasted play, a game | games with one | wasted in a thousand choices |
+| --- | ---: | ---: | ---: | ---: |
+| the person | 71 | 0.25 ± 0.06 | 24% | 3.7 |
+| the network | 71 | 0.28 ± 0.07 | 21% | 5.9 |
+| the network, before the look-ahead's rule for waste | 25 | 0.48 ± 0.15 | 32% | 9.2 |
+| the network, since that rule | 46 | 0.17 ± 0.06 | 15% | 3.4 |
+| the person, in those 46 | 46 | 0.26 ± 0.07 | 26% | 3.8 |
+
+**About as much:** the person 0.03 ± 0.07 fewer a game, game by game. So waste of this kind is not what
+parts the two, and since the look-ahead has its rule for it the network shows no more of it than the
+person. What the count can lay on the person wrongly is a play whose follow-up the network does not make;
+it sees no bad trade on either side, as said below. 20 and 24 wasted plays are too few to tell the kinds
+apart.
 
 ## Conclusion
 
