@@ -84,7 +84,15 @@ count (`tools/wasted_plays.py`), and both on the tournament lists, two seeds of 
 Taken, where it wastes less and the other two hold. Where it does not waste less it is dropped, and the
 strict check stays.
 
-Told beside, with no mark: the chance the new network gives Mirror Force at the decision above.
+Told beside, with no mark: the chance the new network gives Mirror Force at the decision above, and how
+much it looks at who would win a battle when it holds a trap against the attack. The third preview hardly
+does. At 264 decisions of 720 of its duels where a face-up monster of its own is attacked, that monster was
+exchanged for other real ones, whole cards, and the attacker left as it was: it gives the trap 82% where
+the attacker wins by more than 800, 78% by 400 or less, and 77% where the attacker loses by 400 or less;
+the attack winning or not is worth 3.5 ± 0.7 points of it. It goes by which monster attacks. In its duels
+an attack that would fail is nearly never met: 12 of 819 such windows, in 8 of which it used the trap. So
+the run's checks meet few of them, some hundreds, and little need change here whatever it does to waste as
+a whole.
 
 *Expected:* it wastes less by the mark (two in five), stands level in strength (four in five), and holds no
 more cards than allowed (three in four). The pairs taught grow by half or more; but what they teach is

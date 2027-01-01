@@ -1271,6 +1271,13 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         there loses, −6.4 ± 3.5 points over 15 moments ([holding an
         answer](../experiments/2026-12-29-holding-an-answer.md)): not to be marked as a mistake
         before that is understood.
+      - The other side of the first (2027-01-01): a trap spent on an attack that fails anyway.
+        The third preview, holding a trap that answers attacks, hardly looks at who would win the
+        battle: with other real monsters in the attacked one's place the chance it gives the trap
+        moves by 3.5 ± 0.7 points between an attack that wins and one that fails
+        ([record](../experiments/2027-01-01-waste-in-most-worlds.md)). One mark, how the battle
+        ends as it stands, told at the attack and at the window it opens, would say both.
+
 25. **A play its own value head reads as worse.**
     - Read on 2026-12-10, from a person's notes on games in Beat Claudi-oh's lobby against
       two networks of `model/ladder-champions`, Machina's and the Verdict's. The lobby keeps
