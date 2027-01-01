@@ -1,6 +1,6 @@
 # Does a network taught the tidier of two answers waste less, and play better for it?
 
-**Status:** FUTURE: read on goat's lists and on gen 3's, taken; the run goes on, and a finished network is tidied
+**Status:** FUTURE: read on goat's lists and on gen 3's, taken; the mirror of one deck after the longer run is being counted
 
 **Proposed:** 2026-12-30. A play is wasted where another answer the network was offered leaves the same table
 as the turn ends and something more: a card, Life Points, damage, one of the other player's cards gone, the
@@ -8,7 +8,7 @@ duel itself won. A network that looks ahead leaves most such plays by the count 
 ([2026-12-29](2026-12-29-a-network-that-looks-ahead-at-play.md)). This asks whether the network can be taught
 them, so that it needs no look ahead for it.
 
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 ## Question
 
@@ -375,10 +375,28 @@ in five; at no cost, four in five.
 fewer large mistakes.** It wins 51.2 ± 0.5% of 19,616 games against the plain network after 8,000 and 52.7
 ± 0.5% against the one after 6,000; against batch seven 65.3% for the plain one's 64.6, 0.7 ± 0.5 over it
 on the same deals. In 600 searched games of each, at their standings together, it makes 0.627 large
-mistakes a game for 0.563, 0.064 ± 0.046 more, which is no difference by these errors; over the two ages
-its run was searched at, they go neither up nor down by the correction. Of the decisions checked in
-training 26 in a thousand gave a sure pair at first, 20 after some 1,500 updates, and as many ever since.
-The count of its waste is being made.
+mistakes a game for 0.563, 0.064 ± 0.046 more, which is no difference by these errors. Of the decisions
+checked in training 26 in a thousand gave a sure pair at first, 20 after some 1,500 updates, and as many
+ever since.
+
+**Its waste levels, by the mark.** Counted over the same 600 deals:
+
+| updates of the correction | 1,000 | 2,000 | 4,000 | none, 8,000 in all |
+| --- | ---: | ---: | ---: | ---: |
+| turns a game with a play surely wasted | 0.365 ± 0.034 | 0.277 ± 0.023 | 0.337 ± 0.034 | 0.517 ± 0.039 |
+| games with one | 25.7% | 23.0% | 24.5% | 34.5% |
+| wins that turn not taken, turns a game | 0.318 | 0.285 | 0.288 | 0.330 |
+
+The last is 1.23 ± 0.15 of the one at 2,000, where three quarters was the line, and 0.65 ± 0.07 of the
+plain network's of the same age. What it has over the point at 2,000 lies in few games: six with five such
+turns or more hold 40 of its 202, and the point at 2,000 had none over three; with three counted at most in
+any game, 0.300 for 0.277 (seen after the count, so a description). So what the correction does to waste on
+these lists it has done after some 2,000 updates; the next 2,000 add nothing, and it stays a third under the plain
+network.
+
+Both limits are kept against that network: 1.772 cards in hand as its own turns end for 1.681, 0.091 ±
+0.050 more where 0.3 was allowed, and the 25 effects used 1.01 ± 0.02 times as often where 0.90 was. Of
+single effects Giant Trunade (0.79 ± 0.08) and Royal Decree (0.80 ± 0.07) are used less.
 
 By the marks the correction belongs to the recipe of the final gen 3. It makes the network tidier, and
 neither stronger nor surer in its large mistakes nor another player: the sure waste of a like network was
