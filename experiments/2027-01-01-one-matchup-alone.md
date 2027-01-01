@@ -1,8 +1,9 @@
 # How far does a network go in one matchup?
 
-**Status:** FUTURE (agreed and queued on 2027-01-01)
+**Status:** COMPLETED (closed on 2027-01-01 without its run: what was measured before it took its reason away)
 
-**Last updated:** 2027-01-01 (designed; its start measured for the first reading)
+**Last updated:** 2027-01-01 (the run withdrawn from the queue; whether holding a trap pays against other
+opponents, read in its place)
 
 ## Why
 
@@ -91,3 +92,20 @@ Closing, one in three.
 - *A stall, or closed:* read as that, with the second run beside it.
 
 A network of one matchup is no candidate for anything played: it is made for these readings.
+
+## Closed without the run (2027-01-01)
+
+Once the long champion was seen to use its traps as often after 15,360 updates as after 960, a run to see
+patience come of long training was not worth its hours, and both were taken out of the queue. The question
+it leaves is which opponent makes an early trap costly. Before any is trained against, holding the trap has
+to pay against it, by the same test:
+
+| The other seat | moments | wins, used on one | held for two or more, less using it | the same at even strength | a held trap is used | monsters a trap held |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `gen-3-preview-3` itself | 63 | 62.3% | −9.9 ± 2.3 | −10 | 58% | 1.15 |
+| batch seven | 50 | 75.0% | −5.3 ± 2.3 | −7 | 44% | 0.84 |
+| the lists' own pilots | 77 | 85.3% | −3.4 ± 1.6 | −6 | 36% | 0.69 |
+
+Against none of the three does it pay. The pilots come nearest in points, since most of those duels are won
+either way; at even strength (25 times the logarithm of the odds) they stand with batch seven, and a trap
+held against them is used least and takes fewest. None of them is an opponent to learn patience from.
