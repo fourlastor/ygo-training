@@ -33,6 +33,7 @@ from .schema import (
     CONTEXT_COUNT,
     DECISION_KIND_VOCAB,
     EFFECT_VOCAB,
+    FULL_VIEWS,
     HINT_VOCAB,
     HISTORY_SCALAR_COUNT,
     HISTORY_SCALARS,
@@ -857,8 +858,8 @@ class PolicyValueNet(nn.Module):
 
     @property
     def reads_told(self) -> bool:
-        """Whether the network is shown all a player can tell (format 21)."""
-        return self.seat_view == "full"
+        """Whether the network is shown all a player can tell (formats 21 and 25)."""
+        return self.seat_view in FULL_VIEWS
 
     @staticmethod
     def effect_kinds(effect: Tensor) -> Tensor:

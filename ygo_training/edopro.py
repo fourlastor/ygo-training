@@ -226,6 +226,11 @@ def play(args: argparse.Namespace) -> None:
             said=said if args.verbose else None,
             ruled=None if args.rules is None else Ruled(rules_of(args.rules), Words(environment)),
         )
+        if view_of(model) == "certain":
+            raise SystemExit(
+                f"{args.checkpoint} is shown what elimination tells (`train --seat-view certain`), "
+                "which a seat in a room does not show it"
+            )
         if view_of(model) == "sighted":
             raise SystemExit(
                 f"{args.checkpoint} sees the hidden cards: it is for training and its measures, "

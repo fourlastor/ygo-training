@@ -188,6 +188,13 @@ pub struct SeatSetup {
     /// forgets nothing for that.
     #[serde(default)]
     pub remembers: bool,
+    /// For a full seat ([`SeatSetup::full`]): shown as well the other player's
+    /// cards it can work out from those it was shown, by elimination where
+    /// that is certain (`recall.rs`), in the same arrays, as a network trained
+    /// on it is ([`Table::certain`],
+    /// experiments/2027-01-01-shown-what-elimination-tells.md).
+    #[serde(default)]
+    pub certain: bool,
     /// For a pilot's seat: it cheats, as [`crate::cheat`] has it, and what
     /// its duel held of baits is counted ([`Over::baited`]).  With nothing of
     /// it asked the pilot plays as it always does and is only counted.  For
@@ -760,6 +767,9 @@ impl Environment {
             if seat.cheat.is_some() && seat.control != Control::Pilot {
                 return Err(format!("seat {player} cheats, and only a pilot's seat does"));
             }
+            if seat.certain && !seat.full {
+                return Err(format!("seat {player} is shown what it can work out, and only a full seat is"));
+            }
             let id = seat.policy.as_deref().unwrap_or(self.pilot(&setup.decks[player]));
             let beside = !seat.alone && !seat.full && seat.control != Control::Outside;
             let pilot = if seat.control == Control::Pilot || beside {
@@ -776,8 +786,11 @@ impl Environment {
                 (false, false) => Table::new,
             };
             let mut table = table(self.db.clone(), player as u8);
-            if seat.remembers {
+            if seat.remembers || seat.certain {
                 table = table.remembering();
+            }
+            if seat.certain {
+                table = table.certain();
             }
             table.feed(&start, &mut [])?;
             let sees = (setup.whole || setup.hidden) && (seat.control == Control::Caller || seat.handover);
@@ -2290,7 +2303,7 @@ mod tests {
     #[test]
     fn a_world_is_dealt_where_the_deciding_seat_cannot_see() {
         let environment = environment();
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
         let setup = super::Setup {
             seed: 7,
             decks: ["blackwing".to_owned(), "monarch".to_owned()],
@@ -2345,7 +2358,7 @@ mod tests {
 
     /// A duel of `decks` between two callers, dealt from `seed`.
     fn callers(seed: u64, decks: [&str; 2], whole: bool) -> super::Setup {
-        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
+        let caller = super::SeatSetup { control: super::Control::Caller, policy: None, alone: true, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
         super::Setup {
             seed,
             decks: decks.map(str::to_owned),

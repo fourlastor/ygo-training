@@ -10,6 +10,7 @@ from pathlib import Path
 from .exploiters import read as read_exploiters
 from .rewards import RESERVES
 from .schedules import MAX_EPISODES_PER_ROLLOUT, MAX_SEEDED_WORKERS, SELF_PLAY_PAIRS
+from .schema import FULL_VIEWS
 
 
 @dataclass(frozen=True)
@@ -41,7 +42,7 @@ EFFECT_INDEXES = ("number", "kinds")
 # What steps the network's weights (`TrainerConfig.optimizer`).
 OPTIMIZERS = ("adam", "muon")
 # What a network's seat is shown of a duel (`TrainerConfig.seat_view`).
-SEAT_VIEWS = ("shown", "kept", "full", "sighted")
+SEAT_VIEWS = ("shown", "kept", "full", "certain", "sighted")
 # What an update of PPO trains with at each decision of its games
 # (`TrainerConfig.rollout_estimates`).
 ROLLOUT_ESTIMATES = ("recomputed", "kept")
@@ -380,8 +381,12 @@ class TrainerConfig:
     # arrays; or from format 21 all a player can tell, in arrays of its own
     # beside those (`full`, `SeatSetup::full`, docs/gen-3-candidates.md, 22).
     # No pilot sits beside a seat shown all of it, which draws the zones its
-    # cards go to. Or, in format 24, the duel with nothing hidden but the
-    # Decks' order, in the arrays of the first (`sighted`, `SeatSetup::sighted`):
+    # cards go to. Or, in format 25 and the same arrays, with the other player's
+    # cards that follow for certain from those it was shown, by elimination
+    # (`certain`, `SeatSetup::certain`,
+    # experiments/2027-01-01-shown-what-elimination-tells.md). Or, in format 24,
+    # the duel with nothing hidden but the Decks' order, in the arrays of the
+    # first (`sighted`, `SeatSetup::sighted`):
     # a network that cheats, an opponent to train and to measure against and
     # nothing else. It never plays where people do
     # (experiments/2026-12-30-an-opponent-that-sees-the-cards.md).
@@ -979,9 +984,9 @@ class TrainerConfig:
                 "a pilot's games teach a network shown what a pilot is, not seat_view "
                 f"{self.seat_view}"
             )
-        if self.seat_view == "full" and self.teacher_imitation_weight:
+        if self.seat_view in FULL_VIEWS and self.teacher_imitation_weight:
             raise ValueError(
-                "no pilot sits beside a seat_view full, for its answers to be imitated"
+                f"no pilot sits beside a seat_view {self.seat_view}, for its answers to be imitated"
             )
         if self.identity_codes is not None and self.card_rows != "cards":
             raise ValueError("identity_codes names the cards of a network of a row for each card")

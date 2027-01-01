@@ -336,6 +336,11 @@ def told_policy_input_schema() -> dict[str, Any]:
     }
 
 
+# The views that show all a player can tell (`TrainerConfig.seat_view`): their input
+# holds arrays of its own for what lies beyond the table.
+FULL_VIEWS = ("full", "certain")
+
+
 def model_policy_input_schema(
     *, board_representation: str, leave_out: tuple[str, ...] = (), seat_view: str = "shown"
 ) -> dict[str, Any]:
@@ -354,7 +359,7 @@ def model_policy_input_schema(
     }
     if leave_out:
         described["leave_out"] = list(leave_out)
-    if seat_view == "full":
+    if seat_view in FULL_VIEWS:
         described["told"] = told_policy_input_schema()
     return described
 

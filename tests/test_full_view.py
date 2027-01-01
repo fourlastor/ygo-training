@@ -205,6 +205,7 @@ def test_each_seat_of_a_duel_is_shown_what_its_network_was_trained_on():
         "kept": {"control": "caller", "kept": True},
         "full": {"control": "caller", "full": True},
         "sighted": {"control": "caller", "sighted": True},
+        "certain": {"control": "caller", "full": True, "certain": True},
     }
     networks = {name: PolicyValueNet(16, 32, seat_view=name) for name in SEAT_VIEWS}
     for name, network in networks.items():

@@ -35,9 +35,10 @@ pub struct Table {
     /// where the table is a full one ([`Table::full`]).
     account: Option<Account>,
     /// What the seat works out of the other player's cards, where the worlds
-    /// of its decisions go by it and it is shown none of it
-    /// ([`Table::remembering`]).
+    /// of its decisions go by it ([`Table::remembering`]).
     recall: Option<Recall>,
+    /// Shown that too ([`Table::certain`]).
+    certain: bool,
     /// The messages fed, as the seat is given them: a test's account.
     #[cfg(test)]
     pub(crate) tap: Option<Vec<Message>>,
@@ -53,6 +54,7 @@ impl Table {
             kept: false,
             account: None,
             recall: None,
+            certain: false,
             #[cfg(test)]
             tap: None,
         }
@@ -78,6 +80,13 @@ impl Table {
     /// out from them ([`Recall`]).  It shows what it showed.
     pub fn remembering(self) -> Self {
         Table { recall: Some(Recall::new(Projection::new(self.projection.seat))), ..self }
+    }
+
+    /// The same table, one that remembers ([`Table::remembering`]), which
+    /// shows its seat what it works out as well: for a network trained on it.
+    pub fn certain(self) -> Self {
+        debug_assert!(self.recall.is_some());
+        Table { certain: true, ..self }
     }
 
     /// The step `asked` is at, the seat's, as a network trained on this table
@@ -136,6 +145,9 @@ impl Table {
     }
 
     fn seen(&self, me: u8) -> Observation {
+        if let (true, Some(recall)) = (self.certain, &self.recall) {
+            return recall.observation(&*self.db);
+        }
         if self.kept {
             self.projection.observation_kept(me, &*self.db)
         } else {

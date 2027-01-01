@@ -593,13 +593,15 @@ def _levers(seat: dict[str, Any]) -> dict[str, Any]:
 # How a caller's seat is set up to be shown each view a network is trained on
 # (`TrainerConfig.seat_view`, `SeatSetup` in crates/ygo-env): what a pilot is
 # shown; what the seat keeps of the other player's cards; or all a player can
-# tell, with no pilot beside the seat, which then draws the zones of its cards;
+# tell, with no pilot beside the seat, which then draws the zones of its cards, or
+# that and the cards it can work out by elimination;
 # or, for a network that cheats in training and its measures alone, the duel with
 # nothing hidden but the Decks' order.
 SHOWN: dict[str, dict[str, Any]] = {
     "shown": {},
     "kept": {"kept": True},
     "full": {"full": True},
+    "certain": {"full": True, "certain": True},
     "sighted": {"sighted": True},
 }
 
@@ -940,7 +942,7 @@ def _setups(
             # learner's chain levers: the windows they answer were never its
             # to answer, and are not in its seat either. It is shown what
             # the learner's seat is.
-            shown = {name: True for name in ("kept", "full") if seat.get(name)}
+            shown = {name: True for name in ("kept", "full", "certain") if seat.get(name)}
             seats[1 - player] = {**seats[1 - player], **_levers(seat), **shown}
         elif str(game.get("other", "pilot")) == "checkpoint":
             seats[1 - player] = seat_of(held)
