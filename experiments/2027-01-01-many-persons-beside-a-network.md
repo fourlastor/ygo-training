@@ -86,3 +86,29 @@ not its own. The amount is small, under a hundredth of what they have left.
 The game's computer player, in the far runs' duels, stands level with the network where the two part, +0.03
 ± 0.17 over 1,993 partings, −0.11 ± 0.71 over the 440 of open duels: an answer is not ahead for being
 another than the network's.
+
+## Second reading, and a fault in the choice of the duels
+
+The program played twice the partings written above, 2,980 of the far runs and 2,968 of the short; all are
+read, and the first 1,490 of each say the same. The far runs stand at +0.70 ± 0.20, the short ones at +0.06
+± 0.21, the far less the short at +0.64 ± 0.29: both readings are met. Holding back stands at +1.05 ± 0.67
+in the far runs and −0.83 ± 0.68 in the short: the third is not. Where both answers together win between a
+tenth and nine tenths it is +1.86 ± 0.49 and +0.01 ± 0.52.
+
+The readings were met by a comparison that favours the far runs whoever plays them. A run goes far because
+its duels were won, and a duel that was won holds more good answers than a duel drawn at random, even where
+the answers were drawn by lot. The short runs show it: +0.28 ± 0.18 in the duels their person won and −0.47
+± 0.57 in those lost. Of the far runs' partings 2,939 of 2,980 lie in duels won, of the short runs' 2,107
+of 2,968. So the two samples do not say that persons who go far choose better.
+
+**A third sample, its readings fixed before it is played.** Duels are taken by what came before them alone.
+*Late:* any duel of a run after its first eight were won, however it ended itself, 6,678 of them, those of
+the earlier samples left out. *First:* the first duel of a run, 3,800 drawn of all 23,779, however it ended
+and however far the run went. Partings as in the second sample, open by the network's own value before
+anything is played, at most two of a duel, 3,000 of each. Read on this sample alone, at two errors:
+
+- The late above nothing: persons who have gone far choose better than the network where the two part. Of
+  the earlier samples' partings the 570 in such duels stand at +0.68 ± 0.37.
+- The late above the first: going far tells better choosers apart from persons at large.
+- Neither: what the first two samples showed is what choosing won duels shows, and the persons' answers are
+  no better than the network's as far as this can tell.
