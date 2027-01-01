@@ -79,7 +79,8 @@ its start gives 85%, and its large mistakes a game by the network search.
 
 *Expected.* Better at the mirror by 5 to 12 points at even strength, nine in ten. More patient by the mark,
 one in four (two in five before the long champion was looked at again): its opponent is itself, and for
-waiting to pay the other seat has to commit more to the field. Waiting pays in its own hands, one in five. Closing, one in three.
+waiting to pay the other seat has to commit more to the field. Waiting pays in its own hands, one in five.
+Closing, one in three.
 
 ## What it decides
 
