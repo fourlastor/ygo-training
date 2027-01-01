@@ -828,3 +828,23 @@ as `muon` does after 2,000 updates, wrong ones and right ones alike; what it was
 keep where it is better more than where it is worse. In strength it is inside its limit of 3.0, and further
 behind than the 1 to 2 points expected. With the bonus twice as strong, behind at 2,000, both ways of
 making a network from nothing try its unlikely answers one at a time are read, and neither pays.
+
+**`muon+reading` from another first network (read on 2027-01-01): its strength is the recipe's.** Made once
+more on seed 2020, against batch seven on the same deals of the lists' suite:
+
+| Updates | Seed 2016 | Seed 2020 | The second less the first |
+|---|---|---|---|
+| 500 | 40.9% | 39.9% | −1.0 ± 0.6 |
+| 1,000 | 49.9% | 49.4% | −0.5 ± 0.5 |
+| 2,000 | 55.8% | 55.7% | −0.1 ± 0.5 |
+| 4,000 | 60.8% | 60.7% | −0.1 ± 0.5 |
+
+Within the 1.5 points expected at 4,000, as `muon`'s two starts were at 1,000: the lead of answers that
+read the cards was no luck of the first network's.
+
+The searched decisions say how far two starts of one recipe lie apart in play. The second makes 66.0 ± 0.4%
+of the large mistakes again for the first's 67.2, takes the better play at 16.3% for 15.7 and keeps 97.6%
+of the right answers for 97.8. `muon`'s two starts lay 2.6 apart at 1,000 updates (58.6 and 56.0%). So a
+change read on one seed by its share of the same mistakes has to move it by more than some two points to
+say anything: the 4 points asked of `muon+floor-0.03` were well clear of that, and [the two
+pushes](2026-12-31-pushed-from-its-usual-turns.md), within 0.6 of the plain network, lie inside it.
