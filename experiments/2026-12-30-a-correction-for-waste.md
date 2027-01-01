@@ -446,6 +446,14 @@ those changes are no longer needed. All its other answers are changed as often, 
 with the look-ahead on both it neither costs nor pays, and by the marks it stays in the recipe: what it
 does at play the rule does too, and it is for where a network plays without one.
 
+*The network released from it* (read on 2027-01-01). `gen-3-preview-3`, the network after 16,000 updates
+and 1,000 with the correction, against `gen-3-preview-2`, both looking ahead by the same rule, on the same
+ten lists: it wins 49.4 ± 1.5% of 842 games, the error over the 398 deals both of whose games were played.
+The match was planned at 960 games and stopped where a processor was wanted back, not for what it showed.
+Without the look-ahead it wins 52.1 ± 0.5% of 19,616 games over the lists' whole suite, which is another
+set of pairings. With it on both, the two are level: what the newer one is better at, the look-ahead gives
+the older one too, or is too little to see over this many games.
+
 ## At the end of a long run (written on 2026-12-31, before it is made)
 
 The correction was taught from 4,000 updates on. A network that has all its updates behind it,
