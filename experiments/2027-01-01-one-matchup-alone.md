@@ -11,9 +11,10 @@
   stand in Attack Position wins 9.9 ± 2.3 points less than using it, and passing once 7.0 ± 2.3 less. A held
   trap is used in 58% of the worlds, on 2.0 monsters: 1.15 a trap held, for the one it takes now. So nothing
   in its own duels asks it to wait.
-- Patience has come with long training before. `game-0104`'s champion passed 29.1 chain windows a game after
-  960 updates and 38.8 after 15,360 ([a champion sixteen times as long](2026-11-28-champion-extended.md)).
-  Part of it was waiting the game out: 28% of the wins it added were by the other player's deck-out.
+- Patience seemed to come with long training before. `game-0104`'s champion passed 29.1 chain windows a game
+  after 960 updates and 38.8 after 15,360 ([a champion sixteen times as
+  long](2026-11-28-champion-extended.md)). Looked at again before this run, that is not patience with its
+  traps (below).
 - That champion met many decks, a median of 14,300 duels against each. With one matchup in all of its
   duels a network plays as many in 28 updates, and some two million in 4,000. What long training brings
   should show there in hours, if it comes of knowing a matchup.
@@ -35,6 +36,15 @@ Waiting is drawn often enough to be learned about. The long champion closed the 
 windows with something to activate, activating had a chance under 1 in 100,000 at 35% of them for batch
 seven, 60% after 960 updates, 69% after 3,840 and 72% after 15,360 (150 duels each against batch seven).
 It was trained at an entropy bonus of 0.01 and without a threshold; the recipe's is 0.03.
+
+**Yet it uses its cards as often.** Over 300 other duels against batch seven, its first choices activate 1.65
+times a duel at chain windows after 960 updates and 1.67 after 15,360, and Sakuretsu Armor at 70 ± 3% of the
+attacks that offer it at both. The attacker it is used on has 2,039 ± 66 ATK and 2,182 ± 66: a lean towards
+stronger ones, not told apart from none. What grew is the windows, with longer duels and Raigeki Break, which
+may be activated at any of them, waiting on the field. Nor did it turn to stalling everywhere: 28% of the
+wins it added were by the other player's deck-out, but these grew against the slowest decks, most of them
+stall decks, and not against the 308 fastest, where it won 270 more games (that record, 2026-11-30). So sixteen
+times the training did not teach it to hold a trap for more, and neither did it drop its traps.
 
 ## Design
 
@@ -68,8 +78,8 @@ Beside them, without a mark: its chance of Mirror Force at the decision of the d
 its start gives 85%, and its large mistakes a game by the network search.
 
 *Expected.* Better at the mirror by 5 to 12 points at even strength, nine in ten. More patient by the mark,
-two in five: its opponent is itself, and for waiting to pay the other seat has to commit more to the field.
-Waiting pays in its own hands, one in four. Closing, one in three.
+one in four (two in five before the long champion was looked at again): its opponent is itself, and for
+waiting to pay the other seat has to commit more to the field. Waiting pays in its own hands, one in five. Closing, one in three.
 
 ## What it decides
 
