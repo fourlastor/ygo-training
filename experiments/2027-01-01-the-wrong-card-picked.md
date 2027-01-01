@@ -1,7 +1,7 @@
 # What does picking the wrong card cost, and does looking ahead at a pick win it back?
 
-**Status:** FUTURE: what the picks cost is counted; the look-ahead that asks them too is being measured
-against the one that does not
+**Status:** FUTURE: asking the picks too pays for the look-ahead on the lists of 2010-11, by the readings
+fixed; goat is being measured
 
 **Proposed:** 2027-01-01. Every search of large mistakes here, the look-ahead at play and the check for
 waste in training ask about commands, chain windows and questions of yes or no. Which card is then picked,
@@ -50,6 +50,17 @@ changes counts as no difference.
 picks go into the look-ahead where people play. Level within two errors: *not told apart*, and it stays out
 until more deals tell. Behind by two errors: *out*. Told beside: how often a pick is changed, and the
 seconds a pick costs.
+
+**Read: it pays.** A seat that asks its picks too wins 1.46 ± 0.69 points more, over the 480 deals. A pick
+was changed in 177 of the 960 seats (168 of the first changes by the lead, 9 because the other pick leaves
+more); of those seats 29 turned a lost duel into a won one, 15 a won into a lost one, and 133 ended the
+same. Six picks a seat come up in a duel and 4.3 are looked at, 1.3 seconds each on one core of these. The
+lead is 2.1 of its errors: true by the reading, and not by much. Doing nothing (below) was in neither of
+the two that were compared.
+
+**Goat, its reading fixed before the run.** 480 mirrors of twelve goat lists by the goat network, in the
+same way. The code is one for both formats, so the question is whether it does harm there: behind by two
+errors, and goat's look-ahead goes without the picks; otherwise it asks them too.
 
 ## Doing nothing is always among the plays
 
