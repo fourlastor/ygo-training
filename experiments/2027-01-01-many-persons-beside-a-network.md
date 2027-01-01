@@ -58,3 +58,31 @@ where the network's own value gives either player a tenth at least, known before
 1,500 of the far runs and 1,500 of the short, at most two of a duel. The same three readings at two errors,
 on this sample alone: the far runs above nothing; the far less the short above nothing; holding back, in
 the far runs, above nothing or below.
+
+## Life Points are worth keeping there
+
+In that game Life Points last from one duel of a run to the next: of 61,613 duels won that had a next,
+42,266 changed the winner's Life Points, and in 28,448 of those the next duel starts with exactly what the
+last one ended with. A network plays to win the duel at hand alone, so a person may give up a little of it,
+or nothing where the duel is decided, for Life Points. Healing cards, the plainest case, are one of the two
+answers in 91 of the far runs' 1,976 partings: where the person heals and the network would not they stand
+at −2.12 ± 1.32, and without healing cards on either side the far runs stand at +0.47 ± 0.21, in open duels
++2.00 ± 0.78, the short runs at +0.11 ± 0.20 and +0.26 ± 0.92. So these cards do not make the far runs'
+lead; they hide a little of it.
+
+The first sample's partings are played out again in four of the same worlds, and the Life Points the
+person's seat has left at the end are counted, none where it loses. Fixed before they are read: the
+person's answer less the network's in the worlds both win, far runs and short; at two errors above nothing
+the persons play for Life Points beside the win, and their answers are no measure of play for the win
+alone.
+
+**Read.** In the worlds both win, the far runs' persons are left with 63 ± 18 Life Points more by their
+answer than by the network's (1,926 partings, 7,070 left on the mean), the short runs' with 17 ± 11 (1,791;
+6,688). Without healing cards it is 50 ± 18 and 7 ± 11, with them 335 ± 101 over 89 partings and 187 ± 76
+over 95. By the mark the persons of the far runs play for Life Points beside the win: their answers
+measured by wins alone are not all they are good for, and copying them would teach a network an aim that is
+not its own. The amount is small, under a hundredth of what they have left.
+
+The game's computer player, in the far runs' duels, stands level with the network where the two part, +0.03
+± 0.17 over 1,993 partings, −0.11 ± 0.71 over the 440 of open duels: an answer is not ahead for being
+another than the network's.
