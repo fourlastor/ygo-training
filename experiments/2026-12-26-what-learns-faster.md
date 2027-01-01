@@ -848,3 +848,28 @@ of the right answers for 97.8. `muon`'s two starts lay 2.6 apart at 1,000 update
 change read on one seed by its share of the same mistakes has to move it by more than some two points to
 say anything: the 4 points asked of `muon+floor-0.03` were well clear of that, and [the two
 pushes](2026-12-31-pushed-from-its-usual-turns.md), within 0.6 of the plain network, lie inside it.
+
+**Against the pilots, measured together (read on 2027-01-01): what it is taught from is not what it can
+play against.** None of these networks ever met a pilot. Each at its first choice against the pilots as
+they are since 2026-12-25, when they were made better: with their own seventeen decks, 4,624 games; with
+the same decks against gen 1's network, 4,624; and with the 613 lists against the generic pilot, 9,808. Gen
+3's second preview is the older recipe at 32,000 updates, its third `muon+reading+full` at 16,000 with
+1,000 more corrected for waste.
+
+| network | the pilots, with their decks | gen 1's, with those decks | the generic pilot, with the lists |
+|---|---|---|---|
+| `muon` at 4,000 | 51.4% | 39.0% | 79.3% |
+| `muon+reading` at 4,000 | 56.0% | 43.3% | 82.8% |
+| at 8,000 | 58.8% | 45.7% | 84.9% |
+| at 16,000 | 59.8% | 46.0% | 86.5% |
+| `muon+reading+full` at 4,000 | 56.9% | 43.9% | 83.9% |
+| at 8,000 | 58.0% | 44.7% | 85.5% |
+| at 16,000 | 59.1% | 46.6% | 87.1% |
+| the older recipe at 16,000 | 57.8% | 44.3% | 84.4% |
+| at 32,000 (the second preview) | 59.5% | 47.0% | 86.3% |
+| the third preview | 60.0% | 47.3% | 87.2% |
+
+The errors, over the decks and beside the second preview, are some 1.0, 1.0 and 0.4 points. The newer
+design stands at 16,000 updates where the older does at 32,000, here as on its own lists, and is no weaker
+against players it never met. The shares against the pilots recorded before 2026-12-25, as the second
+preview's 63.7%, are against the weaker ones and not to be read beside these.
