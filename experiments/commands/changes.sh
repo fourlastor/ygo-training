@@ -15,6 +15,8 @@
 #               its last, to a tenth of it (`train --learning-rate-decay`). Of a run that is to end at
 #               LAST: it does not go on from there.
 #     bonus-B   An entropy bonus of B for 0.03.
+#     ach-N     An answer that scores N or more above the mean of its decision's is pushed no higher, nor one
+#               as far below it lower (`train --logits-threshold`).
 #     twice     Two passes over each update's duels for one.
 #     margin    A share of MARGIN of the reward is not the duel's result but how many more cards
 #               than the other player a seat has left at its end (`train --margin-weight`).
@@ -84,6 +86,7 @@ changed() {
     rate-*) RATE=${1#rate-} ;;
     falling) falls=1 ;;
     bonus-*) NETWORK="$NETWORK --entropy-coefficient ${1#bonus-}" ;;
+    ach-*) NETWORK="$NETWORK --logits-threshold ${1#ach-}" ;;
     twice) NETWORK="$NETWORK --ppo-epochs 2" ;;
     margin) NETWORK="$NETWORK --margin-weight ${MARGIN:-0.3}" ;;
     decided) NETWORK="$NETWORK --decided-entropy ${DECIDED:-0.1}" ;;
