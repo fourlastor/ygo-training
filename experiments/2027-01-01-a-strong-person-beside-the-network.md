@@ -125,5 +125,6 @@ tell the two apart.
 The person differs from the network less in when they answer than in what they do with their own turn, and
 there they keep more in hand, with decks of either format. Their choices are a little better on the whole
 on the lists of 2010-11, by the decision and by the turn, and about level on goat. That keeping cards is
-what makes them better is not borne out by either count. Single turns differ widely, to both sides, and the
-large ones are mostly real: the person finds about twice as many as the network.
+what makes them better is not borne out by either count. Single turns differ widely, to both sides; in new
+worlds the person's large ones keep two thirds of their lead and the network's two fifths, and about twice
+as many of the person's hold beyond the error.
