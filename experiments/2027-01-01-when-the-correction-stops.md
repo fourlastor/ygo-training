@@ -1,6 +1,6 @@
 # Does the network stay tidy when the correction for waste stops, or is asked for less of it?
 
-**Status:** FUTURE: its runs are queued
+**Status:** FUTURE: the stopped run is read, and it goes back; the thinned one is queued
 
 **Proposed:** 2027-01-01. Taught the tidier of two answers, the network of gen 3's newest design wastes a
 third to a half less ([2026-12-30](2026-12-30-a-correction-for-waste.md)). What that does is done after
@@ -56,3 +56,30 @@ five): nothing in the duels themselves taught it to be tidy before, and the plai
 *Stays, stopped:* the final run is corrected for its first part only, and the champions begin without it.
 *Goes back, and thinned it stays:* a third of the checks after the first part. *Neither:* the correction
 stays whole to the end, at its price.
+
+## Stopped, it goes back
+
+After 2,000 updates without the correction, over the same 600 deals (errors over the deals):
+
+| | stopped | corrected at 6,000, where it stopped | corrected at 8,000 | plain at 8,000 |
+| --- | --- | --- | --- | --- |
+| turns a game with a play surely wasted | 0.492 ± 0.048 | 0.277 ± 0.023 | 0.337 ± 0.034 | 0.517 ± 0.039 |
+| games with one | 33.7% | 23.0% | 24.5% | 34.5% |
+| turns a game with a win not taken | 0.385 ± 0.029 | 0.285 | 0.288 | 0.330 |
+| cards in hand as its own turns end | 1.599 ± 0.036 | 1.704 | 1.772 | 1.681 |
+
+It is over the mark of 0.46, and stands 0.026 ± 0.058 under the plain network and 0.154 ± 0.056 over the
+corrected one of its age. One game of the 600 holds 24 of its 295 turns. With no game counted for more than
+three, which was looked at after the count was seen, it is 0.452 ± 0.029 for 0.483 and 0.300: a hair under
+the mark, and still 0.94 ± 0.07 of the plain network's and 1.51 ± 0.15 of the corrected one's. The games
+with a wasted play, which one game cannot move, say the same. So it has gone back, or as good as.
+
+*Strength and pace.* It wins 49.2 ± 0.4% against the corrected network of its age and 50.6 ± 0.4% against
+the plain one, 9,808 games each: no worse by the mark. Without the checks the run made some 833 updates an
+hour for 555 with them.
+
+So nothing in the duels holds a network to what the correction taught it: the duels neither punish the
+waste nor reward its absence by enough to be learned from. The correction belongs at the end of a run, and
+where a champion goes on from a corrected network, at the end of the champion's. One run and one seed.
+
+*Next:* the thinned run, a third of the checks, for the same two thousand updates.
