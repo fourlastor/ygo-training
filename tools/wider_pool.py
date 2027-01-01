@@ -14,6 +14,9 @@ theme, and a theme from what carries to any deck.
   pairings KINDS THEMES SPLIT OUTPUT
                                weights of ordered pairings (`train --self-play-weights`) in which
                                every kind, of the first pool or the new lists, has as many seats
+  shares OUTPUT SHARE=KINDS...   the same of groups of lists that each have their share of the seats,
+                               every kind of a group alike within it: KINDS a file of kinds, a folder
+                               of lists each a kind of its own, or `hand-made`, the library's decks
   suites KINDS THEMES SPLIT DIRECTORY
                                a suite a group, the hand-made decks one of them, each pair of its
                                lists played both ways round, so that how good the lists are cancels;
@@ -122,6 +125,52 @@ def pairings(
         first, second = (draw.choice(pool[draw.choice(names)]) for _ in range(2))
         found[f"{first}>{second}"] += 1.0
     return dict(sorted(found.items()))
+
+
+def shared(groups: list[tuple[float, dict[str, str]]], count: int, seed: int) -> dict[str, float]:
+    """``count`` ordered pairings in which each group, of its share and the kind of each of its
+    lists, has its share of the seats, every kind of it alike and every list of a kind: the places
+    of a seat are handed out in turn, not drawn, so that no list has one fewer than another by
+    luck; which meet is drawn."""
+    if any(share <= 0 for share, _ in groups):
+        raise ValueError("A group's share is above zero")
+    named = [name for _, kinds in groups for name in kinds]
+    if len(named) != len(set(named)):
+        raise ValueError("A list is of two groups")
+    whole = sum(share for share, _ in groups)
+    weights = {
+        name: share / whole / len(by) / len(by[kind])
+        for share, kinds in groups
+        for by in (members(kinds),)
+        for name, kind in kinds.items()
+    }
+    draw, names = random.Random(seed), sorted(weights)
+    sums = list(itertools.accumulate(weights[name] for name in names))
+    seats = []
+    for _ in range(2):
+        start, at, seat = draw.random(), 0, []
+        for place in range(count):
+            mark = (place + start) / count * sums[-1]
+            while at < len(names) - 1 and sums[at] <= mark:
+                at += 1
+            seat.append(names[at])
+        draw.shuffle(seat)
+        seats.append(seat)
+    found: dict[str, float] = defaultdict(float)
+    for first, second in zip(*seats):
+        found[f"{first}>{second}"] += 1.0
+    return dict(sorted(found.items()))
+
+
+def kinds_of(named: str) -> dict[str, str]:
+    """The kinds of a group of lists: of a file of them, or each list of a folder, or each of the
+    library's decks, a kind of its own."""
+    if named == "hand-made":
+        return {name: name for name in hand_made()}
+    path = Path(named)
+    if path.is_dir():
+        return {found.stem: found.stem for found in sorted(path.glob("*.ydk"))}
+    return clusters(path)
 
 
 def suite(
@@ -354,6 +403,11 @@ def main() -> None:
         pairing.add_argument(name, type=Path)
     pairing.add_argument("--count", type=int, default=60_000)
     pairing.add_argument("--seed", type=int, default=2025)
+    sharing = commands.add_parser("shares")
+    sharing.add_argument("output", type=Path)
+    sharing.add_argument("groups", nargs="+", metavar="SHARE=KINDS")
+    sharing.add_argument("--count", type=int, default=200_000)
+    sharing.add_argument("--seed", type=int, default=2025)
     measuring = commands.add_parser("suites")
     for name in ("kinds", "themes", "split", "directory"):
         measuring.add_argument(name, type=Path)
@@ -385,6 +439,17 @@ def main() -> None:
         )
         written(args.output, found)
         print(f"{len(found)} pairings")
+    elif args.command == "shares":
+        groups = [
+            (float(share), kinds_of(named))
+            for share, _, named in (x.partition("=") for x in args.groups)
+        ]
+        found = shared(groups, args.count, args.seed)
+        written(args.output, found)
+        print(
+            f"{len(found)} pairings of {sum(len(kinds) for _, kinds in groups)} lists, "
+            f"{sum(len(set(kinds.values())) for _, kinds in groups)} kinds"
+        )
     elif args.command == "suites":
         groups = {"tournament": sorted(clusters(args.kinds)), **json.loads(args.split.read_text())}
         groups["hand-made"] = hand_made()

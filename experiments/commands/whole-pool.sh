@@ -13,6 +13,11 @@
 #   five groups of the wider pool's suites, the same deals: OUT/whole/POINT and OUT/plain/LAST.
 # report. tools/wider_pool.py report, the gains over PLAIN's, into OUT/report.txt and OUT/report.json.
 #
+# With SHARES, the groups of lists and their shares of the seats as tools/wider_pool.py shares takes
+# them (0.5=data/deck-clusters/tournament-lists-2011.json 0.1=hand-made), the run learns every list
+# of them, nothing held out, and MORE names the folders of lists beside LISTS and NEW, by colons. Its
+# gains are told over PLAIN's network after PLAIN_AT updates.
+#
 # What is there already is not made again. Asked to stop (STOP_FILE, a queue's pause), the run stops at
 # the end of an update and goes on from there, and no measure is begun.
 set -euo pipefail
@@ -28,6 +33,9 @@ SUITES=${SUITES:-analysis/gen-3/wider-pool/suites}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 NEW=${NEW:-$HOME/ygo-training/new-decks-2026-12-25}
 KINDS=${KINDS:-data/deck-clusters/tournament-lists-2011.json}
+SHARES=${SHARES:-}
+MORE=${MORE:-}
+PLAIN_AT=${PLAIN_AT:-$LAST}
 PLAIN=${PLAIN:-runs/gen-3/what-learns-faster/muon+reading+full/seed-2016/r3/checkpoints}
 OTHER=${OTHER:-runs/expanded-pool/batch-seven-mean/3840.pt}
 SUITE_SEED=${SUITE_SEED:-2012}
@@ -47,7 +55,17 @@ asked() {
   [ -n "$STOP_FILE" ] && [ -e "$STOP_FILE" ]
 }
 
-for file in "$WIDER/split.json" "$WIDER/every-kind.json" "$SUITES/tournament.json" "$OTHER"; do
+weights=$WIDER/every-kind.json
+folders=$LISTS:$NEW${MORE:+:$MORE}
+if [ -n "$SHARES" ]; then
+  weights=$OUT/shares.json
+  if [ ! -f "$weights" ]; then
+    # shellcheck disable=SC2086
+    "${python[@]}" tools/wider_pool.py shares "$weights" $SHARES
+  fi
+fi
+
+for file in "$WIDER/split.json" "$weights" "$SUITES/tournament.json" "$OTHER"; do
   if [ ! -f "$file" ]; then
     echo "Missing $file (experiments/commands/wider-pool.sh)" >&2
     exit 1
@@ -55,11 +73,17 @@ for file in "$WIDER/split.json" "$WIDER/every-kind.json" "$SUITES/tournament.jso
 done
 
 if [[ " $PARTS " == *" run "* ]]; then
-  learners=$("${python[@]}" -c 'import json, sys
+  if [ -n "$SHARES" ]; then
+    learners=$("${python[@]}" -c 'import json, sys
+print(",".join(sorted({name for pair in json.load(open(sys.argv[1])) for name in pair.split(">")})))' \
+      "$weights")
+  else
+    learners=$("${python[@]}" -c 'import json, sys
 kinds, split = (json.load(open(path)) for path in sys.argv[1:])
 print(",".join([*sorted(kinds["clusters"]), *split["learned"]]))' "$KINDS" "$WIDER/split.json")
+  fi
   env CHANGES="$DESIGN" PARTS=run SEED="$SEED" LAST="$LAST" POINTS="$LAST" RUNS="$RUNS" \
-    OUT="$OUT/runs" LISTS="$LISTS:$NEW" LEARNERS="$learners" WEIGHTS="$WIDER/every-kind.json" UNSEEN= \
+    OUT="$OUT/runs" LISTS="$folders" LEARNERS="$learners" WEIGHTS="$weights" UNSEEN= \
     OF="$OF" WORKERS="$WORKERS" DEVICE="$DEVICE" STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" \
     bash "$here/from-nothing-changes.sh"
 fi
@@ -76,7 +100,7 @@ measured() {
     ! asked || return 0
     [ ! -f "$file" ] || continue
     mkdir -p "$(dirname "$file")"
-    YGO_EXTRA_DECKS=$LISTS:$NEW "${python[@]}" -m ygo_training evaluate-suite "$2" \
+    YGO_EXTRA_DECKS=$folders "${python[@]}" -m ygo_training evaluate-suite "$2" \
       --opponent-checkpoint "$OTHER" --together --device "$DEVICE" --workers "$WORKERS" \
       --pool-threads "$MEASURE_THREADS" --pool-slots "$SLOTS" --seed "$SUITE_SEED" \
       --suite "$suite" --output "$file.part" > /dev/null
@@ -87,7 +111,7 @@ measured() {
 }
 
 if [[ " $PARTS " == *" measure "* ]]; then
-  measured "plain/$LAST" "$(printf '%s/model-%05d.pt' "$PLAIN" $((LAST / OF - 1)))"
+  measured "plain/$PLAIN_AT" "$(printf '%s/model-%05d.pt' "$PLAIN" $((PLAIN_AT / OF - 1)))"
   for point in $POINTS; do
     measured "whole/$point" \
       "$(printf '%s/r%d/checkpoints/model-%05d.pt' "$run" $((OF - 1)) $((point / OF - 1)))"
@@ -95,5 +119,5 @@ if [[ " $PARTS " == *" measure "* ]]; then
 fi
 
 if [[ " $PARTS " == *" report "* ]] && ! asked; then
-  "${python[@]}" tools/wider_pool.py report "$OUT" --start "plain/$LAST" | tee "$OUT/report.txt"
+  "${python[@]}" tools/wider_pool.py report "$OUT" --start "plain/$PLAIN_AT" | tee "$OUT/report.txt"
 fi

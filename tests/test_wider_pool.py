@@ -59,6 +59,35 @@ def test_every_kind_has_as_many_seats() -> None:
         assert count == pytest.approx(20_000, rel=0.05)
 
 
+def test_each_group_has_its_share_of_the_seats(tmp_path: Path) -> None:
+    (tmp_path / "rare").mkdir()
+    for name in ("r-1", "r-2"):
+        (tmp_path / "rare" / f"{name}.ydk").write_text("#main\n1\n")
+    rare = wider_pool.kinds_of(str(tmp_path / "rare"))
+    assert rare == {"r-1": "r-1", "r-2": "r-2"}
+    found = wider_pool.shared([(0.6, KINDS), (0.3, THEMES), (0.1, rare)], count=10_000, seed=1)
+    assert sum(found.values()) == 10_000
+    for place in (0, 1):
+        seats: Counter[str] = Counter()
+        for pair, weight in found.items():
+            seats[pair.split(">")[place]] += weight
+        # Every list as often as its group, its kind and itself ask, to the seat.
+        for name, due in {
+            "tl-1": 1000,
+            "tl-4": 3000,
+            "a-0": 3000 / 9 / 5,
+            "small-0": 3000 / 9,
+            "r-1": 500,
+        }.items():
+            assert abs(seats[name] - due) <= 1
+        assert set(seats) == {*KINDS, *THEMES, *rare}
+    assert found == wider_pool.shared(
+        [(0.6, KINDS), (0.3, THEMES), (0.1, rare)], count=10_000, seed=1
+    )
+    with pytest.raises(ValueError, match="two groups"):
+        wider_pool.shared([(1, KINDS), (1, KINDS)], count=10, seed=1)
+
+
 def test_a_pair_is_played_both_ways_on_the_same_deals() -> None:
     lists = [f"d{k}" for k in range(7)]
     found = wider_pool.suite("learned", lists, pairs=20, seed=3)
