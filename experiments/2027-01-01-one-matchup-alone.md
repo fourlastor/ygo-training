@@ -109,3 +109,20 @@ to pay against it, by the same test:
 Against none of the three does it pay. The pilots come nearest in points, since most of those duels are won
 either way; at even strength (25 times the logarithm of the odds) they stand with batch seven, and a trap
 held against them is used least and takes fewest. None of them is an opponent to learn patience from.
+
+**An opponent that holds back** (read the same day; that it has to pay was fixed before). `gen-3-preview-3`
+with a rule laid over its answers: while a card it cannot see lies Set across from it and it has a monster
+out, it summons none of 1,900 ATK or more, and of the attacks on offer it makes its weakest monster's first.
+The moments are those with a lone attacker under 2,000 ATK, and the trap is held for two or more, or for one
+of 2,000 or more; 1,080 duels each.
+
+| The other seat | moments | wins, used on one | held, less using it | passed once, less using it | it loses to the plain network |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| with the rule | 39 | 70.1% | −2.1 ± 1.7 | −1.5 ± 1.5 | 63.5% |
+| without it | 27 | 69.1% | −10.2 ± 3.0 | −7.7 ± 2.8 | 50.6% |
+
+Against it an early trap costs more, by 8.1 ± 3.4 points, and is still no mistake: holding is level at best.
+The rule changes some 5% of its answers and makes it 13 points weaker, so that a network trained against it
+would learn as much about beating a timid player. Nothing is trained against it. What is left to take out of
+the network's play with traps is what is plainly wasted, by the correction for waste
+([2026-12-30](2026-12-30-a-correction-for-waste.md)).
