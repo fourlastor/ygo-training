@@ -79,8 +79,34 @@ opponent than most of theirs. The network wins 50.8 ± 3.3% of the 71 deals, 64.
 won and 40.0 ± 4.0% of those they lost; on goat 63.8 ± 3.8%, 68.0 ± 4.6% and 53.8 ± 5.5%. The deal explains
 part of each result. It does not say who is the better player.
 
+## Whole turns
+
+Each of the person's own turns with a Main Phase was set beside the turn the comparing network plays from
+its first decision on the same cards and draws, 697 turns in the 101 duels. At each line's last decision
+what the person's seat cannot see was dealt again in 24 worlds, and the networks played on as above.
+Counted are the turns where the two do different things and the recorded opponent answered as the network
+across would (95% of its answers were the same).
+
+| the person's turn less the network's | turns | points |
+| --- | ---: | ---: |
+| 2010-11 | 349 | +1.72 ± 0.86 |
+| goat | 207 | +0.11 ± 0.88 |
+| 2010-11, fewer cards played than the network would | 224 | +1.21 ± 0.98 |
+| goat, fewer cards | 64 | −1.63 ± 1.42 |
+| 2010-11, from turn 9 on | 170 | +3.55 ± 1.05 |
+| goat, from turn 9 on | 101 | +0.50 ± 1.28 |
+
+A turn is worth hardly more than a single decision of it, where clearly more was looked for, and on goat
+nothing. Turns in which they play fewer cards are no better than the others, so holding back is not what
+earns their lead. The late turns of 2010-11 are one of a dozen ways the turns were sorted, and goat does
+not bear them out: a lead, no finding. Where the two lines did the same (a check) they stand level, −0.05 ±
+0.53 and +0.49 ± 0.35. The network plays on after both lines, which favours its own.
+
+
 ## What it says
 
 The person differs from the network less in when they answer than in what they do with their own turn, and
-there they keep more in hand, with decks of either format. Their choices are a little better on the whole.
-Which of them are, single decisions are too few to tell: whole turns are the next unit to compare.
+there they keep more in hand, with decks of either format. Their choices are a little better on the whole
+on the lists of 2010-11, by the decision and by the turn, and about level on goat. That keeping cards is
+what makes them better is not borne out by either count. The differences of single turns are wide, to both
+sides: those of 10 points or more are judged again in new worlds, to see which are real.
