@@ -119,3 +119,18 @@ Force 99% for the third preview's 85%: the case the run was to mend is no better
 
 **Not taken**, by the marks. The pairs are worth teaching one by one, and twice as many of them taught left
 the count of such plays where it was. What keeps them is not the number of pairs.
+
+Told beside: its own turns end with 1.46 and 1.57 ± 0.07 cards in hand in the two seats of 200 duels
+against itself, so it does not hold more. With other real cards put into the battle, the attack winning is
+worth 5.4 ± 0.9 points of the trap's chance where the attacked monster is exchanged, and 11.3 ± 2.0 where
+the attacker is, for the third preview's 3.5 ± 0.7 and 10.3 ± 1.9: about the same.
+
+**How often it matters against a person.** In the 71 duels a strong person played against networks on these
+lists ([record](2027-01-01-a-strong-person-beside-the-network.md)), most of them looking ahead, the
+networks declared 263 attacks, 94 at a face-up monster, and 10 of those fail as they stand; the person
+declared 338, 141 at one, and 9 fail. Of the networks' ten, five have a plain reason (Honest in hand twice,
+Gravekeeper's Assailant turning the target, Gravekeeper's Recruiter and Machina Fortress, which gain by
+being destroyed), and five none that shows. Each side had one window in which a trap against attacks could
+be spent on an attack that fails, of the networks' 49 and the person's 43, and each passed. So telling a
+network how a battle ends would mend a play seen about once in fourteen duels: not worth a change of the
+input by itself.

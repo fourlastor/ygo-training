@@ -1277,6 +1277,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
         moves by 3.5 ± 0.7 points between an attack that wins and one that fails
         ([record](../experiments/2027-01-01-waste-in-most-worlds.md)). One mark, how the battle
         ends as it stands, told at the attack and at the window it opens, would say both.
+        Counted in a strong person's 71 duels it is rare: 10 of the networks' 263 attacks fail as
+        they stand, five of them for no plain reason, for 9 of the person's 338, and the one trap
+        a network could have spent on such an attack it kept. Not worth a run by itself.
 
 25. **A play its own value head reads as worse.**
     - Read on 2026-12-10, from a person's notes on games in Beat Claudi-oh's lobby against
