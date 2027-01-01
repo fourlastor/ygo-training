@@ -1,6 +1,7 @@
 # Is the correction for waste too strict: pairs that are better in most worlds, and worse in none?
 
-**Status:** FUTURE: the pairs it leaves out are worth nearly as much; a run that takes them is next
+**Status:** COMPLETED: the pairs it leaves out are right, but a network taught them too wastes no less by
+the mark; not taken, the strict check stays
 
 **Proposed:** 2027-01-01. The correction ([2026-12-30](2026-12-30-a-correction-for-waste.md)) teaches the
 tidier of two answers only where it leaves more in the duel as it stands and in each of four other worlds.
@@ -98,6 +99,23 @@ a whole.
 more cards than allowed (three in four). The pairs taught grow by half or more; but what they teach is
 mostly the same habits, entering a battle that gains nothing and using a card for what comes anyway.
 
-## Next step
+## Result
 
-The run.
+The run taught 79.8 pairs a row of its log for the third preview's 42.5, at the same pace (26.7 seconds a
+row for 26.3). Over the same 600 deals:
+
+| turns a game, both seats | looser check | third preview | difference |
+| --- | ---: | ---: | ---: |
+| a play surely wasted | 0.267 ± 0.024 | 0.305 ± 0.024 | −0.038 ± 0.031 |
+| of it, a card of its own kept | 0.127 ± 0.015 | 0.148 ± 0.016 | −0.022 ± 0.022 |
+| of it, more damage dealt | 0.065 ± 0.011 | 0.082 ± 0.012 | −0.017 ± 0.015 |
+| a win not taken | 0.327 ± 0.024 | 0.283 ± 0.021 | +0.043 ± 0.030 |
+
+The plays wasted in half the worlds or more and right in none are 1,252 for 1,241. Neither half of the
+first mark is met: 0.267 is over 0.25, and the plays wasted in most worlds, which are what this check
+teaches beside the strict one, have not become fewer at all. Strength is 49.29 ± 0.36% of 19,616 games
+against the third preview, just inside its mark. At the decision in the Gravekeeper mirror it gives Mirror
+Force 99% for the third preview's 85%: the case the run was to mend is no better.
+
+**Not taken**, by the marks. The pairs are worth teaching one by one, and twice as many of them taught left
+the count of such plays where it was. What keeps them is not the number of pairs.
