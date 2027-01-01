@@ -371,6 +371,15 @@ against the plain network at 8,000: 48.5% of the games, 0.3 cards in hand, 0.90 
 effects; and its large mistakes are read beside those of that plain network. *Expected:* it levels, three
 in five; at no cost, four in five.
 
+**At 4,000 updates of the correction, 8,000 in all (read on 2027-01-01): at no cost in strength, and no
+fewer large mistakes.** It wins 51.2 ± 0.5% of 19,616 games against the plain network after 8,000 and 52.7
+± 0.5% against the one after 6,000; against batch seven 65.3% for the plain one's 64.6, 0.7 ± 0.5 over it
+on the same deals. In 600 searched games of each, at their standings together, it makes 0.627 large
+mistakes a game for 0.563, 0.064 ± 0.046 more, which is no difference by these errors; over the two ages
+its run was searched at, they go neither up nor down by the correction. Of the decisions checked in
+training 26 in a thousand gave a sure pair at first, 20 after some 1,500 updates, and as many ever since.
+The count of its waste is being made.
+
 By the marks the correction belongs to the recipe of the final gen 3. It makes the network tidier, and
 neither stronger nor surer in its large mistakes nor another player: the sure waste of a like network was
 put at some 0.8 points a seat and duel, and half of that is no more than the error of these games.
@@ -411,6 +420,13 @@ the rule*, and *it pays there*, as above. *It costs there* at two standard error
 will be played with the look-ahead is then made without the correction, whose tidying the rule does at
 play; between the two marks it stays in the recipe for where a network plays without one. *Expected:* fewer
 changes by the mark, two in three; it costs, one in ten; it pays, one in ten.
+
+**Read (2027-01-01): less is left for the rule, and the duels are level.** The corrected network wins 50.2
+± 1.4% of the 960 duels, the error over the 480 deals. The rule changes 0.100 of its answers a duel for
+what they leave and 0.160 of the plain one's, 0.060 ± 0.019 fewer, in 76 duels and in 121: three eighths of
+those changes are no longer needed. All its other answers are changed as often, 1.81 a duel for 1.84. So
+with the look-ahead on both it neither costs nor pays, and by the marks it stays in the recipe: what it
+does at play the rule does too, and it is for where a network plays without one.
 
 ## At the end of a long run (written on 2026-12-31, before it is made)
 

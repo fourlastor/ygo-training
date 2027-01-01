@@ -1941,10 +1941,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     ways the hidden cards may lie, the network is taught the one that spends less. After 2,000
     updates it wastes a third less on goat's lists and half as much on gen 3's, with the newest
     design. It costs no strength, does not hold its cards, and on gen 3's lists gives no good use
-    of them up. It is no stronger for it, and makes no fewer large mistakes (0.55 a game for
-    0.58 over two searches). Reading the tables a turn later would find little more. Given for
-    2,000 updates at the end of a long run instead, it costs nothing either but sheds less, a
-    fifth to a third: it is there from early on. The look-ahead keeps its own rule for the same.
+    of them up. It is no stronger for it, and makes no fewer large mistakes (0.55 a game for 0.58
+    over two searches). Reading the tables a turn later would find little more. Given for 2,000
+    updates at the end of a long run instead, it costs nothing either but sheds less, a fifth to
+    a third: it is there from early on. The look-ahead keeps its own rule for the same: with it
+    on both sides the corrected network plays level with the plain one (50.2 ± 1.4% of 960 duels,
+    2027-01-01), and that rule has three eighths fewer plays to take back.
 
 43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its
     record](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)). Shown the other
