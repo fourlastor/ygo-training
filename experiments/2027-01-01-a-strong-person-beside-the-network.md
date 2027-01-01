@@ -1,0 +1,86 @@
+# Where do a strong person and the network part, and whose play is better there?
+
+**Status:** COMPLETED (first looks at recorded games; no mark was fixed before they were read)
+
+**Proposed:** 2027-01-01. In [the earlier look](2026-12-28-a-strong-persons-plays.md) a competitive
+player's choices were as good as the network's where the two parted, and no better. There are more of their
+games since, against gen 3's networks and the goat ones, most of them looking ahead. Do the two play alike,
+and where they do not, whose play wins more?
+
+**Last updated:** 2027-01-01
+
+## What was read
+
+71 duels on the tournament lists of 2010 and 2011 (won 31; 36 of them against the look-ahead that sees the
+hidden cards) and 30 of goat (won 21; 24 against a fair look-ahead). Games left on the first turn or lost
+to a fault of the page are not among them. At each decision of either player the same network is asked for
+its first choice: the third preview of gen 3, and the second of goat. Neither sat in those seats but once,
+so its agreement with the network across is the measure to hold the person's against.
+
+## They react alike, and differ on their own turn
+
+| agrees with the network's first choice | person, 2010-11 | network across | person, goat | network across |
+| --- | ---: | ---: | ---: | ---: |
+| all decisions | 73.8 ± 1.8% | 77.7 ± 1.3% | 81.4 ± 1.0% | 83.6 ± 1.3% |
+| Main Phase | 44.2 ± 2.3% | 59.2 ± 1.8% | 55.1 ± 1.6% | 65.3 ± 1.8% |
+| Battle Phase | 71.2 ± 2.5% | 84.7 ± 1.8% | 72.4 ± 3.1% | 79.9 ± 2.7% |
+| chain windows | 86.5 ± 1.7% | 91.6 ± 1.1% | 94.3 ± 0.9% | 95.0 ± 0.7% |
+
+It is the same in the duels they won and lost: 74.0 ± 2.5% and 73.4 ± 2.5%, and on goat 81.2 ± 1.0% and
+82.2 ± 2.7%.
+
+## They keep cards back about twice as often, in both formats
+
+Each card of a duel was taken at the first moment the network would activate it. Share not activated by the
+end of that turn:
+
+| | person, 2010-11 | network across | person, goat | network across |
+| --- | ---: | ---: | ---: | ---: |
+| all | 32.3 ± 2.5% | 15.3 ± 1.9% | 27.4 ± 2.9% | 13.5 ± 2.0% |
+| without the cards named below | 24.8 ± 2.4% | 14.9 ± 1.9% | 18.7 ± 2.8% | 9.5 ± 2.1% |
+
+- *Necrovalley and Gravekeeper's Commandant*, all in the mirror, have a reason on the table: in 11 of the
+  17 turns Necrovalley was held the other player's lay there already, and in 7 of Commandant's 15. With
+  none out the person played it on 3 of 6 turns where their own face-up monster was the strongest and on 3
+  of 19 otherwise; the network on 9 of 14 and 20 of 23.
+
+- *Jar of Greed* on goat is kept Set: 19 of 20 times, for 8 of 12.
+
+## Whose play is better where they part
+
+Both answers were played to the end of the duel by first choices, the comparing network in the person's
+seat and an older one across (the second preview of gen 3, the first goat network at 8,000 updates), on the
+cards as they lay and in eight worlds dealt afresh. The person's answer less the network's, in points of
+winning, errors over duels:
+
+| | decisions | as the cards lay | dealt afresh |
+| --- | ---: | ---: | ---: |
+| 2010-11 | 1,409 | +1.1 ± 0.6 | +1.08 ± 0.43 |
+| goat | 584 | +1.0 ± 1.0 | +0.57 ± 0.42 |
+| the network would activate a card, they did not, 2010-11 | 718 | +2.6 ± 0.8 | +0.40 ± 0.64 |
+| the same, goat | 151 | +3.3 ± 3.0 | +1.49 ± 1.32 |
+
+Both formats together, weighted by their errors, give +0.82 ± 0.30 dealt afresh: small, and the first time
+a person's choices come out ahead by more than the error. The networks that play on may not follow up what
+the person meant, which would hide some of it. That holding a card is what earns it is not shown.
+
+## One habit tried by itself
+
+Two third previews played 240 Gravekeeper mirrors. At 202 moments one would activate Necrovalley with none
+out and no monster of its own the strongest; each was played on in twelve worlds. Holding it until its own
+is the strongest is worth +0.1 ± 0.8 points against playing it at once, and holding it for the turn +0.6 ±
+0.8. In 182 of the 202 neither side had a face-up monster, so the case of a stronger monster across is left
+open. It is no target for training.
+
+## The same deals with the network in their seat
+
+Sixteen duels a deal, drawing its answers, against the older network without a look-ahead, an easier
+opponent than most of theirs. The network wins 50.8 ± 3.3% of the 71 deals, 64.7 ± 4.3% of those the person
+won and 40.0 ± 4.0% of those they lost; on goat 63.8 ± 3.8%, 68.0 ± 4.6% and 53.8 ± 5.5%. The deal explains
+part of each result. It does not say who is the better player.
+
+## What it says
+
+The person differs from the network less in when they answer than in what they do with their own turn, and
+there they keep more in hand, with decks of either format. Their choices are a little better on the whole.
+Which of them are, single decisions are too few to tell: whole turns are the next unit to compare.
