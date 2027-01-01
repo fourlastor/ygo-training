@@ -520,6 +520,11 @@ looked at after the end did not, is no pass. Whether the mirror's stall is a hab
 second thousand or the luck of four games is counted on 100 new deals of that list against itself, for the
 start and both points.
 
+*Against the 7M network of 32,000 updates directly (2027-01-01).* Gen 3's second preview, by the older
+recipe ([2026-12-19](2026-12-19-recipe-to-32000.md)), on the lists' suite over two seeds, 19,616 games
+each: the point after 1,000 updates of the correction wins 52.1 ± 0.5% and the one after 2,000 wins 52.7 ±
+0.5%, after 17,000 and 18,000 updates in all.
+
 #### Infernity's list against itself, 100 new deals (2026-12-31)
 
 | tl-00270 in both seats | its start, 16,000 | after 1,000 updates | after 2,000 |
