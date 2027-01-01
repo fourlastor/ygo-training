@@ -35,8 +35,16 @@ pub type Result<T> = std::result::Result<T, String>;
 /// The kinds of decision looked ahead from, as a view numbers them: a command of the Main or the
 /// Battle Phase, a chain window, a question of yes or no.
 const SEARCHED: std::ops::RangeInclusive<u8> = 1..=4;
-/// The answers played on from: the likeliest, copies of one card alike counted once.
+/// Of them, those a command or an effect begins at: a phase's command, a chain window.
+const COMMANDS: std::ops::RangeInclusive<u8> = 1..=3;
+/// A card picked among those offered: a target, the monster attacked, a card taken from the Deck.
+const PICK: u8 = 7;
+/// The answers played on from: the likeliest, copies of one card alike counted once, and with them
+/// that of doing nothing ([`IDLE`]).
 pub const ANSWERS: usize = 6;
+/// The answers that do nothing, as a view numbers them: on to the second Main Phase, the turn's
+/// end, a chain window passed.
+const IDLE: [u8; 3] = [9, 10, 12];
 /// How far a play goes: to the seat's first decision of the second turn from now, or later.
 pub const TURNS: u32 = 2;
 /// Master Rule 1, as the engine takes a duel's rules.
@@ -98,8 +106,20 @@ pub struct Table<'a> {
     /// The answers followed so far, as the record has them, and the duel after them.
     followed: Vec<Value>,
     whole: Option<Saved>,
-    /// The decision that waits there, and the duel as its plays begin from it.
-    waiting: Option<(About, Saved)>,
+    /// The decision that waits there.
+    waiting: Option<Waiting>,
+}
+
+/// A decision that waits to be played on from.
+struct Waiting {
+    about: About,
+    /// The answers the record holds before it.
+    after: usize,
+    /// The duel as its plays begin: where the decision waits or, for a pick among cards one of
+    /// which the seat cannot see, at the command that led to it ([`Table::begin`]).
+    saved: Saved,
+    /// The seat's own answers from there to the decision.
+    since: Vec<(u8, Vec<u8>)>,
 }
 
 impl Ahead {
@@ -199,20 +219,66 @@ impl Table<'_> {
         Ok(Some(view))
     }
 
-    /// What [`Table::to`] tells of a decision that waits.
-    fn about(&self, view: &View) -> Result<About> {
+    /// What [`Table::to`] tells of a decision that waits, and the seat's own answers between the
+    /// place its plays begin at, where the duel then stands, and it.
+    fn about(&mut self, view: &View) -> Result<(About, Vec<(u8, Vec<u8>)>)> {
         let output = self.ahead.ask(view)?;
-        let dealt = self.ahead.cheats || self.episode.as_ref().map_or(Ok(false), Episode::dealable)?;
-        Ok(About {
+        let mut about = About {
             seat: view.player,
             turn: view.turn,
             kind: view.question.kind,
             choices: view.choices.len(),
             first: output.first_choice(),
             value: output.value,
+            answers: Vec::new(),
+        };
+        let mut since = Vec::new();
+        if searched(view) {
+            let answers = likeliest(view, &output.logits);
+            let fair = !self.ahead.cheats;
             // Where no world is to be dealt the engine may hold a card of theirs in its place.
-            answers: if searched(view) && dealt { likeliest(view, &output.logits) } else { Vec::new() },
-        })
+            let dealt = if fair && answers.len() > 1 && unseen(view) {
+                self.begin(view.player)?.map(|answers| since = answers).is_some()
+            } else {
+                !fair || self.episode.as_ref().map_or(Ok(false), Episode::dealable)?
+            };
+            if dealt {
+                about.answers = answers;
+            }
+        }
+        Ok((about, since))
+    }
+
+    /// Go back to the command that led to the pick waiting where the answers followed end, and tell
+    /// the seat's answers from there to it.  The engine holds the cards it offers by what they are:
+    /// dealt another card in its place, a Set card picked would be one of the hand.  So the world is
+    /// dealt before they are offered.  None, and the duel where it was, where no command leads
+    /// there by the seat's answers alone, or no world can be dealt at it: what the other player
+    /// answered since they may not have been asked in another world.
+    fn begin(&mut self, seat: u8) -> Result<Option<Vec<(u8, Vec<u8>)>>> {
+        let answers = std::mem::take(&mut self.followed);
+        let mut record = self.deal.clone();
+        let mut found = None;
+        for at in (0..answers.len()).rev() {
+            if answer(&answers[at])?.0 != seat {
+                break;
+            }
+            record["responses"] = json!(answers[..at]);
+            self.whole = None;
+            let Some(view) = self.reach(&record)? else { continue };
+            if view.player == seat && view.step == 0 && COMMANDS.contains(&view.question.kind) {
+                if self.episode.as_ref().map_or(Ok(false), Episode::dealable)? {
+                    found = Some(answers[at..].iter().map(answer).collect::<Result<Vec<_>>>()?);
+                }
+                break;
+            }
+        }
+        if found.is_none() {
+            record["responses"] = json!(answers);
+            self.whole = None;
+            self.reach(&record)?;
+        }
+        Ok(found)
     }
 
     /// Follow the duel to where the answers of `record`, which is this table's, end: the decision
@@ -220,24 +286,25 @@ impl Table<'_> {
     /// ways, or the other one is asked.  What the seat answered before is as it was played.
     pub fn to(&mut self, record: &Value, seat: u8) -> Result<Option<&About>> {
         if let Some(view) = self.reach(record)?.filter(|view| view.player == seat) {
-            let about = self.about(&view)?;
+            let (about, since) = self.about(&view)?;
             let episode = self.episode.as_mut().ok_or("no duel was taken up")?;
             let saved = if about.answers.is_empty() { episode.save()? } else { self.ahead.even(episode)? };
-            self.waiting = Some((about, saved));
+            self.waiting = Some(Waiting { about, after: view.answer, saved, since });
         }
-        Ok(self.waiting.as_ref().map(|(about, _)| about))
+        Ok(self.waiting.as_ref().map(|waiting| &waiting.about))
     }
 
     /// How the seat stands after `choice` in the world `world`, from -1 (lost) to 1 (won), once
     /// both seats have gone on by the network's first choices, or the other one by answers drawn
     /// from its odds ([`Ahead::varied`]).  None where the world cannot be
-    /// dealt or the engine stops the duel.  The same choice and world always turn out the same.
+    /// dealt, the engine stops the duel, or the pick is not offered in that world as it is in the
+    /// duel.  The same choice and world always turn out the same.
     pub fn play(&mut self, choice: usize, world: u32) -> Result<Option<f32>> {
-        let (Some(episode), Some((about, saved))) = (&mut self.episode, &self.waiting) else {
+        let (Some(episode), Some(Waiting { about, after, saved, since })) = (&mut self.episode, &self.waiting) else {
             return Err("no decision waits to play on from".into());
         };
         episode.restore(saved)?;
-        let seed = world_seed(self.followed.len(), world);
+        let seed = world_seed(*after, world);
         if self.ahead.cheats {
             episode.redraw(seed)?;
         } else if !episode.deal(seed)? {
@@ -246,6 +313,14 @@ impl Table<'_> {
             episode.even_effects()?;
         }
         episode.watch_turn();
+        if !since.is_empty() {
+            episode.follow(since.iter().cloned())?;
+            let asked = episode.advance()?.decision;
+            let same = |view: &View| (view.player, view.question.kind, view.choices.len(), view.answer) == (about.seat, about.kind, about.choices, *after);
+            if !asked.is_some_and(|view| same(&view)) {
+                return Ok(None);
+            }
+        }
         episode.choose(choice)?;
         let mut chance = Chance(seed);
         for _ in 0..QUESTIONS {
@@ -283,7 +358,13 @@ impl Table<'_> {
         let nothing = || format!("the seat {seat} is asked nothing after {after} answers");
         let about = match self.reach(record)? {
             Some(view) if view.player != seat => return Err(nothing()),
-            Some(view) => Some(self.about(&view)?),
+            Some(view) => {
+                let (about, since) = self.about(&view)?;
+                if !since.is_empty() {
+                    self.reach(record)?;
+                }
+                Some(about)
+            }
             None => None,
         };
         let episode = self.episode.as_mut().ok_or("no duel was taken up")?;
@@ -311,7 +392,7 @@ impl Table<'_> {
     /// where it cheats.
     /// The duel itself goes on from the true ones ([`Table::to`]).
     pub fn redeal(&mut self, world: u32) -> Result<()> {
-        let (Some(episode), Some(whole), Some((_, saved))) = (&mut self.episode, &self.whole, &mut self.waiting) else {
+        let (Some(episode), Some(whole), Some(Waiting { saved, .. })) = (&mut self.episode, &self.whole, &mut self.waiting) else {
             return Err("no decision waits to deal again".into());
         };
         episode.restore(whole)?;
@@ -375,31 +456,43 @@ impl Chance {
 }
 
 /// Whether a decision is one to look ahead from: more than one answer, and the first of what it
-/// leads to.
+/// leads to, or the first card picked of those the engine asks for at once.
 fn searched(view: &View) -> bool {
-    SEARCHED.contains(&view.question.kind)
+    (SEARCHED.contains(&view.question.kind) || view.question.kind == PICK)
         && view.step == 0
         && view.choices.len() > 1
 }
 
+/// Whether a card the seat cannot see is among those offered.
+fn unseen(view: &View) -> bool {
+    view.choices.iter().flat_map(|choice| choice.card.iter().chain(&choice.members)).any(|card| card.code == 0 && card.card >= 0)
+}
+
 /// The likeliest answers by their scores, the first choice first, copies of one card alike
-/// counted once.
+/// counted once.  Where doing nothing is an answer and is none of them it is played on too, the
+/// last: a network sure of a play gives it no odds, and it is what every play is to be held to.
 fn likeliest(view: &View, scores: &[f32]) -> Vec<usize> {
     let mut order: Vec<usize> = (0..scores.len()).filter(|index| scores[*index].is_finite()).collect();
     order.sort_by(|one, other| scores[*other].total_cmp(&scores[*one]).then(one.cmp(other)));
+    let idle = |index: &usize| IDLE.contains(&view.choices[*index].kind);
+    let nothing = order.iter().copied().find(idle);
     let mut kept: Vec<usize> = Vec::new();
     for index in order {
         if kept.len() < ANSWERS && !kept.iter().any(|other| told(view, *other) == told(view, index)) {
             kept.push(index);
         }
     }
+    if !kept.iter().any(idle) {
+        kept.extend(nothing);
+    }
     kept
 }
 
-/// What tells two answers apart: two copies of a card in one place are one answer.
-fn told(view: &View, index: usize) -> (u8, u64, Vec<(u32, u8, u8)>) {
+/// What tells two answers apart: two copies of a card in one place are one answer, two cards the
+/// seat cannot see are two.
+fn told(view: &View, index: usize) -> (u8, u64, Vec<(u32, u8, u8, i32)>) {
     let answer = &view.choices[index];
-    let mut cards: Vec<_> = answer.card.iter().chain(&answer.members).map(|card| (card.code, card.controller, card.location)).collect();
+    let mut cards: Vec<_> = answer.card.iter().chain(&answer.members).map(|card| (card.code, card.controller, card.location, if card.code == 0 { card.card } else { -1 })).collect();
     cards.sort_unstable();
     (answer.kind, answer.description, cards)
 }

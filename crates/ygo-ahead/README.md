@@ -1,10 +1,17 @@
 # A network that looks ahead, for a page
 
-A released network answers a decision at once. This module lets it look ahead first: the likeliest
-answers are each played on, by the network's first choices at both seats, to its next decision two
+A released network answers a decision at once. This module lets it look ahead first: the six
+likeliest answers, and doing nothing where it is none of them (the turn ended, a chain window
+passed), are each played on, by the network's first choices at both seats, to its next decision two
 turns later, in up to 32 worlds, and another answer is given where it turned out clearly better. It
 is the search the trainer reads its networks by (`tools/network_search.py`, its screen), built for
 WebAssembly with the engine, the pilots' account of a duel and the network in it.
+
+It looks ahead from a command, a chain window, a question of yes or no, and a card picked among those
+offered: an effect's target, the monster attacked, the card taken from the Deck or the Graveyard. Of
+several picked at once it weighs the first. Where a card the seat cannot see is among them, a Set
+monster for one, the worlds are dealt at the command that led to the pick and its plays go on from
+there: dealt at the pick, the engine would still hold the card that truly lay there.
 
 **Fair, unless it is opened to cheat.** It knows the other player's list. Their hand, their Set
 cards and the order of both Decks are dealt again for every world, so that none of them is known,
@@ -79,8 +86,9 @@ unless the time cut a look short. It rejects as `think` does, and where the seat
 
 `think` gives `null` where the question is not one to look ahead from, where the time was up before the
 duel was taken up, or, unless it cheats, where the engine holds a hidden card in its place (a Set
-monster that was attacked, a card a chain uses), which the worlds that can be dealt would give away:
-the network's own answer stands. Otherwise `index` is the answer, by its place
+monster that was attacked, a card a chain uses), which the worlds that can be dealt would give away,
+or where an unseen card is among those to pick from and the other player answered something since the
+command: the network's own answer stands. Otherwise `index` is the answer, by its place
 among the `choices` the network is shown, and `kind` what kind of decision it was. It rejects where it
 failed, or where `signal` was aborted. The same duel is always answered alike, whatever the number of
 workers, unless `seconds` cut it short. A worker keeps the duel where it was asked last, and follows

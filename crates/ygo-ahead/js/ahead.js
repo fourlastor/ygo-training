@@ -82,10 +82,11 @@ export class Ahead {
   }
 
   /**
-   * What the network answers at the decision where `record` ends, having looked ahead for `seconds` at most. Null where it is not one to look ahead
-   * from, a chain window with nothing to chain or a selection for instance, or where the time was
-   * up before the duel was taken up: the network's own answer is as good. An aborted `signal`
-   * rejects with its reason, and so does a thought begun before this one was done.
+   * What the network answers at the decision where `record` ends, having looked ahead for
+   * `seconds` at most. Null where it is not one to look ahead from, a chain window with nothing to
+   * chain or an effect to choose for instance, or where the time was up before the duel was taken
+   * up: the network's own answer is as good. An aborted `signal` rejects with its reason, and so
+   * does a thought begun before this one was done.
    *
    * `record` is the duel so far as the JSON text it is kept as: a record, or a saved game that
    * holds one as its `duel`. Not an object: a seed is a number JavaScript cannot hold.

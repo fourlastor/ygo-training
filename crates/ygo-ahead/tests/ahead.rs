@@ -90,7 +90,7 @@ fn a_duel_goes_on_from_the_question_before() {
 #[test]
 fn the_hidden_cards_are_not_known() {
     let Some(ahead) = opened(false) else { return };
-    let mut compared = 0;
+    let (mut compared, mut picks, mut nothing) = (0, 0, 0);
     for game in games() {
         let mut table = ahead.table(&game);
         for (at, seat) in questions(&game) {
@@ -98,6 +98,9 @@ fn the_hidden_cards_are_not_known() {
             if about.answers.len() < 2 {
                 continue;
             }
+            picks += usize::from(about.kind == 7);
+            // More than the likeliest: doing nothing was none of them, and is played on too.
+            nothing += usize::from(about.answers.len() > ygo_ahead::ANSWERS);
             let truth = plays(&mut table, &about.answers, 2);
             assert!(truth.iter().all(Option::is_some), "a world was not dealt after {at} answers");
             for other in 0..2 {
@@ -107,8 +110,8 @@ fn the_hidden_cards_are_not_known() {
             }
         }
     }
-    println!("{compared} plays compared");
-    assert!(compared > 1_000);
+    println!("{compared} plays compared, {picks} picks of a card among the questions, {nothing} where nothing was done too");
+    assert!(compared > 1_000 && picks > 10 && nothing > 0, "{compared}, {picks}, {nothing}");
 }
 
 /// The network plays whole duels by its responses alone, at both seats: the engine takes every one,
