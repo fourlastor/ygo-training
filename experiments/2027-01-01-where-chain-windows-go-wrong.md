@@ -1,6 +1,6 @@
 # Where the answers at chain windows go wrong
 
-**Status:** FUTURE (the duels against itself read; those against the pilots' queued)
+**Status:** FUTURE (the duels against itself and against the pilots read; persons' games next)
 
 ## Question
 
@@ -60,3 +60,30 @@ pilot's seat where a play goes on. Fixed before they are read:
 
 *Expected:* more large mistakes a window than against itself (three in five), and one situation or more
 that counts (two in five).
+
+## Against the pilots, read on 2027-01-01
+
+596 of the 600 duels were played again to their windows: 23,121 with a choice of passing and an effect, in
+573 of them. Set beside them is not the third preview itself, as was written above, but the next point of
+its run, a thousand updates on, against itself on the deals of the same seed: no search of the third
+preview's own duels was made.
+
+| turns with a large mistake, a game | against the pilots | against itself |
+| --- | ---: | ---: |
+| at a chain window | 0.135 ± 0.017 | 0.075 ± 0.011 |
+| at any decision searched | 0.318 ± 0.027 | 0.244 ± 0.021 |
+
+- **More of them, as expected.** Single decisions say more than twice as many (0.550 ± 0.057 a game for 0.250
+  ± 0.022), but they count one missed chance again at every window it is missed at: nine times in one turn for
+  one Mystical Space Typhoon. So turns are counted here.
+
+- **They are cards held too long.** At the windows 114 of 136 are passes, where a card that lay ready would
+  have gained 10 points or more: Mystical Space Typhoon first, then Book of Moon, Enemy Controller and Icarus
+  Attack. They do not gather after something the other player did: 20% of them, for 50% against itself.
+
+- **No situation counts**, where two in five was expected. One was found on the even deals and none was told
+  again on the odd. The attack traps and Bottomless Trap Hole gain what they did; Solemn Warning on a monster
+  under 1,500 ATK that has done nothing gains 2.7 ± 2.8 in 16 uses.
+
+The seat across plays on as the second preview and not as the pilot, and the two networks are not the same
+point, so part of the difference may lie there.
