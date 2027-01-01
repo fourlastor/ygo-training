@@ -1,6 +1,6 @@
 # The newest design from nothing on the whole pool's decks, corrected for waste from its first update
 
-**Status:** COMPLETED: it learns the new decks, they are dear, and the correction shows nothing from the start
+**Status:** COMPLETED: it learns the new decks, they are dear, and the correction works, if not by the mark
 
 **Proposed:** 2026-12-31. A rehearsal of the final gen 3's first step. What that step is made of was each
 read apart and never together, nor from nothing on so many decks.
@@ -99,6 +99,23 @@ updates. So either the correction does nothing for a network that knows nothing 
 weaker play hides it. The plain network after 1,000 updates, as strong as this one, is counted to part the
 two.
 
+*That network counted (2027-01-01), on the same 600 deals:*
+
+| | plain, 1,000 | plain, 4,000 | whole pool, corrected, 4,000 |
+| --- | ---: | ---: | ---: |
+| turns a game with a play wasted for certain | 0.863 ± 0.047 | 0.507 ± 0.034 | 0.497 ± 0.036 |
+| games with one | 53.3% | 34.7% | 35.0% |
+| wins missed, turns a game | 0.495 ± 0.030 | 0.468 ± 0.031 | 0.390 ± 0.028 |
+| cards in hand as its turn ends | 1.585 | 1.669 | 1.812 |
+
+The network as strong as this one wastes 1.75 ± 0.14 times as much, 0.367 ± 0.050 turns a game more, in
+every one of the ten lists. It plays Cold Wave (46 times) and Trap Stun (45) as the plain one after 4,000
+does, so leaving the two is the correction's work, or the pool's, and not a young network's habit. So the
+correction most likely does work from the first update: the weaker play hid it. One thing is not parted
+from it: this network has had 4,000 updates and that one 1,000, and the plain run wastes less as it goes
+with no correction at all. The third mark stays as it was read, not reached.
+
 So by the rule written beside the second mark the final run is given a larger share of the tournament kinds
-or twice the updates. And the correction is given after the network has learned to play, as it was where it
-worked, not from the first update, unless that count says otherwise.
+or twice the updates. The correction is given at the end of a run even so: it is forgotten within 2,000
+updates once it stops, and a run with it makes two thirds of the updates in the same time
+([2027-01-01](2027-01-01-when-the-correction-stops.md)).
