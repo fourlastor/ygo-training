@@ -99,7 +99,9 @@ to 1 (0.1 unless given, five points in a hundred), `errors`, by how many standar
 and `kept`; `tidy` and `behind`, of an answer that does not lead so but leaves the network's own table
 and more as the turn ends, in every world: a card kept, damage dealt, the duel won
 ([`board.rs`](../ygo-env/src/board.rs)). Such an answer is taken unless it turned out worse, and `tidy`
-in what is told is then true; `tidy: 0` leaves the rule without it. `ahead.rule` tells the whole of it.
+in what is told is then true. Of two answers that lead, the one that leaves more is taken in the same
+way, where it does in `spared` of the worlds and leaves less in none. `tidy: 0` leaves the rule without
+both. `ahead.rule` tells the whole of it.
 
 The weights, the cards and the scripts must be those the network plays with: a card without a script
 does nothing in a play.

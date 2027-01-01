@@ -26,6 +26,13 @@ export const RULE = {
    * is wanted in the Graveyard, nor a hand that is better empty.
    */
   behind: 2,
+  /**
+   * An answer that leads so may itself waste a card for nothing. One that leads the network's own by
+   * the same bar, and leaves more than it in this share of the worlds and less in none, is taken in
+   * its place unless it turned out worse by `behind`. Not in every world: what is kept changes how
+   * the other player's turn goes on, and two tables may then not compare.
+   */
+  spared: 0.75,
 };
 
 /** RULE with what `other` gives in place of its own: the rule a network looks ahead by. */
@@ -39,6 +46,7 @@ export function ruled(other = {}) {
   if (!count(few, 1) || !count(all, few) || !count(rule.kept, 1)) throw new Error("the rule's worlds or answers kept are not counts");
   if (!count(rule.tidy, 0)) throw new Error("the rule's tidy answers are not a count");
   if (![rule.errors, rule.lead, rule.behind].every((number) => number >= 0)) throw new Error("the rule's errors, lead or behind is not a number from 0");
+  if (!(rule.spared > 0 && rule.spared <= 1)) throw new Error("the rule's spared is not a share of the worlds");
   return rule;
 }
 
@@ -67,24 +75,29 @@ export function goingOn(results, first, kept = RULE.kept) {
   return ahead.length ? [first, ...ahead.map(([answer]) => answer)] : [];
 }
 
-/** The answer taken: `first`, unless another leads it by the rule; of those, the one that leads most. */
-export function taken(results, first, rule = RULE) {
-  let best = { index: first, lead: 0, error: 0, worlds: 0 };
-  for (const [answer, values] of results) {
-    if (answer === first) continue;
-    const told = paired(values, results.get(first));
-    if (told.lead >= rule.errors * told.error && told.lead >= rule.lead && told.lead > best.lead) {
-      best = { index: answer, ...told };
-    }
-  }
-  return best;
+/** The answers that lead `first` by the rule, the one that leads most first. */
+export function leading(results, first, rule = RULE) {
+  return [...results]
+    .filter(([answer]) => answer !== first)
+    .map(([answer, values]) => ({ index: answer, ...paired(values, results.get(first)) }))
+    .filter(({ lead, error }) => lead > 0 && lead >= rule.errors * error && lead >= rule.lead)
+    .sort((one, other) => other.lead - one.lead);
 }
 
-/** The answers that left more than `first` as the turn ended in every world, the best first. */
-export function tidier(results, stands, first) {
+/** The answer taken: `first`, unless another leads it by the rule; of those, the one that leads most. */
+export function taken(results, first, rule = RULE) {
+  return leading(results, first, rule)[0] ?? { index: first, lead: 0, error: 0, worlds: 0 };
+}
+
+/**
+ * The answers that left more than `first` as the turn ended, the best first: in every world, or in
+ * `share` of them and less in none.
+ */
+export function tidier(results, stands, first, share = 1) {
   const values = (answer) => results.get(answer).filter(played);
+  const more = (told) => told.filter((one) => one === "better").length >= share * told.length;
   return [...stands]
-    .filter(([answer, told]) => answer !== first && told.length && told.every((one) => one === "better") && values(answer).length)
+    .filter(([answer, told]) => answer !== first && told.length && more(told) && !told.includes("worse") && values(answer).length)
     .map(([answer]) => [answer, mean(values(answer))])
     .sort(([one, a], [other, b]) => b - a || one - other)
     .map(([answer]) => answer);
@@ -117,16 +130,16 @@ export async function lookAhead({ first, answers }, play, rule = RULE, stand = u
   };
   await stage(answers, 0, few);
   if ([...results.values()].some((values) => Array.from(values).includes(undefined))) return kept;
-  // Which of `them` left more than the network's own in every world both were played in.
-  const more = async (them) => {
+  // Which of `them` left more than the answer `than` in `share` of the worlds both were played in.
+  const more = async (them, than = first, share = 1) => {
     if (!rule.tidy || !stand || !them.length) return [];
-    const own = Array.from(ends.get(first));
+    const own = Array.from(ends.get(than));
     const both = (answer) => own.flatMap((end, world) => (end && ends.get(answer)[world] ? [world] : []));
     const pairs = them.flatMap((answer) => both(answer).map((world) => [answer, world]));
     const told = await stand(pairs.map(([answer, world]) => ends.get(answer)[world]), pairs.map(([, world]) => own[world]));
     if (!told) return [];
     const stands = new Map(them.map((answer) => [answer, told.filter((_, at) => pairs[at][0] === answer)]));
-    return tidier(new Map(them.map((answer) => [answer, Array.from(results.get(answer))])), stands, first);
+    return tidier(new Map(them.map((answer) => [answer, Array.from(results.get(answer))])), stands, than, share);
   };
   const others = answers.filter((answer) => answer !== first);
   const tidy = results.get(first).some(played) ? (await more(others)).slice(0, rule.tidy) : [];
@@ -134,11 +147,20 @@ export async function lookAhead({ first, answers }, play, rule = RULE, stand = u
   const going = [...new Set([first, ...ahead, ...tidy])];
   if (going.length < 2) return kept;
   await stage(going, few, all);
-  const best = { ...taken(new Map(going.map((answer) => [answer, Array.from(results.get(answer))])), first, rule), tidy: false };
-  if (best.index !== first) return best;
-  for (const answer of await more(tidy)) {
-    const told = paired(Array.from(results.get(answer)), Array.from(results.get(first)));
-    if (told.worlds > 1 && told.lead >= -rule.behind * told.error) return { index: answer, ...told, tidy: true };
+  const judged = new Map(going.map((answer) => [answer, Array.from(results.get(answer))]));
+  const notBehind = (answer, than) => {
+    const told = paired(judged.get(answer), judged.get(than));
+    return told.worlds > 1 && told.lead >= -rule.behind * told.error ? told : undefined;
+  };
+  const [best, ...rest] = leading(judged, first, rule);
+  if (best) {
+    const spared = (await more(rest.map(({ index }) => index), best.index, rule.spared)).find((answer) => notBehind(answer, best.index));
+    if (spared === undefined) return { ...best, tidy: false };
+    return { ...rest.find(({ index }) => index === spared), tidy: true };
   }
-  return best;
+  for (const answer of await more(tidy)) {
+    const told = notBehind(answer, first);
+    if (told) return { index: answer, ...told, tidy: true };
+  }
+  return kept;
 }

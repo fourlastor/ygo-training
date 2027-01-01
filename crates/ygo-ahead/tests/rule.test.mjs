@@ -60,7 +60,7 @@ test("cut short in the first worlds it keeps to the network's own answer, later 
 test("a rule changed in part is the module's in the rest, and nothing else is taken for one", async () => {
   assert.deepEqual(ruled(), RULE);
   assert.deepEqual(ruled({ lead: 0.04, errors: undefined }), { ...RULE, lead: 0.04 });
-  const wrong = [{ leads: 0.1 }, { lead: "much" }, { lead: -1 }, { worlds: [32, 8] }, { kept: 0 }, { tidy: -1 }, { behind: "far" }];
+  const wrong = [{ leads: 0.1 }, { lead: "much" }, { lead: -1 }, { worlds: [32, 8] }, { kept: 0 }, { tidy: -1 }, { behind: "far" }, { spared: 0 }, { spared: 2 }];
   for (const one of wrong) assert.throws(() => ruled(one));
   const { play } = told((answer, world) => (answer === 0 ? 0.06 : 0) + wavering(world) / 100);
   const about = { first: 3, answers: [3, 0] };
@@ -100,8 +100,30 @@ test("one that leads is taken before one that leaves more", async () => {
   assert.deepEqual([best.index, best.tidy], [5, false]);
 });
 
+test("of two that lead alike, the one that wastes less is taken", async () => {
+  const lead = { 3: 0, 0: 0.39, 5: 0.4 };
+  const about = { first: 3, answers: [3, 0, 5] };
+  const value = (answer, world) => lead[answer] + wavering(answer === 5 ? world + 1 : world);
+  // The one that leads most spends a card: what the other keeps does not compare in three worlds.
+  const apart = async (ends, to) => ends.map((end, at) => (end.held === to[at].held ? "same" : end.world < 3 ? "apart" : end.held > to[at].held ? "better" : "worse"));
+  const end = (answer, world) => ({ held: answer === 5 ? 1 : 2, world });
+  const best = await lookAhead(about, told(value, end).play, RULE, apart);
+  assert.deepEqual([best.index, best.tidy, best.worlds], [0, true, 32]);
+  // It tells its lead over the network's own answer, as any other that is taken does.
+  assert.ok(Math.abs(best.lead - 0.39) < 0.02);
+  const other = async (given, rule = RULE, ends = end) => (await lookAhead(about, told(given, ends).play, rule, apart)).index;
+  assert.equal(await other(value, ruled({ tidy: 0 })), 5);
+  assert.equal(await other(value, ruled({ spared: 1 })), 5);
+  // Not where it left less in a world, where it does surely worse, nor where it does not lead the network's own.
+  assert.equal(await other(value, RULE, (answer, world) => ({ held: answer === 5 ? 1 : world === 9 ? 0 : 2, world })), 5);
+  assert.equal(await other((answer, world) => (answer === 5 ? 0.6 : 0) + value(answer, world)), 5);
+  assert.equal(await other((answer, world) => (answer === 0 ? (world % 2 ? 1 : -0.6) : answer === 5 ? 0.25 : 0)), 5);
+});
+
 test("the tidier ones are told the best first, and none of a world that told nothing", () => {
   const results = new Map([[1, [0.1, 0.1]], [2, [0.3, 0.3]], [4, [0.5, null]], [6, [1, 1]]]);
   const stands = new Map([[1, ["better", "better"]], [2, ["better", "better"]], [4, ["better"]], [6, ["better", "apart"]], [8, []]]);
   assert.deepEqual(tidier(results, stands, 3), [4, 2, 1]);
+  const most = new Map([[1, ["better", "apart", "better", "better"]], [2, ["better", "worse", "better", "better"]], [4, ["better", "apart"]]]);
+  assert.deepEqual(tidier(results, most, 3, 0.75), [1]);
 });

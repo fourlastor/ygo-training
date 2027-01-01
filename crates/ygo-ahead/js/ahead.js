@@ -93,7 +93,8 @@ export class Ahead {
    * Told: `index`, the answer; `first`, the one the network gives without looking ahead; `kind`,
    * `choices` and `turn` of the decision; `value`, how the network holds the duel to stand;
    * `lead`, how much better the answer turned out than `first` (0 where it is `first`); `tidy`,
-   * whether it is taken for the more it leaves as the turn ends and not for its lead; `plays` made, `seconds` taken and whether the time ran `out`.
+   * whether it is taken for the more it leaves as the turn ends, than `first` or than another that
+   * led it as well; `plays` made, `seconds` taken and whether the time ran `out`.
    */
   async think(record, { seat, seconds = Infinity, signal }) {
     this.#under?.abort(new Error("another decision came"));

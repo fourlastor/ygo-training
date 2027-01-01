@@ -113,6 +113,20 @@ that errs in the same way; what it is worth against persons is not known. These 
 first one of gen 3, whose 192 duels were of 20 deals only. With other hidden cards dealt, 6,860 of 6,860
 plays, and what each leaves as its turn ends, came out the same.
 
+**An answer that leads may waste a card too** (2027-01-01). The rule above compared the tidier answers with
+the network's own only, and only where none led it. In a game a person played on the site against the
+cheating look-ahead, the network would have negated Upstart Goblin with Legendary Six Samurai - Shi En. Two
+answers led that by the rule, Mystical Space Typhoon chained to it and passing, by 33.0 and 30.7 points,
+and the one that led by more was taken: 2.3 ± 2.5 points for a card that stops nothing. Passing left more
+in 29 of the 32 worlds, and in three the two tables did not compare.
+
+So of the answers that lead the network's own by the rule, one that leaves more than the best of them in
+three worlds of four, and less in none, is now taken in its place, unless it lies behind it by two standard
+errors. Of the 106 decisions of the site's games with gen 3 where a look ahead had overruled the network
+with a third answer on offer, all came out again as they were given, and the new rule changes this one and
+no other. So it is a rare slip that is mended; no change of strength is to be expected, and none was
+measured.
+
 ## Two networks that both look ahead
 
 [goat-preview-2](../models/goat-preview-2.md) against goat-8000, both looking ahead by the rule above, on
