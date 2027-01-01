@@ -568,11 +568,13 @@ class TrainerConfig:
     # experiments/2026-12-30-a-correction-for-waste.md), 0 for none; the weight of a sure pair's
     # term beside PPO's policy loss, as so many transactions' (`--tidy-weight`); how many answers
     # are played on, at most, and in how many other worlds a pair is played again (`--tidy-most`,
-    # `--tidy-worlds`).
+    # `--tidy-worlds`), in how many of which the better may leave something else, but not less
+    # (`--tidy-apart`).
     tidy_share: float = 0.0
     tidy_weight: float = 1.0
     tidy_most: int = 4
     tidy_worlds: int = 4
+    tidy_apart: int = 0
     # The share of the learner's own turns run through several times from the first command for one
     # that ends unlike the others, played in the duel in place of the usual one and learned from by
     # its result (`--odd-share`, `usual`, experiments/2026-12-31-pushed-from-its-usual-turns.md), 0
@@ -1182,6 +1184,8 @@ class TrainerConfig:
             raise ValueError(
                 "tidy_weight and tidy_worlds are 0 or more, and tidy_most two answers or more"
             )
+        if not 0 <= self.tidy_apart <= self.tidy_worlds:
+            raise ValueError("tidy_apart is a number of the tidy_worlds")
         if self.tidy_share > 0.0:
             if self.branched:
                 raise ValueError("a decision's answers are played on for one thing at a time")

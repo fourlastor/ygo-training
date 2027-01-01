@@ -440,6 +440,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         tidy_weight=args.tidy_weight,
         tidy_most=args.tidy_most,
         tidy_worlds=args.tidy_worlds,
+        tidy_apart=args.tidy_apart,
         odd_share=args.odd_share,
         odd_runs=args.odd_runs,
         odd_temperature=args.odd_temperature,
@@ -900,6 +901,9 @@ def train(args: argparse.Namespace) -> None:
             "most": config.tidy_most,
             "worlds": config.tidy_worlds,
         }
+        # As it was for every run before it could be named.
+        if config.tidy_apart:
+            run_config["tidy"]["apart"] = config.tidy_apart
     if config.odd_share > 0.0:
         # And one that tries unusual turns, or prices the usual end.
         run_config["odd"] = {

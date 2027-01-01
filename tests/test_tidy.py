@@ -43,11 +43,13 @@ def stood(one: set, other: set, player: int) -> int:
     return tidy.BETTER if one > other else tidy.WORSE if one < other else tidy.APART
 
 
-def checked(ends, values=None, chances=(-0.1, -3.0, -4.0), worlds: int = 2) -> tidy.Check:
+def checked(
+    ends, values=None, chances=(-0.1, -3.0, -4.0), worlds: int = 2, apart: int = 0
+) -> tidy.Check:
     """A check of the answers 5, 2 and 7 whose plays leave ``ends(answer, world)``, None where a
     play stops first, and the value ``values(answer, world)``; its worlds are told by their
     order."""
-    check = tidy.Check([5, 2, 7], list(chances), 0, 99, worlds, stood)
+    check = tidy.Check([5, 2, 7], list(chances), 0, 99, worlds, stood, apart)
     seeds: list[int] = []
     while (play := check.next()) is not None:
         answer, seed = play
@@ -81,6 +83,26 @@ def test_a_pair_apart_in_one_world_or_stopped_there_is_not_taught():
     assert (first.pair, first.came_to, first.played) == (None, "one world", 5)
     stopped = checked(lambda answer, world: None if world == 1 and answer == 5 else left[answer])
     assert (stopped.pair, stopped.came_to) == (None, "one world")
+
+
+def test_a_pair_apart_in_as_many_worlds_as_a_run_allows_is_taught_and_one_ever_worse_is_not():
+    left = {5: {"table"}, 2: {"table", "card"}, 7: {"other"}}
+
+    def in_worlds(otherwise, ends):
+        return lambda answer, world: ends[answer] if world in otherwise else left[answer]
+
+    apart, alike = {5: {"this"}, 2: {"that"}, 7: {"other"}}, {answer: {"table"} for answer in left}
+    worse = left | {5: {"table", "card", "more"}}
+    for ends in (apart, alike, dict.fromkeys(left)):
+        once = checked(in_worlds({2}, ends), worlds=4, apart=1)
+        assert (once.pair, once.came_to, once.played) == ((2, 5), "sure", 3 + 2 * 4)
+        twice = checked(in_worlds({2, 3}, ends), worlds=4, apart=1)
+        assert (twice.pair, twice.came_to, twice.played) == (None, "one world", 3 + 2 * 3)
+        assert checked(in_worlds({2, 3}, ends), worlds=4, apart=2).pair == (2, 5)
+    never = checked(in_worlds({1}, worse), worlds=4, apart=4)
+    assert (never.pair, never.came_to, never.played) == (None, "one world", 5)
+    # In the duel's own world it has to leave more, or nothing is looked for.
+    assert checked(in_worlds({0}, apart), worlds=4, apart=4).came_to == "alike"
 
 
 def test_a_pair_the_value_speaks_against_is_not_taught():
@@ -126,6 +148,7 @@ def test_checks_are_made_in_duels_in_flight_by_the_networks_seated():
         {"tidy_share": 0.1},
         {**flight, "tidy_share": 1.5},
         {**flight, "tidy_share": 0.1, "tidy_most": 1},
+        {**flight, "tidy_share": 0.1, "tidy_worlds": 2, "tidy_apart": 3},
         {**flight, "tidy_share": 0.1, "branch_share": 0.1},
         {**flight, "tidy_share": 0.1, "floor": 0.1},
     ):

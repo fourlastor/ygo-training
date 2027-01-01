@@ -1,0 +1,95 @@
+# Is the correction for waste too strict: pairs that are better in most worlds, and worse in none?
+
+**Status:** FUTURE: the pairs it leaves out are worth nearly as much; a run that takes them is next
+
+**Proposed:** 2027-01-01. The correction ([2026-12-30](2026-12-30-a-correction-for-waste.md)) teaches the
+tidier of two answers only where it leaves more in the duel as it stands and in each of four other worlds.
+In a world where the two lead to different tables, one with what the other lacks, the pair is dropped,
+though the better answer is nowhere worse. This asks what those pairs are worth, and whether a network
+taught them too wastes less.
+
+**Last updated:** 2027-01-01
+
+## Why it matters
+
+After 1,000 updates of the correction the network that the third preview is wastes for certain in 0.305
+turns a game for the 0.475 it began with. Counted in eight worlds, the plays wasted in every one fell by
+41%, and those wasted in half of them or more, and right in none, by 35%. The more pairs a check finds, the
+fewer checks the same teaching takes, and the checks are what makes such a run a third slower.
+
+## What the pairs left out are worth
+
+The network of 16,000 updates played 600 duels against itself on the tournament lists. A quarter of its
+decisions were checked as the correction checks them, but all four worlds were played for every pair that
+the better answer was worse in none of. Both answers of each of the 1,025 pairs were then played to the end
+of the duel in twelve further worlds, both seats by first choices. The lead of the better answer, in points
+of winning, by the worlds of the four it left more in (errors over duels):
+
+| better in | pairs the value let stand | worth | pairs the value is against | worth |
+| --- | ---: | ---: | ---: | ---: |
+| 4 of 4, taught now | 551 | +7.2 ± 0.8 | 29 | +2.0 ± 2.2 |
+| 3 of 4 | 146 | +5.9 ± 1.1 | 13 | −1.3 ± 3.4 |
+| 2 of 4 | 78 | +6.1 ± 1.5 | 5 | +11.7 ± 9.0 |
+| 1 of 4 | 72 | +4.3 ± 2.0 | 16 | −1.0 ± 3.5 |
+| 0 of 4 | 86 | +5.1 ± 1.1 | 29 | −4.0 ± 3.3 |
+
+The pairs left out are right as well: none of the four kinds is under four points, and there are 382 of
+them for the 551 taught. Nor is it the other worlds that tell good pairs from bad here, but that the answer
+is worse in none, and the value's veto, which earns its place: what it is against is worth nothing. So the
+run takes every pair that is worse in no world.
+
+## A case the strict check lets go
+
+In a Gravekeeper mirror on a page, Gravekeeper's Descendant (2000) attacked Gravekeeper's Commandant
+(2100), with Mirror Force Set beside the Commandant. The attack is lost without the trap; letting it
+through keeps the trap and costs the attacker 100 Life Points. The third preview, 1,000 updates of the
+correction behind it, still uses Mirror Force there at 85%, for 90% in the network it began from. The
+check's own plays were run there, 32 other worlds of them:
+
+- In the duel as it stands letting it through leaves more: Mirror Force, and the 100 damage.
+
+- In half of the other worlds it does too. In the other half neither end holds all of the other: there the
+  attacker was dealt Seven Tools of the Bandit and negates Mirror Force with it, so the waste cost both
+  players a card. In none does it leave less.
+
+- The network's own value as the next turn begins stands 17.6 ± 0.9 points higher for letting it through.
+
+The strict check teaches such a pair only if all four of its worlds fall in the first half, one time in
+sixteen. The looser one teaches it every time.
+
+## Protocol
+
+The third preview's own run again, with that one change: from the same network of 16,000 updates, 1,000
+updates of `muon+reading+full` on the tournament lists, seed 2016, 3% of the decisions checked, a pair at a
+weight of 10, and a pair taught where the better answer leaves more in the duel as it stands and less in
+none of the four other worlds (`train --tidy-apart 4`, `CHANGE=tidy-0.03+apart-4` of
+`experiments/commands/lists-tidy.sh`). It is read beside the third preview: the same 600 deals by the same
+count (`tools/wasted_plays.py`), and both on the tournament lists, two seeds of 9,808 games.
+
+## Marks, fixed before the run
+
+- *It wastes less for it:* in 0.25 turns a game or fewer for the third preview's 0.305 ± 0.025, or a
+  quarter fewer of the plays wasted in half the worlds or more and right in none (1,241 over the 600
+  deals).
+
+- *Strength:* no worse than 49% against the third preview.
+
+- *The cheapest way to earn it* is to hold cards: an answer that keeps a card and leaves another table is a
+  pair now in the worlds where the table happens to be the same. So no more than 0.15 more cards in hand as
+  its own turns end than the third preview's 1.68 ± 0.04, and the pairs taught that hold a card told apart
+  from those that use one.
+
+- *Pace:* updates an hour beside the third preview's run.
+
+Taken, where it wastes less and the other two hold. Where it does not waste less it is dropped, and the
+strict check stays.
+
+Told beside, with no mark: the chance the new network gives Mirror Force at the decision above.
+
+*Expected:* it wastes less by the mark (two in five), stands level in strength (four in five), and holds no
+more cards than allowed (three in four). The pairs taught grow by half or more; but what they teach is
+mostly the same habits, entering a battle that gains nothing and using a card for what comes anyway.
+
+## Next step
+
+The run.

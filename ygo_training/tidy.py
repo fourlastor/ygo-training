@@ -9,7 +9,9 @@ Life Points and something more: a card, damage, one of the other player's cards 
 (`End::stands` in crates/ygo-env/src/board.rs, the rule by which a network that looks ahead takes the
 tidier of two answers). Where an answer the network is not already sure to leave aside is found to
 waste something, the two are played again in other worlds, what the seat cannot see dealt again: the
-pair is sure only where the one leaves more in every world. What a card is worth later no table
+pair is sure only where the one leaves more in every world, or, where a run asks for less (`train
+--tidy-apart`, experiments/2027-01-01-waste-in-most-worlds.md), in all but so many and less in none.
+What a card is worth later no table
 tells (one wanted in the Graveyard, a field better empty): so the pair is let go where the network's
 value, read as each play's next turn begins, stands lower on the whole for the answer that leaves
 more. Then the duel goes on by the answer it drew: its own play and its reward are those of a duel
@@ -47,7 +49,8 @@ def world_of(root: int, world: int) -> int:
 class Check:
     """The check of one decision: ``answers`` to play on, the likeliest first, with the logarithm
     of the ``chances`` the network gives them, for the seat ``player``, its worlds seeded by
-    ``root``; ``stands(one, other, player)`` tells how one end of a turn stands to another.
+    ``root``; ``stands(one, other, player)`` tells how one end of a turn stands to another. In
+    ``apart`` of its worlds the better answer may leave something else, and in none less.
     `next` names the next play, and `told` what it came to; once there is none, ``pair`` is the
     better answer and the worse one, or None, and ``came_to`` why."""
 
@@ -59,10 +62,12 @@ class Check:
         root: int,
         worlds: int,
         stands: Callable[[Any, Any, int], int],
+        apart: int = 0,
     ) -> None:
         self.answers, self.chances = answers, chances
         self.player, self.root, self.worlds = player, root, worlds
         self.stands = stands
+        self.apart = apart
         self.plays: deque[tuple[int, int]] = deque((place, 0) for place in range(len(answers)))
         self.under: tuple[int, int] | None = None
         # How the turn ended and what the value was, by the answer's place and the world.
@@ -98,7 +103,9 @@ class Check:
                 return
         else:
             assert self.found is not None
-            if self._stood(*self.found, world) != BETTER:
+            stood = self._stood(*self.found, world)
+            self.apart -= stood != BETTER
+            if stood == WORSE or self.apart < 0:
                 self.came_to = "one world"
                 return
         if world < self.worlds:

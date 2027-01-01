@@ -1471,6 +1471,7 @@ class Stream:
         tidy_share: float = 0.0,
         tidy_most: int = tidy.MOST,
         tidy_worlds: int = tidy.WORLDS,
+        tidy_apart: int = 0,
         odd: usual.Tried | None = None,
         usual_end: usual.Priced | None = None,
         hidden: bool = False,
@@ -1552,10 +1553,11 @@ class Stream:
         self.branching: dict[int, dict[str, Any]] = {}
         # The share of the same decisions of which the answers are played on to the end of the
         # turn, to tell which wastes less (`tidy`), at most so many of them, and the other worlds
-        # a pair is played again in.
+        # a pair is played again in, in how many of which the two may stand apart.
         self.tidy_share = tidy_share
         self.tidy_most = tidy_most
         self.tidy_worlds = tidy_worlds
+        self.tidy_apart = tidy_apart
         # The learner's turns run through for an unusual one to try, or played by ordinary
         # networks to price their usual end (`usual`): each seat's turn whose first command was
         # last seen; and the duels whose odd turn is under way, with its line, or whose own turn
@@ -2026,6 +2028,7 @@ class Stream:
             seed,
             self.tidy_worlds,
             self.pool.stands,
+            self.tidy_apart,
         )
         self.branching[duel] = {
             "check": check,

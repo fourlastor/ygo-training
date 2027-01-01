@@ -49,6 +49,8 @@
 #     tidy-S    A share S of the decisions checked for waste, and an answer that leaves the same table
 #               and more than another taught over it, a pair at TIDY_WEIGHT transactions
 #               (`train --tidy-share`).
+#     apart-N   With `tidy`: the better answer may leave something else, if not less, in N of the four
+#               other worlds (`train --tidy-apart`).
 #     odd-S     A share S of its own turns run through ODD_RUNS times from the first command, drawn at
 #               ODD_TEMPERATURE, and the one that ends least like the others played in place of the
 #               usual one, its duel's result alone paying for it (`train --odd-share`).
@@ -106,6 +108,7 @@ changed() {
       NETWORK="$NETWORK --tidy-share ${1#tidy-} --tidy-weight ${TIDY_WEIGHT:-10}"
       NETWORK="$NETWORK --tidy-most 4 --tidy-worlds 4"
       ;;
+    apart-*) NETWORK="$NETWORK --tidy-apart ${1#apart-}" ;;
     odd-*)
       NETWORK="$NETWORK --odd-share ${1#odd-} --odd-runs ${ODD_RUNS:-8}"
       NETWORK="$NETWORK --odd-temperature ${ODD_TEMPERATURE:-2} --odd-points ${ODD_POINTS:-5}"

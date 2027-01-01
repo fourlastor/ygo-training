@@ -813,6 +813,15 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--tidy-apart",
+        type=int,
+        default=0,
+        help=(
+            "in how many of those worlds the better answer may leave something else than the "
+            "other, if not less (experiments/2027-01-01-waste-in-most-worlds.md; default: 0)"
+        ),
+    )
+    parser.add_argument(
         "--odd-share",
         type=float,
         default=0.0,
