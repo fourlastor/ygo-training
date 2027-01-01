@@ -849,12 +849,12 @@ change read on one seed by its share of the same mistakes has to move it by more
 say anything: the 4 points asked of `muon+floor-0.03` were well clear of that, and [the two
 pushes](2026-12-31-pushed-from-its-usual-turns.md), within 0.6 of the plain network, lie inside it.
 
-**Against the pilots, measured together (read on 2027-01-01): what it is taught from is not what it can
-play against.** None of these networks ever met a pilot. Each at its first choice against the pilots as
-they are since 2026-12-25, when they were made better: with their own seventeen decks, 4,624 games; with
-the same decks against gen 1's network, 4,624; and with the 613 lists against the generic pilot, 9,808. Gen
-3's second preview is the older recipe at 32,000 updates, its third `muon+reading+full` at 16,000 with
-1,000 more corrected for waste.
+**Against the pilots, measured together (read on 2027-01-01): the newer design is no weaker there.** None
+of these networks ever met a pilot. Each at its first choice against the pilots as they are since
+2026-12-25, when they were made better: with their own seventeen decks, 4,624 games; with the same decks
+against gen 1's network, 4,624; and with the 613 lists against the generic pilot, 9,808. Gen 3's second
+preview is the older recipe at 32,000 updates, its third `muon+reading+full` at 16,000 with 1,000 more
+corrected for waste.
 
 | network | the pilots, with their decks | gen 1's, with those decks | the generic pilot, with the lists |
 |---|---|---|---|
