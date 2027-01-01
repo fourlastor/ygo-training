@@ -90,23 +90,40 @@ across would (95% of its answers were the same).
 | the person's turn less the network's | turns | points |
 | --- | ---: | ---: |
 | 2010-11 | 349 | +1.72 ± 0.86 |
-| goat | 207 | +0.11 ± 0.88 |
+| goat | 156 | −0.31 ± 1.19 |
 | 2010-11, fewer cards played than the network would | 224 | +1.21 ± 0.98 |
 | goat, fewer cards | 64 | −1.63 ± 1.42 |
 | 2010-11, from turn 9 on | 170 | +3.55 ± 1.05 |
-| goat, from turn 9 on | 101 | +0.50 ± 1.28 |
+| goat, from turn 9 on | 80 | +0.03 ± 1.49 |
 
 A turn is worth hardly more than a single decision of it, where clearly more was looked for, and on goat
 nothing. Turns in which they play fewer cards are no better than the others, so holding back is not what
 earns their lead. The late turns of 2010-11 are one of a dozen ways the turns were sorted, and goat does
 not bear them out: a lead, no finding. Where the two lines did the same (a check) they stand level, −0.05 ±
-0.53 and +0.49 ± 0.35. The network plays on after both lines, which favours its own.
+0.53 and +1.16 ± 0.59. The network plays on after both lines, which favours its own.
 
+(Goat's rows were first counted with the old-version cards, which the name table lacks, taken for different
+cards on the two sides: 51 of 207 turns were the same turn.)
+
+**The turns 10 points or more apart**, judged again in 64 new worlds each, and counted in those alone. On
+the lists of 2010-11 the person's 80 stood 26.0 points ahead and now stand 17.8 ± 2.3 ahead, 38 of them
+beyond two errors; the network's 64 stood 22.6 ahead and now stand 9.5 ± 1.9, 17 beyond two errors. On goat
+the person's 28 keep 12.9 ± 3.1 (11), the network's 31 keep 8.3 ± 2.4 (6). So both play turns the other
+does not find, the person about twice as many.
+
+Nothing was found that the person's good turns have in common and that holds elsewhere. Setting Mystical
+Space Typhoon where the network plays it at once stood out among the largest, and over every turn where
+only the network plays it is worth +1.5 ± 3.8. Attacking in a turn where the network does not attack at all
+is worth +11.3 ± 2.7 over 30 turns of 2010-11, 27 of them in games with Gravekeeper's decks, and −3.6 ± 2.6
+over 22 of goat, where Summoning a monster the network would Set costs the person 7.7 ± 2.3 (28 turns). Of
+the person's 38, 27 lie in games with Gravekeeper's decks, as do 102 of the 144 read again. Their lead is
++2.33 ± 0.89 over the 252 turns of those games and +0.22 ± 2.02 over the 96 of the others, which does not
+tell the two apart.
 
 ## What it says
 
 The person differs from the network less in when they answer than in what they do with their own turn, and
 there they keep more in hand, with decks of either format. Their choices are a little better on the whole
 on the lists of 2010-11, by the decision and by the turn, and about level on goat. That keeping cards is
-what makes them better is not borne out by either count. The differences of single turns are wide, to both
-sides: those of 10 points or more are judged again in new worlds, to see which are real.
+what makes them better is not borne out by either count. Single turns differ widely, to both sides, and the
+large ones are mostly real: the person finds about twice as many as the network.
