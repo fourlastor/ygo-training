@@ -1,6 +1,6 @@
 # The newest design from nothing on the whole pool's decks, corrected for waste from its first update
 
-**Status:** FUTURE: made and its strength read; the count of its waste is being made
+**Status:** COMPLETED: it learns the new decks, they are dear, and the correction shows nothing from the start
 
 **Proposed:** 2026-12-31. A rehearsal of the final gen 3's first step. What that step is made of was each
 read apart and never together, nor from nothing on so many decks.
@@ -82,9 +82,23 @@ design's network of the tournament lists alone after 4,000 updates:
    stands after 4,000 where that one stood after some 1,200; its share of the seats alone, 37.5%, would be
    1,500. After 1,000 and 2,000 updates it stood where the other did at a half and at some two fifths of
    them: it falls further behind as it goes.
+3. *The correction works from the first update: not shown.* Over 600 deals it wastes a play for certain in
+   0.497 ± 0.036 turns a game where the tournament lists' plain network after 4,000 updates does in 0.507 ±
+   0.034: 0.011 ± 0.046 fewer, and 2.5 errors over the 0.38 asked. The network corrected from that plain
+   one stood at 0.365 after 1,000 updates of it. It ends its turns with 0.144 ± 0.046 more cards in hand
+   over all lists, at the mark of 0.15, and with 0.205 ± 0.045 more in the seats of Infernity against the
+   others, over it. It misses fewer wins, in 0.390 ± 0.028 turns a game for 0.468 ± 0.031. It has all but
+   stopped playing two cards, Cold Wave (0 times for 29) and Trap Stun (6 for 51).
 4. *What a final run takes:* 6.0 hours for 4,000 updates on the development machine, so 48 for 32,000. In
    its first 1,232 updates one duel of some 118,000 was lost, to a card's script; the other failures its
    rows count are plays of the checks that were given up, whose duels went on.
 
+The third says less than it seems. The two networks differ in their decks as well: this one had the
+tournament lists in 37.5% of its seats and stands on them where the plain one stood after some 1,200
+updates. So either the correction does nothing for a network that knows nothing yet, or it does and the
+weaker play hides it. The plain network after 1,000 updates, as strong as this one, is counted to part the
+two.
+
 So by the rule written beside the second mark the final run is given a larger share of the tournament kinds
-or twice the updates. The third mark, the correction's, waits for its count.
+or twice the updates. And the correction is given after the network has learned to play, as it was where it
+worked, not from the first update, unless that count says otherwise.
