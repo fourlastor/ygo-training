@@ -913,6 +913,20 @@ counted: a play surely wasted in 0.245 ± 0.026 turns a game for the plain champ
 two errors, and with it all but lost or open as many. It leaves more wins on the table that are there in
 every world dealt, 0.12 turns a game for 0.08 (0.040 ± 0.018 more). So the champions' bonus stays as it is.
 
+### `tempered`, the early look (2027-01-01): ahead by the mark, and it goes on
+
+Answers drawn at 0.5 and past selves at their first choice, the entropy bonus as it was. Against the plain
+champion's shares it is 0.3 ± 0.4 points ahead at 500 updates, 0.1 ± 0.3 behind at 1,000 and 0.54 ± 0.34
+ahead at 2,000 (51.8% for 51.2%): over the half point that sends an arm on, by no more than what two alike
+champions lie apart, as with `held`. `calm`, with the smaller bonus besides, was behind it at every one of
+these points: so it is the smaller bonus that cost `calm` its strength, not the temperature.
+
+As expected, the network undoes the temperature: the drawn answers' entropy is 0.34 over its first 400
+updates, 0.38 over the next and 0.39 from 800 on, where the plain champion's lies all along. So from there
+it trains in duels as much left to chance as the plain champion's, and what it may still differ in is its
+past selves. It goes on to 4,000 updates and its search, under the readings fixed for every arm.
+*Expected:* level with the plain champion in both, four chances in five.
+
 ## Cost
 
 An arm takes some six hours of the CUDA machine or five of the development machine: 4.3 or 3.5 to train,
