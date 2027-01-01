@@ -452,7 +452,8 @@ ten lists: it wins 49.4 ± 1.5% of 842 games, the error over the 398 deals both 
 The match was planned at 960 games and stopped where a processor was wanted back, not for what it showed.
 Without the look-ahead it wins 52.1 ± 0.5% of 19,616 games over the lists' whole suite, which is another
 set of pairings. With it on both, the two are level: what the newer one is better at, the look-ahead gives
-the older one too, or is too little to see over this many games.
+the older one too, or is too little to see over this many games. That is one network against the other: how
+hard either is for a person to beat is told by games against people only.
 
 ## At the end of a long run (written on 2026-12-31, before it is made)
 
