@@ -1,6 +1,6 @@
 # Does a network taught the tidier of two answers waste less, and play better for it?
 
-**Status:** FUTURE: read on goat's lists and on gen 3's, taken; the mirror of one deck after the longer run is being counted
+**Status:** FUTURE: read on goat's lists and on gen 3's, taken from early on
 
 **Proposed:** 2026-12-30. A play is wasted where another answer the network was offered leaves the same table
 as the turn ends and something more: a card, Life Points, damage, one of the other player's cards gone, the
@@ -555,6 +555,23 @@ from 4,000 to 6,000 ends its turns in that mirror with 1.87 ± 0.18 cards in han
 ± 0.20, in duels of 24.7 turns for 19.2. It plays as many cards and effects a duel (49.1 for 48.1) and uses
 the effects that want an empty hand as often. It wastes in 1.57 ± 0.32 turns a game for 2.10 ± 0.31, and
 passes up more attacks that would have taken a monster, in 51 turns of the hundred duels for 12.
+
+*After 8,000 updates it is the plain network that holds back there (2027-01-01).* The same 100 deals:
+
+| tl-00270 in both seats | plain, 8,000 | corrected from 4,000, 8,000 |
+| --- | ---: | ---: |
+| turns a game with a play surely wasted | 3.80 ± 0.49 | 4.31 ± 0.64 |
+| cards in hand as its own turns end | 3.32 ± 0.14 | 2.14 ± 0.17 |
+| cards and effects played a duel | 46.4 | 51.3 |
+| turns a duel | 37.3 | 28.4 |
+
+The plain run's hand in this mirror reads 1.10 cards after 6,000 updates, 3.32 after 8,000 and 1.54 after
+16,000. So it moves by one to two cards from point to point of a run that never had the correction, and the
+differences above are no larger: what they were read as, a habit the correction teaches, they do not show.
+The waste moves as much, and here the correction leaves none of its gain: the attack for 200 Life Points is
+back in both, chosen at near-even odds (0.49 for the attack, 0.27 for the better answer). A pair is let go
+where the network's own value stands lower for the answer that leaves more, and for so few Life Points that
+is near to chance. One pairing of the lists is no measure of the correction, by either mark.
 
 #### Does it cost that kind of deck? (written on 2026-12-31, before it is played)
 
