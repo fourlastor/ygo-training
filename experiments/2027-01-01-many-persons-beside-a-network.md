@@ -1,6 +1,7 @@
 # Do the persons who go far in a roguelike choose better than a network of its decks?
 
-**Status:** FUTURE (the partings are being played out; the readings below were fixed before)
+**Status:** COMPLETED: persons at large choose as well as the network where the two part; those who have
+gone far perhaps a little better, by less than the readings ask
 
 **Proposed:** 2027-01-01. [One strong person's games](2027-01-01-a-strong-person-beside-the-network.md) are
 71 and 30: where they part from the network their answer is worth about a point more, and they keep more
@@ -9,7 +10,7 @@ cards back, which is not what earns it. The recorded duels of Rogue Duelist
 every strength, against the game's own computer player. Are its better players better where they part from
 a network, and at what? For comparing only: nothing is trained on them.
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## The duels play again in our engine
 
@@ -112,3 +113,27 @@ anything is played, at most two of a duel, 3,000 of each. Read on this sample al
 - The late above the first: going far tells better choosers apart from persons at large.
 - Neither: what the first two samples showed is what choosing won duels shows, and the persons' answers are
   no better than the network's as far as this can tell.
+
+**Read.** Errors over runs; "open" is where both answers together win between a tenth and nine tenths.
+
+| the person's answer less the network's | partings | points | open | points |
+| --- | ---: | ---: | ---: | ---: |
+| late, after eight duels won | 2,981 | +0.33 ± 0.17 | 891 | +1.05 ± 0.53 |
+| first duels of runs drawn at random | 2,989 | +0.00 ± 0.17 | 768 | −0.07 ± 0.62 |
+| late less first | | +0.33 ± 0.24 | | +1.11 ± 0.82 |
+
+The late stand 1.95 errors above nothing and 1.37 above the first: neither reading is met, the one by a
+hair. With the 570 partings of the earlier samples that lie in such duels it would be +0.39 ± 0.15, which
+the readings left out. The lead is half of what the duels chosen for being won showed, +0.70, so much of
+that was the choice of the duels.
+
+## What it says
+
+A network trained on these decks by playing itself answers as well as the persons who play them, and where
+persons who have gone far answer otherwise they gain about a third of a point of winning by it, a point in
+duels still open, if they gain at all. The persons play for Life Points beside the win, and the plays go on
+by the network after either answer, which favours its own. So their duels are no store of better plays to
+learn from.
+
+Duels chosen by how they ended flatter whoever played them. Any count of choices takes its duels by what
+came before them, or takes them all.
