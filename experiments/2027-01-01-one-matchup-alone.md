@@ -38,7 +38,7 @@ It was trained at an entropy bonus of 0.01 and without a threshold; the recipe's
 
 ## Design
 
-- **The matchup:** the Gravekeepers' mirror, `tl-00009` in both seats. It plays Mirror Force and seven other
+- **The matchup:** the Gravekeepers' mirror, `tl-00009` in both seats. It plays Mirror Force and six other
   traps that answer an attack or a summon, its duels are slow, and a duel of it lost to a person holds the
   case this began from: Mirror Force used on an attack that was lost anyway.
 - **The run:** from `gen-3-preview-3`, the recipe as it is (`muon+reading+full`, the bonus at 0.03), every
@@ -46,7 +46,7 @@ It was trained at an entropy bonus of 0.01 and without a threshold; the recipe's
   (`experiments/commands/one-matchup.sh`).
 - **The same with the threshold** (`ach-5`: an answer that scores 5 above the mean of its decision's is
   pushed no higher, nor one as far below it lower). Beside the larger bonus it added nothing over many decks
-  ([2026-12-16](2026-12-13-both-dials-long-run.md)); in one matchup a network may grow surer than there. It
+  ([2026-12-13](2026-12-13-both-dials-long-run.md)); in one matchup a network may grow surer than there. It
   runs second, and is left out if the first has closed nothing.
 
 ## Readings, fixed before the run
