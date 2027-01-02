@@ -1,14 +1,13 @@
 # What does picking the wrong card cost, and does looking ahead at a pick win it back?
 
-**Status:** FUTURE: asking the picks too pays for the look-ahead on the lists of 2010-11, by the readings
-fixed; goat is being measured
+**Status:** COMPLETED: asking the picks too pays for the look-ahead, on the lists of 2010-11 and on goat's
 
 **Proposed:** 2027-01-01. Every search of large mistakes here, the look-ahead at play and the check for
 waste in training ask about commands, chain windows and questions of yes or no. Which card is then picked,
 an effect's target or the card taken from the Deck, they leave to the network's first choice. A duel on a
 page, where a face-up monster was taken and a Set one that had been shown was left, asked what that costs.
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## What the picks cost
 
@@ -62,6 +61,13 @@ the two that were compared.
 same way. The code is one for both formats, so the question is whether it does harm there: behind by two
 errors, and goat's look-ahead goes without the picks; otherwise it asks them too.
 
+**Read: it asks them too, and wins by it.** 2.55 ± 0.72 points more a seat over the 480 deals, 3.5 of its
+errors. A pick was changed in 164 of the 960 seats: 38 of them turned a lost duel into a won one and 15 a
+won into a lost one, seven moved to or from a draw, and 104 ended the same. 6.6 picks a seat come up in a
+duel and 5.2 are looked at, 0.8 seconds each, some six seconds in every hundred the look-ahead takes
+there. Whether goat gains more by it than the lists of 2010-11 is not told: the two are 1.1 ± 1.0 points
+apart.
+
 ## Doing nothing is always among the plays
 
 The look-ahead compares the six likeliest answers. Over 120 duels of the same kind, doing nothing (the turn
@@ -74,5 +80,5 @@ keep to the six, so that their counts stay comparable.
 
 ## What may follow
 
-If it pays at play, the same picks can be asked in training's own check for waste, and in the search of
+It pays at play, so the same picks can be asked in training's own check for waste, and in the search of
 large mistakes, whose counts so far leave them out.

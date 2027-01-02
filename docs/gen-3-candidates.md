@@ -1994,8 +1994,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
 47. **The card a play takes, asked too.** Counted on 2027-01-01 ([its
     record](../experiments/2027-01-01-the-wrong-card-picked.md)): no search here asked which card
     an effect takes or which comes from the Deck, and the wrong one costs the third preview some
-    5 points a duel. The look-ahead at play asks it now and is being measured. If that pays, the
-    check for waste in training and the count of large mistakes should ask it as well.
+    5 points a duel. The look-ahead at play asks it now and wins by it: 1.5 ± 0.7 points a seat on
+    the lists of 2010-11, 2.6 ± 0.7 on goat's. So the check for waste in training and the count
+    of large mistakes should ask it as well.
 
 ## An extension of a generation, not a priority
 
