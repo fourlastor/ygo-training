@@ -7,7 +7,7 @@ player's choices were as good as the network's where the two parted, and no bett
 games since, against gen 3's networks and the goat ones, most of them looking ahead. Do the two play alike,
 and where they do not, whose play wins more?
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## What was read
 
@@ -119,6 +119,45 @@ over 22 of goat, where Summoning a monster the network would Set costs the perso
 the person's 38, 27 lie in games with Gravekeeper's decks, as do 102 of the 144 read again. Their lead is
 +2.33 ± 0.89 over the 252 turns of those games and +0.22 ± 2.02 over the 96 of the others, which does not
 tell the two apart.
+
+## Do our networks tell the person's good turns from the bad ones? (2027-01-02)
+
+*No.* At each decision of a turn where the person and the third preview part, twelve networks were asked
+how likely they find the person's answer: the 38 turns in which the person's stood beyond two errors, and
+the 17 in which the network's did. The third preview itself is left out of the table, as the partings are
+those of its own first choices; for the same reason every other network agrees with the person more often
+than it does, which tells nothing. What tells is the first column beside the second.
+
+| chance given to the person's answers | person's turn better, 38 | network's better, 17 |
+| --- | ---: | ---: |
+| plain, 4,000 updates | 26 ± 3% | 26 ± 6% |
+| plain, 8,000 | 23 ± 3% | 23 ± 4% |
+| plain, 16,000 | 22 ± 3% | 22 ± 3% |
+| corrected for waste, 6,000 | 24 ± 3% | 26 ± 5% |
+| corrected for waste, 8,000 | 23 ± 3% | 25 ± 5% |
+| the third preview, trained 1,000 updates more | 22 ± 3% | 17 ± 2% |
+| the second preview, 32,000 | 25 ± 3% | 22 ± 5% |
+| generation 2, 37M | 31 ± 4% | 32 ± 6% |
+| generation 1 | 29 ± 4% | 29 ± 5% |
+
+The two left out, the looser correction and the rehearsal on the whole pool, lean the other way by 3 and 4
+points. The largest lead, 5 ± 3 points, is what one of twelve may show by chance. Neither longer training
+nor the correction brings a network nearer to what the person does well.
+
+*The answers are no near-ties.* Over the 1,409 partings the difference between the two answers, read in
+eight worlds, has a true variance of 42 ± 12, the luck of the worlds taken off: a spread of about 6.5
+points, to both sides, around the mean of +1.1. It is as wide where the network finds both answers about as
+likely (52 ± 24) as where it is sure of its own (54 ± 21). So its doubt does not mark the decisions that
+matter.
+
+*Most of a good turn is in its single answers.* Over the 80 turns of the person's that stood ahead in the
+first reading, worth 17.8 ± 2.3 points in the second, the partings judged one by one sum to 11.6 ± 3.1 in
+dealt worlds and 18.8 ± 5.7 on the real cards. Whole turns are not told apart from the sum of their answers
+(+6.2 ± 3.9). So a player that looks ahead one answer at a time could find much of it.
+
+*The person does not win more as they come to know the network.* Over 100 games in the order played, each
+held to those against the same opponent and build, with who went first allowed for, their share of wins
+moves by −9 ± 14 points from the first game to the last; a small rise is not ruled out.
 
 ## What it says
 
