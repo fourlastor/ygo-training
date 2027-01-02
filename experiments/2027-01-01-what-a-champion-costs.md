@@ -1,8 +1,8 @@
 # What a champion costs, from nothing and from a network of many decks
 
-**Status:** FUTURE
+**Status:** FUTURE: read at 8,000 updates; one more doubling of all four is being made
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 **Agreed:** 2027-01-01, while the decks of gen 3's last network were being chosen.
 
@@ -78,6 +78,45 @@ that plays many decks, by the newest recipe? And does that network have to have 
 *Expected.* From nothing at 8,000 still behind both champions from the base at 4,000, by 3 to 6 points with
 the Blackwings (4 in 5) and by 1 to 6 with the Morphtronics (2 in 3); the second reading at two points or
 less, 1 in 2, and at five or more, 1 in 6.
+
+## Read at 8,000 updates
+
+| | Blackwings, met | points at even strength | Morphtronics, never met | points at even strength |
+|---|---|---|---|---|
+| The base | 53.5% | +3.5 | 8.5% | −59.5 |
+| From the base, 500 | 54.3% | +4.3 | 31.6% | −19.3 |
+| From the base, 1,000 | 55.2% | +5.3 | 38.5% | −11.7 |
+| From the base, 2,000 | 55.8% | +5.8 | 41.0% | −9.1 |
+| From the base, 4,000 | 57.0% | +7.0 | 46.0% | −4.0 |
+| From nothing, 500 | 31.9% | −19.0 | 26.9% | −25.0 |
+| From nothing, 1,000 | 39.7% | −10.5 | 32.3% | −18.5 |
+| From nothing, 2,000 | 46.1% | −3.9 | 37.2% | −13.1 |
+| From nothing, 4,000 | 52.6% | +2.6 | 39.5% | −10.7 |
+| From nothing, 8,000 | 54.3% | +4.3 | 40.6% | −9.5 |
+
+The leads between two of them are good to ± 0.4 points of games over the deals.
+
+1. **The price of beginning from nothing.** To come within a point of the champion from the base at 1,000,
+   at 2,000 and at 4,000: with the Blackwings some 7,900 updates, more than 8,000 and more than 8,000; with
+   the Morphtronics some 2,200, some 5,700 and more than 8,000.
+2. **The base need not have met the theme.** The champion from the base at 4,000 is ahead of the one from
+   nothing at 8,000 by 2.7 points with the Blackwings and by 5.5 with the Morphtronics: the difference,
+   −2.8, is under the two points fixed. The base pays more with the theme it never met. So the last network
+   can be made of fewer decks, the other themes left to their champions. Not told by this: whether the
+   Morphtronics' champion would stand higher yet had the base met them.
+3. **The base is worth it for a theme it never met:** from nothing at twice the duels stays 5.5 points
+   behind, not within one.
+
+Both leads are as expected, 2.7 a little under the range given. Over their last doubling the two from
+nothing gained 1.6 and 1.2 points at even strength, and the two from the base 1.2 and 5.1: the
+Morphtronics' champion from the base is still climbing fast where this ends.
+
+**What goes on.** The two from nothing go on to 16,000, as the protocol has it: still behind and still
+closing. And the two from the base go on to 8,000, added now and before either was begun: what a theme's
+champion gains by a longer run is what decides how long each of them is given, and with a theme never met
+it is not seen here. Expected of that doubling: under 1.5 points with the Blackwings (3 in 4), 2 to 5 with
+the Morphtronics (2 in 3). Two points or more over the doubling: a champion of such a theme is given 8,000
+updates; under one: 4,000 are enough; between, it is told.
 
 ## Whether the two ways end in another player
 
