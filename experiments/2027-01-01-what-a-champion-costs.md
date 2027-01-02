@@ -79,6 +79,34 @@ that plays many decks, by the newest recipe? And does that network have to have 
 the Blackwings (4 in 5) and by 1 to 6 with the Morphtronics (2 in 3); the second reading at two points or
 less, 1 in 2, and at five or more, 1 in 6.
 
+## Whether the two ways end in another player
+
+Asked once the Blackwings from nothing stood at 8,000 updates, where they win what the ones begun from the
+base win at 500 (54.26% both). No reading was fixed before. Six networks played the same 800 deals, a
+Blackwings list against a list of another kind, at their first choice against gen 3's second preview; in
+the first 200 deals of these two champions, ten networks were asked at each of the Blackwings' 35,641
+decisions with more than one answer, two copies of a card in hand counted as one.
+
+| Two networks | The same answer | In the Main Phase |
+|---|---|---|
+| From the base at 500, from nothing at 8,000 | 88.5 ± 0.3% | 73.2% |
+| From the base at 4,000, from nothing at 8,000 | 88.9 ± 0.4% | 74.0% |
+| From nothing at 4,000 and at 8,000 | 90.4 ± 0.3% | 76.3% |
+| From the base at 500 and at 4,000 | 90.9 ± 0.4% | 78.4% |
+| The base, and its own run at 8,000 | 89.6 ± 0.4% | 76.7% |
+| The base, and the rehearsal's network at 4,000 | 84.5 ± 0.4% | 65.2% |
+
+They play alike: two champions that share nothing of their making but the recipe and the theme answer alike
+within one to two and a half points of what a network does with an earlier self. Where both give their
+answer nine chances in ten or more, 58% of the decisions, they give the same one in 99.8%. Their turns are
+alike too: 1.66 and 1.65 cards in hand at a turn's end, 2.14 and 2.15 Spells and Traps down, 0.99 and 0.98
+attacks a turn, 11.1 and 10.9 turns a duel. What each card is used for differs by 5.3% of the uses between
+them, and by 4.2 to 5.7% among the base and the champions. The largest differences are of order: the one
+from nothing Normal Summons Bora 42 times in 100 duels for 54 and Special Summons it 34 times for 26.
+
+So where a champion begins decides what it costs and how strong it is, and hardly how it plays. One run of
+each, and one theme.
+
 ## Cost
 
 By the paces read so far without those checks, some 1,000 updates an hour on the development machine and
