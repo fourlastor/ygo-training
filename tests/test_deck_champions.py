@@ -157,6 +157,21 @@ def test_a_champion_of_another_view_is_refused(tmp_path):
         DeckChampions(named, decks={"burn"}, seat_view="full").load()
 
 
+def test_a_champion_kept_to_some_cards_is_told_by_its_whole_checkpoint(tmp_path):
+    import torch
+
+    from ygo_training.card_rows import CardRows
+    from ygo_training.checkpoints import save, value_fingerprint
+
+    made = network(1)
+    path = tmp_path / "champion.pt"
+    save(path, made, torch.optim.Adam(made.parameters()), 2, {})
+    named = [{"checkpoint": str(path), "plays": ["burn"]}]
+    champions = DeckChampions(named, decks={"burn"}, keep=CardRows.of_codes([1, 2, 3]))
+    champions.load()
+    assert champions.described[0]["fingerprint"] == value_fingerprint(made.state_dict())
+
+
 def test_a_place_holds_as_many_decisions_as_cost_the_least():
     assert _each([1] * 100) == 1
     assert _each([8] * 5) == 8
@@ -353,19 +368,25 @@ def test_a_measure_refuses_champions_without_a_network_for_the_other_decks(tmp_p
 
 @pytest.mark.integration
 @built
-def test_a_measure_against_each_decks_own_champion(tmp_path, capsys):
+@pytest.mark.parametrize("older", [False, True], ids=["a-row-a-card", "halves"])
+def test_a_measure_against_each_decks_own_champion(tmp_path, capsys, older):
     """Each game is the one that deck's champion plays when it is held for
     every deck; the network held plays the decks that have none. The champions
-    may be shown another view than the network that is measured."""
+    may be shown another view than the network that is measured, and be of the
+    generations whose cards share their rows."""
     import torch
 
     from ygo_training.checkpoints import save
+    from ygo_training.model import PolicyValueNet
 
     torch.set_num_threads(2)
     views = {"measured": "shown", "held": "shown", "first": "full", "second": "full"}
     paths = {}
     for seed, (name, view) in enumerate(views.items()):
         made = network(seed, view)
+        if older and name in ("first", "second"):
+            torch.manual_seed(seed)
+            made = PolicyValueNet(seat_view=view)
         paths[name] = str(tmp_path / f"{name}.pt")
         save(Path(paths[name]), made, torch.optim.Adam(made.parameters()), 2, {})
     whose = {"monarch": "first", "burn": "first", "heroes": "second", "cyber": "held"}

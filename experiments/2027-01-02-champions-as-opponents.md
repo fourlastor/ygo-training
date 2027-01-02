@@ -1,7 +1,7 @@
 # The other decks' champions as a champion's opponents
 
-**Status:** FUTURE (what it needs is built; its speed is being measured; it runs once gen 3's champions stand
-at 4,000 updates)
+**Status:** FUTURE (built; 60 champions cost 28% of the pace, 160 do not fit on the card yet; it runs once gen
+3's champions stand at 4,000 updates)
 
 **Proposed and agreed:** 2027-01-02.
 
@@ -56,3 +56,18 @@ and a run may take it up as it goes on.
 The games against the champions are `evaluate-suite --opponent-champions FILE`, the same file: each deck of
 the other seat played by its own champion, and `--opponent-checkpoint` the decks that have none. `MEET` of
 [champion-costs.sh](commands/champion-costs.sh) measures a theme's champions so.
+
+## Speed, read on 2027-01-02
+
+On the CUDA machine, a ring of four, 160 updates each, the later half read:
+
+| champions opposite | updates an hour | the model's calls, an update of a run | the card's memory at most |
+| ---: | ---: | ---: | ---: |
+| none | 1,280 | 4.0 s of 11.3 | 3.6 GB |
+| 60 | 917 | 9.2 s of 15.7 | 8.6 GB |
+| 160 | - | - | does not fit in 12 GB |
+
+**60 champions cost 28% of the pace, within the third allowed; 160 do not fit.** Each takes some 21 MB in
+every one of the ring's four runs. As the runs take turns at the learner, a quarter of the champions in
+each run would show it all of them over four updates and hold 40 a run: that, or another way to hold fewer,
+comes before the comparison where there are more than some 80 themes.

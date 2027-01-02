@@ -1518,6 +1518,9 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       million. Its fourteen champions took about 7.0 million (960 updates of 520 duels each,
       the pilot imitated from scratch and then PPO), their copy from scratch about 1.2
       million (2,240 updates) and its PPO about 2.2 million (4,320).
+    - Agreed on 2027-01-02 in a smaller form: gen 3's recipe from nothing on five of gen 2's
+      decks, against gen 2's own champions of them ([its
+      record](../experiments/2027-01-02-the-same-decks-by-two-generations.md)).
     - Not seed B against it on lists neither trained on: it knows 293 cards, 61.9% of those
       lists' card copies, where seed B knows 95.6% and batch seven 95.7%. Its own decks are
       its home.

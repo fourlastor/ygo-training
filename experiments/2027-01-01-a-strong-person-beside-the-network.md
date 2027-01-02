@@ -159,6 +159,32 @@ dealt worlds and 18.8 ± 5.7 on the real cards. Whole turns are not told apart f
 held to those against the same opponent and build, with who went first allowed for, their share of wins
 moves by −9 ± 14 points from the first game to the last; a small rise is not ruled out.
 
+## Does the look-ahead find the person's better answers? (2027-01-02)
+
+*It finds over half of what they are worth, and what it leaves is worth next to nothing on the whole.* The
+fair look-ahead as it plays on the site since that day, on the third preview, was asked at each of the
+1,395 partings where the two name different cards. What an answer is worth is the mean of the eight worlds
+read above, which are not the look-ahead's.
+
+| the look-ahead | partings | the person's answer less the network's | points a game |
+| --- | ---: | ---: | ---: |
+| takes the person's answer | 69 | +12.1 ± 2.3 | 11.8 |
+| takes a third | 78 | +6.6 ± 2.0 | 7.2 |
+| keeps the network's | 1,248 | +0.1 ± 0.4 | 2.5 |
+| all | 1,395 | +1.1 ± 0.4 | 21.5 |
+
+The person's answer was among those it looked at in 97% of them, so it seldom misses one for not looking.
+In the turns in which the person's stood it takes at least one of their answers in 12 of 38, and leaves the
+network's somewhere in 17; where the network's stood, 3 and 8 of 17.
+
+*Where it keeps the network's answer, better ones are left that it cannot tell.* There the two answers
+still differ by more than the luck of the worlds, to both sides (a true variance of 30 ± 12). Where the
+person's led in its own plays by 2 to 5 points, under the five its rule asks for, it was worth +4.6 ± 1.5
+over 89 partings: a hint that the rule is strict, from decisions in which a strong person had already
+chosen that answer.
+
+The judge and the look-ahead are of one network, so what neither sees does not show here.
+
 ## What it says
 
 The person differs from the network less in when they answer than in what they do with their own turn, and

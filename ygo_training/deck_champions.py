@@ -115,7 +115,7 @@ class DeckChampions:
         for place in sorted(set(self.owner.values())):
             path = Path(self.named[place]["checkpoint"])
             # In the machine's memory first, so that the card holds them once.
-            network, saved = loaded(path, device="cpu", keep=self.keep)
+            network, saved = loaded(path, device="cpu")
             if self.seat_view is None:
                 self.seat_view = network.seat_view
             if network.seat_view != self.seat_view:
@@ -123,16 +123,23 @@ class DeckChampions:
                     f"{path} was trained on the view `{network.seat_view}`, and sits where "
                     f"`{self.seat_view}` is shown"
                 )
+            # Of its whole card tables, which a network kept to some rows has no more.
+            fingerprint = value_fingerprint(network.state_dict())
+            if self.keep is not None:
+                network.card_identity.keep(self.keep)
             networks[place] = network.eval()
             self.described.append(
                 {
                     "path": str(path.resolve()),
                     "step": saved.get("step"),
-                    "fingerprint": value_fingerprint(network.state_dict()),
+                    "fingerprint": fingerprint,
                     "plays": [deck for deck in self.named[place]["plays"] if deck in self.owner],
                 }
             )
-        self.stacked = Stacked(networks, self.device, spread=True)
+        # Spread out by what each is asked where each card has a row of its own; older networks,
+        # whose cards share their rows, are each asked as many as the one asked the most.
+        spread = all(network.card_rows == "cards" for network in networks.values())
+        self.stacked = Stacked(networks, self.device, spread=spread)
 
     def seated(self, games: list[dict[str, Any]], seed: int, update: int) -> list[dict[str, Any]]:
         """The rollout's games, each one whose other seat is held and dealt a
