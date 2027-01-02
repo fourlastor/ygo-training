@@ -6,10 +6,9 @@
 //! Traps was no monster, so the monster they were shown is still in the hand; of two cards shown
 //! one is still there; and the last card of a hand, shown before, is the one Set now.  Here is
 //! no more than that, all of it certain: a second projection of the messages the seat is given,
-//! whose hand keeps what must still be in it.  The worlds dealt from the seat's decisions go by
-//! it ([`crate::episode::SeatSetup::remembers`]).  A network is shown it only where it was
-//! trained on it ([`crate::episode::SeatSetup::certain`]): the others learned the kept view as
-//! it is.
+//! whose hand keeps what must still be in it.  Only the worlds dealt from the seat's decisions
+//! go by it ([`crate::episode::SeatSetup::remembers`]).  No network is shown it: those trained
+//! on what a seat keeps learned the kept view as it is.
 use ygo_policies::cards::CardDatabase;
 use ygo_policies::model::Observation;
 use ygo_policies_ocgcore::wire::location;

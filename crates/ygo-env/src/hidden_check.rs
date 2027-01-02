@@ -85,7 +85,6 @@ fn checks(duels: u64, kept: bool) -> (Vec<String>, usize) {
         sighted: false,
         count_kept: false,
         remembers: false,
-        certain: false,
         cheat: None,
     };
     let (mut problems, mut told) = (Vec::new(), 0);

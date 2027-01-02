@@ -366,7 +366,6 @@ fn caller(kept: bool, full: bool) -> SeatSetup {
         sighted: false,
         count_kept: false,
         remembers: false,
-        certain: false,
         cheat: None,
     }
 }

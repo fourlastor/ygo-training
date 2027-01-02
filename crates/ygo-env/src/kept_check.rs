@@ -447,7 +447,6 @@ fn checks(duels: u64) -> Tally {
         sighted: false,
         count_kept: true,
         remembers: false,
-        certain: false,
         cheat: None,
     };
     let mut tally = Tally::default();

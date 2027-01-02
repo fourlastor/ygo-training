@@ -340,10 +340,8 @@ def views_again(found: dict[str, Any], views: Sequence[str]) -> list[str]:
     learner's then the other's, for `setup_of`. A seat shown all a player can tell draws the zones
     of its cards itself, where a pilot places every other's: games searched in such seats play
     again only in such seats, and any others only in others."""
-    from ygo_training.schema import FULL_VIEWS
-
     searched = found.get("views", ["shown"] * len(views))
-    if [view in FULL_VIEWS for view in views] != [view in FULL_VIEWS for view in searched]:
+    if [view == "full" for view in views] != [view == "full" for view in searched]:
         raise SystemExit(
             f"games searched in seats shown {' and '.join(searched)} do not play again in seats "
             f"shown {' and '.join(views)}"

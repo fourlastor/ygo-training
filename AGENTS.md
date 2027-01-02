@@ -120,13 +120,6 @@ Current representation invariants:
   seat. The arrays of every other network are what they were. What the
   account says is held to the engine's own word
   (`crates/ygo-env/src/told_check.rs`): keep that check.
-  For one trial, by the decision of 2027-01-01, a network may be shown as
-  well the other player's cards that follow for certain, by elimination, from
-  those its seat was shown (a setup's `certain`, `train --seat-view certain`,
-  format 25; `crates/ygo-env/src/recall.rs`, held to the duel by
-  `recall_check.rs` beside it). Such a network is seated in no room and
-  exported nowhere, and the view is taken out again unless the trial pays
-  (`experiments/2027-01-01-shown-what-elimination-tells.md`).
 - The environment plays the duel `policy-bench` plays. Two pilots seated in it
   reproduce the bench's digest of every question and answer; keep that test.
   A list brought in from outside the pool (`YGO_EXTRA_DECKS`) may carry a

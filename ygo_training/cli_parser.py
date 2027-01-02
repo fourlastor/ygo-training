@@ -202,10 +202,9 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
             "keeps of the other player's cards as well, those it was shown and can still tell "
             "apart (format 20, experiments/2026-12-17-kept-cards-and-belief-head.md); all a "
             "player can tell, with no pilot beside the seat, which draws the zones of its cards "
-            "(format 21, docs/gen-3-candidates.md, 22); that and the other player's cards that "
-            "follow from those it was shown by elimination (certain, format 25); or, for an "
-            "opponent that cheats and never plays where people do, the hidden cards too (sighted, "
-            "format 24); a checkpoint keeps it (default: shown)"
+            "(format 21, docs/gen-3-candidates.md, 22); or, for an opponent that cheats and never "
+            "plays where people do, the hidden cards too (sighted, format 24); a checkpoint keeps "
+            "it (default: shown)"
         ),
     )
     parser.add_argument(

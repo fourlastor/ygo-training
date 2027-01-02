@@ -1,7 +1,7 @@
 # Does a network play better when it is shown what elimination tells?
 
-**Status:** FUTURE: shown to a network that never trained with it, it pays nothing; a short run from
-nothing with it is next
+**Status:** COMPLETED: it does not pay, shown to a network that never trained with it or from its first
+update; the view is taken out again
 
 **Proposed:** 2027-01-01. The full view keeps a card of the other player's for as long as the seat can tell
 it apart: one added to the hand in the open, until a card leaves that hand unseen. A player goes on from
@@ -10,7 +10,7 @@ in the hand; and where all the hand was known, the one Set now is known too. The
 its worlds so (`crates/ygo-env/src/recall.rs`); the network is shown none of it. This asks whether it plays
 better for being shown.
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## Why it matters
 
@@ -74,3 +74,23 @@ second view to keep up.
 Told beside, with no mark: the leads at 500, 1,000 and 2,000, and the games of tl-00103 alone.
 
 *Expected:* between −0.7 and 0.7; *it pays*, one chance in eight.
+
+## Result
+
+Against batch seven on the tournament lists, 9,808 games a point, in percent:
+
+| updates | shown it | without | lead |
+| ---: | ---: | ---: | ---: |
+| 500 | 41.08 | 40.52 | +0.57 ± 0.70 |
+| 1,000 | 49.86 | 49.68 | +0.18 ± 0.71 |
+| 2,000 | 57.35 | 56.17 | +1.18 ± 0.71 |
+| 4,000 | 61.12 | 61.97 | −0.86 ± 0.69 |
+
+Against each other at 4,000 the one shown it wins 49.84 ± 0.36% of 19,616 games. The mean of the two leads
+is −0.51: **it does not pay.** The list where elimination tells most, tl-00103, has 16 games a suite, too
+few to say anything.
+
+So the final gen 3's input stays as it is, and a Set card that may be one the seat was shown gets no run of
+its own. The view came out of the code on 2027-01-02; the run's revision, 9e05ad51, has it, and format 25
+is not used again. The look-ahead goes on dealing its worlds by what elimination tells, which it does
+without the network being shown it.

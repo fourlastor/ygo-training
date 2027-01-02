@@ -39,7 +39,24 @@ fn checks(duels: u64) -> [usize; 4] {
     let mut counts = [0; 4];
     for duel in 0..duels {
         let pick = |step: u64| ids[((duel * step + step / 2) as usize) % ids.len()].clone();
-        let mut episode = environment.start(&setup(31_007 + duel, [pick(7), pick(11)])).unwrap();
+        let seat = SeatSetup { remembers: true, ..caller() };
+        let mut episode = environment
+            .start(&Setup {
+                seed: 31_007 + duel,
+                decks: [pick(7), pick(11)],
+                lists: [None, None],
+                seats: [seat.clone(), seat],
+                limit: 4096,
+                life_points: None,
+                record: None,
+                keep_record: false,
+                options: Options::default(),
+                whole: false,
+                whole_deck: 0,
+                follow: false,
+                hidden: true,
+            })
+            .unwrap();
         while let Some(view) = episode.advance().unwrap().decision {
             let player = episode.pending.as_ref().expect("a decision waits").player;
             let seat = &episode.seats[player];
@@ -62,25 +79,6 @@ fn checks(duels: u64) -> [usize; 4] {
     counts
 }
 
-fn setup(seed: u64, decks: [String; 2]) -> Setup {
-    let seat = SeatSetup { remembers: true, ..caller() };
-    Setup {
-        seed,
-        decks,
-        lists: [None, None],
-        seats: [seat.clone(), seat],
-        limit: 4096,
-        life_points: None,
-        record: None,
-        keep_record: false,
-        options: Options::default(),
-        whole: false,
-        whole_deck: 0,
-        follow: false,
-        hidden: true,
-    }
-}
-
 fn caller() -> SeatSetup {
     SeatSetup {
         control: Control::Caller,
@@ -96,7 +94,6 @@ fn caller() -> SeatSetup {
         sighted: false,
         count_kept: false,
         remembers: false,
-        certain: false,
         cheat: None,
     }
 }
@@ -106,38 +103,6 @@ fn what_a_seat_works_out_is_so() {
     let [decisions, more, hand, zones] = checks(120);
     println!("{decisions} decisions, {more} with more than the kept view: {hand} cards of a hand, {zones} Set");
     assert!(hand > 0 && zones > 0);
-}
-
-/// A certain seat ([`SeatSetup::certain`]) is shown what it works out, and a full one that only
-/// remembers it is not: where the two lie in one duel, each is shown its own.
-#[test]
-fn a_certain_seat_is_shown_what_it_works_out() {
-    let environment = environment();
-    let ids: Vec<String> = environment.catalog().iter().map(|entry| entry.id.clone()).collect();
-    let (mut told, mut alike) = (0, 0);
-    for duel in 0..40 {
-        let pick = |step: u64| ids[((duel * step + step / 2) as usize) % ids.len()].clone();
-        let certain = (duel % 2) as usize;
-        let mut seats = [0, 1].map(|_| SeatSetup { full: true, remembers: true, ..caller() });
-        seats[certain].certain = true;
-        let setup = Setup { decks: [pick(7), pick(11)], seats, hidden: false, ..setup(31_007 + duel, [String::new(), String::new()]) };
-        let mut episode = environment.start(&setup).unwrap();
-        while let Some(view) = episode.advance().unwrap().decision {
-            let player = episode.pending.as_ref().expect("a decision waits").player;
-            let table = &episode.seats[player].table;
-            let (shown, kept) = (named(&table.observation()), named(&table.projection().observation_kept(player as u8, &*environment.db)));
-            let recalled = named(&table.remembered());
-            assert_eq!(shown, if player == certain { recalled.clone() } else { kept.clone() });
-            assert_eq!(view.cards.len(), table.observation().cards.len());
-            *(if player == certain && recalled != kept { &mut told } else { &mut alike }) += 1;
-            // No pilot sits beside a full seat: one answer after another, and the last where none is left to try.
-            episode.choose((view.answer + view.step) % view.choices.len()).unwrap();
-        }
-    }
-    println!("{told} decisions with a card worked out shown, {alike} others");
-    assert!(told > 0);
-    let alone = SeatSetup { certain: true, ..caller() };
-    assert!(environment.start(&Setup { seats: [alone, caller()], ..setup(1, [ids[0].clone(), ids[1].clone()]) }).is_err());
 }
 
 /// Two thousand of the pool's duels: run on its own, in release.

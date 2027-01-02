@@ -1979,12 +1979,15 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     record](../experiments/2026-12-25-what-changes-the-play.md)): the champion is surer once a
     duel is decided, wastes as much (0.245 turns a game for 0.255) and plays the same otherwise.
 
-46. **Shown what elimination tells: on trial.** Agreed on 2027-01-01 ([its
+46. **Shown what elimination tells: no.** Agreed on 2027-01-01 ([its
     record](../experiments/2027-01-01-shown-what-elimination-tells.md)). The full view forgets a
     card shown in the other hand once another leaves that hand unseen; what a player still knows
     then, by elimination, it does not name: one more card in the hand at 7% of the decisions, a
-    Set card at 2%. Shown to the third preview, which never trained with it, it gained nothing. A
-    run from nothing with it says whether the final gen 3's input holds it.
+    Set card at 2%. Shown to the third preview, which never trained with it, it gained nothing.
+    Trained with it from nothing to 4,000 updates a network is no stronger (61.1% for 62.0
+    against batch seven, 49.8 ± 0.4% against the one without): the final gen 3's input stays as
+    it is.
+
 47. **The card a play takes, asked too.** Counted on 2027-01-01 ([its
     record](../experiments/2027-01-01-the-wrong-card-picked.md)): no search here asked which card
     an effect takes or which comes from the Deck, and the wrong one costs the third preview some

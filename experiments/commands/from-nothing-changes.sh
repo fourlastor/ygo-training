@@ -7,7 +7,7 @@
 # what a day's says of a champion. Run from the repository root, a job of the queue.
 #
 # CHANGES names the runs to make, one after another, each a change of
-# experiments/commands/changes.sh, `full` or `certain` (`train --seat-view`) or several joined by a plus
+# experiments/commands/changes.sh, `full` (`train --seat-view full`) or several joined by a plus
 # (muon+thinned); `recipe` is none.
 # PARTS: run, each to LAST updates as from-nothing.sh makes it; measure, its checkpoints after POINTS
 # against batch seven on the tournament lists, two games a pairing (READINGS names from-nothing.sh's
@@ -82,9 +82,9 @@ for name in $CHANGES; do
   if [ "$name" != recipe ]; then
     for change in ${name//+/ }; do
       # Shown all a player can tell of the duel from its first update (the champions' series widens a
-      # trained network for it), or that and what follows from it by elimination.
-      if [ "$change" = full ] || [ "$change" = certain ]; then
-        NETWORK=${NETWORK/--seat-view kept/--seat-view $change}
+      # trained network for it).
+      if [ "$change" = full ]; then
+        NETWORK=${NETWORK/--seat-view kept/--seat-view full}
         continue
       fi
       if ! changed "$change"; then

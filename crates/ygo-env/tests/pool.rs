@@ -33,7 +33,7 @@ fn setups(count: u64) -> Vec<Setup> {
     let ids = ["blackwing", "monarch", "heroes", "gladiator", "burn", "lightsworn"];
     (0..count)
         .map(|duel| {
-            let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
+            let seat = |control| SeatSetup { control, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
             let caller = (duel % 2) as usize;
             let mut seats = [seat(Control::Pilot), seat(Control::Pilot)];
             seats[caller] = seat(Control::Caller);
@@ -235,7 +235,7 @@ fn what_is_not_an_answer_to_the_round_is_refused() {
 fn observed(count: u64) -> Vec<Setup> {
     let mut setups = setups(count);
     for (duel, setup) in setups.iter_mut().enumerate() {
-        setup.seats[duel % 2] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
+        setup.seats[duel % 2] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
     }
     setups
 }
@@ -622,7 +622,7 @@ fn a_group_is_begun_once_and_finished_once() {
 fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
     let [cards, scripts, decks] = paths();
     let environment = Environment::open(&cards, &scripts, &decks).unwrap();
-    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
+    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
     let duel = Setup { seats: [caller(), caller()], ..setups(1).remove(0) };
     // Every answer the first offered, a world dealt from 3 at seat 0's first
     // Main Phase command of the duel's third turn.
@@ -668,7 +668,7 @@ fn a_pool_deals_a_world_before_the_answer_it_gives_as_an_episode_does() {
 /// the duel is another for it.
 #[test]
 fn a_duel_goes_on_from_its_save_point_with_its_turn_watched() {
-    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
+    let caller = || SeatSetup { control: Control::Caller, policy: None, alone: false, observe: false, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
     let duel = Setup { seats: [caller(), caller()], ..setups(1).remove(0) };
     // Every answer the first offered, the duel saved at seat 0's first Main Phase command of its
     // third turn or later.
@@ -713,7 +713,7 @@ fn a_duel_goes_on_from_its_save_point_with_its_turn_watched() {
 /// A duel whose caller's decisions are kept, the other seat's pilot observed.
 fn kept_and_observed() -> Setup {
     let mut setup = setups(1).remove(0);
-    setup.seats[1] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, certain: false, cheat: None };
+    setup.seats[1] = SeatSetup { control: Control::Pilot, policy: None, alone: false, observe: true, handover: false, chain_pass: false, chain_order: false, chain_withhold: 0, kept: false, full: false, sighted: false, count_kept: false, remembers: false, cheat: None };
     setup
 }
 
