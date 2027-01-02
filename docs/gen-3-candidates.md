@@ -698,6 +698,16 @@ are made on, to be widened.
       - Set aside on 2026-12-09: its arm comes after Rogue Duelist's batch and the tail's
         trial (the tail withdrawn on 2026-12-12). The records, and their reading as names and vectors
         (`tools/card_identities.py`), are ready for it.
+    - **For the pool's 4,000 cards, not for the play** (asked again on 2027-01-02). Nothing read
+      so far says that knowing what a card does mends how it is played: with the texts the
+      thirteen decks were no stronger, on their own decks or on others. What was never tried is
+      whether it makes many decks cheaper to learn. The 552 new lists cost the tournament lists
+      10.2 ± 0.9 points at 4,000 updates
+      ([2026-12-31](../experiments/2026-12-31-the-whole-pool-from-nothing.md)), as
+      each list is then met less often. One short run from nothing over the whole pool, with the
+      descriptions read from the start, beside the one there is, would tell; once its decks are
+      settled. Fitting the network to the descriptions before it trains is not proposed: in
+      October what the descriptions gave the copies, +2.4 ± 0.7 points, was +1.0 ± 0.5 after PPO.
 12. **The weaker pairings.**
     - A network trained on fewer decks is stronger on their pairings. `fourteen-decks`
       won 52.0% ± 0.4% against `seventy-one-champions` on its decks' pairings
