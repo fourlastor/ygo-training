@@ -1954,9 +1954,12 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
     of them up. It is no stronger for it, and makes no fewer large mistakes (0.55 a game for 0.58
     over two searches). Reading the tables a turn later would find little more. Given for 2,000
     updates at the end of a long run instead, it costs nothing either but sheds less, a fifth to
-    a third: it is there from early on. The look-ahead keeps its own rule for the same: with it
-    on both sides the corrected network plays level with the plain one (50.2 ± 1.4% of 960 duels,
-    2027-01-01), and that rule has three eighths fewer plays to take back.
+    a third: it is there from early on. It is needed to the end and whole
+    ([2027-01-01](../experiments/2027-01-01-when-the-correction-stops.md)): 2,000 updates after
+    it stops the waste is back, and with a third of its checks half of it is. The look-ahead
+    keeps its own rule for the same: with it on both sides the corrected network plays level with
+    the plain one (50.2 ± 1.4% of 960 duels, 2027-01-01), and that rule has three eighths fewer
+    plays to take back.
 
 43. **An opponent that sees the cards: no.** Read on 2026-12-30 on goat's lists ([its
     record](../experiments/2026-12-30-an-opponent-that-sees-the-cards.md)). Shown the other

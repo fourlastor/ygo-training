@@ -1,6 +1,6 @@
 # Does the network stay tidy when the correction for waste stops, or is asked for less of it?
 
-**Status:** FUTURE: the stopped run is read, and it goes back; the thinned one is queued
+**Status:** COMPLETED: stopped, it goes back; with a third of the checks, in part; they stay whole
 
 **Proposed:** 2027-01-01. Taught the tidier of two answers, the network of gen 3's newest design wastes a
 third to a half less ([2026-12-30](2026-12-30-a-correction-for-waste.md)). What that does is done after
@@ -10,7 +10,7 @@ pool ([2026-12-31](2026-12-31-the-whole-pool-from-nothing.md)) a run makes some 
 them on the development machine, where the same design on the tournament lists alone makes some 1,000
 without. This asks whether they can be stopped, or thinned, once they have done their work.
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## Why it matters
 
@@ -75,11 +75,39 @@ the mark, and still 0.94 ± 0.07 of the plain network's and 1.51 ± 0.15 of the 
 with a wasted play, which one game cannot move, say the same. So it has gone back, or as good as.
 
 *Strength and pace.* It wins 49.2 ± 0.4% against the corrected network of its age and 50.6 ± 0.4% against
-the plain one, 9,808 games each: no worse by the mark. Without the checks the run made some 833 updates an
+the plain one, 19,616 games each: no worse by the mark. Without the checks the run made some 833 updates an
 hour for 555 with them.
 
 So nothing in the duels holds a network to what the correction taught it: the duels neither punish the
 waste nor reward its absence by enough to be learned from. The correction belongs at the end of a run, and
 where a champion goes on from a corrected network, at the end of the champion's. One run and one seed.
 
-*Next:* the thinned run, a third of the checks, for the same two thousand updates.
+## With a third of the checks, it goes back in part
+
+The same start, the same 2,000 updates and the same 600 deals, one decision in 100 checked:
+
+| | thinned | less corrected at 6,000 | less corrected at 8,000 | less stopped | less plain at 8,000 |
+| --- | --- | --- | --- | --- | --- |
+| turns a game with a play surely wasted | 0.390 ± 0.031 | +0.113 ± 0.034 | +0.053 ± 0.040 | −0.102 ± 0.047 | −0.127 ± 0.044 |
+| the same, no game for more than three | 0.372 ± 0.027 | +0.095 ± 0.032 | +0.072 ± 0.032 | −0.080 ± 0.036 | −0.112 ± 0.038 |
+| turns a game with a win not taken | 0.385 ± 0.027 | +0.100 ± 0.035 | +0.097 ± 0.036 | 0.000 ± 0.039 | +0.055 ± 0.036 |
+
+It stands on the mark itself, 234 turns in 600 games, so by the letter it stays tidy, with nothing to
+spare. But it wastes more than where it began, by three errors, and passes by as many wins as the run
+without any correction. So it is told as in part: a third of the checks holds about a half to two thirds of
+what all of them hold.
+
+*Strength and pace.* It wins 49.6 ± 0.4% against the corrected network of its age and 50.8 ± 0.4% against
+the plain one, 19,616 games each. On the CUDA machine it made some 715 updates an hour, for 833 without the
+checks and 555 with all of them.
+
+The networks it is read beside were counted with the policies at an earlier revision, before two mends of
+what a projection shows; those change what is shown in 2 duels of 800, too few to matter here.
+
+## Conclusion
+
+The correction stays whole wherever the network is to come out tidy. Over a base run of 16,000 updates the
+checks cost some ten hours more on the CUDA machine, by the paces above, and a third of them would give
+back about six: not worth what is lost. Whether a run may leave them out of its middle and have them again
+at its end was not tried. The thinned run is not carried 2,000 updates further, as the protocol has it for
+a network between the marks: no answer of it would change this. One run and one seed.
