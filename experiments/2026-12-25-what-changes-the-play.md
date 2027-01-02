@@ -6,7 +6,7 @@
 makes the network play better, before gen 3 settles whether it trains champions or one network of all the
 decks.
 
-**Last updated:** 2026-12-26 (`calm` is weaker, with more large mistakes, and not taken; `drills` does not
+**Last updated:** 2027-01-02 (`calm` is weaker, with more large mistakes, and not taken; `drills` does not
 pay, its first search's gain gone on other deals; an early look does not foretell a search; arms are
 screened at 2,000 updates by their strength, those of how it learns read from nothing first)
 
@@ -926,6 +926,39 @@ updates, 0.38 over the next and 0.39 from 800 on, where the plain champion's lie
 it trains in duels as much left to chance as the plain champion's, and what it may still differ in is its
 past selves. It goes on to 4,000 updates and its search, under the readings fixed for every arm.
 *Expected:* level with the plain champion in both, four chances in five.
+
+### `settled`, `full` and `margin` (2027-01-02): none goes on
+
+| Updates | the plain champion | `full` | `margin` | `settled` |
+| --- | --- | --- | --- | --- |
+| 500 | 48.7% | +0.2 ± 0.3 | +0.5 ± 0.3 | |
+| 1,000 | 50.6% | −0.3 ± 0.3 | −0.3 ± 0.3 | |
+| 2,000 | 51.2% | +0.47 ± 0.31 | −0.1 ± 0.4 | |
+| 4,000 | 53.1% | | | −0.9 ± 0.3 |
+
+- **`settled` is weaker.** The entropy bonus lowered over the last 1,000 updates costs nearly a point; it
+  was to be half a point ahead to be searched. With `calm`, less left to chance has now cost strength from
+  the start and at the end.
+- **`full` stops just under its half point.** Nothing hangs on it: gen 3's network is shown all a player
+  can tell from its first update, by what it was worth from nothing
+  ([2026-12-26](2026-12-26-what-learns-faster.md)).
+- **`margin` is as strong, and spares one card.** By the protocol it was to go on unless half a point
+  under. It was looked at first, and ends here, which is a departure decided with this in hand.
+
+The look: 800 deals of a Blackwings list against a list of another kind, each network at its first choice
+against gen 3's second preview, and the first 150 deals' 29,696 decisions asked of the others ([the same
+reading](2027-01-01-what-a-champion-costs.md) as of the champions' two beginnings). `margin` answers as the
+plain champion does in 92.4 ± 0.3%, as often as the plain champion at 4,000 (92.6) and `tempered` (93.1)
+do. It ends its turns with 1.78 ± 0.05 cards in hand for 1.74 ± 0.04. What it was made to spare it spares
+in one card, Kalut: used 29 times in 100 duels, where the plain champion uses it 41 times and the other
+four here 39 to 45. Book of Moon it uses 39 times for 45, which is within what the others do, 37 to 47. And
+it wins no more by it, and the correction for waste, which gen 3 has since, halves the waste at no cost in
+strength without a price on the cards ([2026-12-30](2026-12-30-a-correction-for-waste.md)). So neither its
+4,000 nor `released` is made.
+
+**Every one of these champions plays the same game.** All pairs asked, `plain` at 2,000 and 4,000,
+`margin`, `tempered` and `settled`, answer alike in 91 to 93%, which is what a network does with itself
+2,000 updates later. Dials of how a champion learns move its strength by a point and its play by less.
 
 ## Cost
 

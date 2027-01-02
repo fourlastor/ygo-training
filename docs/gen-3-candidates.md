@@ -484,6 +484,8 @@ smaller effect needs runs of more seeds.
      holds the bonus to the learner's update FROM and lowers it on a straight line to FINAL at
      TO; a run copied at a point takes it from there. An arm with it follows the long run and
      ACH's to 16,000, designed from their curves.
+     Read on a champion of Blackwings on 2027-01-02: from 0.03 to 0.003 over its last 1,000 of
+     4,000 updates it is 0.9 ± 0.3 points weaker.
    - **A schedule for the threshold (built on 2026-12-15).** `train --logits-threshold-decay
      FINAL FROM TO` moves ACH's threshold the same way, a FINAL above it holding fewer
      decisions back. The entropy arm's reading at 16,000 tells which dial an arm decays: the
@@ -1203,6 +1205,10 @@ at 97.0% of the 1,723 decisions; the champions did at 93.3% of 1,230.
       format there came to keep more as they won more. To be read on the goat lists beside a run
       without it, for the way it plays before its strength ([its
       record](../experiments/2026-12-29-a-credit-for-cards-kept.md)).
+    - **The cards left at the duel's end, three tenths of the reward, read on 2027-01-02**
+      ([`margin`](../experiments/2026-12-25-what-changes-the-play.md)): a champion of Blackwings
+      as strong at 2,000 updates, −0.1 ± 0.4, which uses Kalut 29 times in 100 duels for 41 and
+      plays alike in all else. Not taken: the correction for waste does more, and costs nothing.
 24. **Known mistakes, told in training.**
     - Some answers are mistakes by the seat's own view alone: an attack into a stronger
       face-up monster in Attack Position, with nothing of the seat's able to change the
