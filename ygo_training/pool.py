@@ -2057,7 +2057,9 @@ class Stream:
         question = int(step["player"]), int(round_.answer[row])
         begins = self.questions.get(duel) != question
         self.questions[duel] = question
-        picks = kind == tidy.PICKS and begins and tidy.pick_seen(round_.arrays, row)
+        picks = bool(
+            self.tidy_picks and kind == tidy.PICKS and begins and tidy.pick_seen(round_.arrays, row)
+        )
         if not (opens and kind in branches.KINDS or picks) or int(offered.sum()) < 2:
             return
         if not branches.branched(seed, self.tidy_picks if picks else self.tidy_share):

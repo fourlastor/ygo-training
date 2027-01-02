@@ -50,7 +50,13 @@ def pick_seen(arrays: dict[str, Any], row: int) -> bool:
     """Whether the seat that is asked for a card at ``row`` of a round's ``arrays`` sees each of
     those it is offered."""
     offered = arrays["action_mask"][row].astype(bool) & (arrays["action_kind"][row] == PICK)
-    return bool(offered.any() and (arrays["action_card"][row][offered] != 0).all())
+    if "action_place" not in arrays:
+        return bool(offered.any() and (arrays["action_card"][row][offered] != 0).all())
+    # An answer's card named by its row among the decision's cards, from 1; 0 is none of them.
+    places = arrays["action_place"][row][offered]
+    return bool(
+        offered.any() and (places != 0).all() and (arrays["state_card"][row][places - 1] != 0).all()
+    )
 
 
 def world_of(root: int, world: int) -> int:

@@ -159,20 +159,23 @@ def test_checks_are_made_in_duels_in_flight_by_the_networks_seated():
             TrainerConfig(**wrong)
 
 
-def block(index: int) -> tuple[list[dict], int]:
-    """A rollout of six duels the learner plays against itself."""
-    seed = (70 + index) * 1024
-    opponents = [OPPONENTS[(game + index) % 6] for game in range(GAMES)]
-    return rollout_games(seed, 2, opponents, others=["self"] * GAMES), seed
-
-
 @pytest.fixture(scope="module")
-def model():
+def models():
+    """A network by each view a run is made with: a pilot's, and gen 3's, whose arrays name an
+    answer's card by its row among the decision's."""
     torch.set_num_threads(2)
     from ygo_training.model import PolicyValueNet
 
-    torch.manual_seed(45)
-    return PolicyValueNet().eval()
+    made = {}
+    for view in ("shown", "full"):
+        torch.manual_seed(45)
+        made[view] = PolicyValueNet(seat_view=view).eval()
+    return made
+
+
+@pytest.fixture(scope="module")
+def model(models):
+    return models["shown"]
 
 
 def streamed(
@@ -180,7 +183,13 @@ def streamed(
 ) -> tuple[list[dict], list[dict]]:
     """The duels a stream of two rollouts in flight hands over in ``updates`` updates, at a
     ``share`` of decisions checked and one of ``picks``; and what it told."""
-    from ygo_training.pool import DuelPool, Stream
+    from ygo_training.pool import SHOWN, DuelPool, Stream
+
+    def block(index: int) -> tuple[list[dict], int]:
+        """A rollout of six duels the learner plays against itself."""
+        seed = (70 + index) * 1024
+        opponents = [OPPONENTS[(game + index) % 6] for game in range(GAMES)]
+        return rollout_games(seed, 2, opponents, others=["self"] * GAMES), seed
 
     handed, told = [], []
     with DuelPool(ROOT, threads=2, slots=6, groups=2) as pool:
@@ -193,6 +202,7 @@ def streamed(
             tidy_share=share,
             tidy_worlds=2,
             tidy_picks=picks,
+            seat=SHOWN[model.seat_view],
         )
         for index in range(updates):
             trajectories, asked = stream.play(model, block, index, 1, GAMES)
@@ -213,12 +223,21 @@ def test_a_pick_is_checked_where_every_card_it_offers_is_seen():
         "action_card": np.array([[5, 6, 0], [5, 0, 0], [5, 6, 0], [0, 0, 0]]),
     }
     assert [tidy.pick_seen(arrays, row) for row in range(4)] == [True, False, True, False]
+    # The same four named by their rows among the decision's cards, from 1.
+    del arrays["action_card"]
+    arrays["action_place"] = np.array([[2, 3, 0], [2, 1, 0], [3, 2, 0], [0, 0, 0]])
+    arrays["state_card"] = np.array([[0, 5, 6], [0, 5, 6], [0, 6, 5], [5, 6, 0]])
+    assert [tidy.pick_seen(arrays, row) for row in range(4)] == [True, False, True, False]
 
 
 @pytest.mark.integration
 @built
-@pytest.mark.parametrize(("share", "picks"), [(0.4, 0.0), (0.01, 1.0)])
-def test_a_duel_whose_decisions_are_checked_plays_as_it_would_have(model, share, picks):
+@pytest.mark.parametrize(
+    ("view", "share", "picks"),
+    [("shown", 0.4, 0.0), ("shown", 0.01, 1.0), ("full", 0.4, 0.0), ("full", 0.01, 1.0)],
+)
+def test_a_duel_whose_decisions_are_checked_plays_as_it_would_have(models, view, share, picks):
+    model = models[view]
     plain, _ = streamed(model, 2, 0.0)
     checked_, told = streamed(model, 2, share, picks=picks)
 
