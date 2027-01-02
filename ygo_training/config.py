@@ -475,6 +475,9 @@ class TrainerConfig:
     # (`ygo_training/deck_champions.py`): the file that names them, each a checkpoint and the
     # decks it plays, at its first choice (`train --deck-champions`).
     deck_champions: str | None = None
+    # How many of them an update's duels meet, the next update's the next ones
+    # (`train --champions-met`): 0, all of them.
+    champions_met: int = 0
     # The learner's past selves (`ygo_training/past_selves.py`): the folder of
     # the run whose checkpoints are the learner's, its own or a ring's last
     # run's; in `past_self_duels` of each rollout's duels against itself one of
@@ -903,6 +906,8 @@ class TrainerConfig:
                         f"{self.deck_champions}: the run names none of the decks that "
                         f"{one['checkpoint']} plays"
                     )
+        if self.champions_met < 0 or (self.champions_met and not self.deck_champions):
+            raise ValueError("champions_met is a count of deck_champions: it needs them")
         if self.learner_seat not in (None, 0, 1):
             raise ValueError("learner_seat is 0 or 1")
         if not self.learner_deck:

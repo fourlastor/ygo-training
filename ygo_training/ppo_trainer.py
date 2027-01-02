@@ -478,6 +478,9 @@ class PpoTrainer(Trainer):
                 seat_view=config.seat_view,
                 device=self.device,
                 keep=self.card_rows,
+                met=config.champions_met,
+                of=config.ring_of,
+                ring_place=config.ring_replica,
             )
             self.past_selves.load()
         self.coordinator = Coordinator(

@@ -7,7 +7,8 @@
 # champions held in the other seat, 0 the network of many decks alone. The lists of KINDS are shared
 # out among so many champions, a kind to each and past that the lists of a kind among several; who
 # they are makes no difference to what they cost, so the checkpoints of FOUND serve, each again where
-# there are fewer. Into OUT: the champions of each count, the card's memory as it ran, and the updates
+# there are fewer. A count of N:M has an update's duels meet M of N champions (`train --champions-met`).
+# Into OUT: the champions of each count, the card's memory as it ran, and the updates
 # an hour of the ring over the later half of its updates, once its duels are all in flight.
 #
 #   PARTS=speed bash experiments/commands/champions-as-opponents.sh
@@ -29,10 +30,12 @@ mkdir -p "$OUT"
 
 if [[ " $PARTS " == *" speed "* ]]; then
   for count in $COUNTS; do
+    met=${count#*:}
+    [ "$met" != "$count" ] || met=0
     champions=
-    if ((count)); then
+    if ((${count%:*})); then
       champions=$OUT/champions-$count.json
-      "${python[@]}" - "$KINDS" "$count" "$FOUND" "$champions" <<'PY'
+      "${python[@]}" - "$KINDS" "${count%:*}" "$FOUND" "$champions" <<'PY'
 import glob, json, sys
 from collections import defaultdict
 
@@ -60,7 +63,7 @@ PY
     done > "$OUT/memory-$count.txt" 2> /dev/null) &
     watching=$!
     THEME="$THEME" BEGIN=base PARTS=run LAST="$LAST" POINTS="$LAST" RUNS="$RUNS/$count" \
-      OUT="$OUT/$count" DECK_CHAMPIONS="$champions" OF="$OF" PYTHON="$PYTHON" \
+      OUT="$OUT/$count" DECK_CHAMPIONS="$champions" CHAMPIONS_MET="$met" OF="$OF" PYTHON="$PYTHON" \
       bash "$here/champion-costs.sh" || { kill "$watching"; exit 1; }
     kill "$watching"
   done
@@ -76,7 +79,7 @@ for count in sys.argv[5:]:
     mean = lambda name: sum(float(row.get(name, 0.0)) for row in late) / len(late)
     memory = [int(line) for line in (out / f"memory-{count}.txt").read_text().split()]
     print(
-        f"{count:>4s} champions: {of * 3600 / mean('wall_seconds'):6.0f} updates an hour over "
+        f"{count:>6s} champions: {of * 3600 / mean('wall_seconds'):6.0f} updates an hour over "
         f"{len(late)} of {len(rows)}; the model's calls {mean('inference_seconds'):.2f} s of "
         f"{mean('wall_seconds'):.2f} an update, {mean('inference_batches'):.0f} of them; duels "
         f"against champions {mean('champion_duels'):.0f}, held {mean('held_duels'):.0f}; the "

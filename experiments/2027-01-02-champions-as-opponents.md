@@ -68,6 +68,12 @@ On the CUDA machine, a ring of four, 160 updates each, the later half read:
 | 160 | - | - | does not fit in 12 GB |
 
 **60 champions cost 28% of the pace, within the third allowed; 160 do not fit.** Each takes some 21 MB in
-every one of the ring's four runs. As the runs take turns at the learner, a quarter of the champions in
-each run would show it all of them over four updates and hold 40 a run: that, or another way to hold fewer,
-comes before the comparison where there are more than some 80 themes.
+every one of the ring's four runs.
+
+**So they are met in groups** (`train --champions-met N`, built the same day): an update's duels meet `N`
+of them, the next update's the next `N`, all of them once before any again. The held seats are dealt the
+group's decks, as many duels to each champion, which also gives every theme an equal share; the card holds
+three groups, for the duels still in flight, and the others wait in the machine's memory. With groups of
+ten, 160 champions are all met every 16 updates, some 250 times in the 4,000 of a second pass. What it may
+cost is that an update's duels are of fewer themes. Its speed is read next, at ten and at twenty of 160,
+and the larger group that stays within the third is taken.

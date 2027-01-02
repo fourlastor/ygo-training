@@ -1323,6 +1323,17 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--champions-met",
+        type=int,
+        default=0,
+        metavar="N",
+        help=(
+            "of --deck-champions, how many an update's duels meet, with as many duels each, the "
+            "next update's the next ones and all of them before any again; the card holds three "
+            "updates' and the rest wait in the machine's memory (0, the default: all of them)"
+        ),
+    )
+    parser.add_argument(
         "--past-selves",
         type=Path,
         help=(

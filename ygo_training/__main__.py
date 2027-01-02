@@ -508,6 +508,7 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         deck_champions=(
             None if args.deck_champions is None else str(args.deck_champions.resolve())
         ),
+        champions_met=args.champions_met,
         past_selves=None if args.past_selves is None else str(args.past_selves.resolve()),
         past_self_duels=args.past_self_duels,
         past_self_every=args.past_self_every,
@@ -761,6 +762,7 @@ def train(args: argparse.Namespace) -> None:
         if config.deck_champions is None
         else {
             "file": config.deck_champions,
+            "met_an_update": config.champions_met,
             "met": trainer.past_selves.described,
         },
         # The learner's past selves in a share of those duels (`past_selves.py`).
@@ -976,6 +978,7 @@ def train(args: argparse.Namespace) -> None:
         # A champion goes on against the other decks' champions once there are
         # some: each update tells how many of its duels met one.
         "deck_champions",
+        "champions_met",
     }
     if args.resume_learning_rate is not None:
         mutable.add("learning_rate")

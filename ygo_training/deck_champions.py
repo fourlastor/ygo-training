@@ -20,6 +20,15 @@ may play its decks here instead
   networks would take many times as long as the round. Their answers are then
   each network's own but for the scores' last digits.
 
+- **In groups**, where there are more than the card holds or than are asked at
+  little cost: an update's duels meet ``met`` of them (`train
+  --champions-met`), the next update's the next group, all of them once before
+  any is met again. The held seats dealt a champion's deck are dealt the
+  group's decks instead, as many to each champion. The networks wait in the
+  machine's memory, and the card holds `HELD` groups: a champion is copied
+  there when a duel asks it, in the place of the one asked the longest ago, so
+  a duel in flight from an earlier update goes on against its own.
+
 They take the place of the past selves, whose seat in the pool is theirs: a
 game's ``past_self`` is the champion's place in the file.
 
@@ -30,6 +39,7 @@ that a network is read against every deck as its own champion plays it.
 from __future__ import annotations
 
 import json
+import random
 from collections.abc import Collection
 from pathlib import Path
 from typing import Any
@@ -37,6 +47,13 @@ from typing import Any
 import numpy as np
 
 from .past_selves import loaded
+from .schedules import learner_update
+
+# The groups whose champions the card has places for: the update's own, and
+# those of the updates before whose duels are still in flight.
+HELD = 3
+# Apart from the seeds of a rollout's decks and deals.
+GROUPED = 0x43484D50
 
 
 def read(file: Path) -> list[dict[str, Any]]:
@@ -83,10 +100,15 @@ class DeckChampions:
         seat_view: str | None = "shown",
         device: Any = "cpu",
         keep: Any = None,
+        met: int = 0,
+        of: int = 0,
+        ring_place: int = 0,
     ) -> None:
         """The champions ``named`` of a run that deals ``decks``. Each was
         trained on ``seat_view``, what the learner's seat is shown, or, for a
-        measure (None), on one view between them, whatever it is."""
+        measure (None), on one view between them, whatever it is. With ``met``
+        an update's duels meet so many of them (0: all), the updates counted
+        over the ``of`` runs of a ring, this one at ``ring_place``."""
         if not named:
             raise ValueError("no champion is named")
         self.named = named
@@ -98,7 +120,14 @@ class DeckChampions:
         self.device = device
         # What a network loaded keeps of the card tables (`card_identity.keep`).
         self.keep = keep
+        self.met = met if 0 < met < len(set(self.owner.values())) else 0
+        self.of, self.ring_place = of, ring_place
         self.stacked: Any = None
+        # In groups, every network in the machine's memory, and when each of those on the card
+        # was asked last, counted in calls.
+        self.waiting: dict[int, Any] = {}
+        self.asked: dict[int, int] = {}
+        self.calls = 0
         # Each champion loaded, as a run and a measure tell of it.
         self.described: list[dict[str, Any]] = []
 
@@ -139,11 +168,46 @@ class DeckChampions:
         # Spread out by what each is asked where each card has a row of its own; older networks,
         # whose cards share their rows, are each asked as many as the one asked the most.
         spread = all(network.card_rows == "cards" for network in networks.values())
+        if self.met:
+            if not spread:
+                raise ValueError("champions are met in groups where each card has a row of its own")
+            self.waiting = networks
+            networks = dict(list(networks.items())[: HELD * self.met])
+            self.asked = dict.fromkeys(networks, 0)
         self.stacked = Stacked(networks, self.device, spread=spread)
+
+    def group(self, update: int) -> list[int]:
+        """The places of the champions the learner's update ``update`` meets,
+        counted from 0: all of them in an order drawn anew each time round,
+        shared out as evenly as they go over the updates of a round. The same
+        in every run of a ring, whose seeds are not."""
+        places = sorted(set(self.owner.values()))
+        if not self.met:
+            return places
+        groups = -(-len(places) // self.met)
+        turn, at = divmod(update, groups)
+        random.Random(GROUPED + turn).shuffle(places)
+        return places[at::groups]
 
     def seated(self, games: list[dict[str, Any]], seed: int, update: int) -> list[dict[str, Any]]:
         """The rollout's games, each one whose other seat is held and dealt a
-        champion's deck played by that champion."""
+        champion's deck played by that champion; in groups, by one of the
+        group's, as many by each, with a deck of its own."""
+        if self.met:
+            group = self.group(learner_update(update, of=self.of, place=self.ring_place))
+            theirs = [
+                place
+                for place, game in enumerate(games)
+                if game.get("other") == "checkpoint" and str(game["opponent"]) in self.owner
+            ]
+            drawn = random.Random(seed ^ GROUPED)
+            drawn.shuffle(theirs)
+            plays = {place: [d for d, of in self.owner.items() if of == place] for place in group}
+            drawn.shuffle(group)
+            games = list(games)
+            for turn, place in enumerate(theirs):
+                champion = group[turn % len(group)]
+                games[place] = {**games[place], "opponent": drawn.choice(sorted(plays[champion]))}
         return [
             {**game, "past_self": self.owner[str(game["opponent"])]}
             if game.get("other") == "checkpoint" and str(game["opponent"]) in self.owner
@@ -157,7 +221,40 @@ class DeckChampions:
         for."""
         if self.stacked is None:
             self.load()
-        return self.stacked.answer(arrays, champions).argmax(-1)
+        if not self.met:
+            return self.stacked.answer(arrays, champions).argmax(-1)
+        import torch
+
+        wanted = sorted(set(champions.tolist()))
+        answers = None
+        # As many at once as the card has places for.
+        for start in range(0, len(wanted), len(self.asked)):
+            some = wanted[start : start + len(self.asked)]
+            self._on_card(some)
+            rows = np.flatnonzero(np.isin(champions, some))
+            made = self.stacked.answer(
+                {name: array[rows] for name, array in arrays.items()}, champions[rows]
+            ).argmax(-1)
+            if len(rows) == len(champions):
+                return made
+            if answers is None:
+                answers = torch.empty(len(champions), dtype=made.dtype, device=made.device)
+            answers[torch.from_numpy(rows).to(made.device)] = made
+        return answers
+
+    def _on_card(self, wanted: list[int]) -> None:
+        """Those of ``wanted`` that wait in the machine's memory copied to the
+        card, each in the place of the champion asked the longest ago."""
+        self.calls += 1
+        for place in wanted:
+            if place in self.asked:
+                self.asked[place] = self.calls
+        for place in wanted:
+            if place not in self.asked:
+                out = min(self.asked, key=lambda held: (self.asked[held], held))
+                self.stacked.put(out, place, self.waiting[place])
+                del self.asked[out]
+                self.asked[place] = self.calls
 
     def record(self, trajectories: list[dict[str, Any]]) -> None:
         """Nothing is drawn by the learner's results against them."""

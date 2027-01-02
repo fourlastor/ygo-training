@@ -99,6 +99,79 @@ def test_a_champion_sits_where_the_held_seat_has_a_deck_of_its_own():
     assert DeckChampions(NAMED, decks={"burn"}).owner == {"burn": 1}
 
 
+def test_champions_met_in_groups_all_have_their_turn():
+    """Each of a ring's updates deals its group's decks alone, as many duels to each champion,
+    and all of them once before any again; a deck without a champion is left as it was dealt."""
+    named = [{"checkpoint": f"{n}.pt", "plays": [f"deck-{n}", f"other-{n}"]} for n in range(10)]
+    dealt = {deck for one in named for deck in one["plays"]} | {"cyber", "blackwing"}
+    decks = [deck for one in named for deck in one["plays"]] * 2 + ["cyber"] * 8
+    others = ["checkpoint"] * 44 + ["self"] * 4
+    games = rollout_games(2048, 3, decks, ["blackwing"] * 48, others)
+    ring = [DeckChampions(named, decks=dealt, met=3, of=2, ring_place=place) for place in range(2)]
+    rounds = []
+    for update in range(1, 5):
+        for run, champions in enumerate(ring):
+            seated = champions.seated(games, 2048 * update + run, update)
+            met = Counter(game.get("past_self") for game in seated)
+            group = champions.group(2 * (update - 1) + run)
+            assert set(met) == {None, *group} and len(group) in (2, 3)
+            assert met.pop(None) == 8
+            assert max(met.values()) - min(met.values()) <= 1
+            for game, was in zip(seated, games, strict=True):
+                if game.get("past_self") is None:
+                    assert game == was
+                else:
+                    assert game["opponent"] in named[game["past_self"]]["plays"]
+                    kept = {k: v for k, v in game.items() if k not in ("past_self", "opponent")}
+                    assert kept == {k: v for k, v in was.items() if k != "opponent"}
+            rounds.append(sorted(met))
+    for start in (0, 4):
+        assert sorted(place for met in rounds[start : start + 4] for place in met) == [*range(10)]
+    assert rounds[:4] != rounds[4:]
+    # As many as there are, or more: no groups.
+    for count in (0, 10, 12):
+        every = DeckChampions(named, decks=dealt, met=count)
+        assert not every.met and every.group(3) == list(range(10))
+
+
+@built
+@pytest.mark.parametrize("met", [1, 2])
+def test_champions_brought_to_the_card_in_turns_answer_as_each_does_alone(tmp_path, met):
+    """Also where a round asks more of them than the card has places for."""
+    import torch
+
+    from tests.test_full_view import CHANGES, library, telling
+    from ygo_training.checkpoints import save
+
+    arrays = library().batch([telling(**changed) for changed in CHANGES.values()])
+    count = len(arrays["action_mask"])
+    arrays = {name: np.concatenate([array] * 4) for name, array in arrays.items()}
+    given = {name: torch.from_numpy(array) for name, array in arrays.items()}
+    named, own = [], {}
+    for place in range(8):
+        made = network(place + 1, "full", embedding_dim=16, hidden_dim=32)
+        with torch.no_grad():
+            for weight in made.parameters():
+                weight.normal_(std=0.5)
+        path = tmp_path / f"{place}.pt"
+        save(path, made, torch.optim.Adam(made.parameters()), 2, {})
+        named.append({"checkpoint": str(path), "plays": [f"deck-{place}"]})
+        with torch.no_grad():
+            own[place] = made(given)[0].argmax(-1)
+    # Far enough apart for another's answers to be told.
+    assert len({tuple(chosen.tolist()) for chosen in own.values()}) == 8
+    champions = DeckChampions(
+        named, decks={f"deck-{place}" for place in range(8)}, seat_view="full", met=met
+    )
+    drawn = np.random.default_rng(3)
+    for asked in ([5], [6, 7], [0, 5], list(range(8)), [3], [1, 2, 3, 4, 5]):
+        which = drawn.choice(asked, 4 * count)
+        chosen = champions.first_choices(arrays, which)
+        assert len(champions.stacked.place) == 3 * met
+        expected = [int(own[place][row]) for row, place in enumerate(which.tolist())]
+        assert chosen.tolist() == expected
+
+
 def test_an_update_tells_the_learners_results_against_champions_and_the_held():
     def ended(place: int | None, winner: int, terminal: bool = True, other="checkpoint") -> dict:
         met = {} if place is None else {"past_self": place}
@@ -137,6 +210,8 @@ def test_a_run_refuses_champions_that_cannot_sit_there(tmp_path):
     TrainerConfig(deck_champions=file, **held, **shared)
     with pytest.raises(ValueError, match="they need self_play_held"):
         TrainerConfig(deck_champions=file, **shared)
+    with pytest.raises(ValueError, match="champions_met is a count of deck_champions"):
+        TrainerConfig(champions_met=4, **held, **shared)
     with pytest.raises(ValueError, match="names none of the decks that burn.pt plays"):
         TrainerConfig(deck_champions=str(written(tmp_path, NAMED)), **held, **shared)
 
@@ -338,6 +413,63 @@ def test_an_update_of_a_run_that_meets_champions(tmp_path, in_flight):
     assert len(met) == 3
     assert told["champion_duels"] == float(met["first"] + met["second"])
     assert told["held_duels"] == float(met["held"]) and told["held_decisions"] > 0
+
+
+@pytest.mark.integration
+@built
+def test_a_run_meets_its_champions_in_groups(tmp_path):
+    """One of two an update, with a deck of its own, its duels in flight going on against it."""
+    import torch
+
+    from ygo_training.checkpoints import save
+    from ygo_training.ppo_trainer import PpoTrainer
+
+    torch.set_num_threads(2)
+    paths = []
+    for seed in (5, 6, 7):
+        made = network(seed)
+        paths.append(str(tmp_path / f"{seed}.pt"))
+        save(Path(paths[-1]), made, torch.optim.Adam(made.parameters()), 2, {})
+    plays = [["monarch", "burn"], ["heroes"]]
+    file = written(
+        tmp_path,
+        [
+            {"checkpoint": path, "plays": decks}
+            for path, decks in zip(paths[1:], plays, strict=True)
+        ],
+    )
+    config = TrainerConfig(
+        opponent_checkpoint=paths[0],
+        deck_champions=str(file),
+        champions_met=1,
+        workers=3,
+        duels=8,
+        device="cpu",
+        seed=33,
+        learner_decks=["blackwing", "monarch", "heroes", "burn"],
+        opponent_decks=["monarch", "heroes"],
+        self_play_duels=8,
+        self_play_held=True,
+        ppo_epochs=1,
+        minibatch=64,
+        pool_threads=2,
+        duels_in_flight=16,
+        rollout_estimates="kept",
+        pool_slots=8,
+    )
+    met = Counter()
+    with PpoTrainer(ROOT, config) as trainer:
+        for _ in range(4):
+            games, told = trainer.collect()
+            assert told["champion_duels"] + told["held_duels"] == float(len(games))
+            for game in games:
+                place = game.get("past_self")
+                met[place] += 1
+                if place is None:
+                    assert game["opponent_deck"] == "blackwing"
+                else:
+                    assert game["opponent_deck"] in plays[place]
+    assert met[0] and met[1]
 
 
 def asking(*asked: str) -> None:

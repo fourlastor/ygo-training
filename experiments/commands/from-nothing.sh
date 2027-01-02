@@ -31,7 +31,8 @@
 # seat of every duel at its first choice, in place of the learner's own and its past selves', and
 # only the learner's own seat is learned from (`train --self-play-held`), as gen 2's champions.
 # With DECK_CHAMPIONS beside it, a file of champions and the decks each plays, they sit in its
-# place where the other seat is dealt a deck of theirs (`train --deck-champions`).
+# place where the other seat is dealt a deck of theirs (`train --deck-champions`), CHAMPIONS_MET of
+# them an update (`train --champions-met`; 0, all).
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -114,6 +115,7 @@ START=${START:-}
 WEIGHTS=${WEIGHTS:-}
 HELD=${HELD:-}
 DECK_CHAMPIONS=${DECK_CHAMPIONS:-}
+CHAMPIONS_MET=${CHAMPIONS_MET:-0}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 # The threads that build a pass's minibatches (`train --minibatch-builders`).
@@ -276,6 +278,7 @@ if [ -n "$DECK_CHAMPIONS" ]; then
     exit 1
   fi
   others+=(--deck-champions "$DECK_CHAMPIONS")
+  if ((CHAMPIONS_MET)); then others+=(--champions-met "$CHAMPIONS_MET"); fi
 fi
 recipe=(
   --learner "$decks" --opponents "$OPPONENTS" --duels "$DUELS" --self-play-duels "$DUELS"

@@ -186,6 +186,28 @@ class Stacked:
             answered[places] = logits[self.place[deck], : len(found)]
         return answered
 
+    def put(self, out: Any, deck: Any, model: torch.nn.Module) -> None:
+        """The network ``model`` of ``deck`` in the place of ``out``'s, of the
+        same shape and made with the same cards. What was asked before answers
+        as it was: the copies come after it on the device."""
+        if not self.spread:
+            raise ValueError("Networks are put in others' places where they are spread out")
+        if deck in self.place:
+            raise ValueError(f"A network of {deck} is among those stacked")
+        at = self.place.pop(out)
+        given = {**dict(model.named_parameters()), **dict(model.named_buffers())}
+        cards = given.pop("card_identity.table.weight").detach()
+        codes = given.pop("card_identity.codes")
+        assert self.cards is not None and self.codes is not None
+        if cards.shape[0] != self.rows_each or not torch.equal(codes.cpu(), self._codes_held):
+            raise ValueError("The networks stacked were not made with the same cards")
+        self.cards[at * self.rows_each : (at + 1) * self.rows_each].copy_(cards)
+        for name, value in given.items():
+            held = self.params if name in self.params else self.buffers
+            held[name][at].copy_(value.detach())
+        self.place[deck] = at
+        self.decks[at] = deck
+
     def _cards_laid(self, base: Any) -> None:
         """The networks' rows of cards laid one network's after another's, and
         a card's identity read there, by the network's own place among them
@@ -197,6 +219,7 @@ class Stacked:
         if not bool((codes == codes[:1]).all()):
             raise ValueError("The networks stacked were not made with the same cards")
         self.codes = codes[0].contiguous()
+        self._codes_held = self.codes.cpu()
         tables = self.params.pop("card_identity.table.weight")
         self.cards = tables.flatten(0, 1)
         self.rows_each = tables.shape[1]

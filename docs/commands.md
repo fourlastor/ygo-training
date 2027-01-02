@@ -330,11 +330,17 @@ uv run python -m ygo_training train --device cuda --run runs/itself \
   choice; `--opponent-checkpoint` plays the other decks. A round's decisions go
   to all the champions in one call (`ygo_training/stacked.py`), so they are of
   one shape, a row for each card (`--card-rows cards`), trained on the view the
-  learner is shown. Each is held on the card for the whole run, some 10 MB at
-  3M parameters, in every run of a ring. `--continue` may take them up, or
-  leave them, where a run goes on. `run.json` names them, and each update tells
-  the duels won against them (`champion_won` of `champion_ended`) and against
-  the checkpoint (`held_won` of `held_ended`).
+  learner is shown. Each is held on the card for the whole run, some 20 MB at
+  3M parameters with what answering takes, in every run of a ring. `--continue`
+  may take them up, or leave them, where a run goes on. `run.json` names them,
+  and each update tells the duels won against them (`champion_won` of
+  `champion_ended`) and against the checkpoint (`held_won` of `held_ended`).
+  With `--champions-met N` an update's duels meet `N` of them, the next
+  update's the next `N`, all of them once before any again, in the same order
+  in every run of a ring: the held seats dealt a champion's deck are dealt the
+  decks of those `N`, as many duels to each, and the card holds `3 N` of them,
+  the rest waiting in the machine's memory. So any number fits, each asked
+  about more decisions at once.
 - `--exploiters FILE --exploiter-duels N`: a round of exploiters among the
   learner's opponents, in the past selves' place. `FILE` names them,
   `[{"checkpoint": PATH, "plays": DECK}, ...]`, each made beforehand to beat
