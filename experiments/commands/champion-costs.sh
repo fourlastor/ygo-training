@@ -20,6 +20,9 @@
 # points at even strength, 25 times the logarithm of its odds, by which a theme that wins seldom is read
 # beside one that wins half.
 #
+# CHAMPIONS, a file of other themes' champions and the lists each plays (`train --deck-champions`), seats
+# them in BASE's place where the other seat is dealt a list of theirs, from where the run stands on.
+#
 # NEW is the folder of the theme's lists where they are not of LISTS, and NEW_KINDS names their kinds.
 #
 #   THEME=blackwings=tl-00156 BEGIN=base bash experiments/commands/champion-costs.sh
@@ -36,6 +39,7 @@ RUNS=${RUNS:-runs/gen-3/champion-costs}
 OUT=${OUT:-analysis/gen-3/champion-costs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 NEW=${NEW:-}
+CHAMPIONS=${CHAMPIONS:-}
 KINDS=${KINDS:-data/deck-clusters/tournament-lists-2011.json}
 NEW_KINDS=${NEW_KINDS:-data/deck-clusters/new-decks-2026-12-25.json}
 EACH=${EACH:-96}
@@ -88,7 +92,7 @@ if [[ " $PARTS " == *" run "* ]]; then
 print(",".join(sorted({name for pair in json.load(open(sys.argv[1])) for name in pair.split(">")})))' \
     "$at/weights.json")
   env CHANGES="$design" PARTS=run SEED="$SEED" LAST="$LAST" POINTS="$LAST" RUNS="$run" \
-    OUT="$at/runs/$BEGIN" START="$start" HELD="$held" LISTS="$folders" LEARNERS="$learners" \
+    OUT="$at/runs/$BEGIN" START="$start" HELD="$held" CHAMPIONS="$CHAMPIONS" LISTS="$folders" LEARNERS="$learners" \
     WEIGHTS="$at/weights.json" UNSEEN= OF="$OF" WORKERS="$WORKERS" DEVICE="$DEVICE" \
     STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash "$here/from-nothing-changes.sh"
 fi

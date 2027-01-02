@@ -40,6 +40,7 @@ from .config import (
     IN_FLIGHT_UPDATES,
     TrainerConfig,
 )
+from .deck_champions import read as read_deck_champions
 from .edopro import play as play_at_a_table
 from .edopro_review import review as review_a_duel
 from .evaluation import summarize_results
@@ -504,6 +505,9 @@ def trainer_config(args: argparse.Namespace) -> TrainerConfig:
         ),
         self_play_pairs=args.self_play_pairs,
         self_play_held=args.self_play_held,
+        deck_champions=(
+            None if args.deck_champions is None else str(args.deck_champions.resolve())
+        ),
         past_selves=None if args.past_selves is None else str(args.past_selves.resolve()),
         past_self_duels=args.past_self_duels,
         past_self_every=args.past_self_every,
@@ -751,6 +755,14 @@ def train(args: argparse.Namespace) -> None:
         # Whether that checkpoint sits in the other seat of the duels against
         # itself, the learner's own seat alone learned from.
         "self_play_held": config.self_play_held,
+        # Champions in its place where the other seat is dealt a deck of theirs
+        # (`deck_champions.py`).
+        "deck_champions": None
+        if config.deck_champions is None
+        else {
+            "file": config.deck_champions,
+            "met": read_deck_champions(Path(config.deck_champions)),
+        },
         # The learner's past selves in a share of those duels (`past_selves.py`).
         "past_selves": None
         if config.past_selves is None
@@ -959,6 +971,9 @@ def train(args: argparse.Namespace) -> None:
         "whole_card_tables",
         "padded_minibatches",
         "compile",
+        # A champion goes on against the other decks' champions once there are
+        # some: each update tells how many of its duels met one.
+        "deck_champions",
     }
     if args.resume_learning_rate is not None:
         mutable.add("learning_rate")

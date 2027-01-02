@@ -41,6 +41,8 @@ from .checkpoints import (
 )
 from .config import TrainerConfig
 from .critic import SightedCritic, drawn, transaction_roots
+from .deck_champions import DeckChampions
+from .deck_champions import read as read_deck_champions
 from .distill_records import DistillRecord, RecordedPlay, Unasked
 from .environment import Environment, listed, pool
 from .exploiters import Exploiters
@@ -428,7 +430,7 @@ class PpoTrainer(Trainer):
         # where the run names its learner's checkpoints (`past_selves.py`).
         # Its updates are counted from version 0 until the run says where it
         # began (`begin_past_selves`).
-        self.past_selves: PastSelves | Exploiters | None = None
+        self.past_selves: PastSelves | Exploiters | DeckChampions | None = None
         if config.past_selves:
             self.past_selves = PastSelves(
                 Path(config.past_selves),
@@ -464,6 +466,17 @@ class PpoTrainer(Trainer):
             )
             for place in range(len(self.past_selves.named)):
                 self.past_selves.network(place)
+        elif config.deck_champions:
+            # The other decks' champions in the held network's place, where the other seat is
+            # dealt a deck of theirs: loaded before anything is played, as the exploiters.
+            self.past_selves = DeckChampions(
+                read_deck_champions(Path(config.deck_champions)),
+                decks=set(config.learners),
+                seat_view=config.seat_view,
+                device=self.device,
+                keep=self.card_rows,
+            )
+            self.past_selves.load()
         self.coordinator = Coordinator(
             config=config,
             reward_model=self.reward_model,

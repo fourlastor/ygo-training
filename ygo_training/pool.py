@@ -36,6 +36,7 @@ from typing import Any, Self
 import numpy as np
 
 from . import apart, branches, copies, tidy, usual
+from .deck_champions import DeckChampions
 from .environment import (
     DuelError,
     Environment,
@@ -842,6 +843,8 @@ def _held_answers(
     selves = [games[place].get("past_self") for place in places.tolist()]
     if all(self_ is None for self_ in selves):
         return _first_choices(held, arrays, rows, device)
+    if isinstance(past_selves, DeckChampions):
+        return _champions_choices(held, past_selves, arrays, places, selves, device)
     answers = None
     for self_ in sorted(set(selves), key=lambda kept: -1 if kept is None else int(kept)):
         at = np.array([index for index, kept in enumerate(selves) if kept == self_], dtype=np.int64)
@@ -876,6 +879,37 @@ def _held_answers(
         if answers is None:
             answers = torch.zeros(len(places), dtype=made.dtype, device=made.device)
         answers[torch.from_numpy(at).to(answers.device)] = made.to(answers.device)
+    return answers
+
+
+def _champions_choices(
+    held: Any,
+    champions: DeckChampions,
+    arrays: dict[str, np.ndarray],
+    places: np.ndarray,
+    selves: list[Any],
+    device: str,
+) -> Any:
+    """The first choices at the decisions of ``places`` of a round, in their
+    order, not waited for: those of a deck with a champion by it (``selves``,
+    its place among ``champions``), all of them in one call, and the others by
+    ``held``."""
+    import torch
+
+    named = np.array([-1 if self_ is None else int(self_) for self_ in selves], dtype=np.int64)
+    answers = torch.zeros(len(places), dtype=torch.int64, device=device)
+    theirs = named >= 0
+    for some in (theirs, ~theirs):
+        if not some.any():
+            continue
+        rows = places[some]
+        if some is theirs:
+            made = champions.first_choices(
+                {name: array[rows] for name, array in arrays.items()}, named[some]
+            )
+        else:
+            made = _first_choices(held, arrays, rows, device)
+        answers[copies.moved(torch.from_numpy(np.flatnonzero(some)), answers.device)] = made
     return answers
 
 

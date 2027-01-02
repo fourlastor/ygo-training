@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from .deck_champions import read as read_deck_champions
 from .exploiters import read as read_exploiters
 from .rewards import RESERVES
 from .schedules import MAX_EPISODES_PER_ROLLOUT, MAX_SEEDED_WORKERS, SELF_PLAY_PAIRS
@@ -470,6 +471,10 @@ class TrainerConfig:
     # choice in place of its own network, and only the learner's own seat
     # learned from (`train --self-play-held`, experiments/2026-11-26-champion-other-seat.md).
     self_play_held: bool = False
+    # Champions in that checkpoint's place where the other seat is dealt a deck of theirs
+    # (`ygo_training/deck_champions.py`): the file that names them, each a checkpoint and the
+    # decks it plays, at its first choice (`train --deck-champions`).
+    deck_champions: str | None = None
     # The learner's past selves (`ygo_training/past_selves.py`): the folder of
     # the run whose checkpoints are the learner's, its own or a ring's last
     # run's; in `past_self_duels` of each rollout's duels against itself one of
@@ -883,6 +888,19 @@ class TrainerConfig:
                 "self_play_held puts opponent_checkpoint in the other seat of the duels "
                 "against itself: it needs both"
             )
+        if self.deck_champions:
+            if not self.self_play_held:
+                raise ValueError(
+                    "deck_champions sit in the place of the checkpoint held in the duels against "
+                    "itself, where theirs is the deck: they need self_play_held"
+                )
+            # A champion none of whose decks is dealt would never play: a file of other decks.
+            for one in read_deck_champions(Path(self.deck_champions)):
+                if not set(one["plays"]).intersection(self.learners):
+                    raise ValueError(
+                        f"{self.deck_champions}: the run names none of the decks that "
+                        f"{one['checkpoint']} plays"
+                    )
         if self.learner_seat not in (None, 0, 1):
             raise ValueError("learner_seat is 0 or 1")
         if not self.learner_deck:

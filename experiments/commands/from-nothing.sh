@@ -30,6 +30,8 @@
 # (experiments/commands/early-pilots.sh). With HELD, a checkpoint, that network sits in the other
 # seat of every duel at its first choice, in place of the learner's own and its past selves', and
 # only the learner's own seat is learned from (`train --self-play-held`), as gen 2's champions.
+# With CHAMPIONS beside it, a file of champions and the decks each plays, they sit in its place
+# where the other seat is dealt a deck of theirs (`train --deck-champions`).
 #
 # measure. Each point of POINTS the learner has made, its checkpoint at that update at its
 # first choice in the network's seat, on the readings' suites (SUITES, made by
@@ -111,6 +113,7 @@ RATE=${RATE:-1e-4}
 START=${START:-}
 WEIGHTS=${WEIGHTS:-}
 HELD=${HELD:-}
+CHAMPIONS=${CHAMPIONS:-}
 THREADS=${THREADS:-20}
 WORKERS=${WORKERS:-24}
 # The threads that build a pass's minibatches (`train --minibatch-builders`).
@@ -266,6 +269,13 @@ if [ -n "$HELD" ]; then
     exit 1
   fi
   others=(--self-play-held --opponent-checkpoint "$HELD")
+fi
+if [ -n "$CHAMPIONS" ]; then
+  if [ -z "$HELD" ] || [ ! -f "$CHAMPIONS" ]; then
+    echo "CHAMPIONS, a file ($CHAMPIONS), sit in the place of HELD, which plays the other decks" >&2
+    exit 1
+  fi
+  others+=(--deck-champions "$CHAMPIONS")
 fi
 recipe=(
   --learner "$decks" --opponents "$OPPONENTS" --duels "$DUELS" --self-play-duels "$DUELS"

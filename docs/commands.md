@@ -323,6 +323,18 @@ uv run python -m ygo_training train --device cuda --run runs/itself \
   (experiments/2026-10-24-specialist-distillation.md). `all`, the default,
   is every pair as above. The duels against the pilots are the same either
   way.
+- `--deck-champions FILE`, with `--self-play-held`: the other decks' champions
+  in the place of the one checkpoint held. `FILE` names them, `[{"checkpoint":
+  PATH, "plays": [DECK, ...]}, ...]`, a deck by one of them alone. Where the
+  other seat is dealt a deck of theirs, that champion plays it, at its first
+  choice; `--opponent-checkpoint` plays the other decks. A round's decisions go
+  to all the champions in one call (`ygo_training/stacked.py`), so they are of
+  one shape, a row for each card (`--card-rows cards`), trained on the view the
+  learner is shown. Each is held on the card for the whole run, some 10 MB at
+  3M parameters, in every run of a ring. `--continue` may take them up, or
+  leave them, where a run goes on. `run.json` names them, and each update tells
+  the duels won against them (`champion_won` of `champion_ended`) and against
+  the checkpoint (`held_won` of `held_ended`).
 - `--exploiters FILE --exploiter-duels N`: a round of exploiters among the
   learner's opponents, in the past selves' place. `FILE` names them,
   `[{"checkpoint": PATH, "plays": DECK}, ...]`, each made beforehand to beat

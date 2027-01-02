@@ -1303,6 +1303,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--deck-champions",
+        type=Path,
+        help=(
+            "a file of champions, [{checkpoint, plays: [deck, ...]}, ...]: in those duels, "
+            "where the other seat is dealt a deck of theirs, that champion sits there at its "
+            "first choice in place of --opponent-checkpoint, which plays the other decks "
+            "(ygo_training/deck_champions.py)"
+        ),
+    )
+    parser.add_argument(
         "--past-selves",
         type=Path,
         help=(

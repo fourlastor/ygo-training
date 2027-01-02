@@ -5,6 +5,14 @@ others' and filled out with zeros to as many as the most of them.
 A copy's teachers, one network for each deck, answer a round of their decks'
 decisions so (`pool.taught_games`) in place of a call for each deck.
 
+Of a hundred champions in the other seat (`deck_champions.DeckChampions`) a
+round asks some once and others ten times, and many not at all: laid out as
+they are, each filled out to as many as the most of them, the call would hold
+many times the round's decisions. With ``spread`` the weights of the networks
+asked alone are taken, those of one asked more than `_each` decisions taken
+again for the rest. A card's identity, half of what a network holds, is read
+where it lies, none of it taken.
+
 `torch.func.vmap` does not take `torch.nn.LSTM`: the history's LSTM is
 written out from its equations here, and its sums are not worked out in the
 order PyTorch's own kernels work them out, so the answers are the networks'
@@ -28,6 +36,7 @@ from torch.func import functional_call, stack_module_state, vmap
 
 from . import apart, copies
 from .graphs import Graphs, counts
+from .model import CardRowEmbedding
 
 
 def lstm(steps: torch.Tensor, cells: torch.nn.LSTM) -> torch.Tensor:
@@ -71,16 +80,23 @@ class Stacked:
     named."""
 
     def __init__(
-        self, models: dict[str, torch.nn.Module], device: str, *, largest: int = 0
+        self,
+        models: dict[Any, torch.nn.Module],
+        device: str,
+        *,
+        largest: int = 0,
+        spread: bool = False,
     ) -> None:
         if not models:
             raise ValueError("Networks stacked are one at least")
+        if spread and largest:
+            raise ValueError("Networks spread out by what they are asked have no fixed sizes")
         self.decks = sorted(models)
         self.place = {deck: place for place, deck in enumerate(self.decks)}
         self.device = str(device)
         params, buffers = stack_module_state([models[deck] for deck in self.decks])
-        self.params = {name: value.detach() for name, value in params.items()}
-        self.buffers = buffers
+        self.params = {name: value.detach().to(self.device) for name, value in params.items()}
+        self.buffers = {name: value.to(self.device) for name, value in buffers.items()}
         # The shape the stacked weights are put in, holding none of its own.
         base = copy.deepcopy(models[self.decks[0]]).to("meta")
         if base.history.num_layers != 1 or base.history.bidirectional:
@@ -91,6 +107,12 @@ class Stacked:
             return base._history_read(lstm(steps, base.history), tensor["history_lengths"])
 
         base._history = history
+        self.spread = spread
+        # Every network's rows of cards, one network's after another's, where they are spread out.
+        self.cards: torch.Tensor | None = None
+        self.codes: torch.Tensor | None = None
+        if spread:
+            self._cards_laid(base)
 
         def one(params: dict[str, Any], buffers: dict[str, Any], tensors: dict[str, Any]) -> Any:
             return functional_call(base, (params, buffers), (tensors,))
@@ -125,7 +147,9 @@ class Stacked:
         rows = {deck: np.flatnonzero(decks == deck) for deck in sorted(set(decks.tolist()))}
         missing = [deck for deck in rows if deck not in self.place]
         if missing:
-            raise ValueError(f"No network stacked plays {', '.join(missing)}")
+            raise ValueError(f"No network stacked plays {', '.join(map(str, missing))}")
+        if self.spread:
+            return self._spread(arrays, rows)
         most = max(len(found) for found in rows.values())
         # From a graph, each network's decisions are as many as a graph holds.
         each = next((count for count in self.counts if count >= most), most)
@@ -161,3 +185,91 @@ class Stacked:
             places = copies.moved(torch.from_numpy(found), logits.device)
             answered[places] = logits[self.place[deck], : len(found)]
         return answered
+
+    def _cards_laid(self, base: Any) -> None:
+        """The networks' rows of cards laid one network's after another's, and
+        a card's identity read there, by the network's own place among them
+        (``of``), in place of a table each is given."""
+        identity = base.card_identity
+        if not isinstance(identity, CardRowEmbedding):
+            raise TypeError("Networks are spread out where each card has a row of its own")
+        codes = self.buffers.pop("card_identity.codes")
+        if not bool((codes == codes[:1]).all()):
+            raise ValueError("The networks stacked were not made with the same cards")
+        self.codes = codes[0].contiguous()
+        tables = self.params.pop("card_identity.table.weight")
+        self.cards = tables.flatten(0, 1)
+        self.rows_each = tables.shape[1]
+        base.card_identity = _CardsOfAll(self.codes, self.cards, self.rows_each)
+        self.buffers["card_identity.of"] = torch.arange(
+            len(self.decks), dtype=torch.int64, device=self.device
+        )
+
+    def _spread(self, arrays: dict[str, np.ndarray], rows: dict[Any, np.ndarray]) -> torch.Tensor:
+        """`answer` by the networks asked alone, each taken as often as its
+        decisions fill a place of `_each` of them."""
+        each = _each([len(found) for found in rows.values()])
+        places = [
+            (self.place[deck], found[start : start + each])
+            for deck, found in rows.items()
+            for start in range(0, len(found), each)
+        ]
+        # The decision of the round at each place laid out: none, one that only fills.
+        at = np.full((len(places), each), -1, dtype=np.int64)
+        for index, (_, found) in enumerate(places):
+            at[index, : len(found)] = found
+        held = at >= 0
+        laid = {}
+        for name, array in arrays.items():
+            whole = np.zeros((*at.shape, *array.shape[1:]), dtype=array.dtype)
+            whole[held] = array[at[held]]
+            laid[name] = whole
+        tensors = copies.sent(laid, self.device)
+        which = [place for place, _ in places]
+        params, buffers = self.params, self.buffers
+        if which != list(range(len(self.decks))):
+            taken = copies.moved(torch.tensor(which, dtype=torch.int64), self.device)
+            params = {name: value.index_select(0, taken) for name, value in params.items()}
+            buffers = {name: value.index_select(0, taken) for name, value in buffers.items()}
+        with torch.no_grad():
+            logits, _ = self.call(params, buffers, tensors)
+        answered = torch.empty(
+            (int(held.sum()), logits.shape[-1]), dtype=logits.dtype, device=logits.device
+        )
+        filled = copies.moved(torch.from_numpy(np.flatnonzero(held)), logits.device)
+        answered[copies.moved(torch.from_numpy(at[held]), logits.device)] = logits.flatten(0, 1)[
+            filled
+        ]
+        return answered
+
+
+# What taking a network's weights for a place costs the card beside answering one more decision
+# there, in decisions.
+TAKEN = 2.0
+
+
+def _each(asked: list[int]) -> int:
+    """How many decisions a place holds where networks are asked ``asked``
+    each: what costs the least over its places, filled or not."""
+    return min(
+        range(1, max(asked) + 1),
+        key=lambda each: sum(-(-count // each) for count in asked) * (each + TAKEN),
+    )
+
+
+class _CardsOfAll(torch.nn.Module):
+    """A card's identity in one network of several (`CardRowEmbedding`), read
+    from the rows of all of them laid one network's after another's: this
+    network's begin after those of the ``of`` before it."""
+
+    def __init__(self, codes: torch.Tensor, cards: torch.Tensor, each: int) -> None:
+        super().__init__()
+        self.register_buffer("of", torch.zeros((), dtype=torch.int64, device="meta"))
+        # Not the module's own: shared by every network, and never taken.
+        self.__dict__.update(codes=codes, cards=cards, each=each)
+
+    def forward(self, card: torch.Tensor) -> torch.Tensor:
+        codes = self.codes
+        place = torch.searchsorted(codes, card).clamp_max(len(codes) - 1)
+        place = torch.where(codes[place] == card, place, len(codes))
+        return F.embedding(place + self.of * self.each, self.cards)
