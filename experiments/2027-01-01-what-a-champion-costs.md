@@ -1,6 +1,7 @@
 # What a champion costs, from nothing and from a network of many decks
 
-**Status:** FUTURE: read at 8,000 updates; one more doubling of all four is being made
+**Status:** FUTURE: read at 8,000 updates, the Morphtronics' champion from the base too; the Blackwings' to 8,000
+and both from nothing to 16,000 are being made
 
 **Last updated:** 2027-01-02
 
@@ -88,6 +89,7 @@ less, 1 in 2, and at five or more, 1 in 6.
 | From the base, 1,000 | 55.2% | +5.3 | 38.5% | −11.7 |
 | From the base, 2,000 | 55.8% | +5.8 | 41.0% | −9.1 |
 | From the base, 4,000 | 57.0% | +7.0 | 46.0% | −4.0 |
+| From the base, 8,000 | being made | | 49.9% | −0.1 |
 | From nothing, 500 | 31.9% | −19.0 | 26.9% | −25.0 |
 | From nothing, 1,000 | 39.7% | −10.5 | 32.3% | −18.5 |
 | From nothing, 2,000 | 46.1% | −3.9 | 37.2% | −13.1 |
@@ -117,6 +119,11 @@ champion gains by a longer run is what decides how long each of them is given, a
 it is not seen here. Expected of that doubling: under 1.5 points with the Blackwings (3 in 4), 2 to 5 with
 the Morphtronics (2 in 3). Two points or more over the doubling: a champion of such a theme is given 8,000
 updates; under one: 4,000 are enough; between, it is told.
+
+**The Morphtronics' doubling from the base, read on 2027-01-02:** +3.9 points at even strength from 4,000
+to 8,000 updates, over the two fixed: *a champion of a theme the base never met is given 8,000 updates.* It
+stands level with the field of tournament lists, 9.4 points ahead of the one from nothing at as many
+updates, and its gains over its last three doublings, 2.6, 5.1 and 3.9 points, do not yet fall off.
 
 ## Whether the two ways end in another player
 
