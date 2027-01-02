@@ -822,6 +822,16 @@ def _train_parser(commands: Any, command: Command, default_learner: str) -> None
         ),
     )
     parser.add_argument(
+        "--tidy-picks",
+        type=float,
+        default=0.0,
+        help=(
+            "beside --tidy-share, the share of the picks of a card, an effect's target or one taken "
+            "from a Deck, whose first card is checked in the same way, where the seat sees all it "
+            "is offered (experiments/2027-01-02-the-right-card-taught.md; default: 0, none)"
+        ),
+    )
+    parser.add_argument(
         "--odd-share",
         type=float,
         default=0.0,

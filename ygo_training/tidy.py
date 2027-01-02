@@ -17,6 +17,10 @@ value, read as each play's next turn begins, stands lower on the whole for the a
 more. Then the duel goes on by the answer it drew: its own play and its reward are those of a duel
 with no checks.
 
+At a share of its own the first card of a pick is checked in the same way, an effect's target or a
+card taken from a Deck (`train --tidy-picks`; experiments/2027-01-02-the-right-card-taught.md): not
+one that offers a card the seat cannot see, whose place a world dealt there would take from it.
+
 The update (`tidy_term`): minus the logarithm of the chance the network would give the better
 answer of the two were there no others. It is nearly nought once that is so, and it moves no other
 answer. A play that leaves more is taught as well where it spends a card as where it keeps one.
@@ -38,6 +42,15 @@ WORLDS = 4
 SETTLED = 0.9
 # How an end of a turn stands to another of the same turn (`pool.DuelPool.stands`).
 SAME, BETTER, WORSE, APART = range(4)
+# A question that asks for cards, and the answer that takes one, as the input numbers them.
+PICKS, PICK = 7, 21
+
+
+def pick_seen(arrays: dict[str, Any], row: int) -> bool:
+    """Whether the seat that is asked for a card at ``row`` of a round's ``arrays`` sees each of
+    those it is offered."""
+    offered = arrays["action_mask"][row].astype(bool) & (arrays["action_kind"][row] == PICK)
+    return bool(offered.any() and (arrays["action_card"][row][offered] != 0).all())
 
 
 def world_of(root: int, world: int) -> int:

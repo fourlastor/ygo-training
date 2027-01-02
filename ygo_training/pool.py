@@ -1507,6 +1507,7 @@ class Stream:
         tidy_most: int = tidy.MOST,
         tidy_worlds: int = tidy.WORLDS,
         tidy_apart: int = 0,
+        tidy_picks: float = 0.0,
         odd: usual.Tried | None = None,
         usual_end: usual.Priced | None = None,
         hidden: bool = False,
@@ -1588,11 +1589,15 @@ class Stream:
         self.branching: dict[int, dict[str, Any]] = {}
         # The share of the same decisions of which the answers are played on to the end of the
         # turn, to tell which wastes less (`tidy`), at most so many of them, and the other worlds
-        # a pair is played again in, in how many of which the two may stand apart.
+        # a pair is played again in, in how many of which the two may stand apart; and the share of
+        # the picks of a card checked beside them, with the question each duel's learner was last
+        # seen at, by which the first card of a pick is known.
         self.tidy_share = tidy_share
         self.tidy_most = tidy_most
         self.tidy_worlds = tidy_worlds
         self.tidy_apart = tidy_apart
+        self.tidy_picks = tidy_picks
+        self.questions: dict[int, tuple[int, int]] = {}
         # The learner's turns run through for an unusual one to try, or played by ordinary
         # networks to price their usual end (`usual`): each seat's turn whose first command was
         # last seen; and the duels whose odd turn is under way, with its line, or whose own turn
@@ -2041,15 +2046,21 @@ class Stream:
     ) -> None:
         """Where the learner's decision at ``row`` of a round, kept as ``step``, opens a
         transaction, is of a kind a search judges, offers two answers or more and is drawn by
-        ``seed`` to be checked: its decision saved, and the first of its likeliest answers, from
+        ``seed`` to be checked, or is the first card of a pick, drawn at a share of its own, of
+        cards its seat sees: its decision saved, and the first of its likeliest answers, from
         their places in ``order`` with the logarithm of their ``chances``, given in ``chosen`` in
         place of its own (`tidy.Check`), which the duel is given once the check is over."""
         duel = int(round_.duel[row])
         offered = round_.arrays["action_mask"][row]
         kind = int(round_.arrays["decision_kind"][row])
-        if not self._opens(duel, step) or kind not in branches.KINDS or int(offered.sum()) < 2:
+        opens = self._opens(duel, step)
+        question = int(step["player"]), int(round_.answer[row])
+        begins = self.questions.get(duel) != question
+        self.questions[duel] = question
+        picks = kind == tidy.PICKS and begins and tidy.pick_seen(round_.arrays, row)
+        if not (opens and kind in branches.KINDS or picks) or int(offered.sum()) < 2:
             return
-        if not branches.branched(seed, self.tidy_share):
+        if not branches.branched(seed, self.tidy_picks if picks else self.tidy_share):
             return
         answers = branches.likeliest(order, chances, order[0], offered, self.tidy_most)
         if len(answers) < 2:
@@ -2080,6 +2091,8 @@ class Stream:
         assert play is not None
         chosen[row] = play[0]
         asked["tidy_checked"] = asked.get("tidy_checked", 0.0) + 1.0
+        if picks:
+            asked["tidy_checked_picks"] = asked.get("tidy_checked_picks", 0.0) + 1.0
 
     def _check_told(self, duel: int, value: float | None, asked: dict[str, float]) -> None:
         """What the play under way of a decision's check came to, how its turn ended (kept as the
@@ -2101,6 +2114,8 @@ class Stream:
             told.append(f"tidy_sure_{branches.KINDS_TOLD[branch['kind']]}")
             if check.pair[1] == check.answers[0]:
                 told.append("tidy_sure_of_first")
+                if branch["kind"] == tidy.PICKS:
+                    told.append("tidy_sure_picks_of_first")
         for name in told:
             asked[name] = asked.get(name, 0.0) + 1.0
         asked["tidy_plays"] = asked.get("tidy_plays", 0.0) + float(check.played)
@@ -2568,6 +2583,7 @@ class Stream:
         for duel, _ in taken:
             self.drawn_by.pop(duel, None)
             self.transactions.pop(duel, None)
+            self.questions.pop(duel, None)
             self.commanded.pop(duel, None)
         self.handed.append([row for duel, _ in taken for row in self.rows.pop(duel)])
         ended = {place: over for place, (_, over) in enumerate(taken)}

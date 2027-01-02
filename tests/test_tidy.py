@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 import torch
 
@@ -149,6 +150,8 @@ def test_checks_are_made_in_duels_in_flight_by_the_networks_seated():
         {**flight, "tidy_share": 1.5},
         {**flight, "tidy_share": 0.1, "tidy_most": 1},
         {**flight, "tidy_share": 0.1, "tidy_worlds": 2, "tidy_apart": 3},
+        {**flight, "tidy_picks": 0.1},
+        {**flight, "tidy_share": 0.1, "tidy_picks": 1.5},
         {**flight, "tidy_share": 0.1, "branch_share": 0.1},
         {**flight, "tidy_share": 0.1, "floor": 0.1},
     ):
@@ -172,9 +175,11 @@ def model():
     return PolicyValueNet().eval()
 
 
-def streamed(model, updates: int, share: float, keep=None) -> tuple[list[dict], list[dict]]:
+def streamed(
+    model, updates: int, share: float, keep=None, picks: float = 0.0
+) -> tuple[list[dict], list[dict]]:
     """The duels a stream of two rollouts in flight hands over in ``updates`` updates, at a
-    ``share`` of decisions checked; and what it told."""
+    ``share`` of decisions checked and one of ``picks``; and what it told."""
     from ygo_training.pool import DuelPool, Stream
 
     handed, told = [], []
@@ -187,6 +192,7 @@ def streamed(model, updates: int, share: float, keep=None) -> tuple[list[dict], 
             temperature=1.0,
             tidy_share=share,
             tidy_worlds=2,
+            tidy_picks=picks,
         )
         for index in range(updates):
             trajectories, asked = stream.play(model, block, index, 1, GAMES)
@@ -198,11 +204,23 @@ def streamed(model, updates: int, share: float, keep=None) -> tuple[list[dict], 
     return handed, told
 
 
+def test_a_pick_is_checked_where_every_card_it_offers_is_seen():
+    arrays = {
+        "action_mask": np.array([[1, 1, 1], [1, 1, 1], [1, 1, 0], [1, 0, 0]]),
+        # Two cards and the end of the choosing, which has none; then two with one unseen, two
+        # beside an answer not offered, and no card at all.
+        "action_kind": np.array([[21, 21, 22], [21, 21, 22], [21, 21, 21], [22, 0, 0]]),
+        "action_card": np.array([[5, 6, 0], [5, 0, 0], [5, 6, 0], [0, 0, 0]]),
+    }
+    assert [tidy.pick_seen(arrays, row) for row in range(4)] == [True, False, True, False]
+
+
 @pytest.mark.integration
 @built
-def test_a_duel_whose_decisions_are_checked_plays_as_it_would_have(model):
+@pytest.mark.parametrize(("share", "picks"), [(0.4, 0.0), (0.01, 1.0)])
+def test_a_duel_whose_decisions_are_checked_plays_as_it_would_have(model, share, picks):
     plain, _ = streamed(model, 2, 0.0)
-    checked_, told = streamed(model, 2, 0.4)
+    checked_, told = streamed(model, 2, share, picks=picks)
 
     def game_of(trajectory):
         return int(trajectory["episode_index"]), str(trajectory["opponent_deck"])
@@ -231,7 +249,9 @@ def test_a_duel_whose_decisions_are_checked_plays_as_it_would_have(model):
     steps = [step for trajectory in checked_ for step in trajectory["steps"]]
     sure = [step for step in steps if "tidied" in step]
     assert 0 < len(sure) <= total("sure")
-    assert {step["prompt_type"] for step in sure} <= KIND_NAMES
+    names = KIND_NAMES | ({"SelectCards"} if picks else set())
+    assert {step["prompt_type"] for step in sure} <= names
+    assert (total("checked_picks") > 20) == bool(picks)
     assert all(len(set(step["tidied"])) == 2 for step in sure)
 
 

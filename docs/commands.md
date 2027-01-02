@@ -3808,7 +3808,8 @@ START=runs/gen-3/goat/first/seed-2016/r3/checkpoints/model-00999.pt SHARE=0.03 W
 
 The same on the tournament lists, begun from the network of the newest design after 4,000 updates and read
 beside its own later ones (`BESIDE`), is `experiments/commands/lists-tidy.sh`; `tidy-0.03` names the change
-among those of `experiments/commands/changes.sh`.
+among those of `experiments/commands/changes.sh`. `--tidy-picks` checks a share of the picks of a card in
+the same way ([2027-01-02](../experiments/2027-01-02-the-right-card-taught.md); `picks-0.03` beside it).
 
 Two ways to have a network leave its usual turns
 ([2026-12-31](../experiments/2026-12-31-pushed-from-its-usual-turns.md)), both in duels in flight alone.

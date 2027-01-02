@@ -1121,6 +1121,7 @@ class PpoTrainer(Trainer):
                 tidy_most=self.config.tidy_most,
                 tidy_worlds=self.config.tidy_worlds,
                 tidy_apart=self.config.tidy_apart,
+                tidy_picks=self.config.tidy_picks,
                 odd=(
                     None
                     if not self.config.odd_share

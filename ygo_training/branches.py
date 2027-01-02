@@ -108,7 +108,7 @@ def branched(root: int, share: float) -> bool:
 
 
 # How a kind of decision is named in what a run tells of those it branches.
-KINDS_TOLD = {1: "main", 2: "battle", 3: "windows", 4: "yes_no"}
+KINDS_TOLD = {1: "main", 2: "battle", 3: "windows", 4: "yes_no", 7: "picks"}
 # What `risk_features` reads of a decision, in its order.
 RISK_FEATURES = (
     "second", "third", "chance", "answers", "value", "value squared", "value's size", "turn",
