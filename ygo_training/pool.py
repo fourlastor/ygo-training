@@ -889,11 +889,12 @@ def _champions_choices(
     places: np.ndarray,
     selves: list[Any],
     device: str,
+    held_graphs: Any = None,
 ) -> Any:
     """The first choices at the decisions of ``places`` of a round, in their
     order, not waited for: those of a deck with a champion by it (``selves``,
     its place among ``champions``), all of them in one call, and the others by
-    ``held``."""
+    ``held``, from ``held_graphs`` where they fit."""
     import torch
 
     named = np.array([-1 if self_ is None else int(self_) for self_ in selves], dtype=np.int64)
@@ -908,7 +909,7 @@ def _champions_choices(
                 {name: array[rows] for name, array in arrays.items()}, named[some]
             )
         else:
-            made = _first_choices(held, arrays, rows, device)
+            made = _first_choices(held, arrays, rows, device, held_graphs)
         answers[copies.moved(torch.from_numpy(np.flatnonzero(some)), answers.device)] = made
     return answers
 
@@ -2830,6 +2831,7 @@ def evaluate_games(
     groups_over: int = 0,
     graphs: Any = None,
     held_graphs: Any = None,
+    champions: DeckChampions | None = None,
 ) -> list[dict[str, Any]]:
     """The listed games of ``learner``, each with its opponent, seat and seed,
     by their index, played through ``pool``.
@@ -2845,7 +2847,9 @@ def evaluate_games(
     ``held_temperature`` by the answer it draws at that temperature, each
     draw seeded by the game's seed and its place among that seat's decisions
     (`held_draw_seed`): what is told of a game's decisions is of the
-    learner's seat alone.  With
+    learner's seat alone.  With ``champions`` (`deck_champions.DeckChampions`)
+    a game against ``held`` whose opponent's deck is one of theirs is played
+    by that deck's champion in its place, by its first choice.  With
     ``learner_list`` the learner's seat plays the deck list of that ``.ydk``
     file in place of its deck's own, and its deck's pilot is the one that
     plays it or is asked alongside.  ``observe`` is shown each round once it
@@ -2877,11 +2881,20 @@ def evaluate_games(
 
     from . import copies
 
+    if champions is not None and held_temperature is not None:
+        raise ValueError("the other decks' champions play their first choice: no temperature")
     games = []
     setups = []
+    # The champion that plays the other seat of each game, by its place among them.
+    whose: list[int | None] = []
     for assignment in assignments:
         opponent = str(assignment["opponent"])
         seat = int(assignment["learner_player"])
+        whose.append(
+            champions.owner.get(opponent)
+            if champions is not None and assignment.get("other") == "checkpoint"
+            else None
+        )
         if str(assignment.get("other", "pilot")) not in ("pilot", "checkpoint"):
             raise ValueError(f"A game is measured against a pilot or a checkpoint: {assignment}")
         seats: list[dict[str, Any]] = [_other_seat(assignment), _other_seat(assignment)]
@@ -2898,7 +2911,7 @@ def evaluate_games(
             # What its kept view would name beyond what it is shown: a count.
             seats[seat]["count_kept"] = True
         if str(assignment.get("other", "pilot")) == "checkpoint":
-            seats[1 - seat].update(seat_of(held))
+            seats[1 - seat].update(seat_of(held if whose[-1] is None else champions))
         own = str(assignment.get("learner", learner))
         setup = {
             "seed": int(assignment["seed"]),
@@ -2958,7 +2971,23 @@ def evaluate_games(
         # The answers of the round, each seat's where it is worked out, read in
         # one wait: the held checkpoint's, then the model's.
         pending: list[tuple[Any, Any]] = []
-        if len(mine) < count and held_temperature is None:
+        if len(mine) < count and champions is not None:
+            asked_at = np.flatnonzero(theirs)
+            pending.append(
+                (
+                    theirs,
+                    _champions_choices(
+                        held,
+                        champions,
+                        round_.arrays,
+                        asked_at,
+                        [whose[places[row]] for row in asked_at.tolist()],
+                        device,
+                        held_graphs,
+                    ),
+                )
+            )
+        elif len(mine) < count and held_temperature is None:
             pending.append(
                 (theirs, _first_choices(held, round_.arrays, theirs, device, held_graphs))
             )

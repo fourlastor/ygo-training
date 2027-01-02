@@ -1563,6 +1563,15 @@ def _evaluate_suite_parser(commands: Any, command: Command) -> None:
         ),
     )
     parser.add_argument(
+        "--opponent-champions",
+        type=Path,
+        help=(
+            "a file of champions, [{checkpoint, plays: [deck, ...]}, ...]: in the cases against "
+            "a checkpoint, where the opponent's deck is one of theirs, that champion plays it in "
+            "--opponent-checkpoint's place, by its first choice (ygo_training/deck_champions.py)"
+        ),
+    )
+    parser.add_argument(
         "--opponent-temperature",
         type=float,
         help=(

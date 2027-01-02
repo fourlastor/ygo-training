@@ -22,6 +22,9 @@ may play its decks here instead
 
 They take the place of the past selves, whose seat in the pool is theirs: a
 game's ``past_self`` is the champion's place in the file.
+
+A measure seats them the same way (`evaluate-suite --opponent-champions`), so
+that a network is read against every deck as its own champion plays it.
 """
 
 from __future__ import annotations
@@ -77,10 +80,13 @@ class DeckChampions:
         named: list[dict[str, Any]],
         *,
         decks: Collection[str],
-        seat_view: str = "shown",
+        seat_view: str | None = "shown",
         device: Any = "cpu",
         keep: Any = None,
     ) -> None:
+        """The champions ``named`` of a run that deals ``decks``. Each was
+        trained on ``seat_view``, what the learner's seat is shown, or, for a
+        measure (None), on one view between them, whatever it is."""
         if not named:
             raise ValueError("no champion is named")
         self.named = named
@@ -93,23 +99,39 @@ class DeckChampions:
         # What a network loaded keeps of the card tables (`card_identity.keep`).
         self.keep = keep
         self.stacked: Any = None
+        # Each champion loaded, as a run and a measure tell of it.
+        self.described: list[dict[str, Any]] = []
 
     def load(self) -> None:
         """The champions whose decks the run deals, stacked on the run's
         device; the others are not read."""
+        from .checkpoints import value_fingerprint
         from .stacked import Stacked
 
+        if not self.owner:
+            raise ValueError("no champion named plays a deck that is dealt")
         networks = {}
+        self.described = []
         for place in sorted(set(self.owner.values())):
             path = Path(self.named[place]["checkpoint"])
             # In the machine's memory first, so that the card holds them once.
-            network, _ = loaded(path, device="cpu", keep=self.keep)
+            network, saved = loaded(path, device="cpu", keep=self.keep)
+            if self.seat_view is None:
+                self.seat_view = network.seat_view
             if network.seat_view != self.seat_view:
                 raise ValueError(
-                    f"{path} was trained on the view `{network.seat_view}`, and sits where the "
-                    f"learner's `{self.seat_view}` is shown"
+                    f"{path} was trained on the view `{network.seat_view}`, and sits where "
+                    f"`{self.seat_view}` is shown"
                 )
             networks[place] = network.eval()
+            self.described.append(
+                {
+                    "path": str(path.resolve()),
+                    "step": saved.get("step"),
+                    "fingerprint": value_fingerprint(network.state_dict()),
+                    "plays": [deck for deck in self.named[place]["plays"] if deck in self.owner],
+                }
+            )
         self.stacked = Stacked(networks, self.device, spread=True)
 
     def seated(self, games: list[dict[str, Any]], seed: int, update: int) -> list[dict[str, Any]]:

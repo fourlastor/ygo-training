@@ -10,7 +10,7 @@ import random
 import sys
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import contextmanager
 from itertools import pairwise
@@ -322,6 +322,9 @@ class PpoTrainer(Trainer):
             folded = saved.get("metadata", {}).get("folded_deck_lists")
             if folded is not None:
                 self.held_description["folded_deck_lists"] = folded
+        # The champions a measure seats in its place, each with its own decks
+        # (`seat_champions`).
+        self.opponent_champions: DeckChampions | None = None
         # Its calls in a measure's games answered from CUDA graphs, where the
         # run names its graphs, as the model's are there (`evaluate_games`).
         self.held_graphs: Graphs | None = None
@@ -1399,6 +1402,23 @@ class PpoTrainer(Trainer):
         )
         return [{**game, "other": "checkpoint"} for game in games] if checkpoint else games
 
+    def seat_champions(self, file: Path, decks: Collection[str]) -> DeckChampions:
+        """The champions ``file`` names seated in a measure's games against the
+        checkpoint held, each with its own decks, of the ``decks`` it deals
+        there; the checkpoint plays the others."""
+        if self.held is None:
+            raise ValueError("champions sit in the place of a checkpoint held: name one too")
+        champions = DeckChampions(
+            read_deck_champions(file),
+            decks=decks,
+            seat_view=None,
+            device=self.device,
+            keep=self.card_rows,
+        )
+        champions.load()
+        self.opponent_champions = champions
+        return champions
+
     def evaluate_games(
         self,
         learner: str,
@@ -1451,6 +1471,7 @@ class PpoTrainer(Trainer):
                     groups_over=self.calls.groups_over,
                     graphs=self.graphs if self.config.inference_graphs else None,
                     held_graphs=self.held_graphs,
+                    champions=self.opponent_champions,
                 )
             except Exception:
                 # Games that fail where they stand leave their duels in

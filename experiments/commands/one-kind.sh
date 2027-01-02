@@ -7,7 +7,9 @@
 # KIND names the kind by one of its lists, as KINDS has them (tools/deck_clusters.py). Each of its lists
 # meets EACH lists drawn from the other kinds, the same for all of the networks, both seats going first.
 # NETWORKS are NAME=CHECKPOINT; AGAINST is the checkpoint in the other seat. Into OUT/NAME-SEED.json,
-# each of SEEDS other deals; what is there already is not made again.
+# each of SEEDS other deals; what is there already is not made again. With CHAMPIONS, a file of champions
+# and the lists each plays, they sit in AGAINST's place where the list there is theirs
+# (`evaluate-suite --opponent-champions`).
 #
 #   KIND=tl-00270 AGAINST=start.pt NETWORKS="start=start.pt tidy=tidy.pt" OUT=analysis/x \
 #     bash experiments/commands/one-kind.sh
@@ -18,6 +20,7 @@ NETWORKS=${NETWORKS:?NETWORKS are the checkpoints read, NAME=CHECKPOINT}
 OUT=${OUT:?OUT is the folder of what is measured}
 KINDS=${KINDS:-data/deck-clusters/tournament-lists-2011.json}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
+CHAMPIONS=${CHAMPIONS:-}
 EACH=${EACH:-288}
 SEEDS=${SEEDS:-2012}
 DEVICE=${DEVICE:-cuda}
@@ -34,6 +37,14 @@ for network in "$AGAINST" $NETWORKS; do
     exit 1
   fi
 done
+against=(--opponent-checkpoint "$AGAINST")
+if [ -n "$CHAMPIONS" ]; then
+  if [ ! -f "$CHAMPIONS" ]; then
+    echo "Missing $CHAMPIONS, the champions in the other seat" >&2
+    exit 1
+  fi
+  against+=(--opponent-champions "$CHAMPIONS")
+fi
 mkdir -p "$OUT"
 if [ ! -f "$OUT/suite.json" ]; then
   "${python[@]}" - "$KINDS" "$KIND" "$EACH" "$OUT/suite.json" <<'PY'
@@ -67,7 +78,7 @@ for seed in $SEEDS; do
     fi
     file=$OUT/${network%%=*}-$seed.json
     [ ! -f "$file" ] || continue
-    "${python[@]}" -m ygo_training evaluate-suite "${network#*=}" --opponent-checkpoint "$AGAINST" \
+    "${python[@]}" -m ygo_training evaluate-suite "${network#*=}" "${against[@]}" \
       --together --device "$DEVICE" --workers "$WORKERS" --pool-threads "$MEASURE_THREADS" \
       --pool-slots "$SLOTS" --seed "$seed" --suite "$OUT/suite.json" --output "$file.part" > /dev/null
     mv "$file.part" "$file"

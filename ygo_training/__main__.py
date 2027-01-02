@@ -40,7 +40,6 @@ from .config import (
     IN_FLIGHT_UPDATES,
     TrainerConfig,
 )
-from .deck_champions import read as read_deck_champions
 from .edopro import play as play_at_a_table
 from .edopro_review import review as review_a_duel
 from .evaluation import summarize_results
@@ -761,7 +760,7 @@ def train(args: argparse.Namespace) -> None:
         if config.deck_champions is None
         else {
             "file": config.deck_champions,
-            "met": read_deck_champions(Path(config.deck_champions)),
+            "met": trainer.past_selves.described,
         },
         # The learner's past selves in a share of those duels (`past_selves.py`).
         "past_selves": None
@@ -1293,6 +1292,13 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
         count_kept=args.count_kept,
         **told,
     )
+    if args.opponent_champions is not None and (
+        args.opponent_checkpoint is None or args.opponent_temperature is not None
+    ):
+        raise ValueError(
+            "--opponent-champions sit in the place of --opponent-checkpoint, which plays the decks "
+            "that have none, and play their first choice, with no --opponent-temperature."
+        )
     if args.opponent_checkpoint is None and any(
         against_checkpoint(case) for case in suite["cases"]
     ):
@@ -1314,8 +1320,23 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     records: list[dict[str, Any]] = []
     held: dict[str, Any] | None = None
+    champions: dict[str, Any] | None = None
     with PpoTrainer(args.root, config) as trainer:
         held = trainer.held_description
+        if args.opponent_champions is not None:
+            opposite = {
+                opponent
+                for case in suite["cases"]
+                if against_checkpoint(case)
+                for opponent in _deck_list(str(case["opponent"])) or []
+            }
+            seated = trainer.seat_champions(args.opponent_champions.resolve(), opposite)
+            champions = {
+                "file": str(args.opponent_champions.resolve()),
+                "met": seated.described,
+                # The decks the checkpoint held plays still, which have no champion.
+                "without": sorted(opposite.difference(seated.owner)),
+            }
         folded = None if held is None else folded_pairing(held)
         if folded is not None and {
             (opponent, str(case["learner"]))
@@ -1399,6 +1420,9 @@ def evaluate_suite_checkpoints(args: argparse.Namespace) -> None:
     # The checkpoint in the other seat of the cases against one.
     if held is not None:
         result["opponent_checkpoint"] = held
+    # The champions in its place, each with its own decks.
+    if champions is not None:
+        result["opponent_champions"] = champions
     # Where a seat's network drew its answers, at what temperature.
     if config.evaluation_temperature is not None:
         result["temperature"] = config.evaluation_temperature

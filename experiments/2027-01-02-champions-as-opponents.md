@@ -53,4 +53,6 @@ and a run may take it up as it goes on.
 
 *Expected:* nothing to tell apart with the base's own themes, one to three points with the others.
 
-Still to be built: games of a measure with each deck played by its own champion.
+The games against the champions are `evaluate-suite --opponent-champions FILE`, the same file: each deck of
+the other seat played by its own champion, and `--opponent-checkpoint` the decks that have none. `MEET` of
+[champion-costs.sh](commands/champion-costs.sh) measures a theme's champions so.

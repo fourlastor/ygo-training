@@ -1,7 +1,7 @@
 """The other decks' champions in the held seat of a champion's duels
 (`ygo_training/deck_champions.py`): what the file that names them holds, which
 duels meet which of them, what a run refuses, that all of them asked at once
-answer as each does alone, and the duels they play."""
+answer as each does alone, the duels they play, and the same seats in a measure."""
 
 from __future__ import annotations
 
@@ -323,3 +323,98 @@ def test_an_update_of_a_run_that_meets_champions(tmp_path, in_flight):
     assert len(met) == 3
     assert told["champion_duels"] == float(met["first"] + met["second"])
     assert told["held_duels"] == float(met["held"]) and told["held_decisions"] > 0
+
+
+def asking(*asked: str) -> None:
+    """`evaluate-suite` with ``asked``, as the command line gives it."""
+    from ygo_training.__main__ import evaluate_suite_checkpoints
+    from ygo_training.cli_parser import build_parser
+
+    commands = ("train", "status", "evaluate-suite", "edopro", "edopro-review", "rules")
+    parser = build_parser(
+        handlers=dict.fromkeys(commands, evaluate_suite_checkpoints), default_learner="burn"
+    )
+    evaluate_suite_checkpoints(parser.parse_args(["evaluate-suite", *asked]))
+
+
+def test_a_measure_refuses_champions_without_a_network_for_the_other_decks(tmp_path):
+    suite = tmp_path / "suite.json"
+    case = {"name": "a", "learner": "burn", "opponent": "monarch", "games": 2}
+    suite.write_text(
+        json.dumps(
+            {"name": "s", "primary": "a", "cases": [{**case, "opponent_policy": "checkpoint"}]}
+        )
+    )
+    asked = ["a.pt", "--suite", str(suite), "--opponent-champions", "c.json"]
+    for more in ([], ["--opponent-checkpoint", "b.pt", "--opponent-temperature", "1"]):
+        with pytest.raises(ValueError, match="sit in the place of --opponent-checkpoint"):
+            asking(*asked, *more)
+
+
+@pytest.mark.integration
+@built
+def test_a_measure_against_each_decks_own_champion(tmp_path, capsys):
+    """Each game is the one that deck's champion plays when it is held for
+    every deck; the network held plays the decks that have none. The champions
+    may be shown another view than the network that is measured."""
+    import torch
+
+    from ygo_training.checkpoints import save
+
+    torch.set_num_threads(2)
+    views = {"measured": "shown", "held": "shown", "first": "full", "second": "full"}
+    paths = {}
+    for seed, (name, view) in enumerate(views.items()):
+        made = network(seed, view)
+        paths[name] = str(tmp_path / f"{name}.pt")
+        save(Path(paths[name]), made, torch.optim.Adam(made.parameters()), 2, {})
+    whose = {"monarch": "first", "burn": "first", "heroes": "second", "cyber": "held"}
+    cases = [
+        {
+            "name": deck,
+            "learner": "blackwing",
+            "opponent": deck,
+            "opponent_policy": "checkpoint",
+            "games": 2,
+        }
+        for deck in whose
+    ]
+    # A champion's decks beside the others' in one case, and a deck no game deals.
+    mixed = {**cases[0], "name": "mixed", "opponent": "monarch,heroes,cyber"}
+    suite = tmp_path / "suite.json"
+    suite.write_text(json.dumps({"name": "s", "primary": "monarch", "cases": [*cases, mixed]}))
+    champions = written(
+        tmp_path,
+        [
+            {"checkpoint": paths["first"], "plays": ["monarch", "burn", "gladiator"]},
+            {"checkpoint": paths["second"], "plays": ["heroes"]},
+            {"checkpoint": "never-read.pt", "plays": ["crystal"]},
+        ],
+    )
+
+    def measured(held: str, *more: str) -> dict:
+        out = tmp_path / "out.json"
+        asked = [paths["measured"], "--suite", str(suite), "--device", "cpu"]
+        asked += ["--workers", "2", "--pool-threads", "2", "--pool-slots", "8", "--together"]
+        asked += ["--opponent-checkpoint", paths[held], "--output", str(out), *more]
+        asking(*asked)
+        capsys.readouterr()
+        return json.loads(out.read_text())
+
+    ours = measured("held", "--opponent-champions", str(champions))
+    alone = {name: measured(name) for name in ("held", "first", "second")}
+
+    def told(result: dict, case: str) -> dict:
+        found = result["records"][0]["evaluation_suite"][case]
+        return {name: value for name, value in found.items() if "seconds" not in name}
+
+    for deck, name in whose.items():
+        assert told(ours, deck) == told(alone[name], deck)
+        assert told(ours, deck)["games"] == 2
+    assert any(told(alone["held"], deck) != told(ours, deck) for deck in ("monarch", "burn"))
+    assert told(ours, "mixed")["games"] == 6
+    met = ours["opponent_champions"]
+    assert [one["plays"] for one in met["met"]] == [["monarch", "burn"], ["heroes"]]
+    assert [one["path"] for one in met["met"]] == [paths["first"], paths["second"]]
+    assert met["without"] == ["cyber"] and ours["opponent_checkpoint"]["path"] == paths["held"]
+    assert "opponent_champions" not in alone["held"]

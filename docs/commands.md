@@ -930,6 +930,14 @@ one held checkpoint with one seed are set beside each other game by game
 each in turn the one held, play every deal twice: the measured seat is the
 same in both, so each network has the deal once from either seat.
 
+With `--opponent-champions FILE`, a file as `train --deck-champions` takes,
+such a case is played against the opponent's deck in the hands of its own
+champion, where it has one, by its first choice; the checkpoint held plays
+the other decks. The champions share one view, which may be another than
+the measured network's. The result names them (`opponent_champions`: each
+one's path, updates, fingerprint and decks, and under `without` the decks
+the checkpoint still played).
+
 On a processor (`--device cpu`) give PyTorch fewer threads than it takes:
 on the development machine, whose 24 cores are of two kinds, 128 games
 through the pool take 33 s with its 24 threads and 5.5 s with

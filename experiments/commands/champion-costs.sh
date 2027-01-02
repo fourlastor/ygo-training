@@ -16,6 +16,10 @@
 # measure. BASE and the champion at POINTS, those made, on the theme's lists against EACH lists of the
 # other kinds, THIRD in the other seat (experiments/commands/one-kind.sh), into OUT/NAME.
 #
+# With MEET, a file of champions and the lists each plays, the same games are played against them instead,
+# THIRD playing the lists that have none, into OUT/NAME/champions, and the report is of those
+# (`evaluate-suite --opponent-champions`).
+#
 # report. What is measured of THEME so far: each network's share of its games, over SEEDS, and the same as
 # points at even strength, 25 times the logarithm of its odds, by which a theme that wins seldom is read
 # beside one that wins half.
@@ -40,6 +44,7 @@ OUT=${OUT:-analysis/gen-3/champion-costs}
 LISTS=${LISTS:-$HOME/ygo-training/tournament-lists-2011}
 NEW=${NEW:-}
 CHAMPIONS=${CHAMPIONS:-}
+MEET=${MEET:-}
 KINDS=${KINDS:-data/deck-clusters/tournament-lists-2011.json}
 NEW_KINDS=${NEW_KINDS:-data/deck-clusters/new-decks-2026-12-25.json}
 EACH=${EACH:-96}
@@ -64,6 +69,7 @@ esac
 folders=$LISTS${NEW:+:$NEW}
 run=$RUNS/$name/$BEGIN
 at=$OUT/$name
+games=$at${MEET:+/champions}
 mkdir -p "$at"
 
 # The theme's kind beside the kinds of LISTS, and its champion's pairings.
@@ -113,13 +119,13 @@ if [[ " $PARTS " == *" measure "* ]]; then
       echo "Not made yet: $made"
     fi
   done
-  KIND="$list" AGAINST="$THIRD" NETWORKS="$networks" OUT="$at" KINDS="$at/kinds.json" \
+  KIND="$list" AGAINST="$THIRD" NETWORKS="$networks" OUT="$games" KINDS="$at/kinds.json" CHAMPIONS="$MEET" \
     LISTS="$folders" EACH="$EACH" SEEDS="$SEEDS" DEVICE="$DEVICE" WORKERS="$WORKERS" \
     STOP_FILE="$STOP_FILE" PYTHON="$PYTHON" bash "$here/one-kind.sh"
 fi
 
 if [[ " $PARTS " == *" report "* ]]; then
-  "${python[@]}" - "$at" <<'PY'
+  "${python[@]}" - "$games" <<'PY'
 import json, math, sys
 from pathlib import Path
 
