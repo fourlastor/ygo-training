@@ -60,7 +60,7 @@ PY
     done > "$OUT/memory-$count.txt" 2> /dev/null) &
     watching=$!
     THEME="$THEME" BEGIN=base PARTS=run LAST="$LAST" POINTS="$LAST" RUNS="$RUNS/$count" \
-      OUT="$OUT/$count" CHAMPIONS="$champions" OF="$OF" PYTHON="$PYTHON" \
+      OUT="$OUT/$count" DECK_CHAMPIONS="$champions" OF="$OF" PYTHON="$PYTHON" \
       bash "$here/champion-costs.sh" || { kill "$watching"; exit 1; }
     kill "$watching"
   done
